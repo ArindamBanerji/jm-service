@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from db.models import Domain, LabelContent, LabelLog, RetainedText
-from db.withdrawal import initialize, reconcile
+from db.withdrawal import initialize, reconcile, record
 from tests.harness.conftest import anyio_backend, wire
 from tests.harness.fixtures.factory import Factory
 from tests.harness.fixtures.pg_schema import database
@@ -22,6 +22,20 @@ from tests.test_content_consent import batch, project_id
 
 pytestmark = pytest.mark.anyio
 wire_context = asynccontextmanager(inspect.unwrap(wire))
+
+
+async def test_missing_withdrawal_journal_creates_schema(tmp_path: Path, monkeypatch) -> None:
+    journal = tmp_path / "fresh" / "withdrawals.sqlite"
+    monkeypatch.setenv("DLJ_WITHDRAWAL_JOURNAL", str(journal))
+    async with database(tmp_path, True) as engine:
+        await reconcile(engine, journal)
+    with closing(sqlite3.connect(journal)) as db:
+        assert db.execute("SELECT count(*) FROM withdrawals").fetchone() == (0,)
+    project = UUID("00000000-0000-0000-0000-000000000001")
+    at = datetime.now(timezone.utc)
+    record(journal, project, at)
+    with closing(sqlite3.connect(journal)) as db:
+        assert db.execute("SELECT project_id FROM withdrawals").fetchall() == [(str(project),)]
 
 
 async def test_restore_replays_withdrawal_before_first_read(tmp_path: Path, monkeypatch) -> None:
