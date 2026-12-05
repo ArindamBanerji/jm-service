@@ -79,7 +79,7 @@ def initialize_journal() -> None:
 
 def _open_journal() -> sqlite3.Connection:
     # Missing mount, wrong file or unreadable schema must fail replay closed.
-    return sqlite3.connect(_journal_path().as_uri() + "?mode=rw", uri=True)
+    return sqlite3.connect(_journal_path().as_uri() + "?mode=rwc", uri=True)
 
 
 def _record(tenant_id: str, case_ref: str, received_at: datetime) -> datetime:
