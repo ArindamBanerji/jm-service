@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from db import connection
 from db.models import (
     Annotator, AnnotatorAlias, AnnotatorAliasRegistry, ApiKey, ConnectorConfigRow,
-    Domain, Engine, LabelContent, LabelLog,
+    Base, Domain, Engine, LabelContent, LabelLog,
     Prediction, ProjectExportSlot, ProjectInvite, ProjectMember, ProjectRequest,
     RetainedText, WebhookAttempt, WebhookDelivery, WebhookEndpoint, WebhookEvent,
 )
@@ -72,14 +72,42 @@ def initialize_journal() -> None:
     with path.open("xb"):
         pass
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute("""CREATE TABLE tenant_erasures (
-            case_ref TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, received_at TEXT NOT NULL
-        )""")
+        db.execute(_CREATE_JOURNAL_TABLE)
+
+
+_CREATE_JOURNAL_TABLE = """CREATE TABLE IF NOT EXISTS tenant_erasures (
+    case_ref TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, received_at TEXT NOT NULL
+)"""
 
 
 def _open_journal() -> sqlite3.Connection:
     # Missing mount, wrong file or unreadable schema must fail replay closed.
-    return sqlite3.connect(_journal_path().as_uri() + "?mode=rwc", uri=True)
+    return sqlite3.connect(_journal_path().as_uri() + "?mode=rw", uri=True)
+
+
+async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession]) -> None:
+    """Provision only when no product row can carry a prior erasure obligation."""
+    path = _journal_path()
+    if path.exists():
+        with closing(_open_journal()) as db:
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        if "tenant_erasures" in tables:
+            return
+        if tables:
+            raise sqlite3.OperationalError("External erasure journal schema is invalid")
+    async with sessions() as session:
+        for table in Base.metadata.tables.values():
+            if (await session.execute(select(table.c[0]).limit(1))).first() is not None:
+                raise sqlite3.OperationalError("External erasure journal is missing while product data exists")
+    # A newly attached empty volume may contain a zero-byte or empty SQLite
+    # file. Only this first-boot path may create the table automatically.
+    with closing(sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)) as db, db:
+        tables = {row[0] for row in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if tables - {"tenant_erasures"}:
+            raise sqlite3.OperationalError("External erasure journal schema is invalid")
+        db.execute(_CREATE_JOURNAL_TABLE)
 
 
 def _record(tenant_id: str, case_ref: str, received_at: datetime) -> datetime:
@@ -150,9 +178,10 @@ async def request_erasure(tenant_id: str, case_ref: str, received_at: datetime) 
 
 async def replay_tenant_erasures(engine: AsyncEngine | None = None) -> int:
     """After migration, before admitting traffic or starting any worker."""
+    sessions = connection.AsyncSessionLocal if engine is None else async_sessionmaker(engine)
+    await _ensure_first_boot_journal(sessions)
     with closing(_open_journal()) as db:
         tenants = db.execute("SELECT DISTINCT tenant_id FROM tenant_erasures ORDER BY tenant_id").fetchall()
-    sessions = connection.AsyncSessionLocal if engine is None else async_sessionmaker(engine)
     for (tenant_id,) in tenants:
         async with sessions.begin() as session:
             keys = await _locked_keys(session, tenant_id)
