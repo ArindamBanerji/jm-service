@@ -1,9 +1,20 @@
 """Serve hosted JM and DLJ on one port, preserving each app's own routes."""
 
+import json
+import logging
 from contextlib import AsyncExitStack, asynccontextmanager
+from time import perf_counter
+from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from jm_hosted.main import app as jm_app
+from jm_hosted.middleware.auth import authenticate
+from jm_hosted.routers import (
+    admin, auth, billing, compat, gate, health, jev, ledger, score,
+    spaces, usage, verify, webhooks,
+)
 from jm_service import app as dlj_app
 
 
@@ -16,5 +27,57 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-app.mount("/jm", jm_app)
+# Included JM endpoints see the combined app as request.app. Share the same
+# state that JM's lifespan manages; mounted DLJ continues to use its own state.
+app.state = jm_app.state
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_jm_validation(_: Request, __: RequestValidationError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
+
+
+@app.middleware("http")
+async def jm_request_handling(request: Request, call_next: Any) -> Any:
+    if not request.url.path.startswith("/jm/"):
+        return await call_next(request)
+    started = perf_counter()
+    store = app.state.store
+    if store is not None:
+        # authenticate() expects the path relative to the JM app. Use a copy
+        # so the real scope still matches the /jm-prefixed routes.
+        auth_scope = dict(request.scope, root_path="/jm",
+                          state=request.scope.setdefault("state", {}))
+        denial = await authenticate(Request(auth_scope, receive=request.receive), store)
+    else:
+        denial = None
+    response = denial if denial is not None else await call_next(request)
+    if getattr(request.state, "replay", False) and response.status_code == 201:
+        response.status_code = 200
+    fields = {
+        "endpoint": getattr(request.scope.get("route"), "path", "unmatched"),
+        "method": request.method,
+        "status_code": response.status_code,
+        "latency_ms": round((perf_counter() - started) * 1000, 2),
+        "tier": getattr(request.state, "plan", "unknown"),
+    }
+    logging.getLogger("jm_hosted.telemetry").info(
+        json.dumps({"event": "request_complete", **fields}), extra=fields,
+    )
+    return response
+
+
+app.include_router(health.router, prefix="/jm")
+app.include_router(spaces.router, prefix="/jm/v1")
+app.include_router(score.router, prefix="/jm/v1")
+app.include_router(verify.router, prefix="/jm/v1")
+app.include_router(gate.router, prefix="/jm/v1")
+app.include_router(compat.router, prefix="/jm/v1")
+app.include_router(admin.router, prefix="/jm/v1")
+app.include_router(auth.router, prefix="/jm/v1")
+app.include_router(billing.router, prefix="/jm/v1")
+app.include_router(usage.router, prefix="/jm/v1")
+app.include_router(jev.router, prefix="/jm/v1")
+app.include_router(ledger.router, prefix="/jm/v1")
+app.include_router(webhooks.router, prefix="/jm/v1")
 app.mount("/", dlj_app)
