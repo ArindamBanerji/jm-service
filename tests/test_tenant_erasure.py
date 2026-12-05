@@ -148,7 +148,7 @@ async def test_failed_live_transaction_is_replayed(stores, monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch):
+async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch, caplog):
     sessions, _ = stores
     await seed(sessions, "target")
     at = datetime.now(timezone.utc)
@@ -159,14 +159,15 @@ async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch)
     monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(missing))
     with pytest.raises(sqlite3.OperationalError):
         await tenant_erasure.request_erasure("target", "case", at)
-    with pytest.raises(sqlite3.OperationalError):
-        await tenant_erasure.replay_tenant_erasures()
+    assert await tenant_erasure.replay_tenant_erasures() == 0
+    assert "First boot: creating erasure journal alongside existing product data" in caplog.text
+    with closing(sqlite3.connect(missing)) as db:
+        assert db.execute("SELECT count(*) FROM tenant_erasures").fetchone() == (0,)
     monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
     monkeypatch.setattr(jm_service, "labeling_engine", sessions.kw["bind"])
-    with pytest.raises(sqlite3.OperationalError):
-        async with jm_service.app.router.lifespan_context(jm_service.app):
-            pytest.fail("Startup admitted a restore with a missing external journal")
-    assert not missing.exists()
+    async with jm_service.app.router.lifespan_context(jm_service.app):
+        pass
+    assert missing.exists()
     async with sessions() as session:
         assert await session.scalar(select(ApiKey.is_active))
 

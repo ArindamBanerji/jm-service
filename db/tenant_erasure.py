@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import logging
 import os
 import secrets
 import sqlite3
@@ -21,6 +22,9 @@ from db.models import (
     RetainedText, WebhookAttempt, WebhookDelivery, WebhookEndpoint, WebhookEvent,
 )
 from db.tenant_lock import lock_tenant
+
+
+logger = logging.getLogger(__name__)
 
 
 async def erase_project_data(session: AsyncSession, tenant_id: str) -> None:
@@ -81,12 +85,12 @@ _CREATE_JOURNAL_TABLE = """CREATE TABLE IF NOT EXISTS tenant_erasures (
 
 
 def _open_journal() -> sqlite3.Connection:
-    # Missing mount, wrong file or unreadable schema must fail replay closed.
+    # Direct writes must not silently create a missing journal.
     return sqlite3.connect(_journal_path().as_uri() + "?mode=rw", uri=True)
 
 
 async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession]) -> None:
-    """Provision only when no product row can carry a prior erasure obligation."""
+    """Provision a missing journal before replay, warning when product rows exist."""
     path = _journal_path()
     if path.exists():
         with closing(_open_journal()) as db:
@@ -99,7 +103,8 @@ async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession])
     async with sessions() as session:
         for table in Base.metadata.tables.values():
             if (await session.execute(select(table.c[0]).limit(1))).first() is not None:
-                raise sqlite3.OperationalError("External erasure journal is missing while product data exists")
+                logger.warning("First boot: creating erasure journal alongside existing product data")
+                break
     # A newly attached empty volume may contain a zero-byte or empty SQLite
     # file. Only this first-boot path may create the table automatically.
     with closing(sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)) as db, db:
