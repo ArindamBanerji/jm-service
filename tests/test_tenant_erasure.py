@@ -162,12 +162,36 @@ async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch)
     with pytest.raises(sqlite3.OperationalError):
         await tenant_erasure.replay_tenant_erasures()
     monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
+    monkeypatch.setattr(jm_service, "labeling_engine", sessions.kw["bind"])
     with pytest.raises(sqlite3.OperationalError):
         async with jm_service.app.router.lifespan_context(jm_service.app):
             pytest.fail("Startup admitted a restore with a missing external journal")
     assert not missing.exists()
     async with sessions() as session:
         assert await session.scalar(select(ApiKey.is_active))
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("empty_file", [False, True])
+async def test_fresh_product_provisions_empty_journal_on_startup(tmp_path, monkeypatch, empty_file):
+    product = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'fresh.sqlite').as_posix()}")
+    connection.enable_sqlite_foreign_keys(product)
+    async with product.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    journal = tmp_path / "journal.sqlite"
+    if empty_file:
+        journal.touch()
+    monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(journal))
+    monkeypatch.setattr(jm_service, "labeling_engine", product)
+    monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
+    monkeypatch.delenv("DLJ_WITHDRAWAL_JOURNAL", raising=False)
+    try:
+        async with jm_service.app.router.lifespan_context(jm_service.app):
+            with closing(sqlite3.connect(journal)) as db:
+                assert db.execute("SELECT count(*) FROM tenant_erasures").fetchone() == (0,)
+        assert await tenant_erasure.replay_tenant_erasures(product) == 0
+    finally:
+        await product.dispose()
 
 
 def test_production_always_requires_journal(monkeypatch):
