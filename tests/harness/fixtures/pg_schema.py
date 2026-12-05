@@ -3,6 +3,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -17,7 +18,13 @@ from db.models import Base
 async def database(directory: Path, sqlite: bool, *, initialize: bool = True,
                    pooled: bool = False) -> AsyncIterator[AsyncEngine]:
     if sqlite:
-        engine = create_async_engine(f"sqlite+aiosqlite:///{(directory / 'modern.db').as_posix()}", poolclass=NullPool)
+        # SQLite has one writer. A pooled release service queues its transactions
+        # on one connection; observer fixtures use independent connections.
+        pool_options: dict[str, Any] = {"pool_size": 1, "max_overflow": 0} if pooled else {"poolclass": NullPool}
+        engine = create_async_engine(
+            f"sqlite+aiosqlite:///{(directory / 'modern.db').as_posix()}",
+            **pool_options,
+        )
         enable_sqlite_foreign_keys(engine)
         try:
             if initialize:

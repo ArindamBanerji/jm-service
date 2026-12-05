@@ -26,19 +26,22 @@ import sqlite3
 import time
 import uuid
 import sentry_sdk
+from collections.abc import Awaitable, Callable
+from dakshineshwari_common.egress import no_egress
 from pathlib import Path
 from contextlib import asynccontextmanager, contextmanager
-from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Header, Depends, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from media_intake import MediaIntake
 from cryptography.fernet import Fernet
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from db.connection import engine as labeling_engine
+from db.tenant_erasure import replay_tenant_erasures, tenant_journal_required
+from db.withdrawal import journal_path, reconcile as reconcile_withdrawals
 from pydantic import BaseModel, Field, field_validator
 from dashboard_router import router as dashboard_router
 from dashboard_router import project_dashboard_router
@@ -66,52 +69,64 @@ from rate_limit import RateLimitHeaders, limiter
 DB_PATH = os.environ.get("JM_DB_PATH", "jm_tenants.db")
 
 
+def _tenant_digest(api_key: str) -> str:
+    return "sha256:" + hashlib.sha256(api_key.encode()).hexdigest()
+
+
 def init_db():
     """Create tables if they don't exist."""
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS tenants (
-            api_key TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            created_at REAL NOT NULL
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS domains (
-            domain_id TEXT PRIMARY KEY,
-            tenant_key TEXT NOT NULL,
-            config_json TEXT NOT NULL,
-            state_json TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            FOREIGN KEY (tenant_key) REFERENCES tenants(api_key)
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS decision_log (
-            decision_id TEXT PRIMARY KEY,
-            domain_id TEXT NOT NULL,
-            tenant_key TEXT NOT NULL,
-            factors_json TEXT NOT NULL,
-            category TEXT NOT NULL,
-            recommended_action TEXT NOT NULL,
-            confidence REAL NOT NULL,
-            actual_action TEXT,
-            confirmed INTEGER,
-            scored_at REAL NOT NULL,
-            learned_at REAL,
-            FOREIGN KEY (domain_id) REFERENCES domains(domain_id)
-        )
-    """)
-    conn.commit()
-    conn.close()
+    with get_db(write=True) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tenants (
+                api_key TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                created_at REAL NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS domains (
+                domain_id TEXT PRIMARY KEY,
+                tenant_key TEXT NOT NULL,
+                config_json TEXT NOT NULL,
+                state_json TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                FOREIGN KEY (tenant_key) REFERENCES tenants(api_key)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS decision_log (
+                decision_id TEXT PRIMARY KEY,
+                domain_id TEXT NOT NULL,
+                tenant_key TEXT NOT NULL,
+                factors_json TEXT NOT NULL,
+                category TEXT NOT NULL,
+                recommended_action TEXT NOT NULL,
+                confidence REAL NOT NULL,
+                actual_action TEXT,
+                confirmed INTEGER,
+                scored_at REAL NOT NULL,
+                learned_at REAL,
+                FOREIGN KEY (domain_id) REFERENCES domains(domain_id)
+            )
+        """)
+        # Older releases used the bearer credential as the ownership identifier.
+        # Serialize startup migrations so concurrent workers see one complete state.
+        if conn.execute("SELECT 1 FROM tenants WHERE api_key GLOB 'jm_*' LIMIT 1").fetchone():
+            conn.create_function("tenant_digest", 1, _tenant_digest, deterministic=True)
+            conn.execute("PRAGMA defer_foreign_keys=ON")
+            conn.execute("UPDATE tenants SET api_key=tenant_digest(api_key) WHERE api_key GLOB 'jm_*'")
+            conn.execute("UPDATE domains SET tenant_key=tenant_digest(tenant_key) WHERE tenant_key GLOB 'jm_*'")
+            conn.execute("UPDATE decision_log SET tenant_key=tenant_digest(tenant_key) WHERE tenant_key GLOB 'jm_*'")
 
 
 @contextmanager
-def get_db():
+def get_db(*, write: bool = False):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     try:
+        if write:
+            conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.commit()
     finally:
@@ -121,7 +136,7 @@ def get_db():
 # ─── Pydantic models ────────────────────────────────────────────
 
 class RegisterRequest(BaseModel):
-    name: str = Field("default", description="Tenant display name")
+    name: str = Field("default", min_length=1, max_length=200, description="Tenant display name")
 
 
 class CreateDomainRequest(BaseModel):
@@ -259,13 +274,17 @@ def validate_production_config() -> None:
     environments = ("RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT", "ENVIRONMENT")
     if not any(os.getenv(name, "").strip().lower() == "production" for name in environments):
         return
-    required = ("DATABASE_URL", "ADMIN_API_KEY", "RESEND_API_KEY", "PADDLE_API_KEY",
-                "PADDLE_PRICE_MAP", "PADDLE_WEBHOOK_SECRET", "WEBHOOK_ENCRYPTION_KEY")
+    required = ["DATABASE_URL", "ADMIN_API_KEY"]
+    if not no_egress():
+        required.extend(("RESEND_API_KEY", "PADDLE_API_KEY", "PADDLE_PRICE_MAP",
+                         "PADDLE_WEBHOOK_SECRET", "WEBHOOK_ENCRYPTION_KEY"))
     missing = [name for name in required if not os.getenv(name, "").strip()]
     if missing:
         raise RuntimeError("Missing production configuration: " + ", ".join(missing))
     if labeling_engine.dialect.name != "postgresql":
         raise RuntimeError("Production requires PostgreSQL")
+    if no_egress():
+        return
     try:
         paddle_transaction_url()
         if set(("starter", "professional", "business", "scale")) - paddle_prices().keys():
@@ -282,6 +301,10 @@ def validate_production_config() -> None:
 async def lifespan(application: FastAPI):
     validate_production_config()
     init_db()
+    if tenant_journal_required():
+        await replay_tenant_erasures(labeling_engine)
+    application.state.withdrawal_journal = journal_path(DB_PATH)
+    await reconcile_withdrawals(labeling_engine, application.state.withdrawal_journal)
     application.state.engine_hash_verified = (
         hashlib.sha256(Path(__file__).with_name("jm_core.py").read_bytes()).hexdigest()
         == "1922316f0998df0d071318c8a82192c880890ff9dddfa62bf399f02f04469e09"
@@ -298,7 +321,7 @@ async def lifespan(application: FastAPI):
 
 
 _sentry_dsn = os.environ.get("SENTRY_DSN")
-if _sentry_dsn:
+if _sentry_dsn and not no_egress():
     sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.1, max_request_body_size="never",
                     data_collection={"http_bodies": [], "stack_frame_variables": False,
                                      "http_headers": {"request": {"mode": "off"}},
@@ -322,6 +345,18 @@ app = FastAPI(
     responses={401: {"model": ErrorResponse, "description": "Invalid API key"}},
 )
 app.state.limiter = limiter
+
+
+if no_egress():
+    @app.middleware("http")
+    async def restrict_browser_egress(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; object-src 'none'; frame-src 'none'; "
+            "base-uri 'self'; form-action 'self'")
+        response.headers["X-DNS-Prefetch-Control"] = "off"
+        return response
 
 
 @app.exception_handler(RequestValidationError)
@@ -370,34 +405,33 @@ app.add_middleware(  # type: ignore[call-arg]
 
 def get_tenant(x_api_key: str = Header(..., description="Your API key from /register")) -> str:
     with get_db() as db:
-        row = db.execute("SELECT api_key FROM tenants WHERE api_key = ?", (x_api_key,)).fetchone()
+        digest = _tenant_digest(x_api_key)
+        row = db.execute("SELECT 1 FROM tenants WHERE api_key = ?", (digest,)).fetchone()
         if not row:
             raise HTTPException(401, "Invalid API key")
-    return x_api_key
+    return digest
 
 
 # ─── Engine loader ───────────────────────────────────────────────
 
-def load_engine(domain_id: str, tenant_key: str):
-    from jm_core import JudgmentMemoryEngine, DomainConfig
-    with get_db() as db:
-        row = db.execute(
-            "SELECT state_json FROM domains WHERE domain_id = ? AND tenant_key = ?",
-            (domain_id, tenant_key),
-        ).fetchone()
-        if not row:
-            raise HTTPException(404, f"Domain {domain_id} not found")
+def load_engine(db: sqlite3.Connection, domain_id: str, tenant_key: str):
+    from jm_core import JudgmentMemoryEngine
+    row = db.execute(
+        "SELECT state_json FROM domains WHERE domain_id = ? AND tenant_key = ?",
+        (domain_id, tenant_key),
+    ).fetchone()
+    if not row:
+        raise HTTPException(404, f"Domain {domain_id} not found")
     state = json.loads(row["state_json"])
     return JudgmentMemoryEngine.from_state(state)
 
 
-def save_engine(domain_id: str, engine):
+def save_engine(db: sqlite3.Connection, domain_id: str, tenant: str, engine):
     state_json = json.dumps(engine.export_state())
-    with get_db() as db:
-        db.execute(
-            "UPDATE domains SET state_json = ?, updated_at = ? WHERE domain_id = ?",
-            (state_json, time.time(), domain_id),
-        )
+    db.execute(
+        "UPDATE domains SET state_json = ?, updated_at = ? WHERE domain_id = ? AND tenant_key = ?",
+        (state_json, time.time(), domain_id, tenant),
+    )
 
 
 # ─── Validation helpers ─────────────────────────────────────────
@@ -429,7 +463,7 @@ def validate_score_input(req: ScoreRequest, engine) -> dict[str, float]:
     return clamped
 
 
-def validate_learn_input(req: LearnRequest, engine, domain_id: str, tenant: str):
+def validate_learn_input(db: sqlite3.Connection, req: LearnRequest, engine, domain_id: str, tenant: str):
     """Validate learn inputs. Returns decision row from DB."""
     config = engine.config
 
@@ -441,12 +475,11 @@ def validate_learn_input(req: LearnRequest, engine, domain_id: str, tenant: str)
         )
 
     # Fetch decision from DB
-    with get_db() as db:
-        dec_row = db.execute(
-            "SELECT factors_json, category, recommended_action, learned_at "
-            "FROM decision_log WHERE decision_id=? AND domain_id=? AND tenant_key=?",
-            (req.decision_id, domain_id, tenant),
-        ).fetchone()
+    dec_row = db.execute(
+        "SELECT factors_json, category, recommended_action, learned_at "
+        "FROM decision_log WHERE decision_id=? AND domain_id=? AND tenant_key=?",
+        (req.decision_id, domain_id, tenant),
+    ).fetchone()
 
     if not dec_row:
         raise HTTPException(404, f"Decision {req.decision_id} not found")
@@ -502,7 +535,7 @@ def register_tenant(request: Request, req: RegisterRequest | None = None):
     with get_db() as db:
         db.execute(
             "INSERT INTO tenants (api_key, name, created_at) VALUES (?, ?, ?)",
-            (api_key, req.name, time.time()),
+            (_tenant_digest(api_key), req.name, time.time()),
         )
     return {"api_key": api_key, "name": req.name}
 
@@ -590,15 +623,15 @@ def score_decision(request: Request, domain_id: str, req: ScoreRequest,
     response must be passed to /learn when the actual outcome is known.
     Factor values are clamped to [0, 1]. Unknown factors or categories are rejected.
     """
-    engine = load_engine(domain_id, tenant)
+    with get_db(write=True) as db:
+        engine = load_engine(db, domain_id, tenant)
 
-    # Validate and clamp
-    clamped_factors = validate_score_input(req, engine)
+        # Validate and clamp
+        clamped_factors = validate_score_input(req, engine)
 
-    result = engine.score(clamped_factors, req.category)
+        result = engine.score(clamped_factors, req.category)
 
-    # Log the decision
-    with get_db() as db:
+        # Log the decision
         db.execute(
             """INSERT INTO decision_log
                (decision_id, domain_id, tenant_key, factors_json, category,
@@ -608,7 +641,7 @@ def score_decision(request: Request, domain_id: str, req: ScoreRequest,
              req.category, result.recommended_action, result.confidence, time.time()),
         )
 
-    save_engine(domain_id, engine)
+        save_engine(db, domain_id, tenant, engine)
 
     return ScoreResponse(
         decision_id=result.decision_id,
@@ -637,32 +670,32 @@ def learn_outcome(domain_id: str, req: LearnRequest, tenant: str = Depends(get_t
     Each decision can only be learned from once (duplicate learns are rejected).
     The actual_action must be one of the domain's defined actions.
     """
-    engine = load_engine(domain_id, tenant)
+    with get_db(write=True) as db:
+        engine = load_engine(db, domain_id, tenant)
 
-    # Validate (checks action, fetches row, rejects duplicates)
-    dec_row = validate_learn_input(req, engine, domain_id, tenant)
+        # Validate (checks action, fetches row, rejects duplicates)
+        dec_row = validate_learn_input(db, req, engine, domain_id, tenant)
 
-    # Re-inject the decision into the engine's in-memory log
-    factors = json.loads(dec_row["factors_json"])
-    category = dec_row["category"]
-    factor_vec = [factors.get(f, 0.5) for f in engine.config.factors]
-    engine.decision_log[req.decision_id] = {
-        "factors": factors,
-        "factor_vec": factor_vec,
-        "category": category,
-        "recommended_action": dec_row["recommended_action"],
-    }
+        # Re-inject the decision into the engine's in-memory log
+        factors = json.loads(dec_row["factors_json"])
+        category = dec_row["category"]
+        factor_vec = [factors.get(f, 0.5) for f in engine.config.factors]
+        engine.decision_log[req.decision_id] = {
+            "factors": factors,
+            "factor_vec": factor_vec,
+            "category": category,
+            "recommended_action": dec_row["recommended_action"],
+        }
 
-    result = engine.learn(req.decision_id, req.actual_action, req.confirmed)
+        result = engine.learn(req.decision_id, req.actual_action, req.confirmed)
 
-    # Update decision log
-    with get_db() as db:
+        # Update decision log
         db.execute(
-            "UPDATE decision_log SET actual_action=?, confirmed=?, learned_at=? WHERE decision_id=?",
-            (req.actual_action, int(req.confirmed), time.time(), req.decision_id),
+            "UPDATE decision_log SET actual_action=?, confirmed=?, learned_at=? WHERE decision_id=? AND domain_id=? AND tenant_key=?",
+            (req.actual_action, int(req.confirmed), time.time(), req.decision_id, domain_id, tenant),
         )
 
-    save_engine(domain_id, engine)
+        save_engine(db, domain_id, tenant, engine)
 
     return LearnResponse(
         decision_id=req.decision_id,
@@ -688,7 +721,8 @@ def get_diagnostics(request: Request, domain_id: str,
     which factors carry signal vs. noise. The conservation gate shows whether
     the system is operating within its safety envelope.
     """
-    engine = load_engine(domain_id, tenant)
+    with get_db() as db:
+        engine = load_engine(db, domain_id, tenant)
     diag = engine.diagnostics()
     diag["state_size_bytes"] = engine.state_size_bytes()
     return diag
@@ -707,7 +741,8 @@ def export_state(request: Request, domain_id: str,
     The state includes all centroids, variance trackers, conservation gate state,
     and config. Can be imported into another engine instance.
     """
-    engine = load_engine(domain_id, tenant)
+    with get_db() as db:
+        engine = load_engine(db, domain_id, tenant)
     return engine.export_state()
 
 
@@ -716,7 +751,8 @@ def export_state(request: Request, domain_id: str,
 client_path = Path(__file__).resolve().parent / "backend" / "static" / "dlj_client.py"
 
 
-@app.get("/dlj_client.py", tags=["Client"], include_in_schema=True)
+@app.get("/dlj_client.py", tags=["Client"], response_class=FileResponse,
+         responses={200: {"content": {"text/x-python": {}}}})
 async def download_python_client() -> FileResponse:
     """Download the dependency-light, single-file DLJ Python client."""
     if not client_path.is_file():

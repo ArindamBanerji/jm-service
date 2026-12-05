@@ -11,6 +11,7 @@ import socket
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
+from dakshineshwari_common.egress import no_egress
 from fastapi import HTTPException
 
 
@@ -58,6 +59,8 @@ def _public_address(value: str) -> bool:
 
 async def validate_public_https(url: str) -> str:
     """Validate syntax and every resolved address immediately before use."""
+    if no_egress():
+        raise HTTPException(503, "Outbound webhooks disabled")
     try:
         parsed = urlsplit(url)
     except ValueError:

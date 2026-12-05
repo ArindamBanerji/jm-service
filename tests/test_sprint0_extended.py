@@ -40,7 +40,7 @@ async def test_next_batch_with_one_item(wire: Wire):
     project = await _project(wire, "solo")
     await _upload(wire, project, 1)
     row, = (await read(wire, project, "next-batch"))["items"]
-    assert (row["id"], row["priority_rank"], row["text_preview"]) == ("L0", 1, "Pending sample text 0")
+    assert (row["id"], row["priority_rank"], row["text_preview"]) == ("L0", 1, "")
 
 
 async def test_next_batch_max_n_cap(wire: Wire):
@@ -56,7 +56,8 @@ async def test_next_batch_max_n_cap(wire: Wire):
     assert len(first["items"]) == 200 and first["total_pending"] == 201
     assert last["items"][0]["priority_rank"] == 201
     assert len({row["id"] for row in first["items"] + last["items"]}) == 201
-    found = await read(wire, project, "next-batch?search=NEEDLE")
+    # Source text in legacy rows is outside the consented content store.
+    found = await read(wire, project, "next-batch?search=item-200")
     assert found["total_pending"] == 1 and found["items"][0]["id"] == "item-200"
 
 
@@ -162,7 +163,7 @@ async def test_quickstart_items_uploaded(wire: Wire):
     await _upload(wire, project)  # Retry the identical replay key.
     result = await read(wire, project, "next-batch")
     assert result["total_pending"] == 5
-    assert {row["text_preview"] for row in result["items"]} == {f"Pending sample text {i}" for i in range(5)}
+    assert {row["text_preview"] for row in result["items"]} == {""}
 
 
 async def test_missing_project_and_invalid_batch_bounds(wire: Wire):

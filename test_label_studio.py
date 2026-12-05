@@ -195,7 +195,6 @@ def test_ls_predict_qualified_annotator_uncapped(client):
     from datetime import datetime, timezone
     from db import repository
     from jm_core import DomainConfig
-    from db.models import Engine
 
     assert predict(client, [task(1)]).status_code == 200
     async def qualify() -> None:

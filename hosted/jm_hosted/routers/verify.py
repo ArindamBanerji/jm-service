@@ -1,0 +1,93 @@
+"""Receipt-bound verification against trusted outcome snapshots."""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from typing import cast
+from uuid import UUID, uuid4
+
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from jm_hosted.auth import tenant_id, require_role
+from jm_hosted.models import Verification, VerifyIn
+from jm_hosted.scoring.evidence import resolve_evidence
+from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.oracle import Decision, adjudicate
+from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.storage import flows
+
+router = APIRouter()
+
+
+@router.post("/spaces/{space_id}/verify", response_model=Verification)
+async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:  # type: ignore[type-arg]
+    if request.app.state.store is not None:
+        require_role(request, {"owner", "verifier"})
+        return await flows.verify(request.app.state.store, tenant, space_id, payload, request)
+    with request.app.state.write_lock:
+        space = request.app.state.spaces.get((tenant, space_id))
+        if space is None:
+            raise HTTPException(404, "Space not found")
+        now = datetime.now(timezone.utc)
+        decision = cast(Decision | None, request.app.state.decisions.get(payload.receipt_id))
+        if decision is None or decision.tenant != tenant or decision.space_id != space_id:
+            raise HTTPException(404, "Receipt not found")
+        if payload.executed_action not in space.config.actions:
+            raise HTTPException(422, "Unknown action")
+        evidence = resolve_evidence(request, decision, space.config.oracle_policy, payload)
+        if evidence.observed_at != payload.observed_at:
+            raise HTTPException(422, "Observation time does not match trusted evidence")
+        if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
+            raise HTTPException(422, "Observation time is invalid")
+        digest = hashlib.sha256(json.dumps({"request": payload.model_dump(mode="json", exclude={"signed_evidence"}), "evidence": {
+            "tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
+            "reference_id": evidence.reference_id, "evidence_id": evidence.evidence_id,
+            "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
+            "successful_action": evidence.successful_action}}, sort_keys=True).encode()).hexdigest()
+        observation_key = (payload.receipt_id, payload.evidence_id)
+        saved = request.app.state.observations.get(observation_key)
+        if saved is not None:
+            if saved["digest"] != digest:
+                raise HTTPException(409, "Conflicting evidence replay")
+            return cast(Verification, saved["response"])
+        if payload.receipt_id in request.app.state.finals:
+            raise HTTPException(409, "Final judgment already exists")
+        try:
+            verdict, resolved = adjudicate(decision, evidence, payload.executed_action, datetime.now(timezone.utc))
+        except ValueError:
+            raise HTTPException(422, "Evidence is not valid for this receipt") from None
+        candidate_finals = dict(request.app.state.finals)
+        if verdict != "NO_LABEL":
+            candidate_finals[payload.receipt_id] = verdict
+        scoped = [d for d in request.app.state.decisions.values() if d.tenant == tenant and d.space_id == space_id]
+        current_gate = category_gate(decision.category, scoped, candidate_finals)
+        window = sorted((d for d in scoped if d.category == decision.category),
+                        key=lambda d: (d.scored_at, d.receipt_id))[-100:]
+        learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN"
+        if learned:
+            scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
+            scorer.update(np.asarray(decision.factors, dtype=np.float64),
+                          category_index=space.config.categories.index(decision.category),
+                          action_index=space.config.actions.index(decision.recommended_action),
+                          correct=verdict == "CONFIRM",
+                          gt_action_index=space.config.actions.index(resolved) if resolved is not None else None,
+                          confidence=decision.confidence)
+            space.revision += 1
+        if verdict != "NO_LABEL":
+            request.app.state.finals[payload.receipt_id] = verdict
+        response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
+                                verdict=verdict, resolved_action=resolved, gate=current_gate,
+                                learned=learned, revision=space.revision)
+        request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
+        if verdict != "NO_LABEL":
+            for (hook_tenant, hook_space, hook_id), hook in request.app.state.webhooks.items():
+                if hook_tenant == tenant and hook_space == space_id and hook["active"] and verdict in hook["events"]:
+                    delivery_id = uuid4()
+                    request.app.state.deliveries[delivery_id] = {
+                        "id": delivery_id, "hook_id": hook_id, "observation_id": delivery_id,
+                        "payload": response.model_dump(mode="json"), "attempts": 0,
+                        "due_at": now, "lease_until": None, "state": "pending",
+                    }
+        return response

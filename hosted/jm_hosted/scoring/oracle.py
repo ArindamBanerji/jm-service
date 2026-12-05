@@ -1,0 +1,50 @@
+"""Trusted, receipt-scoped outcome adjudication for the in-memory pilot."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from jm_hosted.models import Verdict
+
+EvidenceState = Literal["pending", "review", "immature", "ambiguous", "success"]
+
+
+@dataclass(frozen=True)
+class TrustedEvidence:
+    tenant: str
+    receipt_id: UUID
+    reference_id: str
+    evidence_id: str
+    observed_at: datetime
+    state: EvidenceState
+    successful_action: str | None = None
+
+
+@dataclass(frozen=True)
+class Decision:
+    tenant: str
+    space_id: UUID
+    receipt_id: UUID
+    reference_id: str
+    scored_at: datetime
+    category: str
+    factors: tuple[float, ...]
+    recommended_action: str
+    cold_action: str
+    confidence: float
+
+
+def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: str, now: datetime) -> tuple[Verdict, str | None]:
+    """Use a preloaded trusted snapshot, never the caller's claim of success."""
+    if (evidence.tenant != decision.tenant or evidence.receipt_id != decision.receipt_id
+            or evidence.reference_id != decision.reference_id):
+        raise ValueError("Evidence belongs to another case")
+    if not decision.scored_at <= evidence.observed_at <= now:
+        raise ValueError("Observation time is outside the decision interval")
+    if evidence.state != "success":
+        return "NO_LABEL", None
+    if evidence.successful_action is None or evidence.successful_action != executed_action:
+        raise ValueError("Successful action is not verified")
+    return ("CONFIRM" if executed_action == decision.recommended_action else "OVERRIDE"), executed_action

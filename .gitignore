@@ -15,3 +15,10 @@ experiments/*/results/*.pdf
 
 node_modules/
 test-results/
+
+.codex_tmp/
+pw_results.txt
+hosted/common/dist/
+dlj_screenshots/
+dlj_traceable_case/
+e2e/dlj_capture_scene*

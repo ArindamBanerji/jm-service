@@ -1,0 +1,58 @@
+# jm-sdk
+
+Python package for the jm-service hosted API. The hosted wire contract is documented in [the API reference](../hosted/docs/api.md).
+
+## Install
+
+From the `jm-service` directory:
+
+```bash
+python -m pip install -e ./sdk
+```
+
+Set a scorer or owner API key and the URL of your hosted deployment:
+
+```bash
+export JM_API_KEY="<api-key>"
+export JM_BASE_URL="https://<your-hosted-api>"
+```
+
+## Quickstart
+
+Create a space, then score a case. Supply an idempotency key so the same request can be retried after a lost response.
+
+```python
+from uuid import uuid4
+
+from jm_sdk import JMClient
+
+with JMClient() as client:
+    space = client.create_space(
+        name="triage",
+        categories=["support"],
+        actions=["respond", "escalate"],
+        factors=["urgency"],
+        oracle_policy="support_outcome_v1",
+    )
+    retry_key = str(uuid4())
+    score = client.score(
+        space_id=space.id,
+        reference={"reference_id": "case_123", "reference_tags": ["pilot"]},
+        category="support",
+        factors={"urgency": 0.8},
+        idempotency_key=retry_key,
+    )
+    print(score.receipt_id, score.action, score.tier)
+```
+
+The reference ID and up to five tags are opaque identifiers: use only letters, digits, `_`, and `-`, with at most 64 characters each. Factor values must be between 0 and 1. Space configuration names must match the names used in scoring. The returned action is a recommendation; the returned tier indicates the gate's current autonomy level.
+
+## Verification
+
+To submit an observed outcome, call `client.verify(space_id, receipt_id, evidence_id, observed_at, executed_action, signed_evidence=...)`. Use a verifier or owner key. `observed_at` must be a timezone-aware `datetime`. A final result is `CONFIRM` or `OVERRIDE`; pending, review, immature, and ambiguous evidence yields `NO_LABEL`. Retry the same observation unchanged. A later observation after `NO_LABEL` needs a new evidence ID.
+
+**Production verification requires `signed_evidence`.** The customer-side oracle adapter signs the receipt-bound claims with Ed25519; the hosted service verifies them against the configured tenant, policy, and key ID. Sandbox pilots can use an operator-managed evidence fixture to verify without a signature. See [signed outcome and sandbox fixture instructions](../hosted/docs/api.md#verify-a-signed-outcome) for the exact fields, canonical signing format, and deployment configuration. Scoring itself does not require signed evidence.
+
+## Errors and retries
+
+The client raises `JMAuthError` for `401`, `JMQuotaError` for `402`, `JMForbiddenError` for `403`, `JMConflictError` for `409`, `JMValidationError` for `422`, and `JMRateLimitError` for `429`. A `429` may include `Retry-After`. Reuse the same UUID idempotency key when retrying a score; a different body with that key returns `409`.

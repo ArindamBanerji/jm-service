@@ -51,7 +51,7 @@ async def test_sample(wire: Wire):
 async def test_task(wire: Wire):
     response = await wire.request("POST", "/v1/labels/demo/tasks", status=201,
                                   json={"label_id": "task", "text": "Synthetic source"},
-                                  before_send=wire.committed("SELECT text FROM label_log WHERE label_id='task'", "Synthetic source"))
+                                  before_send=wire.committed("SELECT text FROM label_log WHERE label_id='task'", None))
     shape(response.json(), {"label_id": str, "status": str, "category": (str, NULL)})
 
 

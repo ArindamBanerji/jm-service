@@ -1920,3 +1920,679 @@ Three P1s, six P2s and one P3 were fixed. Reviewed registration through scoring 
 - Paddle checkout now hits production
 - PW: 202 passed
 - Engine hash: unchanged
+
+## Prompt 14 — Full-Cycle Load Test
+
+**Date:** 28 November 2026
+
+**Baseline:** PostgreSQL 369 distinct cases passed across two processes. Playwright 202 passed in 6.7 minutes.
+
+**Post:** PostgreSQL 369 passed in one run (40 minutes 15 seconds), with the live load test and 16 experiments deselected. Playwright 202 passed in 7.0 minutes. The live load test passed separately in 97.98 seconds.
+
+### Test summary
+
+Five concurrent customers each requested a fresh trial key through the admin API, created a project and submitted two waves of 50 distinct synthetic records in batches of ten. Each customer verified its first 20 scores, checked the pending queue and project ownership, and exported the project as JSONL. The workload offered 500 items and requested 100 verifications.
+
+The test ran over HTTP against Uvicorn at `http://localhost:8080` with a disposable PostgreSQL 17 database. Each customer's scoring and verification requests used the same annotator, and learned queue ranking activated for all five after 20 verifications. The test reconciled export IDs, text, categories and confidence against scoring receipts and checked the stored verification metadata.
+
+### Results
+
+| Customer | Domain | Items scored | Verified | Exported | Scoring batch p50 | Status |
+|---|---|---:|---:|---:|---:|---|
+| 1 | Sentiment | 50 | 20 | 50 | 3,512.1 ms | PASS (trial cap) |
+| 2 | Support | 50 | 20 | 50 | 3,438.5 ms | PASS (trial cap) |
+| 3 | Moderation | 50 | 20 | 50 | 3,481.4 ms | PASS (trial cap) |
+| 4 | Clinical | 50 | 20 | 50 | 3,383.3 ms | PASS (trial cap) |
+| 5 | Invoice | 50 | 20 | 50 | 3,511.6 ms | PASS (trial cap) |
+
+**Totals:** 250 scored, 100 verified, 250 exported, 5/5 exports reconciled and 1,065/1,065 assertions passed. Across the 25 successful ten-item HTTP batches, p50 was **3,481.4 ms** and nearest-rank p95 was **3,919.5 ms**. Per-customer median verification latency ranged from 2,291.0 to 2,372.3 ms.
+
+**Rate limit hits:** 25. Every second-wave batch received HTTP 429 with the daily 50-label trial limit. All five customers continued to export. The run therefore has no successful second-wave latency sample.
+
+### Issues found
+
+The live load test found no application correctness failures. It used the shipped verification route `POST /v1/projects/{id}/labels/verify` with the label ID in the body. JSONL exports identify labels with `current_label_id` and `root_label_id`.
+
+The first PostgreSQL baseline process on the disposable cluster passed 249 cases, failed two and then stopped on a 120-second timeout. A fresh process ran the two failures and every remaining case, passing all 120. The two retries covered independent connector processes and startup with an invalid database authority.
+
+Mypy passed for the new test. After both final regression suites, the SHA-256 of `jm_core.py` was `1922316f0998df0d071318c8a82192c880890ff9dddfa62bf399f02f04469e09`.
+
+### Files created
+
+- `tests/test_full_cycle_load.py` — live HTTP test, customer data generators and console report. Set `ADMIN_API_KEY` and optionally `BASE_URL`, then run `python -m pytest tests/test_full_cycle_load.py -v -s --timeout=300`.
+- Updated `docs/session_state.md` with the measurements and regression results.
+
+## Prompt 15 — Railway Production Load Test
+
+**Date:** 28 November 2026
+
+**Target:** https://dlj.dakshineshwari.net
+
+**No code modified.** The SHA-256 of `jm_core.py` matched the frozen value before and after the run: `1922316f0998df0d071318c8a82192c880890ff9dddfa62bf399f02f04469e09`.
+
+### Admin key retrieval
+
+The PowerShell login profile supplied both `ADMIN_API_KEY` and `DLJ_ADMIN_API_KEY`, each 43 characters long. The test used `ADMIN_API_KEY` directly and read the Railway target from `BASE_URL`.
+
+### Results
+
+| Customer | Domain | Items scored | Verified | Exported | Scoring batch p50 | Status |
+|---|---|---:|---:|---:|---:|---|
+| 1 | Sentiment | 50 | 20 | 50 | 1,021.1 ms | PASS |
+| 2 | Support | 50 | 20 | 50 | 1,007.1 ms | PASS |
+| 3 | Moderation | 50 | 20 | 50 | 987.3 ms | PASS |
+| 4 | Clinical | 50 | 20 | 50 | 1,008.3 ms | PASS |
+| 5 | Invoice | 50 | 20 | 50 | 1,005.2 ms | PASS |
+
+The existing test passed in 36.30 seconds with the 600-second timeout. All 1,065 assertions passed. Across five tenants, 250 items scored, 100 were verified and all 250 appeared in the five exports. The 25 successful ten-item scoring batches had a p50 of 1,007.6 ms and a p95 of 1,258.1 ms.
+
+### Railway vs Local comparison
+
+| Successful ten-item HTTP batch | Local (Prompt 14) | Railway (Prompt 15) |
+|---|---:|---:|
+| Scoring p50 | 3.4814 s | 1.0076 s |
+| Scoring p95 | 3.9195 s | 1.2581 s |
+
+### Data verification
+
+Each customer saw exactly one project during the test. After pytest completed, fresh GET requests authenticated with the sentiment customer's key returned the same project and 50 JSONL rows. All 50 IDs matched its scoring receipts and had valid categories and confidence values. Exactly 20 IDs matched its verification receipts, with an approval action, positive outcome, verification timestamp, verified review state and the expected annotator.
+
+### Issues found
+
+- The requested `/health` path returned HTTP 404. Railway's configured `/v1/health` returned HTTP 200 with healthy status, both databases connected and the engine hash verified.
+- The daily trial cap produced 25 expected HTTP 429 responses, five per customer. All second-wave batches reached the cap, so second-wave scoring latency was unavailable. No request timed out.
+
+## DLJ Video Demo Seed Script Generator
+
+**Date:** 1 December 2026
+
+### Generated
+
+- `e2e/dlj_seed_project.js` — dependency-free beyond the repository's existing `@playwright/test`; creates the production project, imports and synchronously scores 51 label rows, verifies each returned score, prints queue/conservation/dashboard state, and opens the project dashboard with `rgi-api-key` in local storage.
+- `e2e/dlj_seed_labels.csv` — manual-upload fallback with the same 17 ticket texts repeated for three annotators (51 rows).
+
+### Exact API contracts used
+
+- Authentication: `X-Api-Key: <DLJ_API_KEY>` on every API request.
+- `POST /v1/projects`: `{name, public_domain_id, categories, factors, actions, content_type, label_schema}`. The script uses categories `Billing`, `Returns`, `Technical`; factors `model_confidence`, `item_difficulty`; actions `approve`, `reject`; and the `text`/`single` modality.
+- `POST /v1/projects/{project_id}/labels/batch`: `{request_key, items}` where each item is `{label_id, category, annotator_id, factors, text, notes}`. This endpoint performs scoring synchronously and returns `{batch_size, results}`; there is no separate project-scoped score request.
+- `POST /v1/projects/{project_id}/labels/verify`: `{label_id, actual_action, verified_outcome, annotator_id, reason, notes}`. The script confirms 42 rows (`verified_outcome: true`) and overrides the nine rows representing the three unanimous planted errors (`verified_outcome: false`).
+- Read checks: `GET /v1/projects/{project_id}/labels/pending`, `/next-batch`, `/autonomy`, `/sla`, `/dashboard/overview`, `/dashboard/corrections`, `/dashboard/compounding`, and `/dashboard/iaa`.
+
+### Assumptions and limitations
+
+- The project name is fixed as requested; `public_domain_id` and all label IDs receive a run-specific suffix so repeated manual runs do not collide.
+- A conceptual ticket is represented by three unique API label rows because `label_id` must be unique. `ProjectImportItem` has no `source_task_id`, so identical text plus distinct `annotator_id` values expresses unanimous labeling, but the IAA endpoint may not count the rows as overlapping tasks.
+- A false verification records that the scored recommendation/outcome was wrong; it does not mutate the stored category. The verification reason records the expected category for each planted error.
+- HTTP failures print status and response body and do not abort later independent calls. Dependent steps are explicitly skipped if project creation or synchronous scoring provides no usable ID/result.
+- Verification uses the scoring response's recommendation as `actual_action` for confirmations and its opposite for overrides, matching the server's approve/reject semantics.
+- `node -c e2e/dlj_seed_project.js` passed. CSV validation found 51 rows, 17 unique texts, three annotators, and exactly three rows per text. The script was not executed against production.
+
+## DLJ Video Capture and Drift Helper
+
+**Date:** 1 December 2026
+
+### Generated
+
+- `e2e/dlj_video_capture.js` — authenticates from environment variables, resolves the project's public domain through `GET /v1/projects/{id}`, records Scenes 2–4 in three headed 1920×1080 Playwright contexts, saves named WebM files and key screenshots, and pauses for Enter between scenes.
+- `e2e/dlj_trigger_drift.js` — discovers the live factor schema, imports ten new Billing rows through the synchronous project batch endpoint, records ten false outcomes through the project verification endpoint, and prints the resulting autonomy tier.
+
+### Hash routes discovered
+
+- `/#/projects/{projectId}/queue` → `ScoredQueue`
+- `/#/projects/{projectId}/review/{labelId}` → `ReviewCard`; smart review adds `?queue=smart`
+- `/#/projects/{projectId}/dashboard` → `Dashboard`
+- Other project routes in `App.tsx`: `/upload`, `/analytics`, `/annotators`, `/settings`, `/predictions`, and `/integrations` under the same project prefix.
+- React uses `createHashRouter`. Sidebar `NavLink` elements navigate between Scored Queue and Dashboard. Each queue row's `Review →` link opens its detail; clicking the row itself does not navigate.
+
+### Selectors and component origins
+
+- Queue rows: `.table tbody tr` from `ScoredQueue`; review link role/name `Review →`; learning-value column role/name `Learning value`; smart-ranking checkbox role/name `Smart Queue`.
+- Queue priority: Smart Queue calls `GET /v1/projects/{id}/next-batch` and renders highest centroid distance first. The UI has no explicit “flagged” badge; learning value is the visible prioritization signal.
+- Review factors: heading `Factor signals` in `ReviewCard`; each `FactorBar` renders `.factor`, `.factor-top`, `.track`, and `.fill`. The number of bars is data-driven from `item.factors`.
+- Override controls: comboboxes `Known outcome` and `Override action`, then button `Override (O)` in `ReviewCard`. The button submits immediately; there is no separate Confirm/Submit dialog. The script waits for the real `/labels/verify` response before continuing.
+- Dashboard trajectory: heading `Compounding accuracy`, surrounding `.card.card-pad`, and Recharts `.recharts-responsive-container` in `Dashboard`.
+- Governance: heading `Autonomy ladder`; `TierBadge` emits `.tier-green`, `.tier-amber`, or `.tier-red`.
+- Trust status: `SLABadge` emits `.sla-badge` with `role="status"` and a `Quality SLA: ...` accessible name; Scene 4 captures it as the product's implemented trust indicator.
+- Authentication: `App.tsx` reads `rgi-api-key` and `rgi-domain` from local storage during mount. `api.ts` sends `X-Api-Key`. With no key the SPA still renders and shows signup affordances; it does not redirect to a login page.
+
+### Assumptions and limitations
+
+- The capture script was syntax/static checked only and was not run against production. Live availability of pending rows could not be confirmed. Scenes 2 and 3 require at least two unverified rows because Scene 2 consumes one verification.
+- The storyboard calls the selected row “flagged,” but the actual queue exposes Smart Queue learning value rather than a flag marker. The script enables Smart Queue and selects its top-ranked row.
+- The storyboard calls for six factors, but the current frontend renders however many factor values the project stores. The known seed scripts use `model_confidence` and `item_difficulty`; the capture logs the actual rendered count instead of asserting six.
+- Override success is represented by a successful API response followed by the review component's next-item/queue navigation. There is no confirmation animation or modal in current code.
+- The compounding curve is cumulative verified accuracy. A false override can move it down rather than “tick up”; the chart still records the new evidence point.
+- Ten false Billing outcomes do not guarantee GREEN→AMBER/RED. The helper prints success only when the live autonomy endpoint reports a demotion and otherwise warns not to claim the transition. Current policy depends on verified counts, rolling accuracy, and conservation windows.
+- Both syntax checks passed: `node -c e2e/dlj_video_capture.js` and `node -c e2e/dlj_trigger_drift.js`.
+
+## DLJ Video Capture Queue/Toggle/Drift Fixes
+
+**Date:** 1 December 2026
+
+### Fixes
+
+- Added `e2e/dlj_seed_unverified.js`. It imports ten scored but unverified API rows: five Billing, three Returns, and two Technical. The first three Billing rows share one hero text and represent three annotators unanimously assigning the planted wrong category (Billing instead of Returns). It calls no verification endpoint and prints `X-Total-Count` from `GET /v1/projects/{id}/labels/pending`.
+- Hardened `enableSmartQueue` in `e2e/dlj_video_capture.js`. It reads `isChecked()` first, does nothing when already enabled, clicks only when disabled state is false and checked state is false, and uses a DOM click fallback before asserting the resulting state.
+- Reworked `e2e/dlj_trigger_drift.js` to calculate the required false-outcome volume from the live Billing `verified_count`. It discovers project factors, honors the 100-item batch limit, verifies every scored row false, checks autonomy after each batch, and stops as soon as RED appears.
+
+### Tier and conservation rules discovered
+
+- Tier assignment in `policy_engine.py`: RED when the conservation gate fails, accuracy is unavailable, or fewer than 30 outcomes exist; AUTONOMOUS at 200+ verified and at least 85% cumulative accuracy; GREEN at 100+ and at least 80%; otherwise AMBER.
+- Rolling demotion uses the latest 50 category outcomes: AUTONOMOUS falls to GREEN below 83%; GREEN falls to AMBER below 75%. Accuracy-based demotion never directly produces RED.
+- Category autonomy stats rebuild a separate `ConservationState` for each category from chronological verified evidence.
+- Conservation uses a 400-outcome accuracy window. `baseline_accuracy` is established at category verification 400. Its short rate window contains 20 outcomes. L3 fails when short-window accuracy is below 85% of baseline; any failed gate forces RED. L2 fails below 70% of baseline. L1 uses aggregate `α·q·V` evidence.
+- At the supplied Billing state (211 verified, 92.4%), the estimated correct count is 195. The deterministic RED calculation is `max(20, 400 - 211) = 189` consecutive false outcomes. This reaches 400 total at approximately 48.75% cumulative accuracy and leaves the last 20 outcomes at 0%, causing L3 rate failure. The earlier ten false outcomes could only demote AUTONOMOUS to GREEN because no per-category 400-outcome baseline existed yet.
+
+### Verification
+
+- `node -c e2e/dlj_seed_unverified.js` passed.
+- `node -c e2e/dlj_video_capture.js` passed.
+- `node -c e2e/dlj_trigger_drift.js` passed.
+- No production API call or browser capture was executed during these fixes.
+
+## JM-SERVICE Astra Review
+
+- Date: 2026-12-03
+- Status: PASS (plan and narrative review)
+- Findings: 21 total (12 P1, 8 P2, 1 P3)
+- P1 fixes applied: 12/12
+- P2 fixes applied: 8/8
+- P3: 1/1 HTML repair applied
+- Cross-document sync: clean on strategy, both benchmark populations, all 14 external competitors and all five domain oracles. Narrative: docs/design/MCDM That Learns.md.
+- HTML valid: yes (strict HTML5 parse; Edge 390px/1280px checks).
+- Pricing consistency: all ten requested value checks and breakeven arithmetic pass. Builder $0.005, Volume $0.001, full Volume $0.004; $19 and 3,800 are historical scenario assumptions.
+- Key gaps filled: 16 route contracts, Pydantic models, 12-table SQL, replay/idempotency, evidence validation, billing transitions, webhook/meter directions, deploy config, incident response and eight gated prompts.
+- Files: docs/design/jm-service-Plan.md, docs/design/jm-service Plan.md (identical existing-name copy), docs/design/jm-service Plan.html, docs/design/MCDM That Learns.md, docs/design/jm-service-astra-findings.md.
+- Verification: GAE 0.8.0 score/correction and tensor round-trip, Pydantic schema generation, PostgreSQL 17.9 transactional DDL, TOML parse, Markdown/HTML listings and evidence links.
+- Remaining work: implement JM-1a–JM-7, run PostgreSQL 16 CI, validate each domain oracle independently, exercise signed test-mode billing and staging rollback/restore, and measure cost and availability before publishing commercial commitments.
+
+## PADDLE-MIGRATION: Lemon Squeezy → Paddle
+
+- Date: 2026-12-03
+- Status: PASS (design documents and verification).
+- Files updated: docs/design/jm-service-Plan.md, docs/design/jm-service Plan.md, docs/design/jm-service Plan.html, docs/design/jm-service-astra-findings.md, docs/design/dlj_product_design_v1.md and docs/session_state.md.
+- Lemon Squeezy references remaining: 0 in the three active plan files. Across docs/design, 4 historical matching lines remain in the DLJ cutover note and the prior Astra review. The MCDM narrative contained no billing-provider references.
+- Paddle references added: 136 net case-insensitive occurrences across the five edited design files, counting identifiers and URLs and excluding this log.
+- DLJ migration note created: yes, in §9 of docs/design/dlj_product_design_v1.md. Production cutover, legacy subscriber inventory and first live invoice reconciliation are PLANNED before March 31, 2027.
+- Key changes:
+  - The legacy ls_customer_id mapping is tenants.paddle_customer_id in the JM design. The pre-edit DDL had a generic billing_accounts.customer_id.
+  - PADDLE_API_KEY and PADDLE_WEBHOOK_SECRET are the deployment secrets replacing LEMON_SQUEEZY_* and the intervening STRIPE_* configuration.
+  - The planned billing/lemon_squeezy.py adapter is billing/paddle.py. The reviewed plan previously called it stripe_adapter.py.
+  - JM-4 now specifies the official Paddle Python SDK, signed inbound events, receipt-level usage metering, monthly usage charges, tier enforcement and sandbox invoice reconciliation.
+- Verification: both Markdown copies are byte-identical. Strict HTML5 parsing passed. Billing table rows, SQL, package paths and billing paragraphs agree between Markdown and HTML. For 1,000 paid decisions the documented rates produce $5 Builder, $1 Volume or $4 Volume full before fees and tax.
+- Open operational gates: validate JM's zero-base checkout and usage-only charge in Paddle sandbox, then complete DLJ's production checklist using verified subscriber and invoice records.
+
+## DATA-SAFETY-INTEGRATION: Fable Design -> Plan + DLJ
+
+- Date: 2026-12-03
+- Status: PASS for design integration and document-contract verification. Product implementation is scheduled.
+- Files read: docs/session_state.md, docs/design/jm-service-Plan.md and its Markdown/HTML mirrors, docs/design/industry_data_safety_patterns_v1.md, dlj_product_design_v1.md, dlj_annotation_ui_design_v2.md, dlj_arch_redesign_v1/v2.md, dlj_multimodal_design_v2/v3.md, dlj_post_track2_design_v1/v2.md, the discovered docs/quality/dlj_*.md reviews, docs/quality/accepted_risks.md, docs/astra_sweep_1_findings.md, docs/astra_sweep_2_findings.md and tests/harness/README.md. Source reviewed included jm_service.py, db/models.py, db/migrate.py, labeling_router.py, modality.py, label_studio.py, label_health/{api,ingest,analyze,render}.py, auth.py, billing.py, scheduler.py, frontend/src/screens/{Upload,HealthReport}.tsx and the Python/TypeScript file inventories.
+- Files modified: docs/design/jm-service-Plan.md, docs/design/jm-service Plan.md, docs/design/jm-service Plan.html, docs/design/dlj_product_design_v1.md, docs/session_state.md.
+- Files created: docs/design/dlj-design.md, docs/legal/dpa-template.md.
+- JM: replaced the proposed freeform context and prior plan's case reference with a bounded reference_id plus reference_tags, strict native/compat validation and ledger exposure. Added tenant-level ZDR, nullable factors, DB-enforced retention, customer-side verification and checkpoint recovery.
+- JM: added data-safety architecture, the five dakshineshwari-common modules, weekly delivery gates and seven executable safety prompts.
+- DLJ: specified preprocessing across report/import/connector paths, tenant pseudonyms, residual PII checks, metadata-only reports, project consent, text expiry and self-hosted enforcement.
+- DPA: three commitments for each product covering processing scope, tenant-private use with no content telemetry, and deletion.
+- LOC delta: ~770 across both products (70 + 330 + 200 + 170). Seven safety prompts account for 470 implementation LOC and 57 new tests. Weekly cumulative estimate is 177 including the existing 120 base cases.
+- Findings fixed: (1) actual hosted ScoreIn used case_ref and compat accepted a raw string; both now have a typed reference boundary. (2) Six factors are an example within a configured space. (3) An outcome alone cannot update geometry after factors are discarded; admitted ZDR updates require matched transient resupply and a full runtime checkpoint. Gate and paired JEV retain their receipt-based definitions. (4) Raw evidence remains in the customer's oracle. (5) DLJ projects use domains and uploads have multiple ingress/spooling paths, including legacy NER excerpt validation. (6) Historical data requires cleanup before a stripped-mode claim. (7) Hosted consent scopes only source text and requires TTL, withdrawal and safe restore. (8) Both estimates and test totals now reconcile. Prior Paddle cutover history remains in the consolidated design.
+- Verification: reviewed modified JM sections, DLJ amendment and both DPA schedules; Markdown mirrors are byte-identical, HTML5 parses and amended body blocks match. Exercised documented Pydantic model boundaries, invalid extras, serialized compat and strict ZDR flag. Applied documented JM DDL on temporary PostgreSQL 17.9 and checked six allowed/forbidden retention combinations. PostgreSQL 16 CI, actual endpoint/retention tests, restore drills and enterprise legal review remain implementation gates.
+- Prompts defined: JM-SAFE-1, JM-SAFE-2, JM-SAFE-3, JM-SAFE-4, DLJ-SAFE-1, DLJ-SAFE-2, DLJ-SAFE-3.
+
+## PG-VERSION-FIX
+- Date: 2026-12-03
+- Status: PASS
+- Fix: "PostgreSQL 16" -> "PostgreSQL 16 or later. CI tests against the current stable release."
+- Files: jm-service-Plan.md, jm-service Plan.md (Markdown mirror), jm-service Plan.html
+
+## JM-1a + SAFE-1 + SAFE-3-PII: Scaffold + Reference + PII Validator
+- Date: 2026-12-03
+- Status: PASS
+- Files created: hosted/jm_hosted/__init__.py, hosted/jm_hosted/auth.py, hosted/jm_hosted/common/__init__.py, hosted/jm_hosted/common/pii_validator.py, hosted/jm_hosted/config.py, hosted/jm_hosted/main.py, hosted/jm_hosted/models.py, hosted/jm_hosted/routers/__init__.py, hosted/jm_hosted/routers/billing.py, hosted/jm_hosted/routers/compat.py, hosted/jm_hosted/routers/gate.py, hosted/jm_hosted/routers/health.py, hosted/jm_hosted/routers/jev.py, hosted/jm_hosted/routers/ledger.py, hosted/jm_hosted/routers/score.py, hosted/jm_hosted/routers/spaces.py, hosted/jm_hosted/routers/tenants.py, hosted/jm_hosted/routers/usage.py, hosted/jm_hosted/routers/verify.py, hosted/jm_hosted/routers/webhooks.py, hosted/jm_hosted/scoring/__init__.py, hosted/jm_hosted/scoring/scorer_wrapper.py, hosted/tests/__init__.py, hosted/tests/conftest.py, hosted/tests/test_health.py, hosted/tests/test_models.py, hosted/tests/test_pii_validator.py, hosted/tests/test_score.py, hosted/tests/test_spaces.py, hosted/pyproject.toml, hosted/requirements.lock
+- Models defined: 27 Pydantic classes, including the shared Wire base and generic Page.
+- Tests: 38 expected, 43 actual passed, 0 failed. One upstream Starlette TestClient deprecation warning.
+- mypy: clean for 22 package files in strict mode; 7 test files clean with package config.
+- Import isolation: PASS. Base hosted imports load no DLJ or legacy jm_service modules.
+- PII patterns: email, SSN, phone, card with Luhn validation.
+- False positive tests: coordinates, timestamps and bbox.
+- Key decisions: in-memory store until JM-3; later router modules are unmounted stubs; GAE 0.8.0 and NumPy 1.26.4 pinned in an isolated hosted environment; fixture API keys only until JM-3.
+- Open for JM-1b: scoring/oracle.py, gate.py and verify route.
+- Open for SAFE-3 W2: audit chain module.
+- Verification: all source and test files parsed and reviewed; scorer records separate live and cold actions; invalid request responses omit supplied values. Dependency lock generated from the isolated environment.
+
+## P2: JM-1b + JM-2 — Scoring/Oracle/Gate/Verify + Compat
+- Date: 2026-12-03
+- Status: PASS
+- Files created: hosted/jm_hosted/scoring/oracle.py, hosted/jm_hosted/scoring/gate.py, hosted/tests/p2_helpers.py, hosted/tests/test_verify.py, hosted/tests/test_gate.py, hosted/tests/test_compat.py.
+- Files modified: hosted/jm_hosted/main.py, hosted/jm_hosted/routers/score.py, hosted/jm_hosted/routers/verify.py, hosted/jm_hosted/routers/gate.py, hosted/jm_hosted/routers/compat.py.
+- Tests: 68 expected in the prompt; 75 actual passing (43 P1 + 32 P2), 0 failed. P2 adds 13 verification, 9 gate and 10 compat cases, counting the parametrized final-label case as two. One upstream Starlette TestClient deprecation warning.
+- mypy: clean for 24 package files in strict mode and 11 test files with package config.
+- Key decisions: preloaded receipt-scoped trusted evidence drives verdicts; untrusted caller action alone cannot establish success. The first final labels are recorded but held until the per-category gate opens at 20 verified scores. The in-memory lock serializes score, verify and gate writes/reads; JM-3 will add PostgreSQL transactions and production authentication. Standard-mode factors only; ZDR HMAC commitment and checkpoint verification remain for P4a. Operator ACT flag defaults false.
+- Open for P3: PostgreSQL storage, Alembic migrations and production auth. Open for P4a: ZDR HMAC commitment and checkpoint verify path. Open for SAFE-3 W2: audit chain.
+- Cumulative: 75 passing tests, Step 2 of 8.
+
+## P3+P4a: Storage + ZDR
+- Date: 2026-12-04
+- Status: PASS (local SQLite gate; PostgreSQL staging rehearsal remains)
+- P1/P2 pre-check: PASS (baseline: 75 tests).
+- Package structure discovered: `hosted/jm_hosted/models.py`, `auth.py`, `main.py`, `scoring/{scorer_wrapper,oracle,gate}.py`, `routers/{spaces,score,verify,gate,compat}.py`; P1/P2 used `app.state` dictionaries and no Store class.
+- Part A: five Alembic revisions, SQLAlchemy schema and async PostgresStore, database-backed score/verify/gate/space/compat transactions, Bearer auth and rate windows, operator tenant/key/usage routes, tenant-scoped audit hash chain. Fresh migration upgrade/downgrade exercised on SQLite; PostgreSQL offline DDL compiles.
+- Part B: immutable tenant ZDR flag, versioned HMAC over canonical ordered float64 ScoreIn, SQL NULL decision factors and database CHECK, transient verify factor resupply, authenticated full scorer checkpoint and next-update replay across app restart. Held and NO_LABEL outcomes require no factors.
+- New tests: 63 (Part A: 43, Part B: 20). Total suite: 138 passed, 0 failed (75 baseline + 63 new).
+- mypy: clean, strict package check (36 source files).
+- Files created: `hosted/alembic.ini`, `hosted/migrations/{__init__,env,schema}.py`, `hosted/migrations/script.py.mako`, `hosted/migrations/versions/{__init__,001_spaces,002_decisions,003_webhooks,004_usage,005_data_safety}.py`, `hosted/jm_hosted/db/{__init__,models}.py`, `hosted/jm_hosted/storage/{__init__,postgres,flows}.py`, `hosted/jm_hosted/middleware/{__init__,auth}.py`, `hosted/jm_hosted/safety/{__init__,audit,zdr}.py`, `hosted/jm_hosted/scoring/checkpoint.py`, `hosted/jm_hosted/routers/admin.py`, `hosted/tests/p3_helpers.py`, `hosted/tests/{test_migrations,test_store,test_auth,test_admin,test_audit,test_zdr}.py`.
+- Files modified: `hosted/jm_hosted/{auth,main,models}.py`, `hosted/jm_hosted/routers/{spaces,score,verify,gate,compat,health}.py`, `hosted/tests/conftest.py`, `hosted/pyproject.toml`, `hosted/requirements.lock`.
+- Open staging gates: run upgrade/downgrade and concurrent replay against PostgreSQL 16+ with separate connections; verify external audit head anchoring and authenticated customer-side evidence adapter. The five fresh-install revisions carry the final retention columns in 001/002; a legacy pre-safety 004 data backfill was not exercised because hosted had no prior database.
+
+## P4b: Paddle Billing (JM-4)
+
+- Date: 2026-12-04
+- Status: PASS (local SQLite and mocked Paddle gate; provider staging remains)
+- Pre-check: PASS (baseline: 138 tests). Discovered the existing `hosted/jm_hosted/{storage,db,middleware,safety,routers}` package and P3+P4a migrations 001-005 before changes.
+- Billing: Paddle SDK raw-body signature verification and durable event deduplication, checkout intent and subscription binding, tier entitlements, Decimal receipt metering, month-close carry and batch sealing, lost-reply quarantine and provider transaction matching. New migration 006 stores checkout intents.
+- Routers: signed `/v1/billing/events`, tenant `/v1/usage`, owner plan/checkout/portal routes; score transaction enforces Explorer quota, writable space, past-due status and frozen paid rate with an atomic outbox row. UTC month rollover inherits the effective plan.
+- Audit chain: signed activation, cancellation and settlement events bind their event IDs to audit object IDs; tier changes and charge submissions append in their state transactions.
+- New tests: 26 in `hosted/tests/test_billing.py` (mock Paddle only). Total suite: 164 passed, 0 failed (138 baseline + 26 new).
+- mypy: clean, strict package check (41 source files).
+- Files created: `hosted/jm_hosted/billing/{__init__,paddle,tiers,metering}.py`, `hosted/jm_hosted/worker.py`, `hosted/migrations/versions/006_checkout_intents.py`, `hosted/tests/test_billing.py`.
+- Files modified: `hosted/jm_hosted/{db/models.py,main.py,middleware/auth.py,routers/admin.py,routers/billing.py,routers/usage.py,safety/audit.py,storage/flows.py}`, `hosted/{pyproject.toml,requirements.lock}`.
+- Open staging gates: reconcile a real signed Paddle sandbox checkout and first usage-only invoice, confirm saved payment details and provider minimum, rehearse PostgreSQL concurrency and webhook ordering. The final cancellation bill and residual write-off path still needs a provider-backed policy and evidence before paid launch.
+
+## P5: dakshineshwari-common Extraction (SAFE-4)
+
+- Date: 2026-12-04
+- Status: PASS (local wheel and refactor gate)
+- Pre-check: PASS (baseline: 164 hosted tests from P4b).
+- Extracted modules: `pii_validator`, `auth`, `tenant`, `billing/paddle`, `audit` into `dakshineshwari-common==0.1.0`. The wheel is `hosted/common/dist/dakshineshwari_common-0.1.0-py3-none-any.whl` and includes `py.typed`.
+- Injection points: `KeyRepository`, `TenantStore` and optional `LifecycleStore`, `EventRepository`, `ChainStore`, and `PaddleConfig`; JM retains its own SQLAlchemy, FastAPI, tier and event-processing adapters. The common source has zero JM or DLJ imports.
+- New tests: 7 in `hosted/common/tests/test_common.py`, including a clean-process import and DLJ-style repositories, secrets, fixed tariff and audit operation.
+- Existing tests: 164 passed, matching baseline exactly. Total suite: 171 passed, 0 failed.
+- mypy: clean in strict mode for 41 JM source files and 7 common source files.
+- Files created: `hosted/common/pyproject.toml`, `hosted/common/.gitignore`, `hosted/common/src/dakshineshwari_common/__init__.py`, `pii_validator.py`, `auth.py`, `tenant.py`, `audit.py`, `py.typed`, `billing/__init__.py`, `billing/paddle.py` (the short names share that source directory), `hosted/common/tests/test_common.py`, and `hosted/common/dist/dakshineshwari_common-0.1.0-py3-none-any.whl`.
+- Files modified: `hosted/jm_hosted/{common/pii_validator.py,middleware/auth.py,safety/audit.py,storage/postgres.py,billing/paddle.py,billing/metering.py,routers/admin.py,routers/billing.py,routers/score.py,routers/spaces.py}`, `hosted/{pyproject.toml,requirements.lock}`.
+- DLJ consumer test: PASS with injected fake stores and distinct secrets; no DLJ application deployment was changed.
+- Open: JM has no suspend/delete/purge implementation to extract yet; the common lifecycle contract delegates these operations to product stores. The private wheel must be published to the intended package index before non-editable installation outside this workspace.
+## P6a: JEV + Ledger + Webhooks (JM-5)
+- Date: 2026-12-04
+- Status: PASS
+- Pre-check: PASS (baseline: 171 tests)
+- JEV: `hosted/jm_hosted/scoring/jev_measure.py`, `hosted/jm_hosted/routers/jev.py` (full + free report)
+- Ledger: `hosted/jm_hosted/routers/ledger.py` (cursor pagination, HMAC-signed upper watermarks)
+- Webhooks: `hosted/jm_hosted/routers/webhooks.py` (HTTPS/public validation, CRUD, Fernet-encrypted secrets)
+- Delivery: `hosted/jm_hosted/worker.py` (retry schedule, leases, SKIP LOCKED, HMAC delivery)
+- New tests: 21
+- Total suite: 192 passed
+- mypy: clean (`42` hosted source files)
+- Files created:
+  - `hosted/jm_hosted/scoring/jev_measure.py`
+  - `hosted/jm_hosted/routers/jev.py`
+  - `hosted/jm_hosted/routers/ledger.py`
+  - `hosted/jm_hosted/routers/webhooks.py`
+  - `hosted/tests/test_jev.py`
+  - `hosted/tests/test_ledger.py`
+  - `hosted/tests/test_webhooks.py`
+  - `hosted/tests/test_delivery.py`
+- Files modified:
+  - `hosted/jm_hosted/main.py`
+  - `hosted/jm_hosted/routers/verify.py`
+  - `hosted/jm_hosted/storage/flows.py`
+  - `hosted/jm_hosted/worker.py`
+  - `hosted/pyproject.toml`
+
+## DLJ Astra Sweep — Dec 4, 2026
+
+- Date: 2026-12-04
+- Status: PASS on the requested test, browser scenario and mypy gates.
+- Baseline: 386 tests (385 passed, 1 failed). The full-cycle load test assumed a listening localhost server. S31 passed during this baseline run.
+- S28/S32 fix: A late save response restored an older tag-input snapshot. The review card now keeps the current input through same-label reloads and expected successor navigation. All five unchanged browser scenarios passed, including the S31 assertions at lines 255 and 271.
+- Findings: 4 P1, 12 P2, 1 P3 grouped by root cause across all eight dimensions.
+- All fixed: NO. All P1 and P2 findings are fixed. One unused import remains under the P3 import-cleanup finding because changing the frozen engine would invalidate its startup checksum.
+- Final: 393 tests passed, 0 failed, 0 skipped. Seven cases were added to the requested suite and two atomicity cases to the separate legacy suite.
+- mypy: clean across 161 files. The frontend build and e2e TypeScript checks passed.
+- Additional verification: Both migration dialects passed their applicable cases. Isolated loopback scoring latency was 38.52 ms median and 56.85 ms p95 over 30 committed writes.
+- Package inventory, severity register and test details: [DLJ sweep report](quality/dlj_astra_sweep_2026-12-04.md).
+- Files modified or created:
+  - `.github/workflows/harness.yml`
+  - `db/connection.py`
+  - `db/migrate.py`
+  - `docs/quality/accepted_risks.md`
+  - `docs/quality/dlj_astra_sweep_2026-12-04.md`
+  - `docs/session_state.md`
+  - `e2e/dlj_db_fix.py`
+  - `e2e/dlj_seed_project.js`
+  - `e2e/dlj_seed_project_v2.js`
+  - `e2e/dlj_seed_project_v3.js`
+  - `e2e/dlj_video_capture.js`
+  - `experiments/invariant_ablation/run_i4_extended.py`
+  - `frontend/dist/index.html`
+  - `frontend/src/screens/ReviewCard.tsx`
+  - `jm_api_demo.py`
+  - `jm_experiment.py`
+  - `jm_service.py`
+  - `label_health/api.py`
+  - `label_health/ingest.py`
+  - `label_studio.py`
+  - `labeling_router.py`
+  - `projects_router.py`
+  - `pyproject.toml`
+  - `scripts/check_round6.py`
+  - `scripts/dlj_latency_bench.py`
+  - `scripts/dlj_latency_bench_v2.py`
+  - `scripts/dlj_traceable_case.py`
+  - `test_dashboard.py`
+  - `test_db.py`
+  - `test_jm_service.py`
+  - `test_label_studio.py`
+  - `test_migration_fixes.py`
+  - `test_policy_engine.py`
+  - `test_round4_fixes.py`
+  - `test_round5_fixes.py`
+  - `test_sweep3_fixes.py`
+  - `test_sweep_configs.py`
+  - `tests/harness/contracts/test_connector.py`
+  - `tests/harness/fixtures/pg_schema.py`
+  - `tests/harness/test_observers.py`
+  - `tests/harness/test_prompt_d_schema.py`
+  - `tests/release_server.py`
+  - `tests/test_baseline_regressions.py`
+  - `tests/test_full_cycle_load.py`
+  - `tests/test_modality_schema.py`
+  - `tests/test_prompt_f.py`
+
+## P6b: DLJ Upload Preprocessor (DLJ-SAFE-1)
+- Date: 2026-12-04
+- Status: PASS
+- Pre-check: PASS (DLJ baseline: 393 tests; common wheel: OK)
+- Ingestion paths found: report uploads (`label_health/api.py:35`, `:185`); project batch imports (`labeling_router.py:655`, `:862`); single-item writes (`labeling_router.py:714`, `:948`); content edits (`labeling_router.py:1000`, `:1191`); Label Studio connector (`label_studio.py:500`, `:579`). Prediction imports (`labeling_router.py:1985`) also covered.
+- Preprocessor: `safety/preprocessor.py`
+- Functions: `strip_content`, `pseudonymize_annotator`, `validate_fields`; 41 allowlisted fields
+- Paths wired: report CSV/JSON, project and legacy batches, single labels, content/relabel, Label Studio prediction/webhook; prediction imports and verification metadata also sanitized
+- New tests: 35 (34 in `tests/test_preprocessor.py`, 1 in `tests/test_modality_ingest.py`)
+- Total suite: 428 passed, 0 failed
+- mypy: clean for changed Python modules and new tests; frontend build: PASS
+- Files created: `safety/__init__.py`, `safety/preprocessor.py`, `tests/test_preprocessor.py`
+- Files modified: `Dockerfile`, `db/repository.py`, `label_health/api.py`, `label_studio.py`, `labeling_router.py`, `frontend/src/screens/ReviewCard.tsx`, `tests/harness/contracts/test_export.py`, `tests/harness/contracts/test_labels.py`, `tests/harness/contracts/test_predictions.py`, `tests/harness/scenarios/test_s20_s27.py`, `tests/test_full_cycle_load.py`, `tests/test_img_gate.py`, `tests/test_modality_ingest.py`, `tests/test_notes_guidelines.py`, `tests/test_prelaunch.py`, `tests/test_release_gate.py`, `tests/test_sprint0_extended.py`, `docs/session_state.md`
+- Note: Annotator aliases are consistent per tenant within a process. A persistent alias registry is needed for stable numbering across workers/restarts. Historical content cleanup remains separate from the new-write stripped default.
+## P7a: Docs + Deploy + Vercel (JM-6 + JM-7)
+- Date: 2026-12-04
+- Status: PASS
+- Pre-check: PASS (baseline: 192 tests; full suite passed)
+- Docs: hosted/docs/api.md, hosted/docs/runbook.md
+- Health: DB connectivity and Alembic revision `005_data_safety` checks verified
+- Telemetry: structured request logging with endpoint, tier, status, and latency only
+- Vercel adapter: hosted/adapters/vercel/src/index.ts
+- New Python tests: 5
+- Vercel tests: 5 passed
+- Total Python suite: 197 passed
+- mypy: clean (42 source files)
+- TypeScript: clean
+- Files created: hosted/docs/api.md, hosted/docs/runbook.md, hosted/tests/test_operations.py, hosted/adapters/vercel/package.json, hosted/adapters/vercel/package-lock.json, hosted/adapters/vercel/tsconfig.json, hosted/adapters/vercel/src/index.ts, hosted/adapters/vercel/test/provider.test.ts
+- Files modified: hosted/jm_hosted/main.py
+
+## P7b: DLJ Content Mode + Consent (DLJ-SAFE-2)
+- Date: 2026-12-04
+- Status: PASS
+- Pre-check: PASS (DLJ baseline: 428 tests)
+- Schema changes: `domains.content_consent`, `content_consent_at`, `content_ttl_days`, `content_withdrawn_at`; positive TTL CHECK; `retained_text` with label FK, UTC creation/expiry and expiry index. Existing inline migration pattern updated for PostgreSQL and SQLite.
+- Consent routes: PATCH/DELETE/GET `/v1/projects/{project_id}/consent`, owner-only mutation; withdrawal blocks re-consent.
+- Preprocessor updated: text retained only with project consent and request `include_text=true`; default remains stripped; opted-in text receives the same PII check and annotator pseudonymization.
+- TTL purge: `db/content_retention.py` worker entry point; idempotent, read-time expiry enforced, withdrawal removes all retained text and scrubs legacy inline text while preserving label metadata. Revision copies keep the original expiry.
+- Legacy readers: `labeling_router.py` detail, pending, smart batch, prediction list and export; `label_studio.py` span validation; `frontend/src/components/TextViewer.tsx` and `frontend/src/screens/ScoredQueue.tsx` show stripped content safely.
+- New tests: 13 in `tests/test_content_consent.py`; existing preprocessor, browser, export, queue and pagination contracts updated.
+- Total suite: 441 passed, 0 failed
+- mypy: clean (13 checked source/test files); frontend build: PASS; migration regression tests: 6 passed, 1 PostgreSQL-only skip in the available environment.
+- Files created: `db/content_retention.py`, `tests/test_content_consent.py`
+- Files modified: `db/models.py`, `db/migrate.py`, `projects_router.py`, `safety/preprocessor.py`, `labeling_router.py`, `label_studio.py`, `frontend/src/components/TextViewer.tsx`, `frontend/src/screens/ScoredQueue.tsx`, `frontend/dist/index.html`, `tests/test_preprocessor.py`, `tests/harness/browser/test_browser_contracts.py`, `tests/harness/contracts/test_export.py`, `tests/test_prompt_f.py`, `tests/test_sprint0_extended.py`, `docs/session_state.md`
+
+## P8: Integration Sweep (DLJ-SAFE-3) — LAUNCH GATE
+
+- Date: 2026-12-04
+- Status: FAIL. Launch decision: NO-GO.
+- Prerequisites: P1, P2, P3+P4a, P4b, P5, P6a, P6b, P7a and P7b all have recorded passes.
+- JM hosted and common: 197 passed, 0 failed, exit 0.
+- DLJ: 441 passed, 0 failed, exit 0 on the full post-install run. The first run overlapped editable installation (440 passed, one spawned connector import failed). The isolated retry and full repeat passed.
+- mypy: JM and common clean (49 files). DLJ failed (2 errors, 166 files), tests/test_modality_ingest.py:261 and :268.
+- Frontend: DLJ TypeScript and production build passed. Vercel TypeScript and all 5 mock consumer tests passed.
+- DLJ canary: upload, score and export traced with stripped and opted-in inputs. Anonymous JSON, HTML and PDF reports omitted the source marker. Historical notes still exported without consent.
+- JM canary: durable score, fixture-backed verify and ledger exercised on SQLite and PostgreSQL. ZDR factors were SQL NULL and absent from both ledger event types. Ordinary pagination excluded the subsequent write.
+- Tenant isolation: JM foreign ledger returned 404. Hosted webhook DELETE has an unscoped response lookup. DLJ project membership and owner-only consent traced.
+- Deletion: DLJ live withdrawal purged source text. A restored pre-withdrawal backup served it after startup. Neither product demonstrated the complete 30-day tenant/request and backup erasure obligation.
+- Migrations: hosted 001–006 round trip passed on SQLite and PostgreSQL. All 38 CHECK/FK definitions from the design were present on PostgreSQL. Fresh head still returns health 503. DLJ migration regression suite passed on each dialect with one opposite-dialect skip per run.
+- Common wheel: editable install and imports passed. Seven packaged modules matched the source and contained zero cross-product imports.
+- No-egress: offline score/verify supported. Full enterprise deployment unverified. Hosted worker requires Paddle credentials and enabled integrations can send outbound traffic.
+- Findings: 6 P1, 7 P2, 0 P3. Product/test fixes: 0. Verification artifacts: [report, evidence and discovery inventory](quality/p8-integration-sweep.md) and this entry.
+- NO-GO blockers: hosted readiness, hosted tenant erasure, DLJ request/backup erasure, hosted webhook isolation, production evidence ingestion and DLJ legacy export. The DLJ mypy gate also failed.
+
+## Tracker Status
+
+P1 ✅ P2 ✅ P3+P4a ✅ P4b ✅ P5 ✅ P6a ✅ P6b ✅ P7a ✅ P7b ✅ P8 ❌  
+Astra sweep ✅ (prior recorded gate). P8 verification executed; launch approval withheld.
+
+## P8 Fix: Launch Blocker Resolution
+
+- Date: 2026-12-04
+- Status: PASS
+- Blockers fixed: 6/6. P2 findings fixed: 7/7. Original mypy errors fixed: 2/2.
+- JM hosted and common: 197 baseline → 222 passed, zero failed or skipped. The full run enabled the disposable PostgreSQL migration and concurrency cases using the configured local PostgreSQL service.
+- DLJ: 441 baseline → 474 passed, zero failed or skipped. Both full suites used the 120-second per-test timeout.
+- Final mypy: clean on all 175 DLJ files and 55 hosted/common files. DLJ TypeScript and production build passed. Vercel TypeScript and all five adapter tests passed.
+
+### Blocker verification
+
+- P1 DLJ restored withdrawals. Withdrawal commits the project UUID and time to an independent journal before live erasure. Startup replays it before traffic and scrubs existing withdrawal flags. A pre-withdrawal backup was restored and the first detail read and stored retained text checked.
+- P1 DLJ legacy exports. CSV and JSONL project span geometry and class, omit legacy note bodies and inline media, and read opted-in text through its live consent and expiry checks.
+- P1 JM tenant erasure. The hosted lifecycle store records authorization and erases dependent product rows in a single transaction. The operator launchers replay the independent journal before serving or dispatching. Separate-tenant isolation, rollback, retry, provider intake races, and restore were exercised. DLJ also has a written-request path and restore replay. Terminal cancellations become due on day 22 under the documented seven-day backup policy.
+- P1 webhook isolation. PATCH and DELETE return the row matched by the tenant and space predicates. A second tenant received 404 and the original hook remained active.
+- P1 hosted readiness. The previously stale 005 check now follows migration 007, introduced for ledger snapshot ordering. Rehearsals cover an existing populated 006 database and a fresh head.
+- P1 verification evidence. A scoped Ed25519 envelope binds each observation to the receipt, tenant, space, oracle policy, reference, time and action. Sandbox operators can supply a configured local fixture file. Production verifies the adapter signature.
+- P2 coverage. Paid SQL-keyset ledger with signed commit watermark; both products' enterprise egress setting; route-template telemetry and unmatched-path redaction; physical TTL purge in hourly maintenance; durable tenant-scoped annotator aliases; fenced per-send webhook leases and all five retries; both modality-ingest mypy diagnostics fixed.
+
+### Additional checks from final review
+
+- Replayed a withdrawal against a physical pre-withdrawal backup and backfilled an older database withdrawal flag. A historical prediction retains only permitted metadata. The label and prediction detail, list, export and restore regressions exercise these paths.
+- Withdrew consent between export preparation and the first byte, and between two streamed chunks. The first request was refused before transfer. The second transfer terminated after its first authorized chunk.
+- Confirmed a later TTL increase cannot extend an existing shortened deadline. The physical purge filters in SQL, reads identifiers in bounded batches, and preserves metadata rows. A past TTL already overwritten before this fix requires historical records to reconstruct.
+- Probed a real hosted Uvicorn process with PostgreSQL refusing connections. It returned 503 and emitted INFO route telemetry without the raw URL markers. Verified the disconnected API serves its local OpenAPI schema and disables CDN-backed documentation. Both release wheels built, and the P8 runtime modules were present. The DLJ CI install includes the matching shared package.
+
+### Files created
+
+- DLJ paths are relative to the repository root — `db/tenant_erasure.py`, `db/withdrawal.py`, `docs/enterprise-no-egress.md`, `docs/legal/dlj-tenant-erasure.md`, `docs/quality/p8-withdrawal-recovery.md`, `tests/test_annotator_aliases.py`, `tests/test_content_ttl.py`, `tests/test_enterprise_egress.py`, `tests/test_export_withdrawal.py`, `tests/test_prediction_withdrawal.py`, `tests/test_tenant_erasure.py`, `tests/test_withdrawal_recovery.py`.
+- Hosted paths are relative to `hosted/` — `common/src/dakshineshwari_common/egress.py`, `docs/tenant-erasure.md`, `jm_hosted/purge.py`, `jm_hosted/scoring/evidence.py`, `jm_hosted/storage/erasure.py`, `jm_hosted/storage/purge.py`, `jm_hosted/webhook_destination.py`, `migrations/versions/007_ledger_snapshot.py`, `tests/test_p8_isolation.py`, `tests/test_signed_evidence.py`, `tests/test_tenant_purge.py`, `tests/test_uvicorn_telemetry.py`.
+
+### Files modified
+
+- DLJ paths are relative to the repository root — `.github/workflows/harness.yml`, `billing.py`, `db/content_retention.py`, `db/models.py`, `db/repository.py`, `docs/quality/p8-integration-sweep.md`, `docs/session_state.md`, `email_service.py`, `frontend/dist/index.html`, `frontend/index.html`, `jm_service.py`, `label_studio.py`, `labeling_router.py`, `projects_router.py`, `safety/preprocessor.py`, `scheduler.py`, `tests/harness/conftest.py`, `tests/harness/contracts/test_predictions.py`, `tests/harness/scenarios/test_s20_s27.py`, `tests/test_modality_ingest.py`, `tests/test_notes_guidelines.py`, `tests/test_preprocessor.py`, `webhook_security.py`.
+- Hosted paths are relative to `hosted/` — `docs/api.md`, `docs/runbook.md`, `jm_hosted/billing/paddle.py`, `jm_hosted/db/models.py`, `jm_hosted/main.py`, `jm_hosted/models.py`, `jm_hosted/routers/health.py`, `jm_hosted/routers/ledger.py`, `jm_hosted/routers/verify.py`, `jm_hosted/routers/webhooks.py`, `jm_hosted/storage/flows.py`, `jm_hosted/storage/postgres.py`, `jm_hosted/worker.py`, `pyproject.toml`, `requirements.lock`, `tests/test_billing.py`, `tests/test_delivery.py`, `tests/test_ledger.py`, `tests/test_migrations.py`, `tests/test_operations.py`, `tests/test_webhooks.py`.
+
+### Release decision
+
+**LAUNCH GATE: GO for the verified software.** Deploy migration 007 from the hosted source checkout, provision the independent journals, configure trusted adapter keys, and enable the documented replay and retry commands. Drain legacy annotator writers on cutover. Prior aliases with no surviving digest mapping are reserved to protect historical attribution.
+
+The live provider backup window, archive expiry and ingress log retention require operator evidence. No deployment or customer data erasure was performed. The DLJ day-22 cancellation schedule assumes at most seven more days of recoverability. [DLJ erasure procedure](legal/dlj-tenant-erasure.md) · [JM erasure procedure](../hosted/docs/tenant-erasure.md) · [Withdrawal recovery](quality/p8-withdrawal-recovery.md)
+
+## B0: Code Inspection
+- Date: 2026-12-04
+- Status: FAIL (P1 found)
+- Q1 score lock: YES, tenant and space `FOR UPDATE`
+- Q2 first-of-month: (b), insert row if missing before metering
+- Q3 pool size: unconfigured, SQLAlchemy default
+- Q4 verify lock: YES, tenant then space `FOR UPDATE`
+- Q5 idempotency: serialized replay returns 200; no `IntegrityError` catch
+- Q6 cursor watermark: signed sequence watermark, acquired without explicit lock
+- Q7 month-close lock: YES, tenant `FOR UPDATE`
+- Q8 worker backpressure: SKIP LOCKED yes; five retries/dead-letter yes; queue cap no; lease expiry yes
+- P1 count: 1
+- P2 count: 1
+- Findings file: docs/quality/b0-code-inspection.md
+
+## A1: jm-sdk Package
+
+- Date: 2026-12-04
+- Status: PASS
+- Package: `sdk/src/jm_sdk/`, synchronous `JMClient` with create_space, list_spaces, score, verify, gate, jev and usage.
+- Models: Space, Score, Verification, Gate, GateView, Jev, Usage, LedgerEntry, Page, Reference and Ranked. Responses are frozen Pydantic models with forbidden extra fields.
+- Errors: JMError, JMAPIError and typed authentication, quota, permission, missing resource, conflict, validation, rate limit, server, connection and timeout errors.
+- Tests: 47 passed, zero failed, mocked HTTP.
+- mypy: strict clean on all five SDK source files.
+- Integration smoke: PASS. Hosted Score, Space and Verification response dictionaries parsed into SDK models.
+- Package install: editable `jm-sdk==0.1.0` installed locally.
+- Files created: `sdk/pyproject.toml`, `sdk/README.md`, `sdk/src/jm_sdk/__init__.py`, `sdk/src/jm_sdk/client.py`, `sdk/src/jm_sdk/models.py`, `sdk/src/jm_sdk/errors.py`, `sdk/src/jm_sdk/_http.py`, `sdk/src/jm_sdk/py.typed`, `sdk/tests/conftest.py`, `sdk/tests/test_client.py`.
+- Production verify accepts optional signed evidence and transient factors for the hosted trust and ZDR contracts.
+
+## A3: Cancel-Bill Fix + Spend Cap + Min-Charge
+
+- Date: 2026-12-04
+- Status: FAIL for live cutover; code gates PASS, Paddle cancellation charge acceptance remains unverified.
+- Pre-check: 219 passed, 3 skipped, 0 failed (hosted and common).
+- Cancellation: paid scoring freezes at signed cancellation intake; open batches, including the current month, are sealed and charged before Explorer access takes effect. Sub-cent residuals are written off. Lost replies remain quarantined and keep the account past due until provider reconciliation. Replays do not resubmit charges.
+- Spend cap: `billing_accounts.spend_cap_usd` defaults to $50; owner PATCH can set a decimal amount or null. Paid scores above the cap receive 402, with a warning at the configured 80% threshold. The cap is checked before scoring and again after the usage lock.
+- Min-charge: `MIN_CHARGE_CENTS` defaults to 1000 ($10). Deferred whole cents and fractional cents carry to the next billed month. Cancellation settles from one cent and writes off smaller amounts.
+- Cross-webhook: signed events with foreign price/product IDs receive 200 and do not mutate JM billing state.
+- Schema: migration `008_billing_guardrails` adds spend cap settings, write-off fields, and cancellation event linkage. Migration 004 remains frozen to its pre-A3 billing shape. A separate concurrent ledger change advanced the current head to 009 during this run.
+- New tests: 12 billing guardrail tests; baseline 219 passed plus concurrent test additions yielded 233 passed, 3 skipped, 0 failed in the final hosted/common run.
+- mypy: clean, 47 hosted source files.
+- Files created: `hosted/migrations/versions/008_billing_guardrails.py`, `hosted/tests/test_billing_guardrails.py`.
+- Files modified: `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/billing/metering.py`, `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/routers/admin.py`, `hosted/jm_hosted/routers/billing.py`, `hosted/jm_hosted/routers/health.py`, `hosted/jm_hosted/safety/audit.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/worker.py`, `hosted/migrations/schema.py`, `hosted/migrations/versions/004_usage.py`, `hosted/tests/test_operations.py`, `hosted/docs/runbook.md`, `docs/session_state.md`.
+- Live cutover caveat: Paddle sends `subscription.canceled` after the provider marks the subscription canceled, and its charge API forbids one-time charges on `past_due` subscriptions. Mocked tests verify local ordering and quarantine, not provider acceptance. Sandbox validation or a pre-cancel settlement flow remains required before enabling live cancellation billing.
+
+## B0-FIX: Inspection Fixes
+
+- Date: 2026-12-05
+- Status: PASS for the B0 P1/P2 code and test gates. PostgreSQL migration execution was not available in this run; the applicable PostgreSQL test remained skipped.
+- P1 fixes: Q1 score reads tenant and space/checkpoint without row locks during scoring; the required tenant lock for audit, quota and month-close is delayed to the short commit tail. Migration 009 replaces the ledger trigger's space row lock with a transaction-scoped advisory fence. Concurrent idempotency uses `ON CONFLICT DO NOTHING` plus a receipt re-read and returns 200 for matching payloads or 409 for conflicts. UTC billing month is chosen after the tenant fence.
+- P2 fixes: Q3 PostgreSQL pool uses `DATABASE_POOL_SIZE` (default 20, positive integer) with `max_overflow=5`; SQLite and injected engines retain their existing pool behavior.
+- New regression tests: 2 (`tests/test_b0_fix.py`), covering first-of-month scoring, sequential scores, replay/conflict status, usage count and pool configuration.
+- Baseline: initial pre-edit run 228 passed, 2 failed, 3 skipped; the two failures came from concurrent A3 migration/readiness edits and were corrected in that workstream before the final run. Final count exceeds the initial passed count by 5.
+- Total suite: 233 passed, 3 skipped, 0 failed (`hosted/tests/` and `hosted/common/tests/`, timeout 120 seconds).
+- mypy: clean (`jm_hosted/`, 47 source files); all changed Python files checked individually. Alembic head is `009_ledger_advisory_fence`.
+- Files modified: `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/storage/postgres.py`, `hosted/jm_hosted/routers/health.py`, `hosted/tests/test_operations.py`, `docs/session_state.md`.
+- Files created: `hosted/migrations/versions/009_ledger_advisory_fence.py`, `hosted/tests/test_b0_fix.py`.
+- Remaining verification: exercise migration 009 and concurrent score/verify/ledger behavior against PostgreSQL before the B1 load test. The tenant commit tail still serializes audit and billing writes by tenant; centroid reads do not hold that lock.
+
+## A7: Self-Serve Signup
+
+- Date: 2026-12-05
+- Status: PASS
+- Pre-check: 233 passed, 3 skipped, 0 failed (`hosted/tests/` and `hosted/common/tests/`).
+- Endpoints: public, rate-limited `POST /v1/auth/register`, `POST /v1/auth/recover`, and `POST /v1/auth/recover/confirm`.
+- Email: Resend via `RESEND_API_KEY`; `JM_RESEND_FROM` selects the verified sender. Registration emails the API key; recovery emails a 15-minute, single-use token.
+- Security: 256-bit random owner keys and recovery tokens; only peppered HMAC hashes are persisted. Confirmation revokes old keys and returns the new key once. Registration reuses an existing email's tenant.
+- Schema: migration `010_self_serve_auth` adds tenant recovery fields and durable, per-IP public rate windows. The global rate-limit table is outside the tenant erasure graph and is pruned by the worker.
+- New tests: 12 signup tests (mocked mail; no live Resend calls). Baseline plus concurrent repository test additions yielded 261 passed, 4 skipped, 0 failed in the final hosted/common run.
+- mypy: clean (`jm_hosted/`, 49 source files).
+- Concurrency integration: verification delays observation-ledger and usage writes until after audit entry preparation, preserving the score/verify concurrency test while keeping all writes in one transaction.
+- Files created: `hosted/jm_hosted/email.py`, `hosted/jm_hosted/routers/auth.py`, `hosted/migrations/versions/010_self_serve_auth.py`, `hosted/tests/test_signup.py`.
+- Files modified: `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/main.py`, `hosted/jm_hosted/middleware/auth.py`, `hosted/jm_hosted/routers/health.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/storage/postgres.py`, `hosted/jm_hosted/worker.py`, `hosted/migrations/versions/001_spaces.py`, `hosted/tests/test_operations.py`, `hosted/docs/runbook.md`, `docs/session_state.md`.
+
+## B1: Concurrent Unit Tests (Layer 1)
+
+- Date: 2026-12-05
+- Status: PASS
+- Pre-check: B0-FIX PASS; baseline 233 passed, 3 skipped.
+- Tests: 12/12 (C1-C12) against local PostgreSQL on port 5433, in an isolated Alembic-migrated schema.
+- Deadlocks: 0; test timeouts: 0.
+- H1 (score lock): NOT PRESENT in final code. C6 initially exposed tenant/ledger-fence blocking during parallel storage edits; the current verification transaction permits ten scores to finish before its held lock is released.
+- H2 (first-of-month): NOT PRESENT. C7 and C8 confirmed one usage row and correct paid outbox counts.
+- Total suite: 261 passed, 4 skipped, 0 failed (`hosted/tests/` and `hosted/common/tests/`).
+- mypy: clean (`jm_hosted/`, 49 source files).
+- File created: `hosted/tests/test_concurrency.py`.
+- Note: concurrent self-service schema edits caused intermediate purge-test failures; the current purge module and final full suite passed. No application code was changed as part of B1 test authoring.
+
+## B4: Recovery Tests (Layer 5)
+
+- Date: 2026-12-05
+- Status: PASS. Four PostgreSQL recovery scenarios passed; R2 is the permitted skip because DLJ startup withdrawal replay is covered by `tests/test_withdrawal_recovery.py` in the DLJ suite. Its restored-backup startup test passed separately (1 passed).
+- Tests: 4 passed, 1 skipped of 5 (`hosted/tests/test_recovery.py`). Each active test used a disposable schema in local WSL2 PostgreSQL `jm_test` on port 5433; `tests/conftest.py` creates the database if absent and guards the localhost target.
+- R1 restore: scorer state consistent after restore: YES. A logical snapshot after 100 decisions and 50 observations was restored after 10 further scores; restored counts, monthly usage, readiness, checkpoint revision and the next score all passed.
+- R3 ZDR: checkpoint restore correct: YES. After 50 score/verify pairs and 10 further pairs, restoring the earlier signed checkpoint reproduced the expected next score, then verification advanced the restored revision and passed MAC/tensor validation.
+- R4 rollback: 006 compatible: YES for score and verify, with decisions and observations preserved. Readiness returns 503 at 007 and 006 by design because the current app requires migration head; it does not return 200 on the old schema.
+- R5 concurrent migration: advisory lock works: YES. Two Alembic upgrade processes both waited behind a held PostgreSQL advisory lock, then completed at the same final revision without partial migration. `hosted/migrations/env.py` now acquires that lock before reading the current revision and holds it through the migration transaction.
+- Baseline: 233 passed, 3 skipped, 0 failed before B4 edits. Concurrent A7 and B1 additions entered the shared suite during this work.
+- Total suite: 261 passed, 4 skipped, 0 failed (`hosted/tests/` and `hosted/common/tests/`, timeout 120 seconds).
+- mypy: clean (`jm_hosted/`, 49 source files); changed test and migration files also checked individually.
+- Files created: `hosted/tests/test_recovery.py`.
+- Files modified: `hosted/tests/conftest.py`, `hosted/migrations/env.py`, `docs/session_state.md`.
+
+## B5: Security Tests (Layer 6)
+
+- Date: 2026-12-05
+- Status: PASS
+- Pre-check: 261 passed, 4 skipped, 0 failed (`hosted/tests/` and `hosted/common/tests/`).
+- SEC1 isolation: YES. Five tenants scored 50 concurrent decisions in isolated migrated PostgreSQL; each had exactly 10 own decisions, one own observation, and zero cross-space rows. A foreign gate read returned 404.
+- SEC2 revoked key: YES. Fifty pre-revocation scores returned 201; fifty post-revocation attempts returned immediate 401. The owner key still scored, and the decision count showed no revoked-key writes.
+- SEC3 rate limit: YES. First 60 requests on one Explorer key returned 200, next 40 returned 429 with positive `Retry-After`; a second key remained usable and the first succeeded in the next simulated minute.
+- SEC4 PII: YES. Of 1,000 score requests, 100 realistic PII tags returned 422 and 900 clean requests returned 201. No PII pattern appeared in captured application logs, new application log files, error responses, or the 900 persisted decision rows. Email/phone/SSN tags are rejected by the reference schema; a Luhn-valid card reaches the shared PII validator.
+- Targeted tests: 4 passed; total suite: 265 passed, 4 skipped, 0 failed.
+- mypy: clean (`jm_hosted/`, 49 source files; `tests/test_security.py`, 1 source file).
+- File created: `hosted/tests/test_security.py`.
+- File modified: `docs/session_state.md`.
+
+## B2: Load Test Harness
+
+- Date: 2026-12-05
+- Status: PASS for harness implementation and offline tests; full sustained and paid delivery load remain unverified.
+- Prerequisites: A1 and B1 PASS. Hosted/common baseline: 261 passed, 4 skipped, 0 failed.
+- Harness tests: 19 passed, 0 failed; mypy clean across `load_tests/` (9 source files).
+- Dry run: PARTIAL PASS against a disposable, Alembic-migrated local PostgreSQL database and live uvicorn API. S2, S8, and S12 passed; S2 replay returned HTTP 200 with the original receipt, S8 learned after 21 ZDR verifications, and S12 completed 10 scores and 5 verifications with score max 62 ms and verify max 47 ms. Local database, evidence fixture, and server were removed after the run.
+- Sustained dry run: SKIPPED; this environment lacks two signed-activated Builder tenants and a public HTTPS webhook callback. No 30-minute latency or reconciliation claim is made.
+- Automated scenario implementations: S1-S5, S8, S11, S12. Only S2, S8, S12 executed live here. S4/S5 report long-tail delivery as BLOCKED because the two-minute bound cannot prove 5m/12h retries or dead-letter.
+- Manual scenarios documented: S6, S7, S9, S10.
+- Files created: `load_tests/__init__.py`, `load_tests/config.py`, `load_tests/harness.py`, `load_tests/analysis.py`, `load_tests/webhook.py`, `load_tests/scenarios/__init__.py`, `load_tests/scenarios/sustained.py`, `load_tests/scenarios/stress.py`, `load_tests/requirements.txt`, `load_tests/README.md`, `load_tests/test_harness.py`, `load_tests/results/.gitignore`.
+- Ready for Railway production run: NO until an operator token, two activated Builder test tenants, shared evidence source, public HTTPS webhook endpoint, and optional read-only outbox audit connection are configured. Use disposable tenants and the cleanup manifest.
+
+## B3: Billing Correctness (Layer 4)
+
+- Date: 2026-12-05
+- Status: FAIL — live sandbox gate blocked by unmet A3 prerequisite and missing subscription/webhook setup; no billing code or sandbox charge was changed or submitted.
+- Pre-check: A3 is recorded as `FAIL for live cutover`, not PASS. No A5/A6 completion entries are present. Hosted/common baseline passed: 265 passed, 4 skipped, 0 failed.
+- Sandbox discovery: `PADDLE_API_KEY` is set. A read-only Paddle Sandbox lookup confirmed `pri_01m938gyv70pc71xmwb6x4qxt9` is recurring at $0/month and `pri_01m938ngte54445jf3s03tfpb7` is one-time at $0.01/unit; the first five subscription list entries were empty. `PADDLE_ENVIRONMENT`, `PADDLE_BASE_PRICE_ID`, `PADDLE_USAGE_PRICE_ID`, and `PADDLE_WEBHOOK_SECRET` are unset in this shell. Windows truststore injection was needed for TLS verification; default CA lookup failed.
+- Tests: 0/10 against Paddle sandbox; no subscription, charge, cancellation, or signed webhook was exercised. Reconciliation: unverified. Cancellation order at Paddle: unverified. Cross-webhook isolation at Paddle: unverified.
+- Charge-path finding: `PaddleGateway.charge` currently sends a noncatalog price tied to `PADDLE_USAGE_PRODUCT_ID`, with a batch marker in custom data. Paddle's documented charge API supports this noncatalog form as well as catalog `price_id`; the supplied price-only configuration requires a catalog migration. A direct price swap would remove the batch marker used for lost-reply reconciliation, so that migration needs a safe correlation design and provider-backed test before deployment.
+- Total suite: 265 passed, 4 skipped. mypy: not rerun; no Python files changed. Files created: none. Files modified: `docs/session_state.md` only.
+
+## B3: Billing Correctness (Layer 4) — Simulated Webhooks
+
+- Date: 2026-12-05
+- Status: PASS for local PostgreSQL and simulated Paddle webhook validation. The earlier B3 live-sandbox entry remains FAIL for its separate provider gate; live cutover is deferred to C1.
+- Pre-check: A3 local code/test gate passed; A3 live Paddle cancellation acceptance remains unverified. Hosted/common baseline: 265 passed, 4 skipped.
+- Tests: 10/10 new B1-B10 cases across `hosted/tests/test_billing_layer4_a.py` and `hosted/tests/test_billing_layer4_b.py`; existing `test_billing.py` preserved. Both files use isolated Alembic-migrated local PostgreSQL schemas, signed simulated webhook payloads, and fake Paddle gateways. No real Paddle API calls.
+- Reconciliation: exact match — 1,000 distinct decisions, 1,000 meter_outbox rows, 1,000 scored usage, and a $5.00 deferred batch. The default $10 minimum correctly defers a $1.00 normal month close; two-month $0.50 + $9.50 carry seals at $10.00.
+- Cancellation: local fake gateway observed charge attempt while account was frozen as past_due and before canceled/Explorer state; subcent $0.005 final balance was written off without charge. Provider acceptance of the charge is not asserted.
+- Cross-webhook: signed foreign-price event returned 200 without a new billing event, usage change, or error log.
+- Charge mock: noncatalog unit-price amount, product ID, and batch marker verified from the captured Paddle SDK operation; no network call made.
+- Past-due: reads and verification continued; a later signed active `subscription.updated` event restored scoring. Fix applied to the hosted event handler with an allowlisted `SUBSCRIPTION_REACTIVATED` audit operation.
+- Spend cap: proportional $0.05/10-score boundary returned 402 on score 11; raising the cap reopened scoring.
+- Total suite: 275 passed, 4 skipped, 0 failed. Targeted B1-B5 rerun after final month-boundary helper edit: 5 passed. mypy: clean (`jm_hosted/`, 49 source files; both new test files checked).
+- Files created: `hosted/tests/test_billing_layer4_a.py`, `hosted/tests/test_billing_layer4_b.py`.
+- Files modified: `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/safety/audit.py`, `docs/session_state.md`.
+
+## B-FIX: Phase B Consolidation
+
+- Date: 2026-12-05
+- Status: PASS for the local Phase B code/test gate; live provider and environment-backed validation remain open for Phase C.
+- P1 fixes verified: score does not lock the space during scoring (B0-FIX); active subscription update restores scoring after past-due (B3).
+- P2 fixes verified: PostgreSQL pool defaults to 20 + 5 (B0-FIX); this sweep added payload-safe warnings for deferred Paddle events and quarantined charges.
+- New findings: P2 silent billing failure diagnostics, fixed. P3 future migration drift and narrower restore/load/security coverage are documented as validation limits in `docs/quality/b-fix-phase-b-consolidation.md`.
+- Architectural invariants: score/verify lock placement, cancellation order, decimal metering, PII validation, and absence of embedded credentials checked; no new violations found.
+- Migration chain: intact through `010_self_serve_auth`, one Alembic head; each revision has upgrade/downgrade.
+- mypy: clean, 49 hosted source files.
+- Full suite: 276 passed, 4 skipped, 0 failed (baseline 275 passed, 4 skipped).
+- Files modified: `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/billing/metering.py`, `hosted/tests/test_billing.py`, `docs/session_state.md`.
+- File created: `docs/quality/b-fix-phase-b-consolidation.md`.
+- PHASE B COMPLETE: YES for local code/test baseline.
+- Ready for Phase C: YES, to run provider-backed billing, sustained load, and physical restore validation. Production launch remains blocked until those pass.
+
+## C1-DEPLOY: Shared Railway Image — Local Rehearsal
+
+- Date: 2026-12-05
+- Status: PASS for local code and PostgreSQL rehearsal. Railway deployment: NOT PERFORMED at user request; no image was built on this machine.
+- Architecture: single Uvicorn process, JM mounted at `/jm`, existing DLJ routes at `/`. `JM_HOSTED_ENABLED` defaults off so the existing DLJ startup remains active until the JM prerequisites are configured.
+- JM schema created: YES in disposable local PostgreSQL database `jm_c1_rehearsal_20261205`; 18 JM tables including `jm_alembic_version` reside in `jm`. DLJ's 30 `public` tables and schema fingerprint were unchanged by JM migration. DLJ does not use `public.alembic_version`.
+- JM Alembic version table: `jm.jm_alembic_version`; JM migrations: through `010_self_serve_auth`, one head, with new `000_jm_schema` prelude.
+- DLJ regression: 474 passed, 0 failed (same count as baseline). Root deployment tests: 17 passed. A synthetic-load fixture UUID could trigger a false SSN match in 7.3% of sampled runs; changed its random suffix to letters and the focused case passed.
+- JM smoke: 281 passed, 4 skipped, 0 failed (baseline 276 passed, 4 skipped). Hosted mypy: clean; combined entrypoint mypy: clean with imports followed silently.
+- Combined startup: local Uvicorn returned HTTP 200 on DLJ `/v1/health` and JM `/jm/health`. JM tenant, space and score writes landed in `jm`; DLJ's `public.api_keys` row count stayed unchanged. Independent local erasure journal initialization and replay succeeded.
+- Local rehearsal databases: `jm_c1_rehearsal_20261205` and `jm_c1_erasure_20261205` remain on localhost:5433 for review; no production database was touched.
+- Deployment prerequisites: configure a separate durable `JM_PURGE_JOURNAL_URL`, `JM_DB_SCHEMA=jm`, `JM_ENV=production`, other hosted secrets/evidence keys, and Railway access. Keep live Paddle billing disabled until its provider-backed cancellation gate passes. See `hosted/docs/railway-shared-deploy.md`.
+- Files created: `combined_app.py`, `hosted/migrations/versions/000_jm_schema.py`, `hosted/jm_hosted/storage/schema.py`, `hosted/tests/test_schema_isolation.py`, `hosted/tests/test_mount_auth.py`, `hosted/docs/railway-shared-deploy.md`.
+- Files modified: `Dockerfile`, `requirements.txt`, `docker-entrypoint.sh`, `test_deployment.py`, `tests/test_full_cycle_load.py`, `hosted/migrations/env.py`, `hosted/migrations/versions/001_spaces.py`, `hosted/jm_hosted/storage/postgres.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/routers/health.py`, `hosted/jm_hosted/middleware/auth.py`, `docs/session_state.md`.

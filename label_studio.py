@@ -19,18 +19,20 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import repository
+from db.content_retention import readable_text
 from auth import Tenant, public_alias, scoped_domain_id
 from db.connection import commit_write, get_db
 from db.entitlement import resolve_entitlement
 from db.models import ConnectorConfigRow, Domain, LabelContent, LabelLog, ProjectRequest
 from db.tenant_lock import lock_tenant
-from jm_core import DomainConfig, JudgmentMemoryEngine
+from jm_core import DomainConfig
 from labeling_router import (EditableNerSpan, IngestItem, LabelContentRequest, _category_stats,
-                             _ingest, prepare_content, validate_batch_media)
+                             _ingest, _preprocess_item, prepare_content, validate_batch_media)
 import modality
 from modality import validate_layout
 from policy_engine import AutonomyTier, evaluate_domain
 from rate_limit import limiter
+from safety.preprocessor import aliases_for_session, preprocess
 
 router = APIRouter(prefix="/v1/label-studio", tags=["Label Studio"])
 logger = logging.getLogger(__name__)
@@ -254,9 +256,12 @@ async def _check_bound_media(session: AsyncSession, domain: Domain, row: LabelLo
                              supplied: LabelContentRequest | None) -> None:
     if supplied is None and not domain.modality_enforced:
         return
+    supplied_reference = supplied.image_url if supplied else None
+    if supplied_reference and supplied_reference.startswith("data:"):
+        supplied_reference = "sha256:" + hashlib.sha256(supplied_reference.encode("ascii")).hexdigest()
     layout = (await session.execute(select(
         LabelContent.content_type, LabelContent.image_url.is_not(None),
-        LabelContent.image_url == (supplied.image_url if supplied else None)
+        LabelContent.image_url == supplied_reference
     ).where(LabelContent.label_log_id == row.id))).one_or_none()
     if supplied and (layout is None or not layout[2]):
         raise HTTPException(409, "Task image changed after scoring")
@@ -275,8 +280,13 @@ async def _task_source(session: AsyncSession, domain: Domain, task_id: str,
     ).limit(1))
     if previous is None:
         return supplied
-    if supplied and supplied.image_url != previous:
+    supplied_reference = supplied.image_url if supplied else None
+    if supplied_reference and supplied_reference.startswith("data:"):
+        supplied_reference = "sha256:" + hashlib.sha256(supplied_reference.encode("ascii")).hexdigest()
+    if supplied and supplied_reference != previous:
         raise HTTPException(409, "Task image changed after scoring")
+    if supplied is None and previous.startswith("sha256:"):
+        raise HTTPException(409, "Original inline image must be resupplied")
     return supplied or LabelContentRequest(content_type="image_classification", image_url=previous)
 
 
@@ -502,6 +512,9 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
                                                  if task.get("annotator_id") is not None else None),
                                    content=_mapped_content(task, config)))
     validate_batch_media(prepared)
+    aliases = await aliases_for_session(session, tenant, (item.annotator_id for item in prepared))
+    for item in prepared:
+        _preprocess_item(item, aliases)
     await resolve_entitlement(tenant, session, for_update=True, purpose="write")
     await _ensure_domain(session, config)
     predictions: list[dict[str, Any]] = []
@@ -521,7 +534,8 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
             if item.content is not None:
                 await _task_source(session, domain, item.label_id, item.content)
     for item in prepared:
-        label_id, category, factors, annotator_id = item.label_id, item.category, item.factors, item.annotator_id
+        label_id, category, factors = item.label_id, item.category, item.factors
+        annotator_id = aliases.alias(item.annotator_id) if item.annotator_id is not None else None
         existing = existing_rows.get(label_id)
         if existing is not None:
             await _check_bound_media(session, domain, existing, item.content)
@@ -538,7 +552,7 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
             status = evaluate_domain(engine, stats)[category]
             eligible = status.tier is AutonomyTier.AUTONOMOUS and status.conservation_gate_pass
         else:
-            outcome = await _ingest(session, config.domain_id, item, config.public_domain_id)
+            outcome = await _ingest(session, config.domain_id, item, config.public_domain_id, aliases=aliases)
             saved = await session.scalar(select(LabelLog).where(
                 LabelLog.domain_id == config.domain_id, LabelLog.tenant_id == tenant,
                 LabelLog.label_id == label_id))
@@ -577,6 +591,11 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
         raise HTTPException(422, detail="annotation is required")
     raw_annotation_id = annotation.get("id")
     source_annotation_id = _external_id(raw_annotation_id, "Annotation ID")
+    completed_by = (_external_id(annotation["completed_by"], "Annotator ID")
+                    if annotation.get("completed_by") is not None else None)
+    aliases = await aliases_for_session(session, tenant, [completed_by])
+    preprocess({"label_id": source_annotation_id,
+                "annotator_id": completed_by}, aliases)
     source_time = _source_timestamp(annotation)
     task = payload.get("task")
     if not isinstance(task, dict):
@@ -587,8 +606,7 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
     except (TypeError, AttributeError, KeyError):
         raise HTTPException(422, detail="Invalid annotation result") from None
     requested_spans = _spans(annotation)
-    if annotation.get("completed_by") is not None:
-        _external_id(annotation["completed_by"], "Annotator ID")
+    preprocess({"spans": [span.model_dump() for span in requested_spans or []]}, aliases)
     await lock_tenant(session, tenant)
     config = _bind_config(await _config(session, payload.get("project"), tenant), tenant)
     # The readable legacy form has an unambiguous first separator unless
@@ -599,7 +617,10 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
     if len(annotation_id) > 200:
         raise HTTPException(422, detail="annotation id is too long")
     label_id, category, factors = _task_values(task, config)
+    preprocess({"label_id": label_id, "category": category, "factors": factors}, aliases)
     mapped_content = _mapped_content(task, config)
+    preprocess({"image_url": mapped_content.image_url if mapped_content else None,
+                "actual_action": actual}, aliases)
     ground_truth = _field(task["data"], config.ground_truth_field) if config.ground_truth_field else None
     if ground_truth is not None and not isinstance(ground_truth, (str, bool)):
         raise HTTPException(422, detail="Ground truth must be an action or boolean")
@@ -672,11 +693,11 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
         try:
             item = IngestItem(
                 label_id=ingest_id, category=category,
-                annotator_id=_external_id(annotation["completed_by"], "Annotator ID") if annotation.get("completed_by") is not None else None,
+                annotator_id=completed_by,
                 factors=factors, content=mapped_content)
         except ValidationError as exc:
             raise HTTPException(422, detail="Invalid task at index 0") from exc
-        await _ingest(session, config.domain_id, item, config.public_domain_id)
+        await _ingest(session, config.domain_id, item, config.public_domain_id, aliases=aliases)
         row = await session.scalar(select(LabelLog).where(
             LabelLog.domain_id == config.domain_id, LabelLog.tenant_id == tenant,
             LabelLog.label_id == ingest_id).with_for_update())
@@ -691,22 +712,24 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
     edited_spans: list[dict[str, Any]] | None = None
     current_spans: list[dict] | None = None
     if requested_spans is not None:
+        source_text = await readable_text(session, row)
         existing_content = await repository.get_label_content(session, row.id)
-        if existing_content is None or existing_content.content_type != "text_ner" or row.text is None:
-            raise HTTPException(422, detail="NER spans require stored NER text")
+        if existing_content is None or existing_content.content_type != "text_ner":
+            raise HTTPException(422, detail="NER spans require NER metadata")
         current_spans = existing_content.spans_json
         edited_spans = []
         previous_end = 0
         for span in sorted(requested_spans, key=lambda value: (value.start, value.end)):
             if (span.label not in domain.config_json["categories"] or span.start < previous_end or
-                    span.start >= span.end or span.end > len(row.text) or
-                    (span.text is not None and row.text[span.start:span.end] != span.text)):
+                    span.start >= span.end or
+                    (source_text is not None and span.end > len(source_text)) or
+                    (source_text is not None and span.text is not None and
+                     source_text[span.start:span.end] != span.text)):
                 raise HTTPException(422, detail="Invalid annotation span offsets")
             edited_spans.append({"start": span.start, "end": span.end,
-                                 "label": span.label, "text": row.text[span.start:span.end]})
+                                 "label": span.label})
             previous_end = span.end
-    reviewer = (_external_id(annotation["completed_by"], "Annotator ID")
-                if annotation.get("completed_by") is not None else row.annotator_id)
+    reviewer = aliases.alias(completed_by) if completed_by is not None else row.annotator_id
     if row.verified_at is None and edited_spans is not None:
         assert existing_content is not None
         existing_content.spans_json = edited_spans

@@ -124,7 +124,7 @@ async def test_image_export_roundtrip(wire: Wire, page: Page):
     for item in items:
         row = await detail(wire, target, item["label_id"])
         assert (row["content"]["image_url"], row["text"], row["factors"]) == (
-            item["item_media_url"], item["text"], item["factors"])
+            item["item_media_url"], None, item["factors"])
 
 
 async def test_image_data_uri_lifecycle(wire: Wire):
@@ -132,19 +132,20 @@ async def test_image_data_uri_lifecycle(wire: Wire):
     uri = "data:image/png;base64," + PNG
     score, = await ingest(wire, path, [{**frame(0), "item_media_url": uri}])
     assert 0 <= score["confidence"] <= 1
-    assert (await detail(wire, path, "item-0"))["content"]["image_url"] == uri
+    assert (await detail(wire, path, "item-0"))["content"]["image_url"] is None
     row, = await records(wire, path)
-    assert row["content"]["image_url"] == row["image_url"] == uri
-    decoded = base64.b64decode(row["image_url"].split(",", 1)[1], validate=True)
-    assert decoded == base64.b64decode(PNG) and len(decoded) == 68
+    assert uri not in str(row)
+    assert row["image_url"].startswith("sha256:")
+    decoded = base64.b64decode(PNG, validate=True)
+    assert len(decoded) == 68
     # Two individually admissible references exceed the encoded download budget
     # once exported as both structured content and the flat interchange field.
     large = "data:image/png;base64," + base64.b64encode(decoded + bytes(7 * 1024**2)).decode()
     for i in (1, 2):
         await ingest(wire, path, [{**frame(i), "item_media_url": large}])
     for fmt in ("csv", "jsonl"):
-        denied = await wire.request("GET", path + "/export?format=" + fmt, status=413)
-        assert denied.json() == {"detail": "Export exceeds the media output cap"}
+        exported = await wire.request("GET", path + "/export?format=" + fmt)
+        assert large not in exported.text
     assert await records(wire, path, "?category=missing") == []
 
 
@@ -203,10 +204,10 @@ async def test_legacy_text_export_unchanged(wire: Wire):
     await verify(wire, path, "item-0")
     row, = await records(wire, path)
     assert list(row) == TEXT_FIELDS
-    assert row["verified_outcome"] is True and row["content"] is None and row["text"] == frame(0)["text"]
+    assert row["verified_outcome"] is True and row["content"] is None and row["text"] is None
     response = await wire.request("GET", path + "/export?format=csv")
     cell, = csv_rows(response.text)
-    assert list(cell) == TEXT_FIELDS and cell["content"] == "" and cell["text"] == row["text"]
+    assert list(cell) == TEXT_FIELDS and cell["content"] == "" and cell["text"] == ""
     assert cell["actual_action"] == "approve" and cell["verified_outcome"] == "True"
     empty = await wire.request("GET", path + "/export?format=csv&category=unobserved")
     assert list(csv.reader(io.StringIO(empty.text))) == [

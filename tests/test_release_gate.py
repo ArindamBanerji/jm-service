@@ -136,7 +136,7 @@ async def test_export_streaming_not_buffered(wire, origin):
             response.raise_for_status()
             assert response.headers["transfer-encoding"] == "chunked"
             rows = [json.loads(line) async for line in response.aiter_lines()]
-    assert {r["current_label_id"]: r["text"] for r in rows} == {i["label_id"]: i["text"] for i in items}
+    assert {r["current_label_id"]: r["text"] for r in rows} == {i["label_id"]: None for i in items}
 
 
 async def test_migration_fresh_database(tmp_path, monkeypatch):

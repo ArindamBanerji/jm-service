@@ -10,7 +10,6 @@ This is the validation that JM-as-a-Service works.
 """
 
 import json
-import math
 import random
 import sys
 import os

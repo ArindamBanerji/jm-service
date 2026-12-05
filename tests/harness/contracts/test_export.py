@@ -3,13 +3,14 @@ from datetime import datetime, timedelta, timezone
 import csv
 import io
 import json
+from urllib.parse import quote
 from uuid import UUID
 
 import pytest
 from sqlalchemy import insert, select, update
 
 import labeling_router
-from db.models import Domain, LabelLog, ProjectExportSlot, WebhookEvent
+from db.models import Domain, LabelLog, ProjectExportSlot, RetainedText, WebhookEvent
 from ..fixtures.factory import Wire
 
 pytestmark = [pytest.mark.anyio, pytest.mark.prompt_d]
@@ -47,12 +48,14 @@ async def test_jsonl_csv_filters_slots_and_empty_export(wire: Wire):
         assert set(envelope) == {
             "event_id", "event_type", "project_id", "occurred_at", "schema_version", "data"}
         assert envelope["project_id"] == project and envelope["schema_version"] == 1
+    detail = (await wire.request("GET", f"/v1/projects/{project}/labels/items/=SUM(1,1)")).json()
+    assert detail["annotator_id"].startswith("Annotator A")
     csv_response = await wire.request(
-        "GET", f"/v1/projects/{project}/export?format=csv&category=B&annotator=export-ann")
+        "GET", f"/v1/projects/{project}/export?format=csv&category=B&annotator={quote(detail['annotator_id'])}")
     csv_rows = list(csv.DictReader(io.StringIO(csv_response.text)))
     assert len(csv_rows) == 1
     assert csv_rows[0]["root_label_id"] == "'=SUM(1,1)"
-    assert csv_rows[0]["text"] == "quoted, export\ntext"
+    assert csv_rows[0]["text"] == ""
     empty_response = await wire.request(
         "GET", f"/v1/projects/{project}/export?format=csv&category=A&annotator=missing")
     assert list(csv.DictReader(io.StringIO(empty_response.text))) == []
@@ -101,17 +104,23 @@ async def test_export_snapshot_across_keyset_pages_and_byte_cap(wire: Wire, db_e
     async with wire.factory.sessions.begin() as session:
         domain = await session.get(Domain, UUID(project))
         assert domain is not None
+        now = datetime.now(timezone.utc)
+        domain.content_consent = True
+        domain.content_consent_at = now
         await session.execute(insert(LabelLog), [
             {"id": UUID(int=i), "label_id": f"p{i}", "domain_id": domain.domain_id,
-             "tenant_id": domain.tenant_id, "category": "A", "text": "é", "factors_json": {}}
+             "tenant_id": domain.tenant_id, "category": "A", "factors_json": {}}
             for i in range(1, 502)])
+        await session.execute(insert(RetainedText), [
+            {"label_log_id": UUID(int=i), "text": "é", "created_at": now,
+             "expires_at": now + timedelta(days=90)} for i in range(1, 502)])
     rows = labeling_router._export_rows
 
     async def interleave(*args, **kwargs):
         async for item in rows(*args, **kwargs):
             if item["current_label_id"] == "p500" and db_engine.dialect.name == "postgresql":
                 async with wire.factory.sessions.begin() as writer:
-                    await writer.execute(update(LabelLog).where(LabelLog.id == UUID(int=501))
+                    await writer.execute(update(RetainedText).where(RetainedText.label_log_id == UUID(int=501))
                                          .values(text="committed after snapshot"))
             yield item
 

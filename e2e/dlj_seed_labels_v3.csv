@@ -1,0 +1,52 @@
+text,label,annotator
+"Customer charged twice for same order, requesting refund of duplicate charge",Billing,annotator_1
+"Customer charged twice for same order, requesting refund of duplicate charge",Billing,annotator_2
+"Customer charged twice for same order, requesting refund of duplicate charge",Billing,annotator_3
+"Invoice shows incorrect tax calculation on international shipment",Billing,annotator_1
+"Invoice shows incorrect tax calculation on international shipment",Billing,annotator_2
+"Invoice shows incorrect tax calculation on international shipment",Billing,annotator_3
+"Payment declined but order still processed and shipped",Billing,annotator_1
+"Payment declined but order still processed and shipped",Billing,annotator_2
+"Payment declined but order still processed and shipped",Billing,annotator_3
+"Subscription auto-renewed after cancellation was confirmed",Billing,annotator_1
+"Subscription auto-renewed after cancellation was confirmed",Billing,annotator_2
+"Subscription auto-renewed after cancellation was confirmed",Billing,annotator_3
+"Promo code applied but discount not reflected in final total",Billing,annotator_1
+"Promo code applied but discount not reflected in final total",Billing,annotator_2
+"Promo code applied but discount not reflected in final total",Billing,annotator_3
+"Item arrived damaged, requesting replacement or refund",Returns,annotator_1
+"Item arrived damaged, requesting replacement or refund",Returns,annotator_2
+"Item arrived damaged, requesting replacement or refund",Returns,annotator_3
+"Wrong size delivered, need exchange for correct size",Returns,annotator_1
+"Wrong size delivered, need exchange for correct size",Returns,annotator_2
+"Wrong size delivered, need exchange for correct size",Returns,annotator_3
+"Return label not working, tracking shows invalid",Returns,annotator_1
+"Return label not working, tracking shows invalid",Returns,annotator_2
+"Return label not working, tracking shows invalid",Returns,annotator_3
+"Refund approved but not received after 15 business days",Returns,annotator_1
+"Refund approved but not received after 15 business days",Returns,annotator_2
+"Refund approved but not received after 15 business days",Returns,annotator_3
+"Product quality significantly different from listing photos",Returns,annotator_1
+"Product quality significantly different from listing photos",Returns,annotator_2
+"Product quality significantly different from listing photos",Returns,annotator_3
+"Cannot log in after password reset email",Technical,annotator_1
+"Cannot log in after password reset email",Technical,annotator_2
+"Cannot log in after password reset email",Technical,annotator_3
+"App crashes when uploading photos on Android 14",Technical,annotator_1
+"App crashes when uploading photos on Android 14",Technical,annotator_2
+"App crashes when uploading photos on Android 14",Technical,annotator_3
+"Search results not loading on mobile browser",Technical,annotator_1
+"Search results not loading on mobile browser",Technical,annotator_2
+"Search results not loading on mobile browser",Technical,annotator_3
+"Two-factor authentication codes not arriving via SMS",Technical,annotator_1
+"Two-factor authentication codes not arriving via SMS",Technical,annotator_2
+"Two-factor authentication codes not arriving via SMS",Technical,annotator_3
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_1
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_2
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_3
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_1
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_2
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_3
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_1
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_2
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_3

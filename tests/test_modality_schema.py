@@ -1,10 +1,9 @@
 """MM-01 project modality schema and policy contracts on PostgreSQL."""
 from __future__ import annotations
 
-from uuid import uuid4
 
 import pytest
-from sqlalchemy import insert, inspect, select, text
+from sqlalchemy import insert, inspect, select
 from sqlalchemy.exc import IntegrityError
 
 from db import migrate as migration

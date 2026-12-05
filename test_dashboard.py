@@ -42,6 +42,7 @@ def seed(client, rows: list[LabelLog], *, train_project: bool = False) -> None:
                 engine = JudgmentMemoryEngine(config)
                 for entry in rows:
                     if entry.verified_outcome is not None and entry.actual_action is not None:
+                        assert entry.category is not None
                         score = engine.score(entry.factors_json, entry.category)
                         engine.learn(score.decision_id, entry.actual_action, score.recommended_action == entry.actual_action,
                                      outcome_correct=entry.verified_outcome)

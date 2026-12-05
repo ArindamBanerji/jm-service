@@ -48,6 +48,14 @@ def anyio_backend():
 
 
 @pytest.fixture
+def asyncpg_backend():
+    # Modules outside this conftest's directory do not inherit the Windows hook.
+    if sys.platform == "win32":
+        return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
+    return "asyncio"
+
+
+@pytest.fixture
 async def db_engine(tmp_path, pytestconfig) -> AsyncIterator[AsyncEngine]:
     async with database(tmp_path, pytestconfig.getoption("--harness-sqlite", default=False)) as engine:
         yield engine

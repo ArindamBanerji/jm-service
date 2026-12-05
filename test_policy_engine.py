@@ -2,13 +2,11 @@
 import sys
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from jm_core import DomainConfig, JudgmentMemoryEngine
 from policy_engine import (AutonomyTier, action_policy, check_demotion,
-                           compute_tier, compute_tier_status, evaluate_domain)
+                           compute_tier, compute_tier_status)
 from test_labeling_router import client, ingest, item, seed, verify
 
 

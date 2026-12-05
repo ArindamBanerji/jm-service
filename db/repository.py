@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -19,6 +20,7 @@ from sqlalchemy.sql.elements import BindParameter
 
 from jm_core import DomainConfig, JudgmentMemoryEngine, LearnResult, ScoreResult
 from db.models import Annotator, Domain, Engine, LabelContent, LabelLog, Prediction, WebhookDelivery, WebhookEndpoint, WebhookEvent
+from safety.preprocessor import preprocess_metadata
 
 
 def _tenant(session: AsyncSession) -> str:
@@ -224,11 +226,18 @@ async def record_label_content(session: AsyncSession, label_log_id: UUID, conten
 
 
 async def copy_label_content(session: AsyncSession, source: UUID | LabelContent | None, target: UUID) -> None:
-    """Reuse the validated source when the caller already loaded its media."""
+    """Project metadata again before writing a successor revision."""
     existing = await get_label_content(session, source) if isinstance(source, UUID) else source
     if existing is not None:
+        clean = await preprocess_metadata(session, _tenant(session), {
+            "spans": existing.spans_json, "tags": existing.tags_json, "image_url": existing.image_url})
+        image_reference = clean.get("image_url")
+        if existing.image_url and existing.image_url.startswith("data:"):
+            image_reference = "sha256:" + hashlib.sha256(existing.image_url.encode("ascii")).hexdigest()
+        elif existing.image_url and existing.image_url.startswith("sha256:"):
+            image_reference = existing.image_url
         await record_label_content(session, target, existing.content_type,
-                                   existing.spans_json, existing.tags_json, existing.image_url)
+                                   clean["spans"], clean["tags"], image_reference)
 
 
 async def record_verification(session: AsyncSession, domain_id: str, label_id: str,
@@ -419,9 +428,9 @@ async def verify_and_relearn(session: AsyncSession, domain_id: str, old_row: Lab
     assert successor is not None
     successor.annotation_id = old_row.annotation_id
     successor.source_task_id = old_row.source_task_id
-    successor.text = old_row.text
-    successor.notes = old_row.notes
-    successor.review_notes = old_row.review_notes
+    successor.text = None
+    successor.notes = None
+    successor.review_notes = None
     successor.prior_revision_id = str(old_row.id)
     successor.revision_actor = _tenant(session)
     successor.revision_by_key_id = session.info.get("actor_key_id") or session.info.get("payer_key_id")

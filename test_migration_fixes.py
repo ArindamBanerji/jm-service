@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import DateTime, MetaData, delete, inspect, select, text, update
+from sqlalchemy import DateTime, MetaData, delete, insert, inspect, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
@@ -72,9 +72,9 @@ async def install_legacy(db, *, strict=True):
 async def seed_labels(db):
     ids = [uuid4() for _ in range(3)]
     async with db.begin() as conn:
-        await conn.execute(Domain.__table__.insert().values(domain_id="old", domain_name="old", config_json={}))
+        await conn.execute(insert(Domain).values(domain_id="old", domain_name="old", config_json={}))
         for i, label in enumerate(ids):
-            await conn.execute(LabelLog.__table__.insert().values(
+            await conn.execute(insert(LabelLog).values(
                 id=label, label_id=f"label-{i}", domain_id="old", category="test", factors_json={},
                 recommended_action="approve", confidence=0.8))
     return ids
@@ -110,7 +110,7 @@ async def test_postgresql_upgrade_preserves_utc_instants(db):
     labels = await seed_labels(db)
     async with db.begin() as conn:
         types = await conn.run_sync(schema_types)
-        await conn.execute(ApiKey.__table__.insert().values(key_hash="test", tenant_id="old", tenant_name="old"))
+        await conn.execute(insert(ApiKey).values(key_hash="test", tenant_id="old", tenant_name="old"))
         for table, columns in TIMESTAMPS.items():
             model = Base.metadata.tables[table]
             for name in columns:
@@ -151,7 +151,7 @@ async def test_upgrade_preserves_existing_structured_content(db):
             (labels[1], "text_multilabel", [], ["a", "b"], None),
             (labels[2], "image_classification", [], [], "https://example.org/image.jpg"),
         ):
-            await conn.execute(LabelContent.__table__.insert().values(
+            await conn.execute(insert(LabelContent).values(
                 label_log_id=parent, content_type=kind, spans_json=spans, tags_json=tags, image_url=url))
     before = await content_rows(db)
     if db.dialect.name == "sqlite":
@@ -211,7 +211,7 @@ async def test_rebuilt_parent_enforces_foreign_key_and_cascade(db):
     labels = await seed_labels(db)
     await migration.migrate()
     async with db.begin() as conn:
-        insert_child = LabelContent.__table__.insert().values(content_type="text_multilabel", tags_json=["ok"])
+        insert_child = insert(LabelContent).values(content_type="text_multilabel", tags_json=["ok"])
         with pytest.raises(IntegrityError):
             async with conn.begin_nested():
                 await conn.execute(insert_child.values(label_log_id=uuid4()))
@@ -228,7 +228,7 @@ async def test_historical_unproved_email_key_is_revoked_once(db):
         await conn.exec_driver_sql("ALTER TABLE api_keys DROP COLUMN reproof_required")
     key_id = uuid4()
     async with db.begin() as conn:
-        await conn.execute(ApiKey.__table__.insert().values(
+        await conn.execute(insert(ApiKey).values(
             id=key_id, key_hash="a" * 64, tenant_id="legacy-signup",
             tenant_name="Legacy", contact_email="legacy@example.test",
             is_active=True, subscription_state="trial"))

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -62,6 +63,12 @@ def test_dockerfile_copies_packages():
     dockerfile = (ROOT / "Dockerfile").read_text()
     for package in ("COPY *.py", "COPY label_health/", "COPY db/"):
         assert package in dockerfile
+    assert "FROM python:3.11-slim" in dockerfile
+    assert "COPY hosted/common/" in dockerfile
+    assert "COPY hosted/jm_hosted/" in dockerfile
+    assert "COPY hosted/migrations/" in dockerfile
+    assert "pip install --no-cache-dir ./hosted" in dockerfile
+    assert "'/v1/health'" in dockerfile
     assert 'ENTRYPOINT ["./docker-entrypoint.sh"]' in dockerfile
 
 
@@ -88,7 +95,41 @@ def test_entrypoint_exists():
 def test_entrypoint_runs_migration():
     script = (ROOT / "docker-entrypoint.sh").read_text()
     assert "from db.migrate import run_migration; run_migration()" in script
+    jm_migration = script.index("python -m alembic upgrade head")
+    replay = script.index("python -m jm_hosted.purge replay")
+    serve = script.index('exec uvicorn combined_app:app --host 0.0.0.0 --port "${PORT:-8000}"')
+    assert script.index("validate_production_config()") < script.index("run_migration()") < jm_migration < replay < serve
+    assert '"${JM_HOSTED_ENABLED:-false}" = "true"' in script
+    assert '"${JM_DB_SCHEMA:-}" != "jm"' in script
     assert 'exec uvicorn jm_service:app --host 0.0.0.0 --port "${PORT:-8000}"' in script
+
+
+def test_combined_routes_and_lifespans(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.syspath_prepend(str(ROOT / "hosted"))
+    import combined_app
+
+    entered = []
+    exited = []
+
+    def context_for(name):
+        @asynccontextmanager
+        async def context(_):
+            entered.append(name)
+            try:
+                yield
+            finally:
+                exited.append(name)
+        return context
+
+    monkeypatch.setattr(combined_app.jm_app.router, "lifespan_context", context_for("jm"))
+    monkeypatch.setattr(combined_app.dlj_app.router, "lifespan_context", context_for("dlj"))
+    monkeypatch.setattr(combined_app.jm_app.state, "store", None)
+    with TestClient(combined_app.app) as http:
+        assert entered == ["jm", "dlj"]
+        assert http.get("/jm/health").json()["status"] == "ok"
+        assert http.get("/v1/health").json()["version"] == "0.2.0"
+        assert http.get("/openapi.json").json()["info"]["title"] == "Judgment Memory API"
+    assert exited == ["dlj", "jm"]
 
 
 @pytest.mark.parametrize("scheme", ["postgresql", "postgres"])

@@ -1,14 +1,16 @@
 """Project administration, team membership and invitation endpoints."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import logging
 import secrets
 from html import escape
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,8 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from auth import Tenant, public_alias, scoped_domain_id
 from db.connection import commit_write, get_db
 from db.entitlement import require_payer_eligibility, resolve_entitlement
-from db.models import (ApiKey, Domain, LabelLog, ProjectBillingOwner, ProjectInvite,
-                       ProjectMember, WebhookEndpoint)
+from db.models import (ApiKey, Domain, LabelLog, ProjectBillingOwner,
+                       ProjectInvite, ProjectMember, WebhookEndpoint)
+from db.content_retention import cap_retained_lifetimes, purge_expired_content
+from db.withdrawal import record as record_withdrawal, scrub as scrub_withdrawn
 from db.repository import cancel_open_deliveries, create_domain
 from db.tenant_lock import lock_tenant
 from email_service import send_email
@@ -26,6 +30,7 @@ from modality import (check_modality_locked, get_enabled_combinations,
                       inline_images_enabled, validate_project_modality)
 
 router = APIRouter(prefix="/v1/projects", tags=["Projects"])
+logger = logging.getLogger(__name__)
 Session = Annotated[AsyncSession, Depends(get_db)]
 
 
@@ -238,6 +243,72 @@ class ProjectPatch(BaseModel, extra="forbid"):
         if value is None:
             raise ValueError("Project setting cannot be null")
         return value
+
+
+class ContentConsentIn(BaseModel, extra="forbid"):
+    content_consent: bool
+    content_ttl_days: int | None = Field(default=None, gt=0, le=3650)
+
+
+def _consent_view(project: Domain) -> dict:
+    return {"content_consent": project.content_consent,
+            "content_consent_at": (project.content_consent_at.isoformat()
+                                   if project.content_consent_at else None),
+            "content_ttl_days": project.content_ttl_days,
+            "content_withdrawn_at": (project.content_withdrawn_at.isoformat()
+                                     if project.content_withdrawn_at else None)}
+
+
+@router.get("/{project_id}/consent")
+async def get_content_consent(project_id: UUID, session: Session, tenant: Tenant) -> dict:
+    project, _ = await _project(session, project_id, tenant)
+    return _consent_view(project)
+
+
+@router.patch("/{project_id}/consent")
+async def set_content_consent(project_id: UUID, payload: ContentConsentIn,
+                              session: Session, tenant: Tenant) -> dict:
+    await lock_tenant(session, tenant)
+    project = await session.scalar(select(Domain).where(
+        Domain.id == project_id, Domain.tenant_id == tenant).with_for_update()
+        .execution_options(populate_existing=True))
+    if project is None:
+        raise HTTPException(404, "Project not found")
+    if project.content_withdrawn_at is not None:
+        raise HTTPException(409, "Content consent was withdrawn")
+    if not payload.content_consent:
+        raise HTTPException(422, "Use DELETE to withdraw content consent")
+    if project.content_type != "text" or project.status != "active":
+        raise HTTPException(409, "Content consent requires an active text project")
+    if payload.content_ttl_days is not None and project.content_ttl_days != payload.content_ttl_days:
+        await cap_retained_lifetimes(session, project, payload.content_ttl_days)
+    await purge_expired_content(session, project.id)
+    if payload.content_ttl_days is not None:
+        project.content_ttl_days = payload.content_ttl_days
+    project.content_consent = True
+    project.content_consent_at = project.content_consent_at or datetime.now(timezone.utc)
+    project.settings_version += 1
+    await commit_write(session)
+    return _consent_view(project)
+
+
+@router.delete("/{project_id}/consent")
+async def withdraw_content_consent(project_id: UUID, session: Session, tenant: Tenant, request: Request) -> dict:
+    project = await session.scalar(select(Domain).where(
+        Domain.id == project_id, Domain.tenant_id == tenant).with_for_update())
+    if project is None:
+        raise HTTPException(404, "Project not found")
+    if project.content_withdrawn_at is not None:
+        return _consent_view(project)
+    if not project.content_consent:
+        raise HTTPException(409, "Content consent is not active")
+    at = datetime.now(timezone.utc)
+    await asyncio.to_thread(record_withdrawal, request.app.state.withdrawal_journal, project.id, at)
+    purged_count = await scrub_withdrawn(session, project, at)
+    await commit_write(session)
+    logger.info("Project content withdrawn", extra={"project_id": str(project.id),
+                                                    "purge_count": purged_count})
+    return _consent_view(project)
 
 
 def _version_from_header(value: str | None) -> int:

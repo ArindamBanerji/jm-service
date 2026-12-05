@@ -1,12 +1,12 @@
 """Core labeling routes backed by the async persistence repository."""
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 import asyncio
 import tempfile
 from collections.abc import AsyncIterator
-from starlette.types import Scope, Receive, Send
+from starlette.types import Message, Scope, Receive, Send
 import csv
 import hashlib
 import heapq
@@ -35,16 +35,20 @@ from modality import (MAX_INLINE, media_caption, validate_data_uri, validate_ima
                       validate_layout, validate_media_for_project)
 from db.connection import commit_write, get_db
 from db import connection
-from db.models import (Annotator, ApiKey, Domain, Engine, LabelContent, LabelLog, Prediction,
+from db.models import (ApiKey, Domain, Engine, LabelContent, LabelLog, Prediction,
                        ProjectExportSlot, ProjectMember, ProjectRequest)
 from db.entitlement import effective_state
 from db.tenant_lock import lock_tenant
 from db import repository
+from db.content_retention import (consent_active, copy_retained_text, prediction_snapshot_metadata, readable_text,
+                                  retain_text, span_metadata, utc, visible_retained_text)
+from db.models import RetainedText
 from auth import ProjectTenant, selected_domain_id
 from jm_core import ConservationState, DomainConfig, JudgmentMemoryEngine
 from policy_engine import AutonomyTier, evaluate_domain
 from rate_limit import limiter
 from trial_guard import reserve_label_capacity
+from safety.preprocessor import AliasLookup, aliases_for_session, preprocess
 
 router = APIRouter(prefix="/v1/labels", tags=["Labeling"])
 project_labels_router = APIRouter(prefix="/v1/projects/{domain_id}/labels", tags=["Project labels"])
@@ -568,24 +572,59 @@ async def _prepare_engine(session: AsyncSession, domain_id: str,
     return engine
 
 
+def _preprocess_item(item: IngestItem | PredictionItem,
+                     aliases: AliasLookup, *,
+                     retain_source: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
+    clean = preprocess({"label_id": item.label_id, "category": item.category,
+                        "annotator_id": item.annotator_id, "factors": item.factors,
+                        "text": item.text}, aliases,
+                       include_text=retain_source, content_consent=retain_source)
+    source_content = item.content
+    metadata = preprocess({"spans": [span.model_dump() for span in source_content.spans] if source_content else [],
+                           "tags": source_content.tags if source_content else [],
+                           "image_url": source_content.image_url if source_content else None}, aliases)
+    return clean, metadata
+
+
 async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
                   public_domain_id: str | None = None, *, locked_domain: Domain | None = None,
                   locked_payer: ApiKey | None = None,
-                  evidence_cache: dict[tuple[str, ...], dict[str, dict]] | None = None) -> IngestResponse:
+                  evidence_cache: dict[tuple[str, ...], dict[str, dict]] | None = None,
+                  include_text: bool = False, aliases: AliasLookup | None = None) -> IngestResponse:
+    tenant = session.info["tenant_id"]
+    if aliases is None:
+        aliases = await aliases_for_session(session, tenant, [item.annotator_id])
+    domain = locked_domain or await repository.get_domain(session, domain_id)
+    retain_source = bool(domain and include_text and consent_active(domain)
+                         and domain.content_type == "text")
+    clean, metadata = _preprocess_item(item, aliases, retain_source=retain_source)
+    source_content = item.content
+    known = set(domain.config_json["categories"]) if domain is not None else set()
+    prepare_content(domain, item, known | {item.category})
+    item = item.model_copy(update={"annotator_id": clean.get("annotator_id")})
     engine = await _prepare_engine(session, domain_id, item, public_domain_id, locked_domain)
+    item = item.model_copy(update={"annotator_id": clean.get("annotator_id"), "text": None,
+                                   "notes": None, "content": None})
     await reserve_label_capacity(session, locked_payer)
     result = await repository.score_and_persist(
         session, engine, domain_id, item.label_id, item.annotator_id,
         item.category, item.factors, item.text, item.notes
     )
-    if item.content is not None:
+    if source_content is not None or clean.get("text") is not None:
         row_id = await session.scalar(select(LabelLog.id).where(LabelLog.domain_id == domain_id,
                                       LabelLog.tenant_id == session.info["tenant_id"],
                                       LabelLog.label_id == item.label_id))
         assert row_id is not None
-        await repository.record_label_content(session, row_id, item.content.content_type,
-                                              [span.model_dump() for span in item.content.spans],
-                                              item.content.tags, item.content.image_url)
+        if clean.get("text") is not None:
+            assert domain is not None
+            await retain_text(session, row_id, clean["text"], domain)
+    if source_content is not None:
+        assert row_id is not None
+        image_reference = metadata.get("image_url")
+        if source_content.image_url and source_content.image_url.startswith("data:"):
+            image_reference = "sha256:" + hashlib.sha256(source_content.image_url.encode("ascii")).hexdigest()
+        await repository.record_label_content(session, row_id, source_content.content_type,
+                                              metadata["spans"], metadata["tags"], image_reference)
     if item.annotator_id is not None:
         await repository.upsert_annotator(session, domain_id, item.annotator_id)
     vocabulary = tuple(engine.config.categories)
@@ -629,8 +668,11 @@ def matches_import_receipt(stored: str, current: str, payload: ProjectImportBatc
 
 @project_labels_router.post("/batch")
 async def project_import_batch(request: Request, domain_id: str, payload: ProjectImportBatch,
-                               session: Session, tenant: ProjectTenant) -> dict:
+                               session: Session, tenant: ProjectTenant,
+                               include_text: bool = Query(False)) -> dict:
     """Atomic typed import with a durable, actor-scoped replay receipt."""
+    aliases = await aliases_for_session(session, tenant, (item.annotator_id for item in payload.items))
+    preprocess({"request_key": payload.request_key}, aliases)
     scoped = selected_domain_id(session, tenant, domain_id)
     locked = getattr(request.state, "locked_project_write", None)
     transaction = session.sync_session.get_transaction()
@@ -644,6 +686,9 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
         if domain is None:
             raise HTTPException(404, detail="Project not found")
         await require_active_project(session, domain)
+    retain_source = bool(include_text and consent_active(domain) and domain.content_type == "text")
+    for item in payload.items:
+        _preprocess_item(item, aliases, retain_source=retain_source)
     actor = session.info.get("actor_key_id")
     if actor is None:
         raise HTTPException(401, detail="Authenticated actor is unavailable")
@@ -670,7 +715,8 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
     for index, item in enumerate(payload.items):
         try:
             outcome = await _ingest(session, scoped, item, domain_id, locked_domain=domain,
-                                    locked_payer=payer, evidence_cache=evidence_cache)
+                                    locked_payer=payer, evidence_cache=evidence_cache, aliases=aliases,
+                                    include_text=include_text)
             results.append(outcome.model_dump(mode="json"))
         except (IntegrityError, StaleDataError) as exc:
             raise HTTPException(409, detail=f"Import conflict at item {index}") from exc
@@ -724,7 +770,8 @@ async def verify(request: VerifyRequest, session: Session, tenant: ProjectTenant
     if request.annotator_id is not None:
         if not request.annotator_id.strip():
             raise HTTPException(status_code=422, detail="annotator_id must be nonempty")
-        row.annotator_id = request.annotator_id
+        aliases = await aliases_for_session(session, tenant, [request.annotator_id])
+        row.annotator_id = aliases.alias(request.annotator_id)
     engine = await repository.load_engine(session, domain_id, row.annotator_id)
     if engine is None:
         engine = await repository.load_or_create_engine(session, domain_id, row.annotator_id)
@@ -834,6 +881,9 @@ async def bulk_verify(request: Request, domain_id: str, payload: BulkVerifyReque
 @router.post("/ingest/batch", response_model=IngestBatchResponse)
 async def ingest_batch(request: IngestBatchRequest, response: Response, session: Session,
                        tenant: ProjectTenant) -> IngestBatchResponse:
+    aliases = await aliases_for_session(session, tenant, (item.annotator_id for item in request.items))
+    for item in request.items:
+        _preprocess_item(item, aliases)
     scoped = selected_domain_id(session, tenant, request.domain_id)
     domain = await repository.get_domain(session, scoped)
     known = set(domain.config_json["categories"]) if domain else set()
@@ -845,7 +895,7 @@ async def ingest_batch(request: IngestBatchRequest, response: Response, session:
     for index, item in enumerate(request.items):
         try:
             results.append(await _ingest(session, selected_domain_id(session, tenant, request.domain_id), item,
-                                         session.info.get("selected_project_public_id", request.domain_id)))
+                                         session.info.get("selected_project_public_id", request.domain_id), aliases=aliases))
         except (HTTPException, SQLAlchemyError, StaleDataError, ValueError) as exc:
             if isinstance(exc, HTTPException) and exc.status_code in {402, 429}:
                 raise
@@ -884,14 +934,6 @@ async def seed_sample(domain_id: str, response: Response, session: Session, tena
     existing_ids = set((await session.scalars(select(LabelLog.label_id).where(
         LabelLog.domain_id == scoped, LabelLog.tenant_id == tenant,
         LabelLog.label_id.in_(ids)))).all())
-    if existing_ids:
-        existing_rows = (await session.scalars(select(LabelLog).where(
-            LabelLog.domain_id == scoped, LabelLog.tenant_id == tenant,
-            LabelLog.label_id.in_(existing_ids)))).all()
-        fixture_text = {item.label_id: item.text for item in items}
-        for row in existing_rows:
-            if row.text is None:
-                row.text = fixture_text[row.label_id]
     created = 0
     for item in items:
         if item.label_id not in existing_ids:
@@ -917,6 +959,7 @@ async def seed_sample(domain_id: str, response: Response, session: Session, tena
 @router.post("/{domain_id}/tasks", status_code=201)
 async def create_text_task(domain_id: str, request: TextTaskRequest,
                            session: Session, tenant: ProjectTenant) -> dict[str, str | None]:
+    preprocess({"label_id": request.label_id, "category": request.category})
     if not 0 < len(domain_id) <= 200:
         raise HTTPException(422, detail="domain_id must be 1 to 200 characters")
     scoped = selected_domain_id(session, tenant, domain_id)
@@ -954,7 +997,7 @@ async def create_text_task(domain_id: str, request: TextTaskRequest,
     if domain is not None:
         await require_active_project(session, domain)
     session.add(LabelLog(domain_id=scoped, tenant_id=tenant, label_id=request.label_id,
-                         category=None, factors_json={}, text=request.text,
+                         category=None, factors_json={}, text=None,
                          recommended_action=None, confidence=None, scored_at=null()))
     try:
         await session.flush()
@@ -967,10 +1010,13 @@ async def create_text_task(domain_id: str, request: TextTaskRequest,
 @router.post("/{domain_id}/items/{label_id}/relabel")
 async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
                        session: Session, tenant: ProjectTenant) -> dict[str, str | None]:
+    metadata = preprocess({"category": request.category, "tags": request.tags or [],
+                           "spans": [span.model_dump() for span in request.spans or []]})
     scoped = selected_domain_id(session, tenant, domain_id)
     project = await repository.get_domain(session, scoped)
-    if project is not None:
-        await require_active_project(session, project)
+    if project is None:
+        raise HTTPException(404, detail="Project not found")
+    await require_active_project(session, project)
     original = await _current_label(session, domain_id, label_id, tenant, lock=True)
     if request.idempotency_token != str(original.id):
         raise HTTPException(409, detail="Stale label revision")
@@ -988,21 +1034,21 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
         raise HTTPException(422, detail="Edit spans or tags in one revision")
     edited_spans: list[dict] | None = None
     if request.spans is not None:
-        if original.text is None:
-            raise HTTPException(422, detail="Cannot edit spans without stored text")
+        original_source = await readable_text(session, original)
         existing_content = await repository.get_label_content(session, original.id)
         if existing_content is not None and existing_content.content_type != "text_ner":
             raise HTTPException(422, detail="Only text NER content supports span edits")
         edited_spans = []
         previous_end = 0
         for span in sorted(request.spans, key=lambda value: (value.start, value.end)):
-            if span.start < previous_end or span.start >= span.end or span.end > len(original.text):
+            if span.start < previous_end or span.start >= span.end or (
+                    original_source is not None and span.end > len(original_source)):
                 raise HTTPException(422, detail="Invalid or overlapping span offsets")
-            mention = original.text[span.start:span.end]
-            if span.text is not None and span.text != mention:
+            mention = original_source[span.start:span.end] if original_source is not None else None
+            if mention is not None and span.text is not None and span.text != mention:
                 raise HTTPException(422, detail="Span text does not match source")
             edited_spans.append({"start": span.start, "end": span.end,
-                                 "label": span.label, "text": mention})
+                                 "label": span.label})
             previous_end = span.end
     if request.tags is not None:
         existing_content = await repository.get_label_content(session, original.id)
@@ -1019,7 +1065,7 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
                              (current_content is None or current_content.content_type != "text_ner")) or
                             (request.tags is not None and
                              (current_content is None or current_content.content_type != "text_multilabel")))
-    notes_changed = request.notes is not None and request.notes != original.review_notes
+    notes_changed = False
     if (not content_type_changed and request.category == original.category and next_spans == current_spans
             and set(next_tags) == set(current_tags) and not notes_changed):
         raise HTTPException(409, detail="No change detected.")
@@ -1048,8 +1094,7 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
         successor = LabelLog(
             domain_id=scoped, tenant_id=tenant, label_id=successor_label_id,
             category=request.category, factors_json=original.factors_json,
-            text=original.text, notes=original.notes,
-            review_notes=request.notes if request.notes is not None else original.review_notes,
+            text=None, notes=None, review_notes=None,
             annotator_id=original.annotator_id,
             recommended_action=original.recommended_action, confidence=original.confidence,
             scored_at=original.scored_at,
@@ -1057,9 +1102,8 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
             source_updated_at=original.source_updated_at)
         session.add(successor)
     successor.source_task_id = original.source_task_id or original.label_id
-    successor.notes = original.notes
-    if request.notes is not None:
-        successor.review_notes = request.notes
+    successor.notes = None
+    successor.review_notes = None
     successor.source_updated_at = original.source_updated_at
     successor.prior_revision_id = str(original.id)
     successor.revision_actor = session.info.get("actor_tenant_id", tenant)
@@ -1071,15 +1115,16 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
     successor.idempotency_token = request.idempotency_token
     original.superseded_by = successor_label_id
     await session.flush()
+    await copy_retained_text(session, original.id, successor.id, project)
     if prediction is not None:
         prediction.current_label_log_id = successor.id
         prediction.decision_version += 1
     if edited_spans is not None:
         await repository.record_label_content(session, successor.id, "text_ner", edited_spans, [], None)
     elif request.tags is not None:
-        await repository.record_label_content(session, successor.id, "text_multilabel", [], request.tags, None)
+        await repository.record_label_content(session, successor.id, "text_multilabel", [], metadata["tags"], None)
     else:
-        await repository.copy_label_content(session, original.id, successor.id)
+        await repository.copy_label_content(session, current_content, successor.id)
     await commit_write(session)
     return {"label_id": label_id, "category": request.category,
             "revision_id": str(successor.id), "previous_category": prior_category}
@@ -1100,7 +1145,8 @@ async def pending(request: Request, domain_id: str, response: Response, session:
                   sort_order: Literal["asc", "desc"] = "asc",
                   search: str | None = Query(default=None, max_length=200)) -> list[dict]:
     domain_id = selected_domain_id(session, tenant, domain_id)
-    if await repository.get_domain(session, domain_id) is None:
+    domain = await repository.get_domain(session, domain_id)
+    if domain is None:
         raise HTTPException(status_code=404, detail="Domain not found")
     filters = [LabelLog.domain_id == domain_id, LabelLog.tenant_id == tenant,
                LabelLog.verified_at.is_(None), LabelLog.scored_at.is_not(None),
@@ -1111,15 +1157,22 @@ async def pending(request: Request, domain_id: str, response: Response, session:
         filters.append(LabelLog.category == category)
     search_lower = search.strip().lower() if search is not None else ""
     if search_lower:
-        filters.append(or_(
+        searchable = [
             func.lower(LabelLog.label_id).contains(search_lower, autoescape=True),
             func.lower(LabelLog.annotator_id).contains(search_lower, autoescape=True),
             func.lower(LabelLog.category).contains(search_lower, autoescape=True),
-            func.lower(LabelLog.text).contains(search_lower, autoescape=True),
-        ))
-    total = await session.scalar(select(func.count()).select_from(LabelLog).where(*filters))
+        ]
+        if consent_active(domain):
+            now = datetime.now(timezone.utc)
+            searchable.append((RetainedText.expires_at > now) &
+                              (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)) &
+                              func.lower(RetainedText.text).contains(search_lower, autoescape=True))
+        filters.append(or_(*searchable))
+    total = await session.scalar(select(func.count()).select_from(LabelLog).outerjoin(
+        RetainedText, RetainedText.label_log_id == LabelLog.id).where(*filters))
     response.headers["X-Total-Count"] = str(total or 0)
-    query = select(LabelLog, image_content_exists()).where(*filters)
+    query = select(LabelLog, image_content_exists(), RetainedText).outerjoin(
+        RetainedText, RetainedText.label_log_id == LabelLog.id).where(*filters)
     if sort_by is None:
         query = query.order_by(LabelLog.confidence.asc(), LabelLog.scored_at.asc(), LabelLog.id.asc())
     else:
@@ -1131,9 +1184,9 @@ async def pending(request: Request, domain_id: str, response: Response, session:
     return [{"label_id": row.label_id, "category": row.category, "media_kind": "image" if image else "text",
              "annotator_id": row.annotator_id, "confidence": row.confidence,
              "recommended_action": row.recommended_action, "factors": row.factors_json,
-             "text_preview": row.text[:80] if row.text is not None else None,
+             "text_preview": ((visible_retained_text(domain, retained) or "")[:80] or None),
              "notes": row.notes, "review_notes": row.review_notes}
-            for row, image in rows]
+            for row, image, retained in rows]
 
 
 async def _current_label(session: AsyncSession, domain_id: str, label_id: str,
@@ -1158,11 +1211,14 @@ async def _current_label(session: AsyncSession, domain_id: str, label_id: str,
 @router.post("/{domain_id}/items/{label_id}/content", status_code=201)
 async def create_label_content(domain_id: str, label_id: str, payload: LabelContentRequest,
                                session: Session, tenant: ProjectTenant) -> dict[str, str | int]:
+    clean = preprocess({"tags": payload.tags, "image_url": payload.image_url,
+                        "spans": [span.model_dump() for span in payload.spans]})
     domain = await repository.get_domain(session, selected_domain_id(session, tenant, domain_id))
     if domain is None:
         raise HTTPException(404, detail="Domain not found")
     await require_active_project(session, domain)
     row = await _current_label(session, domain_id, label_id, tenant, lock=True)
+    retained_source = await readable_text(session, row)
     prediction = await repository.prediction_for_revision(session, row.id)
     if row.verified_at is not None or prediction is not None:
         raise HTTPException(409, detail="Create a revision to edit reviewed or predicted content")
@@ -1172,8 +1228,6 @@ async def create_label_content(domain_id: str, label_id: str, payload: LabelCont
                                tags=bool(payload.tags), spans=bool(payload.spans))
     categories = set(DomainConfig.from_dict(domain.config_json).categories)
     if payload.content_type == "text_ner":
-        if row.text is None:
-            raise HTTPException(422, detail="Source text is required for NER spans")
         if payload.tags or payload.image_url is not None:
             raise HTTPException(422, detail="NER content accepts spans only")
     elif payload.content_type == "text_multilabel":
@@ -1188,16 +1242,18 @@ async def create_label_content(domain_id: str, label_id: str, payload: LabelCont
     for span in spans:
         if span.label not in categories:
             raise HTTPException(422, detail="Unknown span label")
-        if (row.text is None or span.start >= span.end or span.end > len(row.text)
+        if (span.start >= span.end or (retained_source is not None and span.end > len(retained_source))
                 or span.start < previous_end):
             raise HTTPException(422, detail="Invalid or overlapping span offsets")
-        if row.text[span.start:span.end] != span.text:
+        if retained_source is not None and retained_source[span.start:span.end] != span.text:
             raise HTTPException(422, detail="Span text does not match source")
         previous_end = span.end
     try:
+        image_reference = clean.get("image_url")
+        if payload.image_url and payload.image_url.startswith("data:"):
+            image_reference = "sha256:" + hashlib.sha256(payload.image_url.encode("ascii")).hexdigest()
         await repository.record_label_content(session, row.id, payload.content_type,
-                                              [span.model_dump() for span in spans],
-                                              payload.tags, payload.image_url)
+                                              clean["spans"], clean["tags"], image_reference)
     except IntegrityError as exc:
         raise HTTPException(409, detail="Content already exists for this revision") from exc
     count_key = "spans_count" if payload.content_type == "text_ner" else "tags_count"
@@ -1219,29 +1275,29 @@ async def label_detail(request: Request, response: Response, domain_id: str, lab
             LabelLog.tenant_id == tenant, LabelLog.id == UUID(row.prior_revision_id)))
         previous_category = prior.category if prior and prior.category != row.category else None
     content = await repository.get_label_content(session, row.id)
+    source_text = await readable_text(session, row)
     prediction = await repository.prediction_for_revision(session, row.id)
     response.headers["Cache-Control"] = "private, no-store"
-    original = dict(prediction.original_content) if prediction else {}
-    typed = original.get("content")
-    if prediction and isinstance(typed, dict) and isinstance(typed.get("image_url"), dict):
-        source = await repository.get_label_content(session, prediction.original_label_log_id)
-        if source is None:
-            raise HTTPException(409, "Original prediction content unavailable")
-        original["content"] = {**typed, "image_url": source.image_url}
-    return {**({"prediction": {**_prediction_payload(prediction), "original_content": original,
+    media = content.image_url if content else None
+    if media and (media.startswith("sha256:") or (prediction and media.lower().startswith("data:"))):
+        media = None
+    return {**({"prediction": {**_prediction_payload(prediction),
+                               "original_content": prediction_snapshot_metadata(prediction),
                                "original_category": prediction.original_category}} if prediction else {}),
             "domain_id": domain_id, "label_id": row.label_id, "category": row.category,
             "annotator_id": row.annotator_id, "factors": row.factors_json,
             "recommended_action": row.recommended_action, "confidence": row.confidence,
-            "text": row.text, "actual_action": row.actual_action,
+            "text": source_text, "content_stripped": source_text is None,
+            "actual_action": row.actual_action,
             "notes": row.notes, "review_notes": row.review_notes,
             "verified_outcome": row.verified_outcome,
             "verified_at": row.verified_at.isoformat() if row.verified_at else None,
             "revision_id": str(row.id), "previous_category": previous_category,
             "status": "pending_classification" if row.scored_at is None else "scored",
             "content": None if content is None else {
-                "content_type": content.content_type, "spans": content.spans_json,
-                "tags": content.tags_json, "image_url": content.image_url}}
+                "content_type": content.content_type,
+                "spans": span_metadata(content.spans_json) if prediction else content.spans_json,
+                "tags": content.tags_json, "image_url": media}}
 
 
 @autonomy_router.get("/{domain_id}/autonomy")
@@ -1461,14 +1517,20 @@ async def next_batch(domain_id: str, tenant: ProjectTenant, session: Session,
         filters.append(LabelLog.category == category)
     if search and search.strip():
         needle = search.strip().lower()
-        filters.append(or_(*(func.lower(field).contains(needle, autoescape=True)
-                             for field in (LabelLog.label_id, LabelLog.category,
-                                           LabelLog.text, LabelLog.annotator_id))))
+        searchable = [func.lower(field).contains(needle, autoescape=True)
+                      for field in (LabelLog.label_id, LabelLog.category, LabelLog.annotator_id)]
+        if consent_active(domain):
+            now = datetime.now(timezone.utc)
+            searchable.append((RetainedText.expires_at > now) &
+                              (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)) &
+                              func.lower(RetainedText.text).contains(needle, autoescape=True))
+        filters.append(or_(*searchable))
     # Fetch only the preview and ranking inputs. Never materialize full source documents.
     rows = await session.stream(select(LabelLog.label_id, LabelLog.annotator_id,
         LabelLog.category, LabelLog.factors_json, LabelLog.recommended_action, LabelLog.confidence,
         LabelLog.notes, LabelLog.review_notes, image_content_exists().label("is_image"),
-        func.substr(LabelLog.text, 1, 100).label("preview")).where(*filters).execution_options(yield_per=500))
+        RetainedText).outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
+        .where(*filters).execution_options(yield_per=500))
     ranked: list[tuple[float, str, NextBatchItem]] = []
     total_pending = 0
     async for row in rows:
@@ -1478,7 +1540,8 @@ async def next_batch(domain_id: str, tenant: ProjectTenant, session: Session,
                     if active and engine is not None else None)
         tie = hashlib.sha256(f"{domain.id}:{row.label_id}".encode()).hexdigest()
         item = NextBatchItem(id=row.label_id, media_kind="image" if row.is_image else "text",
-                             category=row.category, text_preview=row.preview or "",
+                             category=row.category,
+                             text_preview=(visible_retained_text(domain, row[-1]) or "")[:100],
                              centroid_distance=round(distance, 6) if distance is not None else None,
                              priority_rank=0, annotator_id=row.annotator_id,
                              recommended_action=row.recommended_action, confidence=row.confidence,
@@ -1594,10 +1657,23 @@ def _export_columns(image: bool, include_factors: bool) -> list[str]:
     return fields
 
 
+@dataclass
+class _ExportRetention:
+    settings_version: int | None = None
+    expires_at: datetime | None = None
+
+    def include(self, project: Domain, retained: RetainedText) -> None:
+        self.settings_version = project.settings_version
+        expiry = min(utc(retained.expires_at), utc(retained.created_at) + timedelta(days=project.content_ttl_days))
+        if self.expires_at is None or expiry < self.expires_at:
+            self.expires_at = expiry
+
+
 async def _export_rows(tenant: str, domain: Domain, *, actor: UUID, review_status: str | None,
                        category: str | None, annotator: str | None,
                        date_from: datetime | None, date_to: datetime | None,
-                       include_factors: bool, ner_only: bool, started: float) -> AsyncIterator[dict]:
+                       include_factors: bool, ner_only: bool, started: float,
+                       retention: _ExportRetention) -> AsyncIterator[dict]:
     count = 0
     text_bytes = 0
     minimum_media_bytes = 0
@@ -1631,8 +1707,9 @@ async def _export_rows(tenant: str, domain: Domain, *, actor: UUID, review_statu
                 raise HTTPException(504, detail="Export exceeded the five-minute deadline")
             statement = (select(LabelLog.id, LabelLog.prior_revision_id,
                                 byte_length(LabelContent.image_url).label("media_bytes"),
-                                byte_length(LabelLog.text).label("text_bytes"))
+                                byte_length(RetainedText.text).label("text_bytes"))
                 .outerjoin(LabelContent, LabelContent.label_log_id == LabelLog.id)
+                .outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
                 .outerjoin(Prediction, Prediction.current_label_log_id == LabelLog.id)
                 .where(LabelLog.domain_id == domain.domain_id, LabelLog.tenant_id == tenant,
                        LabelLog.superseded_by.is_(None)))
@@ -1696,13 +1773,14 @@ async def _export_rows(tenant: str, domain: Domain, *, actor: UUID, review_statu
                     ids.append(entry.id)
                     offset += 1
                     page_bytes += size
-                rows = (await session.execute(select(LabelLog, LabelContent, Prediction)
+                rows = (await session.execute(select(LabelLog, LabelContent, Prediction, RetainedText)
                     .outerjoin(LabelContent, LabelContent.label_log_id == LabelLog.id)
                     .outerjoin(Prediction, Prediction.current_label_log_id == LabelLog.id)
+                    .outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
                     .options(defer(Prediction.original_content))
                     .where(LabelLog.id.in_(ids), LabelLog.tenant_id == tenant,
                            LabelLog.domain_id == domain.domain_id).order_by(LabelLog.id))).all()
-                for row, content, prediction in rows:
+                for row, content, prediction, retained in rows:
                     history = [row.label_id]
                     prior = row.prior_revision_id
                     seen: set[str] = set()
@@ -1711,14 +1789,17 @@ async def _export_rows(tenant: str, domain: Domain, *, actor: UUID, review_statu
                         label_id, prior = identity[prior]
                         history.append(label_id)
                     content_payload = None if content is None else {
-                        "content_type": content.content_type, "spans": content.spans_json,
-                        "tags": content.tags_json, "image_url": content.image_url,
+                        "content_type": content.content_type, "spans": span_metadata(content.spans_json),
+                        "tags": content.tags_json,
+                        "image_url": (None if content.image_url and content.image_url.lower().startswith("data:")
+                                      else content.image_url),
                     }
                     item = {
                         "root_label_id": history[-1], "current_label_id": row.label_id,
                         "source": prediction.source if prediction is not None else row.annotation_id or row.source_task_id,
-                        "text": row.text, "category": row.category, "annotator_id": row.annotator_id,
-                        "notes": row.notes, "review_notes": row.review_notes,
+                        "text": visible_retained_text(policy, retained),
+                        "category": row.category, "annotator_id": row.annotator_id,
+                        "notes": None, "review_notes": None,
                         "recommended_action": row.recommended_action, "actual_action": row.actual_action,
                         "verified_outcome": row.verified_outcome, "confidence": row.confidence,
                         "scored_at": _utc(row.scored_at), "verified_at": _utc(row.verified_at),
@@ -1732,10 +1813,12 @@ async def _export_rows(tenant: str, domain: Domain, *, actor: UUID, review_statu
                                                  if prediction is not None else row.verified_at is not None),
                     }
                     if image_project:
-                        item["image_url"] = (content.image_url or None) if content else None
+                        item["image_url"] = content_payload["image_url"] if content_payload else None
                         item["revision_history"] = list(reversed(history))
                     if include_factors:
                         item["factors"] = row.factors_json
+                    if retained is not None and item["text"] is not None:
+                        retention.include(policy, retained)
                     yield item
             last_id = keys[-1].id
 
@@ -1768,7 +1851,9 @@ def _encode_docbin(rows: list[dict], deadline: float) -> bytes:
     return docs.to_bytes()
 
 
-@project_meta_router.get("/export")
+@project_meta_router.get("/export", response_class=StreamingResponse, responses={
+    200: {"content": {"application/x-ndjson": {}, "text/csv": {}, "application/octet-stream": {}}},
+})
 async def export_project(domain_id: str, tenant: ProjectTenant, session: Session,
                          format: Literal["jsonl", "csv", "docbin"] = "jsonl",
                          review_status: Literal["pending", "verified", "auto_approved", "human_reviewed",
@@ -1812,6 +1897,7 @@ async def export_project(domain_id: str, tenant: ProjectTenant, session: Session
     slot, token = await _claim_export_slot(session, domain.id)
     started = monotonic()
     spool = tempfile.SpooledTemporaryFile(max_size=1024 * 1024)
+    retention = _ExportRetention()
     media_type, extension = {"jsonl": ("application/x-ndjson", "jsonl"),
                              "csv": ("text/csv", "csv"),
                              "docbin": ("application/octet-stream", "spacy")}[format]
@@ -1827,7 +1913,7 @@ async def export_project(domain_id: str, tenant: ProjectTenant, session: Session
                                           review_status=("verified" if format == "docbin" and review_status is None else review_status), category=category,
                                           annotator=annotator, date_from=date_from, date_to=date_to,
                                           include_factors=factors, ner_only=format == "docbin",
-                                          started=started):
+                                          started=started, retention=retention):
                 url = (row["content"] or {}).get("image_url")
                 if url:
                     media_output = True
@@ -1883,9 +1969,41 @@ async def export_project(domain_id: str, tenant: ProjectTenant, session: Session
 
     class ExportResponse(StreamingResponse):
         async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+            pending_start: Message | None = None
+
+            async def send_retained(message: Message) -> None:
+                nonlocal pending_start
+                if message["type"] == "http.response.start":
+                    pending_start = message
+                    return
+                if not message.get("body") and pending_start is None:
+                    await send(message)
+                    return
+
+                # Serialize each disclosure with withdrawal, including across replicas.
+                # Delay the headers until the first chunk has been authorized.
+                async with connection.AsyncSessionLocal.begin() as guard:
+                    if guard.get_bind().dialect.name == "sqlite":
+                        await guard.execute(text("BEGIN IMMEDIATE"))
+                    allowed = await guard.scalar(select(Domain.id).where(
+                        Domain.id == domain.id, Domain.tenant_id == tenant, Domain.content_consent.is_(True),
+                        Domain.content_consent_at.is_not(None), Domain.content_withdrawn_at.is_(None),
+                        Domain.settings_version == retention.settings_version).with_for_update(read=True))
+                    if (allowed is None or retention.expires_at is None
+                            or datetime.now(timezone.utc) >= retention.expires_at):
+                        if pending_start is not None:
+                            raise HTTPException(409, "Export consent or retention changed",
+                                                headers={"Cache-Control": "no-store"})
+                        # Aborting after headers tells the client the download is incomplete.
+                        raise RuntimeError("Export consent or retention changed during transfer")
+                    if pending_start is not None:
+                        await send(pending_start)
+                        pending_start = None
+                    await send(message)
+
             try:
                 async with asyncio.timeout(max(0, EXPORT_TIMEOUT_SECONDS - (monotonic() - started))):
-                    await super().__call__(scope, receive, send)
+                    await super().__call__(scope, receive, send if retention.expires_at is None else send_retained)
             finally:
                 spool.close()
                 await asyncio.shield(_release_export_slot(domain.id, slot, token))
@@ -1927,14 +2045,14 @@ def _prediction_state(prediction: Prediction) -> str:
 
 
 def _prediction_item(prediction: Prediction, row: LabelLog, config: DomainConfig,
-                     content: LabelContent | None) -> dict:
+                     content: LabelContent | None, visible_text: str | None) -> dict:
     return {
         **_prediction_payload(prediction),
         "prediction_state": _prediction_state(prediction),
-        "origin": "prediction", "label_id": row.label_id, "text": row.text,
+        "origin": "prediction", "label_id": row.label_id, "text": visible_text,
         "media_kind": "image" if content and content.content_type == "image_classification" else "text",
         "category": row.category, "action": row.actual_action or row.recommended_action,
-        "spans": content.spans_json if content and content.content_type == "text_ner" else [],
+        "spans": span_metadata(content.spans_json) if content and content.content_type == "text_ner" else [],
         "confidence": row.confidence, "factors": row.factors_json,
         "annotator_id": row.annotator_id, "scored_at": _utc(row.scored_at),
         "categories": config.categories, "actions": config.actions,
@@ -1944,6 +2062,8 @@ def _prediction_item(prediction: Prediction, row: LabelLog, config: DomainConfig
 @project_meta_router.post("/predictions", status_code=201)
 async def import_predictions(domain_id: str, payload: PredictionImportRequest,
                              tenant: ProjectTenant, session: Session) -> dict:
+    aliases = await aliases_for_session(session, tenant, (item.annotator_id for item in payload.items))
+    preprocess({"request_key": payload.request_key}, aliases)
     domain = await _project_for_product(session, tenant, domain_id, write=True)
     actor = session.info.get("actor_key_id")
     if actor is None:
@@ -1960,6 +2080,9 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
     config = DomainConfig.from_dict(domain.config_json)
     known = set(config.categories)
     for index, item in enumerate(payload.items):
+        preprocess({"source": item.source, "model_version": item.model_version,
+                    }, aliases)
+        _preprocess_item(item, aliases)
         prepare_content(domain, item, known, index)
         if item.category not in known or set(item.factors) != set(config.factors):
             raise HTTPException(422, detail=f"Prediction differs from project schema at item {index}")
@@ -1975,19 +2098,26 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
         try:
             scored = await _ingest(session, domain.domain_id, IngestItem(
                 label_id=item.label_id, category=item.category, annotator_id=item.annotator_id,
-                factors=item.factors, text=item.text, content=item.content), domain.public_domain_id)
+                factors=item.factors, text=item.text, content=item.content), domain.public_domain_id, aliases=aliases)
             row = await session.scalar(select(LabelLog).where(
                 LabelLog.domain_id == domain.domain_id, LabelLog.tenant_id == tenant,
                 LabelLog.label_id == item.label_id).with_for_update())
             assert row is not None
-            original_content = item.content.model_dump(mode="json") if item.content else None
+            original_content = preprocess({"image_url": item.content.image_url if item.content else None,
+                                           "spans": [span.model_dump() for span in item.content.spans] if item.content else [],
+                                           "tags": item.content.tags if item.content else []},
+                                          aliases) if item.content else None
+            if original_content is not None and item.content is not None:
+                original_content["content_type"] = item.content.content_type
             if original_content and item.content and item.content.decoded_size:
                 assert item.content.image_url is not None
                 original_content["image_url"] = {"content_ref": str(row.id),
                     "sha256": hashlib.sha256(item.content.image_url.encode("ascii")).hexdigest()}
+            reviewer_alias = (aliases.alias(item.annotator_id)
+                              if item.annotator_id is not None else None)
             verified_count, accuracy = await repository.verified_accuracy(
-                session, domain.domain_id, item.category, item.annotator_id)
-            profile = await repository.get_annotator(session, domain.domain_id, item.annotator_id)
+                session, domain.domain_id, item.category, reviewer_alias)
+            profile = await repository.get_annotator(session, domain.domain_id, reviewer_alias)
             named_annotator_eligible = (profile is not None and profile.last_active is not None and
                                         verified_count >= 30 and accuracy is not None and accuracy >= .80)
             paid_tier = payer is not None and effective_state(payer) == "active" and payer.tier in {
@@ -2006,7 +2136,7 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
             prediction = Prediction(
                 project_id=domain.id, original_label_log_id=row.id, current_label_log_id=row.id,
                 source=item.source, model_version=item.model_version,
-                original_content={"text": item.text,
+                original_content={"text": None,
                                   "content": original_content},
                 original_category=item.category, model_confidence=item.model_confidence,
                 dlj_confidence=scored.confidence, tier=scored.tier,
@@ -2055,7 +2185,10 @@ async def _prediction_source_content(session: AsyncSession, domain: Domain, row:
             if not url or content.tags_json or content.spans_json:
                 raise HTTPException(422)
             # Existing inline sources remain valid when new inline uploads are disabled.
-            if url.startswith("data:"):
+            if url.startswith("sha256:"):
+                if len(url) != 71 or any(char not in "0123456789abcdef" for char in url[7:]):
+                    raise HTTPException(422)
+            elif url.startswith("data:"):
                 validate_data_uri(url)
             else:
                 validate_image_url(url, strict=domain.modality_enforced)
@@ -2091,8 +2224,8 @@ async def review_prediction(domain_id: str, prediction_id: UUID, payload: Predic
         successor = LabelLog(
             domain_id=row.domain_id, tenant_id=row.tenant_id,
             label_id=f"revision:{uuid4().hex}", annotator_id=row.annotator_id,
-            category=payload.category, factors_json=row.factors_json, text=row.text,
-            notes=row.notes,
+            category=payload.category, factors_json=row.factors_json, text=None,
+            notes=None,
             confidence=row.confidence, recommended_action=row.recommended_action,
             scored_at=row.scored_at, source_updated_at=row.source_updated_at,
         )
@@ -2105,6 +2238,7 @@ async def review_prediction(domain_id: str, prediction_id: UUID, payload: Predic
         successor.revision_by_key_id = session.info.get("actor_key_id")
         successor.revision_at = datetime.now(timezone.utc)
         row.superseded_by = successor.label_id
+        await copy_retained_text(session, row.id, successor.id, domain)
         await repository.copy_label_content(session, content, successor.id)
         prediction.current_label_log_id = successor.id
         row = successor
@@ -2163,7 +2297,7 @@ async def reopen_prediction(domain_id: str, prediction_id: UUID, payload: Predic
     successor = LabelLog(
         domain_id=old.domain_id, tenant_id=old.tenant_id, label_id=new_label_id,
         annotator_id=old.annotator_id, category=old.category, factors_json=old.factors_json,
-        text=old.text, notes=old.notes, confidence=old.confidence,
+        text=None, notes=None, confidence=old.confidence,
         recommended_action=old.recommended_action,
         scored_at=old.scored_at, source_updated_at=old.source_updated_at)
     session.add(successor)
@@ -2175,6 +2309,7 @@ async def reopen_prediction(domain_id: str, prediction_id: UUID, payload: Predic
     successor.revision_by_key_id = session.info.get("actor_key_id")
     successor.revision_at = datetime.now(timezone.utc)
     old.superseded_by = successor.label_id
+    await copy_retained_text(session, old.id, successor.id, domain)
     await repository.copy_label_content(session, content, successor.id)
     prediction.current_label_log_id = successor.id
     prediction.state = "pending"
@@ -2207,10 +2342,11 @@ async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Sessi
         (Prediction.assessment == "unknown", "unknown"),
         else_="accepted",
     )
-    query = select(LabelLog, Prediction, LabelContent).options(
+    query = select(LabelLog, Prediction, LabelContent, RetainedText).options(
         defer(Prediction.original_content), defer(LabelContent.image_url)).outerjoin(
         Prediction, (Prediction.current_label_log_id == LabelLog.id) & (Prediction.project_id == domain.id)
-    ).outerjoin(LabelContent, LabelContent.label_log_id == LabelLog.id).where(
+    ).outerjoin(LabelContent, LabelContent.label_log_id == LabelLog.id).outerjoin(
+        RetainedText, RetainedText.label_log_id == LabelLog.id).where(
         LabelLog.tenant_id == tenant, LabelLog.domain_id == domain.domain_id,
         LabelLog.superseded_by.is_(None), LabelLog.scored_at.is_not(None),
         or_(Prediction.id.is_not(None), LabelLog.verified_at.is_(None)),
@@ -2225,19 +2361,26 @@ async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Sessi
         query = query.where(visible_state == prediction_state)
     action = func.coalesce(LabelLog.actual_action, LabelLog.recommended_action)
     score = func.coalesce(Prediction.dlj_confidence, LabelLog.confidence)
-    columns = {"text": LabelLog.text, "category": LabelLog.category, "action": action,
+    now = datetime.now(timezone.utc)
+    visible_text_column = (case((
+        (RetainedText.expires_at > now) &
+        (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)),
+        RetainedText.text), else_=None) if consent_active(domain) else LabelLog.id)
+    columns = {"text": visible_text_column, "category": LabelLog.category, "action": action,
                "confidence": score, "prediction_state": visible_state, "scored_at": LabelLog.scored_at}
     column = columns[sort_by]
     order = column.asc() if sort_order == "asc" else column.desc()
     total = int(await session.scalar(select(func.count()).select_from(query.subquery())) or 0)
     rows = await session.execute(query.order_by(order.nulls_last(), LabelLog.id).offset(offset).limit(limit))
     config = DomainConfig.from_dict(domain.config_json)
-    items = [_prediction_item(pred, row, config, content) if pred is not None else {
-        "origin": "human", "label_id": row.label_id, "text_preview": (row.text or "")[:80],
+    items = [_prediction_item(pred, row, config, content,
+                              visible_retained_text(domain, retained)) if pred is not None else {
+        "origin": "human", "label_id": row.label_id,
+        "text_preview": (visible_retained_text(domain, retained) or "")[:80],
         "media_kind": "image" if content and content.content_type == "image_classification" else "text",
         "category": row.category, "confidence": row.confidence, "recommended_action": row.recommended_action,
         "scored_at": _utc(row.scored_at),
-    } for row, pred, content in rows]
+    } for row, pred, content, retained in rows]
     return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
@@ -2266,13 +2409,14 @@ async def prediction_stats(domain_id: str, tenant: ProjectTenant, session: Sessi
 @project_labels_router.post("")
 async def project_import_one(request: Request, domain_id: str, item: ProjectImportItem, session: Session,
                              tenant: ProjectTenant,
-                             request_key: Annotated[str, Header(alias="Idempotency-Key")]) -> dict:
+                             request_key: Annotated[str, Header(alias="Idempotency-Key")],
+                             include_text: bool = Query(False)) -> dict:
     if not 0 < len(request_key) <= 200:
         raise HTTPException(422, detail="Idempotency-Key must be 1–200 characters")
     session.info["single_import"] = True
     result = await project_import_batch(request, domain_id,
                                         ProjectImportBatch(request_key=request_key, items=[item]),
-                                        session, tenant)
+                                        session, tenant, include_text)
     return dict(result["results"][0])
 
 
@@ -2295,4 +2439,5 @@ project_labels_router.add_api_route("/items/{label_id}", label_detail, methods=[
 project_labels_router.add_api_route("/{label_id}", label_detail, methods=["GET"])
 project_meta_router.add_api_route("/autonomy", domain_autonomy, methods=["GET"])
 project_meta_router.add_api_route("/guidelines", get_guidelines, methods=["GET"])
+project_meta_router.add_api_route("/upload", project_import_batch, methods=["POST"])
 project_meta_router.add_api_route("/guidelines", put_guidelines, methods=["PUT"])

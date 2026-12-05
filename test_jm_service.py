@@ -8,10 +8,9 @@ error cases, validation, and state persistence.
 Run: pytest test_jm_service.py -v
 """
 
-import json
 import asyncio
 import os
-import tempfile
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,14 +21,14 @@ from sqlalchemy.pool import NullPool
 # ─── Fixtures ────────────────────────────────────────────────────
 
 @pytest.fixture(autouse=True)
-def clean_db(tmp_path):
+def clean_db(tmp_path, monkeypatch):
     """Each test gets a fresh SQLite database."""
     db_path = str(tmp_path / "test.db")
-    os.environ["JM_DB_PATH"] = db_path
+    monkeypatch.setenv("JM_DB_PATH", db_path)
 
     # Point the shared app at this test's database and clear its in-memory quotas.
     import jm_service
-    jm_service.DB_PATH = db_path
+    monkeypatch.setattr(jm_service, "DB_PATH", db_path)
     jm_service.limiter.reset()
     jm_service.init_db()
 
@@ -41,16 +40,18 @@ def clean_db(tmp_path):
 
 
 @pytest.fixture
-def client(clean_db):
+def client(clean_db, monkeypatch):
     import jm_service
     from pathlib import Path
 
     url = os.getenv("DLJ_DATABASE_URL") or f"sqlite+aiosqlite:///{Path(clean_db).with_name('labeling.db').as_posix()}"
     labeling_engine = create_async_engine(url, poolclass=NullPool)
-    jm_service.labeling_engine = labeling_engine
-    with TestClient(jm_service.app) as test_client:
-        yield test_client
-    asyncio.run(labeling_engine.dispose())
+    monkeypatch.setattr(jm_service, "labeling_engine", labeling_engine)
+    try:
+        with TestClient(jm_service.app) as test_client:
+            yield test_client
+    finally:
+        asyncio.run(labeling_engine.dispose())
 
 
 @pytest.fixture
@@ -209,6 +210,27 @@ class TestDomains:
 
 
 # ─── Score Tests ─────────────────────────────────────────────────
+
+@pytest.mark.parametrize("operation", ["score", "learn"])
+def test_snapshot_and_decision_are_atomic(client, api_key, domain_id, operation):
+    import jm_service
+
+    path = f"/v1/domains/{domain_id}"
+    headers = {"x-api-key": api_key}
+    payload: dict[str, object] = {"factors": {"spend": .3}, "category": "invoice"}
+    if operation == "learn":
+        scored = client.post(path + "/score", headers=headers, json=payload)
+        assert scored.status_code == 200
+        payload = {"decision_id": scored.json()["decision_id"], "actual_action": "approve", "confirmed": True}
+    with jm_service.get_db() as db:
+        before = list(db.execute("SELECT decision_id, learned_at FROM decision_log"))
+        db.execute("CREATE TRIGGER fail_snapshot BEFORE UPDATE ON domains "
+                   "BEGIN SELECT RAISE(ABORT, 'snapshot failed'); END")
+    with pytest.raises(sqlite3.IntegrityError, match="snapshot failed"):
+        client.post(path + "/" + operation, headers=headers, json=payload)
+    with jm_service.get_db() as db:
+        assert list(db.execute("SELECT decision_id, learned_at FROM decision_log")) == before
+
 
 class TestScore:
     def test_cold_score(self, client, api_key, domain_id):

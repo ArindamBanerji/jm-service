@@ -1,0 +1,87 @@
+# P8 launch verification · 2026-12-04
+
+This report records the original sweep. The subsequent fixes, final suite counts and release decision are tracked in [P8 Fix in session state](../session_state.md#p8-fix-launch-blocker-resolution).
+
+**NO-GO.** All prerequisite gates have recorded passes (session state lines 2148–2346, including the P1 scaffold entry). The current sweep found release blockers independently of those passes. Verification-only run, zero product or test fixes.
+
+## Runtime evidence
+
+| Verification gate | Observed result |
+|---|---|
+| Hosted + common pytest | 197 passed, exit 0 |
+| DLJ pytest | 441 passed on the complete post-install run, exit 0. The first run overlapped package installation and had 440 passes and one child-process import failure. The isolated retry also passed. |
+| Hosted + common mypy | Clean, 49 files |
+| DLJ mypy | Two errors, 166 files, exit 1 |
+| Frontend and Vercel | Both TypeScript checks passed. DLJ production build passed. Five adapter tests passed. |
+| Findings | 6 P1, 7 P2, 0 P3. Zero product fixes. |
+
+- **JM** — An isolated durable ZDR tenant issued a score, recorded a fixture-backed CONFIRM and read both events across a signed ledger cursor. Stored factors were SQL NULL. Neither ledger object contained a factors key. A score inserted after page one stayed outside page two. A foreign owner received 404 on the ledger. Explorer unexpectedly received 200 on its own detailed ledger.
+- **JM transactions** — The score and compat routes use the same reference validation. The model caps the ID at 64 characters and the tag list at five. In `hosted/jm_hosted/storage/flows.py` quota is checked at line 171 before ranking, ZDR storage is selected at 194, and paid metering joins the score transaction at 206. Verification computes the current gate at 276, verifies the commitment at 286 before updating the scorer, and commits the observation and matching final-verdict deliveries at 308 and 334. NO_LABEL produces no delivery. Parent receipt/space lookups scope several child operations indirectly. Background work and signed provider-event processing include global queries.
+- **DLJ** — Two synthetic inputs followed upload → preprocessing → scoring → JSONL export. Both scored `approve` and used `Annotator A1`. With project consent active, only the explicitly opted-in item exported the text marker. After withdrawal neither export contained it. The stripped export retained its metadata and nullable text field. DLJ implements a separate opt-in factor export policy from JM tenant ZDR. An isolated pre-withdrawal SQLite backup restored the marker on a 200 label-detail read. Production backup systems and historical logs were outside this local rehearsal.
+- **Ingestion and outputs** — Batch, single-item, revision and prediction paths use `labeling_router.py:575`, `:1013`, `:1215` and `:2038`. Connector ingestion uses the shared validation and ingest path at `label_studio.py:517` and `:697`. Preprocessing projects fields, aliases annotators then calls the shared PII validator. Label Health projects rows before analysis at `label_health/api.py:68`. With a synthetic source marker, JSON, HTML and PDF endpoints returned 200 and omitted it, including both decoded PDF page streams. Batch diagnostics log item index/error class. Both products suppress raw validation inputs. The legacy export and path telemetry findings limit any blanket claim about content absence.
+- **Isolation** — DLJ resolves project ownership or active membership before returning records (`projects_router.py:58`), and consent changes require an owner-scoped project row. Hosted decisions, gates and audit chains use tenant predicates or scoped joins. The webhook DELETE exception prevents an overall isolation pass.
+- **Deletion** — DLJ live withdrawal deletes retained text and scrubs historical inline fields before commit (`projects_router.py:290`). Cancellation cleanup covers labels, models, connector configuration, webhook queue and metadata via explicit deletes and FKs (`scheduler.py:466`, `db/models.py:139`). It retains some key and billing history. The JM tenant purge and DLJ backup/request gaps prevent a 30-day attestation for either product.
+- **Migrations** — Read all six hosted upgrades/downgrades and dialect-specific constraints. Disposable PostgreSQL head → base → head yielded 16 → 1 → 16 tables (the lone table was Alembic metadata). Hosted SQLite tests cover the same round trip, ZDR CHECK, composite tenant/space FK, immutable policy and final-label uniqueness. DLJ migration regressions ran independently on PostgreSQL and SQLite, each 6 passed plus one opposite-dialect skip. Consent columns and positive TTL guards are in `db/migrate.py:283`; the retained-text FK cascades from label deletion. Deploy readiness still fails on the correct hosted revision.
+- **Shared package** — Isolated-build editable install of 0.1.0 succeeded. Validator, auth and audit imports succeeded. All seven Python modules in the built wheel match the source, and their import roots contain no product modules. Both products import the same PII implementation. DLJ additionally handles schema paths and opaque IDs.
+- **No-egress** — No fixed external scoring/verification destination surfaced in either implementation. Hosted request telemetry uses Python logging, which operators can filter or route locally. Billing, callbacks and optional mail/browser checkout need separate controls. A packet-level zero-egress claim remains unverified.
+
+The hosted receipt canary also ran on an isolated PostgreSQL schema. Verification and ledger reads returned 200, the foreign ledger returned 404, and both event types omitted factors. Readiness returned 503 on this database as well. PostgreSQL catalog inspection matched all 38 CHECK and foreign-key definitions from the design SQL. Revision 006 adds the checkout-intent tenant FK, bringing the implemented count to 39. The fresh-install rehearsal does not establish a backfill from a deployed pre-safety 004 database.
+
+A synthetic unmatched request confirmed that hosted telemetry recorded its path marker and omitted its body marker. The DLJ default-consent export rehearsal included a separately seeded historical note, which remained visible.
+
+## Findings
+
+All entries are open. No fixes were applied during the sweep.
+
+| Severity | Finding | Source | Evidence |
+|---|---|---|---|
+| P1 | Hosted readiness | `hosted/jm_hosted/routers/health.py:16` | A fresh database at `006_checkout_intents` returned 503. The check and its test both expect `005_data_safety`. The P7a readiness conclusion was incorrect. |
+| P1 | JM tenant erasure | `hosted/common/src/dakshineshwari_common/tenant.py:40` | The common purge delegates to a product store. The hosted store has no implementation, deadline job, deletion journal, or restore replay. Key revocation alone leaves receipts, observations, tensors, audit chain, webhook configs and deliveries, meter outbox, billing and monthly usage. Provider billing events also lack a direct tenant key. The runbook describes manual operations. Completion within 30 days, including recoverable copies, is unverified. |
+| P1 | DLJ deletion deadline and backup restore | `scheduler.py:358` | Cancellation cleanup becomes eligible at 30 days and runs periodically, leaving no margin for delays. The path requires billing cancellation. No equivalent authorized-request workflow or independent restore-time deletion record was found. After live withdrawal, a restored pre-withdrawal backup returned the withdrawn marker through the label detail API (200). The DPA covers recoverable backups and requests (`docs/legal/dpa-template.md:17`). |
+| P1 | Webhook tenant isolation | `hosted/jm_hosted/routers/webhooks.py:145` | DELETE checks ownership of the supplied space, then reads the hook by ID alone even when the scoped update matched zero rows. The returned Hook can disclose another space’s callback URL, event mask and active status. The in-memory path uses a scoped key and misses the durable-path defect. Static finding. |
+| P1 | Trusted verification in deployment | `hosted/jm_hosted/storage/flows.py:228` | Verification requires an entry in a process-local dictionary initialized empty at `hosted/jm_hosted/main.py:43`. The fixture populates it directly. A production evidence ingestion or restore path was absent. The successful canary verifies the transaction with fixture evidence only. |
+| P2 | Paid analytics boundary and cursor implementation | `hosted/jm_hosted/routers/ledger.py:110` | An Explorer owner received 200 on the detailed ledger. The route checks role only. It also materializes the entire tenant-space history for each page, accepts a development signing key when configuration is missing, and uses a wall-clock/UUID upper key. An ordinary later write was excluded in rehearsal. Equal or regressing timestamps lack a monotonic commit sequence. |
+| P2 | Enterprise egress controls | `hosted/jm_hosted/worker.py:135` | Scoring and verification operate locally. The full worker constructs PaddleGateway unconditionally, which requires a key. Enabled callbacks send over HTTP and validate addresses at registration only. DLJ also has checkout, email and callback egress, and its checkout return page conditionally loads the Paddle CDN (`frontend/index.html:17`). An application-wide, enforced no-egress configuration was not demonstrated. |
+| P2 | Telemetry path retention | `hosted/jm_hosted/main.py:64` | The logger includes the raw request path, including arbitrary unmatched paths and route identifiers. The traced score/verify bodies, headers and factors are excluded. Log retention and erasure for historical deployed logs cannot be certified by source inspection. |
+| P1 | DLJ legacy export | `labeling_router.py:1788` | A synthetic historical label with a saved note exported the complete note through JSONL with project consent false. The export returns stored notes, review notes and legacy span metadata directly. The same endpoint correctly suppressed the primary text field. |
+| P2 | DLJ physical TTL purge scheduling | `db/content_retention.py:86` | The executable purge and read-time filtering exist. The regular task list (`scheduler.py:486`) omits the TTL purge. No deployment schedule for it was found. Physical erasure at expiry depends on a separately operated job. |
+| P2 | Annotator continuity | `safety/preprocessor.py:142` | The per-tenant digest-to-display-name registry lives in a bounded process cache. Independent workers, restarts or eviction can assign a previously used alias to a different person, compromising longitudinal scoring attribution. |
+| P2 | Webhook retry and concurrency | `hosted/jm_hosted/worker.py:90` | Up to 100 rows share a 30-second lease but sends are serial with a five-second timeout. Completion writes use the delivery ID without a lease ownership check. A slow batch can be reclaimed during processing. The attempt limit also dead-letters before the declared 12-hour retry (`worker.py:120`). |
+| P2 | DLJ static type gate | `tests/test_modality_ingest.py:261` | Root mypy returned 1 on 166 files. The task data type lacks `.items()` and a nullable image reference at line 268 is passed to `.startswith()`. |
+
+## Discovery inventory
+
+The two complete Python suites use the same interpreter. From `hosted/`, install the editable `common/` distribution before starting either suite so spawned workers inherit the same import path. Run `python -m pytest tests/ common/tests/ -q --timeout=120` there and `python -m pytest tests/ -q --timeout=120` at the DLJ root. The migration regressions at the root are a separate invocation, `python -m pytest test_migration_fixes.py -q -rs`, with the fixture selecting a disposable PostgreSQL schema or SQLite file. The hosted canary used the durable store, a synthetic owner key, a ZDR tenant, and the existing test helper to register trusted evidence. The DLJ canary used the ordinary project upload, detail, consent and JSONL export endpoints against a disposable database.
+
+232 Python files across the requested discovery paths and the additional runtime packages traced. Each row lists files directly under that directory. `app/` is absent. Common build copies are included.
+
+| Directory | Files |
+|---|---|
+| `.` | `account.py`, `analytics_router.py`, `auth.py`, `billing.py`, `dashboard_router.py`, `e_jm_8_head_to_head.py`, `e_jm_9_ablation_stability.py`, `e_jm_param_sweep.py`, `email_service.py`, `jm_api_demo.py`, `jm_core.py`, `jm_experiment.py`, `jm_service.py`, `label_studio.py`, `labeling_factors.py`, `labeling_router.py`, `legal_pages.py`, `media_intake.py`, `modality.py`, `policy_engine.py`, `projects_router.py`, `rate_limit.py`, `scheduler.py`, `test_account.py`, `test_billing.py`, `test_billing_fixes.py`, `test_bulk_review.py`, `test_content.py`, `test_dashboard.py`, `test_db.py`, `test_deployment.py`, `test_invariant_ablation.py`, `test_jm_docker_live.py`, `test_jm_docker_live_v2.py`, `test_jm_docker_live_v3.py`, `test_jm_service.py`, `test_label_health.py`, `test_label_studio.py`, `test_labeling_factors.py`, `test_labeling_router.py`, `test_lbl_p2.py`, `test_legal_pages.py`, `test_migration_fixes.py`, `test_ops_e2e.py`, `test_policy_engine.py`, `test_polish.py`, `test_queue.py`, `test_resweep_fixes.py`, `test_round4_fixes.py`, `test_round5_fixes.py`, `test_round6_fixes.py`, `test_sample.py`, `test_scheduler.py`, `test_search.py`, `test_signup.py`, `test_smoke.py`, `test_span_edit.py`, `test_sweep3_fixes.py`, `test_sweep_configs.py`, `test_tags_image.py`, `test_tasks.py`, `test_text.py`, `test_validation_fixes.py`, `trial_guard.py`, `webhook_router.py`, `webhook_security.py` |
+| `backend/static` | `dlj_client.py` |
+| `db` | `__init__.py`, `connection.py`, `content_retention.py`, `entitlement.py`, `migrate.py`, `models.py`, `repository.py`, `tenant_lock.py` |
+| `hosted/common/build/lib/dakshineshwari_common` | `__init__.py`, `audit.py`, `auth.py`, `pii_validator.py`, `tenant.py` |
+| `hosted/common/build/lib/dakshineshwari_common/billing` | `__init__.py`, `paddle.py` |
+| `hosted/common/src/dakshineshwari_common` | `__init__.py`, `audit.py`, `auth.py`, `pii_validator.py`, `tenant.py` |
+| `hosted/common/src/dakshineshwari_common/billing` | `__init__.py`, `paddle.py` |
+| `hosted/common/tests` | `test_common.py` |
+| `hosted/jm_hosted` | `__init__.py`, `auth.py`, `config.py`, `main.py`, `models.py`, `worker.py` |
+| `hosted/jm_hosted/billing` | `__init__.py`, `metering.py`, `paddle.py`, `tiers.py` |
+| `hosted/jm_hosted/common` | `__init__.py`, `pii_validator.py` |
+| `hosted/jm_hosted/db` | `__init__.py`, `models.py` |
+| `hosted/jm_hosted/middleware` | `__init__.py`, `auth.py` |
+| `hosted/jm_hosted/routers` | `__init__.py`, `admin.py`, `billing.py`, `compat.py`, `gate.py`, `health.py`, `jev.py`, `ledger.py`, `score.py`, `spaces.py`, `tenants.py`, `usage.py`, `verify.py`, `webhooks.py` |
+| `hosted/jm_hosted/safety` | `__init__.py`, `audit.py`, `zdr.py` |
+| `hosted/jm_hosted/scoring` | `__init__.py`, `checkpoint.py`, `gate.py`, `jev_measure.py`, `oracle.py`, `scorer_wrapper.py` |
+| `hosted/jm_hosted/storage` | `__init__.py`, `flows.py`, `postgres.py` |
+| `hosted/migrations` | `__init__.py`, `env.py`, `schema.py` |
+| `hosted/migrations/versions` | `001_spaces.py`, `002_decisions.py`, `003_webhooks.py`, `004_usage.py`, `005_data_safety.py`, `006_checkout_intents.py`, `__init__.py` |
+| `hosted/tests` | `__init__.py`, `conftest.py`, `p2_helpers.py`, `p3_helpers.py`, `test_admin.py`, `test_audit.py`, `test_auth.py`, `test_billing.py`, `test_compat.py`, `test_delivery.py`, `test_gate.py`, `test_health.py`, `test_jev.py`, `test_ledger.py`, `test_migrations.py`, `test_models.py`, `test_operations.py`, `test_pii_validator.py`, `test_score.py`, `test_spaces.py`, `test_store.py`, `test_verify.py`, `test_webhooks.py`, `test_zdr.py` |
+| `label_health` | `__init__.py`, `analyze.py`, `api.py`, `ingest.py`, `render.py` |
+| `safety` | `__init__.py`, `preprocessor.py` |
+| `tests` | `__init__.py`, `release_server.py`, `sprint0_browser_server.py`, `test_analytics.py`, `test_baseline_regressions.py`, `test_content_consent.py`, `test_exp_dlj.py`, `test_exp_dlj_sweep.py`, `test_full_cycle_load.py`, `test_g4_verification.py`, `test_img_gate.py`, `test_latency_diagnostic.py`, `test_modality_ingest.py`, `test_modality_schema.py`, `test_notes_guidelines.py`, `test_prelaunch.py`, `test_preprocessor.py`, `test_prompt_f.py`, `test_release_gate.py`, `test_sprint0.py`, `test_sprint0_extended.py` |
+| `tests/harness` | `__init__.py`, `conftest.py`, `test_key_recovery.py`, `test_known_failures.py`, `test_observers.py`, `test_prompt_a_boundaries.py`, `test_prompt_a_lifecycle.py`, `test_prompt_a_projects.py`, `test_prompt_c_import.py`, `test_prompt_d_schema.py`, `test_prompt_e_webhooks.py`, `test_r2_fixes.py`, `test_r2_unified.py` |
+| `tests/harness/browser` | `__init__.py`, `test_browser_contracts.py`, `test_key_recovery_flow.py`, `test_prompt_c_joint.py` |
+| `tests/harness/contracts` | `__init__.py`, `test_auth.py`, `test_billing.py`, `test_connector.py`, `test_dashboard.py`, `test_export.py`, `test_health.py`, `test_labels.py`, `test_legacy.py`, `test_predictions.py`, `test_revisions.py`, `test_webhooks.py` |
+| `tests/harness/fixtures` | `__init__.py`, `factory.py`, `failures.py`, `pg_schema.py` |
+| `tests/harness/scenarios` | `__init__.py`, `test_s01_s06.py`, `test_s07_s14.py`, `test_s20_s27.py`, `test_s28_s32.py` |

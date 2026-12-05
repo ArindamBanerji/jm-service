@@ -1,0 +1,62 @@
+"""Database API key authentication and fixed-minute rate limiting."""
+# mypy: disable-error-code=type-arg
+from __future__ import annotations
+
+import os
+import hmac
+import hashlib
+from datetime import datetime, timezone
+from fastapi import Request
+from fastapi.responses import JSONResponse, Response
+from dakshineshwari_common.auth import hash_key, resolve_principal
+
+from jm_hosted.storage.postgres import PostgresStore
+
+
+async def authenticate(request: Request, store: PostgresStore) -> Response | None:
+    # Mounted deployments expose /jm/... externally while hosted routers still
+    # match /... internally. Apply public-route rules to the router path.
+    route_path = request.scope.get("path", "")
+    root_path = request.scope.get("root_path", "").rstrip("/")
+    if root_path and route_path.startswith(root_path + "/"):
+        route_path = route_path[len(root_path):]
+    public_limits = {"/v1/auth/register": 10, "/v1/auth/recover": 5,
+                     "/v1/auth/recover/confirm": 5}
+    maximum = public_limits.get(route_path)
+    if maximum is not None:
+        pepper = os.environ.get("KEY_PEPPER", "")
+        if not pepper:
+            return JSONResponse({"detail": "Authentication unavailable"}, status_code=503)
+        address = request.client.host if request.client is not None else "unknown"
+        ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
+        allowed = await store.public_rate_limit(route_path, ip_hash, maximum,
+                                                 datetime.now(timezone.utc))
+        if not allowed:
+            return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
+                                headers={"Retry-After": "60"})
+        return None
+    if route_path in {"/health", "/v1/tenants", "/v1/billing/events"}:
+        return None
+    authorization = request.headers.get("authorization", "")
+    if not authorization.startswith("Bearer ") or authorization.count(" ") != 1:
+        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    pepper = os.environ.get("KEY_PEPPER", "")
+    if not pepper:
+        return JSONResponse({"detail": "Authentication unavailable"}, status_code=503)
+    principal = await resolve_principal(authorization, pepper, store)
+    if principal is None:
+        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    now = datetime.now(timezone.utc)
+    usage = await store.usage(principal.tenant_id, now.date().replace(day=1))
+    plan = usage["plan"] if usage is not None else "explorer"
+    request.state.plan = plan
+    maximum = {"explorer": 60, "builder": 600, "volume": 3000,
+               "volume_full": 3000, "enterprise": 3000}.get(plan, 60)
+    if not await store.rate_limit(principal.key_id, maximum, now):
+        return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
+                            headers={"Retry-After": "60"})
+    request.state.tenant_id = principal.tenant_id
+    request.state.key_role = principal.role
+    request.state.key_id = principal.key_id
+    return None
+

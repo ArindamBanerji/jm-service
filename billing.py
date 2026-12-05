@@ -14,7 +14,8 @@ from datetime import datetime, timezone, timedelta
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from dakshineshwari_common.egress import no_egress
+from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -134,9 +135,17 @@ def paddle_prices() -> dict[str, str]:
     return prices
 
 
+@router.get("/checkout-config")
+def checkout_config(response: Response) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "no-store"
+    return {"enabled": not no_egress()}
+
+
 @router.get("/checkout-url")
 async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starter") -> dict[str, str]:
     """Bind the Paddle transaction to the purchasing key."""
+    if no_egress():
+        raise HTTPException(503, "Paddle checkout disabled")
     try:
         prices = paddle_prices()
         api_url = paddle_transaction_url()

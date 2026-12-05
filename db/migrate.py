@@ -20,6 +20,10 @@ from db.models import (ApiKey, Base, CheckoutIntent, Domain, LabelContent, Proje
                        WebhookDelivery, WebhookEndpoint, WebhookEvent)
 
 
+class MigrationInvariantError(RuntimeError):
+    """A safety check failed. Messages contain only fixed text and row counts."""
+
+
 def create_outbound_delivery_schema(connection: Connection) -> None:
     """Apply block E without replacing Prompt D's shared event table."""
     for model in (WebhookEndpoint, WebhookEvent, WebhookDelivery, WebhookAttempt):
@@ -85,7 +89,7 @@ def _rebuild_sqlite_label_log(connection: Connection) -> None:
             connection.exec_driver_sql("INSERT INTO label_content SELECT * FROM temp.saved_label_content")
             actual = connection.exec_driver_sql("SELECT count(*) FROM label_content").scalar_one()
             if actual != expected:
-                raise RuntimeError(f"Label content count changed during rebuild: {expected} to {actual}")
+                raise MigrationInvariantError(f"Label content count changed during rebuild: {expected} to {actual}")
             connection.exec_driver_sql("DROP TABLE temp.saved_label_content")
         for statement in (
             "CREATE INDEX ix_label_log_domain_id ON label_log (domain_id)",
@@ -275,7 +279,8 @@ async def migrate() -> None:
                     if table == "domains" and "guidelines" not in names:
                         sync_connection.execute(text("ALTER TABLE domains ADD COLUMN guidelines TEXT"))
                     if table == "domains":
-                        _upgrade_timestamps(sync_connection, "domains", ("guidelines_updated_at",))
+                        _upgrade_timestamps(sync_connection, "domains", (
+                            "guidelines_updated_at", "content_consent_at", "content_withdrawn_at"))
                         for column, definition in {
                             "description": "TEXT",
                             "status": "VARCHAR(16) NOT NULL DEFAULT 'active'",
@@ -285,6 +290,8 @@ async def migrate() -> None:
                             "content_type": "VARCHAR(20) NOT NULL DEFAULT 'text'",
                             "label_schema": "VARCHAR(20) NOT NULL DEFAULT 'single'",
                             "modality_enforced": "BOOLEAN NOT NULL DEFAULT false",
+                            "content_consent": "BOOLEAN NOT NULL DEFAULT false",
+                            "content_ttl_days": "INTEGER NOT NULL DEFAULT 90",
                         }.items():
                             if column not in names:
                                 if (sync_connection.dialect.name == "postgresql" and column in {
@@ -298,6 +305,7 @@ async def migrate() -> None:
                             "ck_domain_status": "status IN ('active','archived','completed')",
                             "ck_domain_confidence_floor": "confidence_floor BETWEEN 0.80 AND 0.99",
                             "ck_domain_settings_version": "settings_version >= 1",
+                            "ck_domain_content_ttl_days": "content_ttl_days > 0",
                             "ck_domains_modality_pair":
                                 "(content_type='text' AND label_schema IN ('single','multi','ner')) OR "
                                 "(content_type='image' AND label_schema IN ('single','multi'))",
@@ -319,6 +327,7 @@ async def migrate() -> None:
                                 "ck_domain_status": "NEW.status IN ('active','archived','completed')",
                                 "ck_domain_confidence_floor": "NEW.confidence_floor BETWEEN 0.80 AND 0.99",
                                 "ck_domain_settings_version": "NEW.settings_version >= 1",
+                                "ck_domain_content_ttl_days": "NEW.content_ttl_days > 0",
                                 "ck_domains_modality_pair":
                                     "(NEW.content_type='text' AND NEW.label_schema IN ('single','multi','ner')) OR "
                                     "(NEW.content_type='image' AND NEW.label_schema IN ('single','multi'))",
@@ -402,7 +411,7 @@ async def migrate() -> None:
                             "WHERE prior_revision_id IS NOT NULL "
                             "GROUP BY domain_id, prior_revision_id HAVING count(*) > 1 LIMIT 1")).first()
                         if duplicate is not None:
-                            raise RuntimeError("Duplicate predecessor revisions require project reconciliation")
+                            raise MigrationInvariantError("Duplicate predecessor revisions require project reconciliation")
                         sync_connection.execute(text(
                             "CREATE UNIQUE INDEX IF NOT EXISTS uq_revision_predecessor "
                             "ON label_log (domain_id, prior_revision_id) "
@@ -501,6 +510,8 @@ async def migrate() -> None:
                 await connection.run_sync(normalize_historical_tombstones)
             await connection.run_sync(lambda sync_connection:
                                       cast(Table, LabelContent.__table__).create(sync_connection, checkfirst=True))
+    except MigrationInvariantError:
+        raise
     except Exception as exc:
         raise RuntimeError(f"Migration failed: {sanitize_database_error(exc)}") from None
     finally:

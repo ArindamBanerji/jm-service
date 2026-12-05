@@ -1,5 +1,7 @@
 """Round-four contract, evidence, provenance, and upload admission regressions."""
 import asyncio
+from io import BytesIO
+from starlette.datastructures import UploadFile
 
 import pytest
 from fastapi import HTTPException
@@ -125,7 +127,7 @@ def test_stalled_multipart_releases_admission_slot(monkeypatch):
         await asyncio.sleep(1)
         return {"type": "http.request", "body": b"", "more_body": False}
 
-    request = Request({"type": "http", "method": "POST", "path": "/v1/label-health/analyze",
+    request: Request = Request({"type": "http", "method": "POST", "path": "/v1/label-health/analyze",
                        "headers": [(b"content-type", b"multipart/form-data; boundary=test")]}, receive)
     with pytest.raises(HTTPException) as failure:
         asyncio.run(health_api._analyze_request(request, "json"))
@@ -136,17 +138,16 @@ def test_stalled_multipart_releases_admission_slot(monkeypatch):
 def test_stalled_file_read_releases_admission_slot(monkeypatch):
     monkeypatch.setattr(health_api, "_slots", asyncio.Semaphore(1))
 
-    class SlowFile:
-        filename = "labels.csv"
+    class SlowFile(UploadFile):
 
-        async def read(self, limit):
+        async def read(self, size: int = -1) -> bytes:
             await asyncio.sleep(1)
             return b"label_id\nL1\n"
 
     async def run():
         deadline = asyncio.get_running_loop().time() + .02
         await health_api._slots.acquire()
-        await health_api._analyze(SlowFile(), "json", slot_acquired=True,
+        await health_api._analyze(SlowFile(BytesIO(), filename="labels.csv"), "json", slot_acquired=True,
                                   intake_deadline=deadline)
 
     with pytest.raises(HTTPException) as failure:
@@ -162,7 +163,7 @@ def test_streamed_multipart_total_limit_releases_slot(monkeypatch):
     async def receive():
         return {"type": "http.request", "body": b"x" * 101, "more_body": False}
 
-    request = Request({"type": "http", "method": "POST", "path": "/v1/label-health/analyze",
+    request: Request = Request({"type": "http", "method": "POST", "path": "/v1/label-health/analyze",
                        "headers": [(b"content-type", b"multipart/form-data; boundary=test")]}, receive)
     with pytest.raises(HTTPException) as failure:
         asyncio.run(health_api._analyze_request(request, "json"))

@@ -6,6 +6,8 @@
 
 DLJ helps labeling teams decide which judgments need human review, record what the reviewer actually observed, and measure how that evidence changes the next decision. For current integrations use the schema in §3 and the mounted route catalog in §4. For the next product increment use the strict-modality contracts in §§3–5, 8 and 10 and the MM-01–07 execution gates in §14.
 
+**Planned data-safety amendment.** The [DLJ ingestion and retention design](dlj-design.md) governs the planned hosted upload boundary, project consent and deletion. Shipped descriptions of content storage and previews below describe the pre-migration behavior. Use DLJ-SAFE-1–3 for the rollout.
+
 **How to read this specification.** ✅ Shipped means implemented in the checkout with completion evidence. ⏳ In pipeline denotes integration or operational verification outstanding. **Designed** specifies approved future behavior. **Roadmap** identifies a conditional investment. Historical acceptance records explain the origin of a constraint or test and have no authority over the current wire catalog. This distinction matters for labels: a legacy typed image row works today, while creating a project that enforces image inputs is designed. All release counts below are recorded evidence, not results of a new regression run.
 
 [1. Product Overview](#chapter-1) · [2. Architecture](#chapter-2) · [3. Data Model](#chapter-3) · [4. API Contract](#chapter-4) · [5. Frontend](#chapter-5) · [6. Quality Engine Integration](#chapter-6) · [7. Predictions and Automation](#chapter-7) · [8. Export and Integration](#chapter-8) · [9. Billing and Access](#chapter-9) · [10. Multi-Modality](#chapter-10) · [11. Analytics](#chapter-11) · [12. Quality of Life](#chapter-12) · [13. Deployment](#chapter-13) · [14. Test Strategy](#chapter-14) · [15. Design Scenarios](#chapter-15) · [16. Gaps and Open Questions](#chapter-16)
@@ -1779,6 +1781,20 @@ In `backend/static/dlj_client.py` extend `DLJClient.create_project` with optiona
 <a id="chapter-9"></a>
 
 ## 9. Billing and Access
+
+<a id="dlj-paddle-cutover"></a>
+
+### DLJ billing migration from Lemon Squeezy to Paddle
+
+**Status: PLANNED production cutover.** The deadline for dlj.dakshineshwari.net is **before March 31, 2027**, when the former provider stops processing payments and renewals. DLJ Starter is $99/month. The repository already implements Paddle checkout and signed webhooks. Production configuration, active legacy customer count and successful cutover still need operator confirmation. [Provider shutdown schedule](https://docs.lemonsqueezy.com/migration)
+
+1. Inventory the live store, active subscriptions, paid-through dates, outstanding invoices and refunds. Set up or verify the DLJ Paddle account and its Starter product with a $99 USD monthly price. Record the sandbox and production price IDs separately.
+2. Configure the existing authenticated GET /v1/billing/checkout-url and POST /v1/billing/webhook handlers with DLJ's own API key, destination secret and price map. Verify the checkout intent, payer and signed event before granting access.
+3. Wire the signup page to Paddle.js overlay checkout for the authenticated transaction. Reconcile the return against the backend's confirmed entitlement.
+4. For each legacy subscriber, obtain any required authorization, map both providers' IDs to the payer and schedule the replacement at the paid-through boundary. Reconcile the last old invoice and first new invoice. Confirm exactly one renewal and continuous access. Record a verified zero count if there are no subscribers to move.
+5. Exercise checkout, renewal, failed payment, cancellation and duplicate webhook delivery in Paddle sandbox. After a live pilot reconciles, switch new signups, retire the legacy renewal path and retain its refund and invoice history.
+
+Paddle acts as merchant of record for tax, invoicing and global payments. Its standard checkout price is 5% + $0.50 per transaction with no monthly platform fee. DLJ uses a fixed monthly Starter price. JM can separately bill metered decisions using its own usage ledger. [Paddle pricing](https://www.paddle.com/pricing) · [Usage billing](https://developer.paddle.com/build/usage-based-billing/) · [Overlay checkout](https://developer.paddle.com/build/checkout/build-overlay-checkout/)
 
 ✅ **Shipped · access and payment.** Public registration returns a challenge acknowledgement (202). Only mailbox confirmation mints a usable key (201). Persist digests and UTC expiries; commit before key delivery. Admin issuance and rotation use X-Admin-Key. DLJ keys are hashed; JM has a distinct credential store. A project belongs to an account, a key authenticates an actor, and a canonical payer is locked for quota. A collaborator's personal key never changes the payer. For purchase, write, member_write and retention use the shared entitlement resolver. No implicit tie-breaking among ambiguous payer keys.
 

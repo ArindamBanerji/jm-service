@@ -58,18 +58,19 @@ async def test_note_in_label_detail(wire: Wire):
     await _label(wire, project, notes="Annotator saw an ambiguous headline.")
     detail = (await wire.request(
         "GET", f"/v1/projects/{project['id']}/labels/note-label")).json()
-    assert detail["notes"] == "Annotator saw an ambiguous headline."
+    assert detail["notes"] is None
     assert detail["review_notes"] is None
 
 
-async def test_note_in_export(wire: Wire):
+async def test_review_note_stays_out_of_export_without_consent(wire: Wire):
     project = await _project(wire, "export-note")
     await _label(wire, project, notes="source note")
     await _verify(wire, project, notes="review note")
     response = await wire.request("GET", f"/v1/projects/{project['id']}/export?format=jsonl")
     row = json.loads(response.text.strip())
-    assert row["notes"] == "source note"
-    assert row["review_notes"] == "review note"
+    assert row["notes"] is None
+    assert row["review_notes"] is None
+    assert "review note" not in response.text
 
 
 async def test_note_max_length(wire: Wire):
@@ -97,7 +98,7 @@ async def test_review_note_separate(wire: Wire):
         row = await session.scalar(select(LabelLog).where(
             LabelLog.domain_id == domain.domain_id, LabelLog.label_id == "note-label"))
         assert row is not None
-        assert (row.notes, row.review_notes) == ("annotator note", "reviewer note")
+        assert (row.notes, row.review_notes) == (None, "reviewer note")
 
 
 async def test_set_guidelines(wire: Wire):

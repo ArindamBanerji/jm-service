@@ -10,16 +10,17 @@ from time import time
 from uuid import UUID, uuid4
 
 import httpx
+from dakshineshwari_common.egress import no_egress
 from fastapi import HTTPException
 from sqlalchemy import and_, delete, exists, func, or_, select, text, update
 
 from db.connection import AsyncSessionLocal, sanitize_database_error
 from db.entitlement import effective_state, entitlement_decision
-from db.models import (Annotator, ApiKey, CheckoutIntent, ConnectorConfigRow, Domain, Engine, LabelLog,
-                       LifecycleNotice, Prediction, ProjectBillingOwner, ProjectExportSlot, ProjectRequest,
+from db.models import (ApiKey, CheckoutIntent, LifecycleNotice, ProjectBillingOwner,
                        ProviderRepairQuarantine, TransitionLog, WebhookAttempt, WebhookDelivery,
                        WebhookEndpoint, WebhookEvent)
 from db.tenant_lock import lock_tenant
+from db.tenant_erasure import erase_project_data, record_terminal_cancellation
 from email_service import send_email, trial_expired_email, trial_expiring_email
 from webhook_security import DestinationResolutionError, decrypt_secret, signature, validate_public_https
 
@@ -279,6 +280,8 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
 
 async def dispatch_webhooks_once() -> int:
     """Claim and concurrently deliver one bounded batch."""
+    if no_egress():
+        return 0
     claims = await _claim_webhook_deliveries()
     if claims:
         await asyncio.gather(*(_deliver_claim(claim) for claim in claims))
@@ -321,6 +324,8 @@ async def expire_trial_keys() -> int:
 
 async def send_trial_expiry_emails() -> int:
     """Send each trial notice once when an address is available."""
+    if no_egress():
+        return 0
     sent = 0
     now = datetime.now(timezone.utc)
     async with AsyncSessionLocal() as session:
@@ -357,12 +362,24 @@ async def send_trial_expiry_emails() -> int:
 
 async def cleanup_cancelled_tenants() -> int:
     """Delete only after locking and rechecking every key for the tenant."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=RETENTION_DAYS)
+    # Seven days for backup/PITR expiry and one day for sweeps and retries.
+    live_cutoff = cutoff + timedelta(days=8)
+    # A later provider status notification can restamp cancelled_at. Only a
+    # transition into cancellation starts the clock for this subscription.
+    started = select(func.max(TransitionLog.occurred_at)).where(
+        TransitionLog.key_id == ApiKey.id,
+        TransitionLog.subscription_id == ApiKey.paddle_subscription_id,
+        TransitionLog.source == "paddle", TransitionLog.disposition == "applied",
+        TransitionLog.new_state == "cancelled",
+        TransitionLog.old_state.is_distinct_from("cancelled")).correlate(ApiKey).scalar_subquery()
+    cancelled_since = func.coalesce(started, ApiKey.cancelled_at)
     cleaned = 0
     async with AsyncSessionLocal() as session:
         candidates = (await session.execute(select(ApiKey.id, ApiKey.paddle_subscription_id, ApiKey.tenant_id).where(
-            ApiKey.is_active.is_(True), ApiKey.cancelled_at.isnot(None),
-            ApiKey.cancelled_at < cutoff))).all()
+            ApiKey.subscription_state.is_distinct_from("cleaned_up"),
+            ApiKey.cancelled_at.is_not(None), cancelled_since <= live_cutoff))).all()
     cleaned_tenants: set[str] = set()
     for candidate_id, subscription_id, tenant_id in candidates:
         if tenant_id in cleaned_tenants:
@@ -370,16 +387,18 @@ async def cleanup_cancelled_tenants() -> int:
         async with AsyncSessionLocal.begin() as session:
             await lock_tenant(session, tenant_id)
             # One ordered lock acquisition covers every key in this tenant.
-            siblings = (await session.scalars(select(ApiKey).where(
+            rows = (await session.execute(select(ApiKey, cancelled_since).where(
                 ApiKey.tenant_id == tenant_id).order_by(ApiKey.id)
                 .with_for_update().execution_options(populate_existing=True))).all()
+            siblings = [sibling for sibling, _ in rows]
+            stamps = {sibling.id: stamp.replace(tzinfo=timezone.utc) if stamp and stamp.tzinfo is None
+                      else stamp for sibling, stamp in rows}
             key = next((sibling for sibling in siblings if sibling.id == candidate_id), None)
             if key is None:
                 continue
-            cancelled_at = key.cancelled_at
-            if cancelled_at is not None and cancelled_at.tzinfo is None:
-                cancelled_at = cancelled_at.replace(tzinfo=timezone.utc)
-            if (cancelled_at is None or not key.is_active or cancelled_at >= cutoff
+            cancelled_at = stamps[key.id]
+            if (key.cancelled_at is None or cancelled_at is None or cancelled_at > live_cutoff
+                    or effective_state(key, now) != "cancelled"
                     or key.paddle_subscription_id != subscription_id):
                 continue
             now = datetime.now(timezone.utc)
@@ -390,16 +409,18 @@ async def cleanup_cancelled_tenants() -> int:
                 ProviderRepairQuarantine.tenant_id == tenant_id).limit(1))
             if pending_purchase is not None or repair_hold is not None:
                 continue
+            due = []
             expired = []
-            retained = False
             for sibling in siblings:
-                stamp = sibling.cancelled_at
-                if stamp is not None and stamp.tzinfo is None:
-                    stamp = stamp.replace(tzinfo=timezone.utc)
-                if sibling.is_active and stamp is not None and stamp < cutoff:
-                    expired.append(sibling)
-                elif entitlement_decision(sibling, now).protects_tenant:
-                    retained = True
+                stamp = stamps[sibling.id] if sibling.cancelled_at is not None else None
+                if effective_state(sibling, now) == "cancelled" and stamp is not None and stamp <= live_cutoff:
+                    due.append(sibling)
+                    if sibling.is_active and stamp <= cutoff:
+                        expired.append(sibling)
+            retained = any(entitlement_decision(sibling, now).protects_tenant
+                           for sibling in siblings if sibling not in due)
+            if not retained:
+                expired = due
             if not expired:
                 continue
             for sibling in expired:
@@ -454,36 +475,22 @@ async def cleanup_cancelled_tenants() -> int:
             await session.flush()
             for event_id in terminal_notices:
                 session.add(LifecycleNotice(event_id=event_id, kind="entitlement_changed"))
-            project_ids = select(Domain.id).where(Domain.tenant_id == tenant_id)
-            # Fence claims/finalization before taking locks on their children.
-            await session.execute(select(WebhookEndpoint.id).where(
-                WebhookEndpoint.project_id.in_(project_ids)
-            ).order_by(WebhookEndpoint.id).with_for_update())
-            endpoint_ids = select(WebhookEndpoint.id).where(
-                WebhookEndpoint.project_id.in_(project_ids))
-            delivery_ids = select(WebhookDelivery.id).where(
-                WebhookDelivery.endpoint_id.in_(endpoint_ids))
-            await session.execute(delete(WebhookAttempt).where(
-                WebhookAttempt.delivery_id.in_(delivery_ids)))
-            await session.execute(delete(WebhookDelivery).where(
-                WebhookDelivery.endpoint_id.in_(endpoint_ids)))
-            await session.execute(delete(ProjectRequest).where(ProjectRequest.project_id.in_(project_ids)))
-            await session.execute(delete(WebhookEvent).where(WebhookEvent.project_id.in_(project_ids)))
-            await session.execute(delete(WebhookEndpoint).where(
-                WebhookEndpoint.project_id.in_(project_ids)))
-            await session.execute(delete(ProjectExportSlot).where(ProjectExportSlot.project_id.in_(project_ids)))
-            await session.execute(delete(Prediction).where(Prediction.project_id.in_(project_ids)))
-            await session.execute(delete(ConnectorConfigRow).where(ConnectorConfigRow.tenant_id == tenant_id))
-            await session.execute(delete(LabelLog).where(LabelLog.tenant_id == tenant_id))
-            await session.execute(delete(Engine).where(Engine.tenant_id == tenant_id))
-            await session.execute(delete(Annotator).where(Annotator.tenant_id == tenant_id))
-            await session.execute(delete(Domain).where(Domain.tenant_id == tenant_id))
+            await erase_project_data(session, tenant_id)
+            await session.flush()
+            last_cancelled = max(expired, key=lambda item: (stamps[item.id], item.id))
+            await record_terminal_cancellation(tenant_id, str(last_cancelled.id), stamps[last_cancelled.id])
             logger.info("Cleaned up cancelled tenant %s and %d keys", tenant_id, len(expired))
     return cleaned
 
 
 async def run_scheduled_tasks() -> None:
     """Run scheduled jobs while keeping the next hourly attempt alive on error."""
+    from db.content_retention import run_purge
+
+    try:
+        await run_purge()
+    except Exception as exc:
+        logger.error("Content TTL purge failed: %s", type(exc).__name__)
     try:
         await expire_trial_keys()
         emails = await send_trial_expiry_emails()

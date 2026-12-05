@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import event
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
@@ -68,15 +68,19 @@ def sanitize_database_error(exc: Exception) -> str:
         return "Database operation failed (diagnostics withheld)"
 
 
+async def _rollback(session: AsyncSession) -> None:
+    try:
+        await session.rollback()
+    except Exception as exc:
+        logging.getLogger(__name__).error("Database rollback failed: %s", sanitize_database_error(exc))
+
+
 async def commit_write(session: AsyncSession) -> None:
     """Make a database write durable before an HTTP success is returned."""
     try:
         await session.commit()
     except Exception as exc:
-        try:
-            await session.rollback()
-        except Exception:
-            pass
+        await _rollback(session)
         raise HTTPException(500, detail=f"Database commit failed: {sanitize_database_error(exc)}") from None
 
 
@@ -114,14 +118,8 @@ async def get_db() -> AsyncIterator[AsyncSession]:
         try:
             yield session
         except SQLAlchemyError as exc:
-            try:
-                await session.rollback()
-            except Exception:
-                pass
+            await _rollback(session)
             raise RuntimeError(f"Database operation failed: {sanitize_database_error(exc)}") from None
         except BaseException:
-            try:
-                await session.rollback()
-            except Exception:
-                pass
+            await _rollback(session)
             raise

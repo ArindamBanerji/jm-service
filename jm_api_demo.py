@@ -15,7 +15,6 @@ This is what a customer integration looks like.
 
 import json
 import random
-import sys
 import requests
 
 BASE = "http://localhost:8100"
@@ -28,10 +27,10 @@ def main():
 
     # ─── Step 1: Register ──────────────────────────────────────
     print("\n1. REGISTER TENANT")
-    r = requests.post(f"{BASE}/v1/register", params={"name": "Acme Procurement"})
+    r = requests.post(f"{BASE}/v1/register", json={"name": "Acme Procurement"})
     tenant = r.json()
     api_key = tenant["api_key"]
-    print(f"   API key: {api_key}")
+    print("   Tenant registered.")
     headers = {"x-api-key": api_key}
 
     # ─── Step 2: Create domain ─────────────────────────────────

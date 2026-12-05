@@ -1,0 +1,120 @@
+"""Resolve receipt-bound outcomes from a customer adapter or a sandbox fixture."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import timezone
+from pathlib import Path
+from typing import cast
+from uuid import UUID
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from fastapi import HTTPException, Request
+from pydantic import AwareDatetime, TypeAdapter, ValidationError
+
+from jm_hosted.models import Name, Opaque, VerifyIn, Wire
+from jm_hosted.scoring.oracle import Decision, EvidenceState, TrustedEvidence
+
+
+class _FixtureRecord(Wire):
+    tenant_id: Name
+    space_id: UUID
+    receipt_id: UUID
+    reference_id: Opaque
+    oracle_policy: Name
+    evidence_id: Name
+    observed_at: AwareDatetime
+    executed_action: Name
+    state: EvidenceState
+    successful_action: Name | None = None
+
+
+_fixture_records: TypeAdapter[list[_FixtureRecord]] = TypeAdapter(list[_FixtureRecord])
+
+
+def _file_evidence(path: str, decision: Decision, policy: str, payload: VerifyIn) -> TrustedEvidence:
+    try:
+        records = _fixture_records.validate_json(Path(path).read_bytes(), strict=True)
+    except (OSError, ValidationError):
+        raise HTTPException(503, "Sandbox evidence file unavailable or invalid") from None
+    matches = [r for r in records if r.tenant_id == decision.tenant and r.space_id == decision.space_id
+               and r.receipt_id == decision.receipt_id and r.reference_id == decision.reference_id
+               and r.oracle_policy == policy and r.evidence_id == payload.evidence_id]
+    if not matches:
+        raise HTTPException(404, "Evidence not found")
+    if len(matches) != 1:
+        raise HTTPException(503, "Duplicate sandbox evidence")
+    record = matches[0]
+    if ((record.state == "success" and record.successful_action != record.executed_action)
+            or (record.state != "success" and record.successful_action is not None)):
+        raise HTTPException(503, "Invalid sandbox evidence outcome")
+    if record.executed_action != payload.executed_action or record.observed_at != payload.observed_at:
+        raise HTTPException(422, "Action or observation time differs from sandbox evidence")
+    return TrustedEvidence(record.tenant_id, record.receipt_id, record.reference_id, record.evidence_id,
+                           record.observed_at, record.state, record.successful_action)
+
+
+def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
+    try:
+        registry = json.loads(os.environ.get("JM_EVIDENCE_PUBLIC_KEYS", ""))
+        policy_keys = registry[tenant][policy]
+    except (ValueError, TypeError, KeyError):
+        raise HTTPException(503, "Evidence verification keys unavailable") from None
+    if not isinstance(policy_keys, dict):
+        raise HTTPException(503, "Evidence verification keys unavailable")
+    if key_id not in policy_keys:
+        raise HTTPException(422, "Unrecognized evidence key")
+    try:
+        return Ed25519PublicKey.from_public_bytes(bytes.fromhex(policy_keys[key_id]))
+    except (ValueError, TypeError):
+        raise HTTPException(503, "Evidence verification key invalid") from None
+
+
+def resolve_evidence(request: Request, decision: Decision, policy: str,  # type: ignore[type-arg]
+                     payload: VerifyIn) -> TrustedEvidence:
+    envelope = payload.signed_evidence
+    if envelope is None:
+        environment = request.app.state.settings.jm_env
+        if environment not in {"development", "sandbox"}:
+            raise HTTPException(422, "Signed evidence required")
+        if environment == "sandbox":
+            path = os.environ.get("JM_SANDBOX_EVIDENCE_FILE")
+            if path:
+                return _file_evidence(path, decision, policy, payload)
+        fixture = cast(TrustedEvidence | None, request.app.state.evidence.get(
+            (decision.tenant, decision.receipt_id, payload.evidence_id)))
+        if fixture is None:
+            raise HTTPException(404, "Evidence not found")
+        if fixture.evidence_id != payload.evidence_id:
+            raise HTTPException(422, "Fixture evidence ID mismatch")
+        return fixture
+
+    try:
+        observed_at = payload.observed_at.astimezone(timezone.utc)
+    except OverflowError:
+        raise HTTPException(422, "Observation time is invalid") from None
+    claims = {
+        "protocol": "jm-evidence-v1",
+        "key_id": envelope.key_id,
+        "tenant_id": decision.tenant,
+        "space_id": str(decision.space_id),
+        "receipt_id": str(decision.receipt_id),
+        "reference_id": decision.reference_id,
+        "oracle_policy": policy,
+        "evidence_id": payload.evidence_id,
+        "observed_at": observed_at.isoformat(timespec="microseconds"),
+        "executed_action": payload.executed_action,
+        "state": envelope.state,
+        "successful_action": envelope.successful_action,
+    }
+    message = json.dumps(claims, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    key = _public_key(decision.tenant, policy, envelope.key_id)
+    try:
+        key.verify(bytes.fromhex(envelope.signature), message)
+    except InvalidSignature:
+        raise HTTPException(422, "Invalid evidence signature") from None
+    if (envelope.state == "success") != (envelope.successful_action is not None):
+        raise HTTPException(422, "Inconsistent evidence outcome")
+    return TrustedEvidence(decision.tenant, decision.receipt_id, decision.reference_id,
+                           payload.evidence_id, observed_at, envelope.state, envelope.successful_action)

@@ -1,0 +1,939 @@
+{
+  "experiment": "EXP-DLJ-02",
+  "dataset": "synthetic_agnews_shape",
+  "source_labels": 3000,
+  "target_pool_size": 2000,
+  "target_test_size": 500,
+  "measurement_interval": 25,
+  "max_target_labels": 500,
+  "target_accuracy": 0.8,
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "source_training_accuracy": 1.0,
+  "runs": {
+    "cold_start": [
+      {
+        "seed": 42,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 0.228
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 0.276
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 0.498
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 0.688
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 0.766
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 0.772
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 0.778
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 0.962
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 375,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 123,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 0.228
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 0.502
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 0.728
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 0.728
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 0.744
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 0.786
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 0.844
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 0.934
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 0.992
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 0.998
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 350,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 456,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 0.228
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 0.272
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 0.5
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 0.536
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 0.75
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 0.954
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 0.996
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 300,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 789,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 0.228
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 0.462
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 0.47
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 0.524
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 0.722
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 0.754
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 0.82
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 0.904
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 0.982
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 0.996
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 325,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 1024,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 0.228
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 0.23
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 0.456
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 0.458
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 0.488
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 0.6
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 0.746
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 0.92
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 0.99
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 0.998
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 0.998
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 325,
+        "final_accuracy": 1.0
+      }
+    ],
+    "transfer": [
+      {
+        "seed": 42,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 0,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 123,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 0,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 456,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 0,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 789,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 0,
+        "final_accuracy": 1.0
+      },
+      {
+        "seed": 1024,
+        "trajectory": [
+          {
+            "n_labels": 0,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 25,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 50,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 75,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 100,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 125,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 150,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 175,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 200,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 225,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 250,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 275,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 300,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 325,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 350,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 375,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 400,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 425,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 450,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 475,
+            "accuracy": 1.0
+          },
+          {
+            "n_labels": 500,
+            "accuracy": 1.0
+          }
+        ],
+        "labels_to_target": 0,
+        "final_accuracy": 1.0
+      }
+    ]
+  },
+  "cold_mean_labels_to_target": 335.0,
+  "transfer_mean_labels_to_target": 0.0,
+  "transfer_to_cold_ratio": 0.0,
+  "reduction_percent": 100.0,
+  "PASS": true
+}

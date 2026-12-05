@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from auth import scoped_domain_id
 from db import repository
 from db.models import Annotator, ApiKey, Domain, Engine, LabelLog, Prediction, WebhookEvent
+from safety.preprocessor import aliases_for_session
 from ..fixtures.factory import Wire
 
 pytestmark = [pytest.mark.anyio, pytest.mark.prompt_d]
@@ -48,9 +49,11 @@ async def test_prediction_import_replay_scoring_and_boundary(wire: Wire):
         labels = (await fresh.scalars(select(LabelLog).where(
             LabelLog.label_id.like("prediction-%")))).all()
         assert len(labels) == 5 and all(row.verified_at is None and row.verified_outcome is None for row in labels)
+        aliases = await aliases_for_session(fresh, wire.factory.tenant, ["model-reviewer"])
+        reviewer_alias = aliases.alias("model-reviewer")
         engine = await fresh.scalar(select(Engine).where(
             Engine.domain_id == scoped_domain_id(wire.factory.tenant, "demo"),
-            Engine.annotator_id == "model-reviewer"))
+            Engine.annotator_id == reviewer_alias))
         assert engine is not None and engine.state_json["conservation"]["total_verified"] == 0
         key = await fresh.scalar(select(ApiKey).where(ApiKey.tenant_id == wire.factory.tenant))
         assert key is not None and key.labels_today == 5
@@ -70,20 +73,22 @@ async def seed_autonomous_project(wire: Wire, project_id: str) -> None:
         domain.automation_enabled = True
         key.tier = "professional"
         key.subscription_state = "active"
-        engine = await repository.load_or_create_engine(session, scoped, "model-reviewer")
+        aliases = await aliases_for_session(session, wire.factory.tenant, ["model-reviewer"])
+        reviewer_alias = aliases.alias("model-reviewer")
+        engine = await repository.load_or_create_engine(session, scoped, reviewer_alias)
         engine.centroids["A|approve"] = [.9, .1]
         engine.centroids["A|reject"] = [.1, .9]
         for index in range(200):
             engine.conservation.update(True, "A")
             session.add(LabelLog(
                 domain_id=scoped, tenant_id=wire.factory.tenant, label_id=f"evidence-{index}",
-                annotator_id="model-reviewer", category="A",
+                annotator_id=reviewer_alias, category="A",
                 factors_json={"quality": .9, "difficulty": .1},
                 recommended_action="approve", actual_action="approve",
                 verified_outcome=True, confidence=.99, scored_at=now, verified_at=now))
-        await repository.save_engine_state(session, scoped, "model-reviewer", engine)
+        await repository.save_engine_state(session, scoped, reviewer_alias, engine)
         session.add(Annotator(domain_id=scoped, tenant_id=wire.factory.tenant,
-                              annotator_id="model-reviewer", label_count=200, last_active=now))
+            annotator_id=reviewer_alias, label_count=200, last_active=now))
 
 
 async def test_automation_review_reopen_stats_and_events(wire: Wire):
@@ -98,9 +103,10 @@ async def test_automation_review_reopen_stats_and_events(wire: Wire):
     async with wire.factory.sessions() as fresh:
         high_row = await fresh.get(LabelLog, UUID(high["current_label_log_id"]))
         assert high_row is not None and high_row.verified_outcome is None and high_row.verified_at is None
+        aliases = await aliases_for_session(fresh, wire.factory.tenant, ["model-reviewer"])
         engine = await fresh.scalar(select(Engine).where(
             Engine.domain_id == scoped_domain_id(wire.factory.tenant, "demo"),
-            Engine.annotator_id == "model-reviewer"))
+            Engine.annotator_id == aliases.alias("model-reviewer")))
         assert engine is not None and engine.state_json["conservation"]["total_verified"] == 200
         event = await fresh.scalar(select(WebhookEvent).where(
             WebhookEvent.event_type == "prediction.auto_approved"))

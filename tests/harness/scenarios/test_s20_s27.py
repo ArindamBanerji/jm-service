@@ -16,6 +16,7 @@ from db.models import (ApiKey, ConnectorConfigRow, Domain, Engine, LabelContent,
                        LabelLog, WebhookEvent)
 from auth import scoped_domain_id
 from label_studio import _config
+from safety.preprocessor import aliases_for_session
 from ..fixtures.factory import Wire
 
 
@@ -38,15 +39,18 @@ async def test_s20_http_and_connector_verification_on_an_older_reviewer_engine(w
                        "annotator_id": "reviewer"})
     await wire.request("POST", "/v1/labels/ingest", json={"domain_id": "demo", "label_id": "new",
                        "category": "B", "factors": {"quality": .8, "difficulty": .2}})
-    await wire.request("POST", "/v1/label-studio/webhook", headers={"X-LS-Token": "harness-ls"},
+    connector_response = await wire.client.post("/v1/label-studio/webhook", headers={"X-LS-Token": "harness-ls"},
                        json={"project": "p", "action": "ANNOTATION_CREATED",
                              "task": {"id": "connector-b", "data": {"category": "B", "quality": .8,
                                                                      "difficulty": .2, "ground_truth": True}},
                              "annotation": {"id": "b-1", "completed_by": "reviewer",
                                             "actual_action": "approve"}})
+    assert connector_response.status_code == 200, connector_response.json()
     async with wire.factory.sessions() as fresh:
+        aliases = await aliases_for_session(fresh, wire.factory.tenant, ["reviewer"])
+        reviewer_alias = aliases.alias("reviewer")
         engine = await fresh.scalar(select(Engine).where(Engine.domain_id == scoped,
-                                                       Engine.annotator_id == "reviewer"))
+                                                       Engine.annotator_id == reviewer_alias))
         assert engine is not None
         assert "B" in engine.state_json["config"]["categories"]
         assert engine.state_json["conservation"]["total_verified"] == 2
@@ -86,7 +90,8 @@ async def test_s21_connector_and_http_revision_of_structured_data(wire: Wire):
     initial_spans = [{"start": 7, "end": 11, "label": "B", "text": "text"}]
     await deliver("approve", "2026-11-25T10:00:00Z", spans=initial_spans)
     first_detail = await wire.request("GET", "/v1/labels/demo/items/structured")
-    assert first_detail.json()["content"]["spans"] == initial_spans
+    assert first_detail.json()["content"]["spans"] == [
+        {"start": 7, "end": 11, "label": "B"}]
     corrected_spans = [{"start": 7, "end": 11, "label": "A", "text": "text"}]
     await deliver("reject", "2026-11-25T11:00:00Z", truth=False, spans=corrected_spans)
     replay = await deliver("reject", "2026-11-25T11:00:00Z", truth=False, spans=corrected_spans)
@@ -105,7 +110,8 @@ async def test_s21_connector_and_http_revision_of_structured_data(wire: Wire):
         assert connector_revision is not None
         copied = await fresh.scalar(select(LabelContent).where(
             LabelContent.label_log_id == connector_revision.id))
-        assert copied is not None and copied.spans_json[0]["text"] == "text"
+        assert copied is not None and copied.spans_json == [
+            {"start": 7, "end": 11, "label": "A"}]
         assert connector_revision.prior_revision_id == str(first.id)
         assert connector_revision.source_task_id == "structured"
         assert connector_revision.verified_by_key_id is not None
@@ -124,9 +130,10 @@ async def test_s21_connector_and_http_revision_of_structured_data(wire: Wire):
         assert latest is not None and latest.prior_revision_id == token
         assert latest.source_task_id == "structured" and latest.revision_by_key_id is not None
         assert latest.source_updated_at == connector_revision.source_updated_at
-        assert latest.annotation_id == "p:structured-ann" and latest.text == "Sample text"
+        assert latest.annotation_id == "p:structured-ann" and latest.text is None
         content = await fresh.scalar(select(LabelContent).where(LabelContent.label_log_id == latest.id))
-        assert content is not None and content.spans_json[0]["text"] == "Sample"
+        assert content is not None and content.spans_json == [
+            {"start": 0, "end": 6, "label": "B"}]
 
 
 @pytest.mark.prompt_c

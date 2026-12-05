@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt -r tests/harness/requirements.txt
+      - run: python -m pip install -r requirements.txt -r tests/harness/requirements.txt ./hosted/common
       - run: npm ci --prefix frontend
       - run: npm --prefix frontend run build
       - run: python -m playwright install --with-deps chromium
@@ -64,7 +64,7 @@ jobs:
           DLJ_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/dlj_test
         run: >-
           python -m pytest -q --timeout=120 -m "not sqlite_only" --ignore=tests
-          --ignore=scripts/test_paddle.py
+          --ignore=hosted --ignore=scripts/test_paddle.py
           --ignore=test_jm_docker_live.py --ignore=test_jm_docker_live_v2.py
           --ignore=test_jm_docker_live_v3.py --ignore=test_ops_e2e.py
       - name: Existing SQLite compatibility suite
@@ -74,6 +74,6 @@ jobs:
           DLJ_DATABASE_URL: 'sqlite+aiosqlite:///:memory:'
         run: >-
           python -m pytest -q --timeout=120 --ignore=tests/harness -k "not exp_dlj"
-          --ignore=scripts/test_paddle.py
+          --ignore=hosted --ignore=scripts/test_paddle.py
           --ignore=test_jm_docker_live.py --ignore=test_jm_docker_live_v2.py
           --ignore=test_jm_docker_live_v3.py --ignore=test_ops_e2e.py

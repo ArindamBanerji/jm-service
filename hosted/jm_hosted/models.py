@@ -1,0 +1,145 @@
+"""Hosted HTTP contracts. All payloads reject unknown fields."""
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Generic, Literal, TypeVar
+from uuid import UUID
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
+
+Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
+Name = Annotated[str, Field(min_length=1, max_length=128)]
+PlanName = Literal["explorer", "builder", "volume", "volume_full", "enterprise"]
+Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
+class Wire(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+class TenantCreate(Wire):
+    email: str = Field(min_length=3, max_length=254)
+    zdr: bool = Field(default=False, strict=True)
+class TenantCreated(Wire):
+    tenant_id: UUID
+    zdr: bool
+Opaque = Annotated[str, Field(strict=True, min_length=1, max_length=64,
+                              pattern=r"^[A-Za-z0-9_-]+$")]
+class Reference(Wire):
+    reference_id: Opaque
+    reference_tags: list[Opaque] = Field(default_factory=list, max_length=5)
+class SpaceCreate(Wire):
+    name: Name
+    categories: list[Name] = Field(min_length=1, max_length=32)
+    actions: list[Name] = Field(min_length=2, max_length=32)
+    factors: list[Name] = Field(min_length=1, max_length=64)
+    prior: list[Unit] | None = None
+    oracle_policy: Name
+class Space(Wire):
+    id: UUID
+    config: SpaceCreate
+    revision: int
+class ScoreIn(Wire):
+    reference: Reference
+    category: Name
+    factors: dict[Name, Unit]
+class Ranked(Wire):
+    action: Name
+    probability: Unit
+    distance: float
+class Score(Wire):
+    receipt_id: UUID
+    action: Name
+    ranked: list[Ranked]
+    confidence: Unit
+    category: Name
+    tier: Literal["SHADOW","PROPOSE","ACT"]
+    revision: int
+class SignedEvidence(Wire):
+    key_id: Opaque
+    state: Literal["pending", "review", "immature", "ambiguous", "success"]
+    successful_action: Name | None = None
+    signature: str = Field(pattern=r"^[0-9a-f]{128}$", min_length=128, max_length=128)
+class VerifyIn(Wire):
+    receipt_id: UUID
+    evidence_id: Name
+    observed_at: AwareDatetime
+    executed_action: Name
+    factors: dict[Name, Unit] | None = None
+    signed_evidence: SignedEvidence | None = None
+class Gate(Wire):
+    category: Name
+    verified: int
+    alpha: Unit
+    q: Unit | None
+    signal: float
+    theta: float | None
+    status: Literal["OPEN","CLOSED"]
+class GateView(Wire):
+    revision: int
+    categories: list[Gate]
+class Verification(Wire):
+    receipt_id: UUID
+    evidence_id: Name
+    verdict: Verdict
+    resolved_action: Name | None
+    gate: Gate
+    learned: bool
+    revision: int
+class Jev(Wire):
+    scored: int
+    paired: int
+    coverage: Unit | None
+    cold_accuracy: Unit | None
+    learned_accuracy: Unit | None
+    delta: float | None
+    catchup_n: int | None
+class LedgerEntry(Wire):
+    reference_id: Opaque
+    reference_tags: list[Opaque] = Field(max_length=5)
+    factors: list[Unit] | None = None
+    event_id: UUID
+    at: AwareDatetime
+    kind: Literal["score","verification"]
+    data: Score | Verification
+class PageQuery(Wire):
+    limit: int = Field(default=50, ge=1, le=100)
+    cursor: str | None = None
+T = TypeVar("T")
+class Page(Wire, Generic[T]):
+    items: list[T]
+    next_cursor: str | None
+SpacePage = Page[Space]
+LedgerPage = Page[LedgerEntry]
+class Choice(Wire):
+    type: Literal["choice"]
+    options: list[Name]
+class CompatIn(Wire):
+    space_id: UUID
+    state: Json[ScoreIn]
+    questions: dict[Name, Choice]
+class CompatOut(Wire):
+    answers: dict[str, Ranked]
+    jm: Score
+class Usage(Wire):
+    month: date
+    plan: PlanName
+    scored: int
+    verified: int
+    quota: int | None
+    accrued_usd: str
+class HookIn(Wire):
+    url: HttpUrl
+    events: set[Verdict] = Field(min_length=1)
+class HookPatch(Wire):
+    active: bool
+class Hook(Wire):
+    id: UUID
+    url: HttpUrl
+    events: set[Verdict]
+    active: bool
+class HookCreated(Hook):
+    signing_secret: str
+HookPage = Page[Hook]
+class Health(Wire):
+    status: Literal["ok","unavailable"]
+    version: str
+class Error(Wire):
+    code: str
+    message: str
+    request_id: UUID

@@ -23,11 +23,10 @@ export default function ReviewCard() {
   const currentRoute = useRef({ domainId, labelId })
   currentRoute.current = { domainId, labelId }
   const loadController = useRef<AbortController | null>(null)
-  const preserveTagInputFor = useRef<{ domainId: string; labelId: string } | null>(null)
   const preserveDraft = useRef(false)
   const allowSavedNavigation = useRef(false)
   const draftToPreserve = useRef<{ domainId: string; sourceLabelId: string; expectedLabelId?: string;
-    tagInput: string; tags: string[]; spans: NerSpan[];
+    tags: string[]; spans: NerSpan[];
     tagsDirty: boolean; spansDirty: boolean } | null>(null)
   const navigate = useNavigate()
   const [item, setItem] = useState<LabelDetail | null>(null)
@@ -77,8 +76,7 @@ export default function ReviewCard() {
     if (!keepingDraft) {
       preserveDraft.current = false
       draftToPreserve.current = null
-      if (preserveTagInputFor.current?.domainId === domainId && preserveTagInputFor.current.labelId === labelId) preserveTagInputFor.current = null
-      else setTagInput('')
+      setTagInput('')
       setEditedSpans([]); setEditedTags([]); setCategoryDirty(false)
     }
     setOutcome(''); setOverride(''); setNote(''); setMessage(''); setItem(null); setLoadedDomain(''); setPending([]); setTier(null)
@@ -111,7 +109,6 @@ export default function ReviewCard() {
       setEditedTags(savedDraft?.tagsDirty ? savedDraft.tags :
         detail.content?.content_type === 'text_multilabel' ? detail.content.tags : [])
       if (savedDraft) {
-        setTagInput(savedDraft.tagInput)
         preserveDraft.current = false
         draftToPreserve.current = null
       }
@@ -186,7 +183,7 @@ export default function ReviewCard() {
   const keepDraft = (expectedLabelId?: string, savedSpans = false, savedTags = false) => {
     preserveDraft.current = true
     draftToPreserve.current = { domainId, sourceLabelId: labelId ?? '', expectedLabelId,
-      tagInput, tags: editedTags, spans: editedSpans,
+      tags: editedTags, spans: editedSpans,
       tagsDirty: tagsDirty && !savedTags, spansDirty: spansDirty && !savedSpans }
   }
   const saveSpans = async () => {
@@ -219,7 +216,7 @@ export default function ReviewCard() {
       }, owner?.credential ?? undefined, owner?.signal, projectId)
       if (!owner?.isCurrent() || currentRoute.current.domainId !== domainId || currentRoute.current.labelId !== labelId) return
       keepDraft(result.label_id !== labelId ? result.label_id : undefined, false, true)
-      if (result.label_id !== labelId) { preserveTagInputFor.current = { domainId, labelId: result.label_id }; navigate(path(`review/${encodeURIComponent(result.label_id)}`), { replace: true }) }
+      if (result.label_id !== labelId) { navigate(path(`review/${encodeURIComponent(result.label_id)}`), { replace: true }) }
       else { await load(); setMessage('Tags saved.') }
     } catch (cause) {
       if (mutationOwner.current?.isCurrent() && cause instanceof ApiError && cause.status === 409) {
@@ -286,7 +283,7 @@ export default function ReviewCard() {
     if (!mutationOwner.current?.isCurrent()) return
     keepDraft(newLabelId !== labelId ? newLabelId : undefined)
     setCategoryDirty(false)
-    if (newLabelId !== labelId) { preserveTagInputFor.current = { domainId, labelId: newLabelId }; navigate(path(`review/${encodeURIComponent(newLabelId)}`), { replace: true }) }
+    if (newLabelId !== labelId) { navigate(path(`review/${encodeURIComponent(newLabelId)}`), { replace: true }) }
     else await load()
   }
   return <div className="page"><div className="eyebrow">03 / Verification</div><h1>Review label</h1><p className="subtitle">Confirm or correct the recommended action using a known ground-truth outcome.</p>
@@ -301,7 +298,7 @@ export default function ReviewCard() {
       {item.content?.content_type !== 'image_classification' && <TextViewer text={item.text} />}
        {item.text !== null && (item.content === null || item.content.content_type === 'text_ner') && <><NEREditor key={item.revision_id} text={item.text} spans={editedSpans} entityTypes={entityTypes} onSpansChange={setEditedSpans} disabled={isMutating || categoryDirty} readOnly={Boolean(item.verified_at)} />{!item.verified_at && <div className="button-row" style={{ marginTop: 12 }}>{spansDirty && <span className="muted" role="status">Unsaved changes</span>}<button className="button secondary" onClick={() => void saveSpans()} disabled={busy || isMutating || !spansDirty || !item.category}>Save Spans</button>{!item.category && <span className="muted">Choose a category before saving spans.</span>}</div>}</>}
        {item.content?.content_type === 'text_multilabel' && <><TagSelector key={item.revision_id} tags={editedTags} availableTags={[...entityTypes, ...item.content.tags]} onTagsChange={setEditedTags} input={tagInput} onInputChange={setTagInput} disabled={isMutating || categoryDirty} readOnly={Boolean(item.verified_at)} />{!item.verified_at && <div className="button-row" style={{ marginTop: 12 }}>{tagsDirty && <span className="muted" role="status">Unsaved changes</span>}<button className="button secondary" onClick={() => void saveTags()} disabled={busy || isMutating || !tagsDirty || !item.category}>Save Tags</button></div>}</>}
-       {(item.text !== null || item.content?.content_type === 'image_classification') && !spansDirty && !tagsDirty && <CategorySelector domainId={domainId} projectId={projectId} labelId={labelId} revisionId={item.revision_id} category={item.category} previousCategory={item.previous_category} onSaved={afterCategorySaved} disabled={isMutating || busy} onDraftChange={setCategoryDirty} operation={() => mutationOwner.current} onSavingChange={saving => saving ? startMutation() : endMutation()} />}
+       {!spansDirty && !tagsDirty && <CategorySelector domainId={domainId} projectId={projectId} labelId={labelId} revisionId={item.revision_id} category={item.category} previousCategory={item.previous_category} onSaved={afterCategorySaved} disabled={isMutating || busy} onDraftChange={setCategoryDirty} operation={() => mutationOwner.current} onSavingChange={saving => saving ? startMutation() : endMutation()} />}
       <hr style={{ border: 0, borderTop: '1px solid #e7ecf2', margin: '22px 0' }} /><h3 className="section-title">Factor signals</h3>{Object.entries(item.factors).map(([factor, value]) => <FactorBar key={factor} factor={factor} value={value} />)}</div>
       <div className="stack">{item.status === 'scored' && item.confidence !== null && <div className="card card-pad"><div className="eyebrow">JM recommendation</div><h2 style={{ textTransform: 'capitalize' }}>{item.recommended_action}</h2><ConfidenceIndicator value={item.confidence} /><div className="button-row" style={{ marginTop: 20 }}>{tier && <TierBadge tier={tier.tier} />}<span className="muted">Conservation: {tier?.conservation_reason ?? (tier?.conservation_gate_pass ? 'clear' : 'unknown')}</span></div></div>}
         {item.status !== 'scored' ? <div className="card card-pad"><h3 className="section-title">Pending classification</h3><p className="muted">Choose a category before verification.</p></div> : item.verified_at ? <div className="card card-pad"><h3 className="section-title">Already reviewed</h3><p className="muted">Verified outcome: {item.verified_outcome ? 'Correct' : 'Incorrect'} · Action: {item.actual_action ?? 'unknown'}</p>{item.review_notes && <div className="label-note"><strong>Reviewer note</strong><p>{item.review_notes}</p></div>}</div> :

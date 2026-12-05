@@ -1,7 +1,6 @@
 """CSV validation and ephemeral engine configuration."""
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Any
 import numpy as np
 import pandas as pd
 from jm_core import DomainConfig

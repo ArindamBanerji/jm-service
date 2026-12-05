@@ -5,28 +5,19 @@ import asyncio
 import base64
 import json
 import socket
-import sys
 from typing import Any
 
 import pytest
 from sqlalchemy import func, select
 
-from db.models import ApiKey, LabelLog, Prediction, ProjectRequest
-from tests.harness.conftest import db_engine, factory, wire  # noqa: F401
+from db.models import ApiKey, LabelContent, LabelLog, Prediction, ProjectRequest
+from tests.harness.conftest import asyncpg_backend as anyio_backend, db_engine, factory, wire  # noqa: F401
 from tests.harness.fixtures.factory import Wire
 
 pytestmark = pytest.mark.anyio
 MIB = 1024 * 1024
 PNG = b"\x89PNG\r\n\x1a\n"
 URL = "https://cdn.example/archive/frame%2042.PNG?sig=a%2Bb&expires=3"
-
-
-@pytest.fixture
-def anyio_backend():
-    # This module lives outside the harness conftest's Windows loop-policy hook.
-    if sys.platform == "win32":
-        return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
-    return "asyncio"
 
 
 @pytest.fixture(autouse=True)
@@ -162,7 +153,7 @@ async def test_valid_https_image_url(wire: Wire, monkeypatch):
         summary = (await wire.request("GET", path + endpoint)).json()
         records = summary if isinstance(summary, list) else summary["items"]
         assert records[0]["media_kind"] == "image" and URL not in json.dumps(records)
-    assert (row["text"], row["content"]["image_url"]) == ("frame 42.PNG", URL)
+    assert row["text"] is None and row["content"]["image_url"] == URL
     await wire.request("POST", path + "/labels/items/frame/relabel", json={
         "idempotency_token": row["revision_id"], "category": "B"})
     revised = await detail(wire, path)
@@ -173,7 +164,7 @@ async def test_valid_https_image_url(wire: Wire, monkeypatch):
     for i, query in enumerate(("format=webp", "fm=JPEG", "response-content-type=image%2Fgif")):
         await submit(wire, path, frame(str(i), item_text="explicit caption",
                                        item_media_url="https://cdn.example/content?" + query))
-        assert (await detail(wire, path, str(i)))["text"] == "explicit caption"
+        assert (await detail(wire, path, str(i)))["text"] is None
 
 
 async def test_http_url_rejected(wire: Wire):
@@ -212,7 +203,7 @@ async def test_data_uri_accepted(wire: Wire, monkeypatch):
     image = inline(PNG + bytes(10 * MIB - len(PNG)))
     await submit(wire, path, frame(item_media_url=image))
     row = await detail(wire, path)
-    assert row["text"] == "Image" and row["content"]["image_url"] == image
+    assert row["text"] is None and row["content"]["image_url"] is None
     # A complete 1x1 PNG complements the synthetic maximum-length signature fixture.
     small = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC"
              "AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
@@ -223,7 +214,7 @@ async def test_data_uri_accepted(wire: Wire, monkeypatch):
         pred = (await session.scalars(select(Prediction))).one()
         assert pred.original_content["content"]["image_url"]["content_ref"] == str(pred.original_label_log_id)
         assert small not in json.dumps(pred.original_content)
-    assert (await detail(wire, path, "pred"))["prediction"]["original_content"]["content"]["image_url"] == small
+    assert (await detail(wire, path, "pred"))["prediction"]["original_content"]["content"]["image_url"] is None
     queue = (await wire.request("GET", path + "/predictions")).json()["items"]
     assert queue[0]["media_kind"] == "image" and small not in json.dumps(queue)
     # Historical media can be reviewed and reopened after new inline intake is switched off.
@@ -235,10 +226,38 @@ async def test_data_uri_accepted(wire: Wire, monkeypatch):
     await wire.request("POST", prediction_path + "/reopen", json={
         "decision_version": reviewed["decision_version"], "expected_revision": reviewed["current_label_log_id"]})
     current = await detail(wire, path, "pred")
-    assert current["content"]["image_url"] == current["prediction"]["original_content"]["content"]["image_url"] == small
+    assert current["content"]["image_url"] is None
+    assert current["prediction"]["original_content"]["content"]["image_url"] is None
     await submit(wire, path, frame(item_media_url=image))
     denied = await submit(wire, path, frame("disabled", item_media_url=small), 422)
     assert denied.json()["detail"] == "Embedded images are not enabled"
+
+
+async def test_connector_inline_source_requires_resupply(wire: Wire):
+    path = await project(wire)
+    headers = {"X-LS-Token": "harness-ls"}
+    await wire.request("POST", "/v1/label-studio/configure", headers=headers, json={
+        "domain_id": "camera", "project_id": "inline-source", "image_field": "data.photo",
+        "factor_map": {"quality": "data.q", "difficulty": "data.d"}})
+    image = inline(PNG + bytes(16))
+    data = {"category": "A", "q": .8, "d": .2, "photo": image, "ground_truth": "approve"}
+    task = {"id": "inline-task", "data": data}
+
+    def event(annotation_id: str, source: dict) -> dict:
+        return {"project": "inline-source", "action": "ANNOTATION_CREATED", "task": source,
+                "annotation": {"id": annotation_id, "actual_action": "approve"}}
+
+    await wire.request("POST", "/v1/label-studio/webhook", headers=headers, json=event("first", task))
+    await wire.request("POST", "/v1/label-studio/webhook", headers=headers, json=event("second", task))
+    missing = {"id": task["id"], "data": {key: value for key, value in data.items()
+                                          if key != "photo"}}
+    denied = await wire.request("POST", "/v1/label-studio/webhook", headers=headers,
+                                json=event("third", missing), status=409)
+    assert denied.json()["detail"] == "Original inline image must be resupplied"
+    async with wire.factory.sessions() as session:
+        refs = (await session.scalars(select(LabelContent.image_url))).all()
+        assert len(refs) == 2 and all(ref is not None and ref.startswith("sha256:") for ref in refs)
+    assert image not in json.dumps((await wire.request("GET", path + "/export")).text)
 
 
 async def test_data_uri_too_large(wire: Wire):

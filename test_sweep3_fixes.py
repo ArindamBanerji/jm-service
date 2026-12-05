@@ -7,14 +7,13 @@ from io import BytesIO
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 from starlette.datastructures import UploadFile
 
 import label_health.api as health_api
-import label_studio
 import scheduler
 from db import repository
-from db.models import ApiKey, Domain, Engine, LabelContent, LabelLog
+from db.models import ApiKey, Domain, Engine, LabelLog
 from test_billing_fixes import deliver, event
 from test_label_studio import event as connector_event, task as connector_task
 from test_resweep_fixes import client, count, detail, ingest, read_key, set_key, verify

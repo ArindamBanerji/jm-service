@@ -8,7 +8,6 @@ from sqlalchemy.exc import OperationalError
 
 import dashboard_router
 import db.connection as connection
-import label_studio
 import scheduler
 from test_label_studio import event as connector_event
 from test_resweep_fixes import client, detail, verify

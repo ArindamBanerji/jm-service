@@ -5,7 +5,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
@@ -17,10 +17,18 @@ RUN apt-get update \
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+COPY hosted/common/ /tmp/dakshineshwari-common/
+RUN pip install --no-cache-dir /tmp/dakshineshwari-common
+COPY hosted/pyproject.toml hosted/alembic.ini ./hosted/
+COPY hosted/jm_hosted/ ./hosted/jm_hosted/
+COPY hosted/migrations/ ./hosted/migrations/
+RUN pip install --no-cache-dir ./hosted \
+    && pip check
 
 # Copy application and migration packages
 COPY *.py ./
 COPY label_health/ label_health/
+COPY safety/ safety/
 COPY db/ db/
 COPY backend/static/dlj_client.py backend/static/dlj_client.py
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist

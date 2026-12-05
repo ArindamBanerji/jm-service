@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from fastapi import HTTPException
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm.exc import StaleDataError
@@ -16,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from db import repository as repo
 from db import connection as db_connection
-from db.models import Base, Engine, LabelLog
+from db.models import Base
 from jm_core import DomainConfig, JudgmentMemoryEngine
 
 pytestmark = pytest.mark.sqlite_only

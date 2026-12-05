@@ -18,6 +18,7 @@ class Domain(Base):
         CheckConstraint("status IN ('active','archived','completed')", name="ck_domain_status"),
         CheckConstraint("confidence_floor BETWEEN 0.80 AND 0.99", name="ck_domain_confidence_floor"),
         CheckConstraint("settings_version >= 1", name="ck_domain_settings_version"),
+        CheckConstraint("content_ttl_days > 0", name="ck_domain_content_ttl_days"),
         CheckConstraint(
             "(content_type='text' AND label_schema IN ('single','multi','ner')) OR "
             "(content_type='image' AND label_schema IN ('single','multi'))",
@@ -43,6 +44,12 @@ class Domain(Base):
         String(20), nullable=False, default="single", server_default="single")
     modality_enforced: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false"))
+    content_consent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False,
+                                                   server_default=text("false"))
+    content_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    content_ttl_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90,
+                                                   server_default=text("90"))
+    content_withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -122,6 +129,17 @@ class LabelContent(Base):
     spans_json: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
     tags_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class RetainedText(Base):
+    __tablename__ = "retained_text"
+    __table_args__ = (Index("ix_retained_text_expires_at", "expires_at"),)
+
+    label_log_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("label_log.id", ondelete="CASCADE"), primary_key=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ConnectorConfigRow(Base):
@@ -268,6 +286,25 @@ class WebhookAttempt(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     outcome: Mapped[str | None] = mapped_column(String(24), nullable=True)
     http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AnnotatorAliasRegistry(Base):
+    __tablename__ = "annotator_alias_registry"
+
+    tenant_id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    salt_reference: Mapped[str] = mapped_column(String(80))
+    next_code: Mapped[int] = mapped_column(BigInteger)
+
+
+class AnnotatorAlias(Base):
+    __tablename__ = "annotator_alias"
+    __table_args__ = (UniqueConstraint("tenant_id", "digest"),)
+
+    tenant_id: Mapped[str] = mapped_column(
+        ForeignKey("annotator_alias_registry.tenant_id", ondelete="CASCADE"), primary_key=True)
+    code: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    # Historical display codes have no recoverable source digest.
+    digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class Annotator(Base):

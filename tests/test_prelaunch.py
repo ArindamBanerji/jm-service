@@ -152,7 +152,8 @@ async def test_image_client_export_and_event_reference(wire: Wire, origin, monke
             assert result["committed"] == 1
             client.verify(pid, "bird 1", "approve", {"verified_outcome": True})
             row, = client.export(pid, format="csv", filters={"format": "jsonl"})
-            assert isinstance(row, dict) and row["image_url"] == image
+            assert isinstance(row, dict) and row["image_url"].startswith("sha256:")
+            assert image not in str(row)
             return pid
         finally:
             client.session.close()
@@ -164,4 +165,4 @@ async def test_image_client_export_and_event_reference(wire: Wire, origin, monke
     data = json.loads(body)["data"]
     assert data["media_kind"] == "image" and data["item_detail_path"].endswith("/items/bird%201")
     response = await wire.request("GET", data["item_detail_path"])
-    assert response.json()["content"]["image_url"] == image
+    assert response.json()["content"]["image_url"] is None

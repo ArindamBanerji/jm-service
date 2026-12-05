@@ -110,10 +110,10 @@ async def test_review_component_contract(page: Page):
         await page.goto("/#/review/L1")
     detail = await received.value
     assert detail.ok and (await detail.json())["label_id"] == "L1"
-    await expect(page.get_by_role("region", name="Source text")).to_contain_text("Sample text", timeout=20_000)
-    await expect(page.get_by_role("region", name="Edit named entities")).to_be_visible()
+    await expect(page.get_by_role("region", name="Source text")).to_contain_text("Content stripped.", timeout=20_000)
+    await expect(page.get_by_role("region", name="Edit named entities")).to_have_count(0)
     await expect(page.get_by_label("Choose category")).to_be_enabled()
-    await expect(page.get_by_role("button", name="Save Spans")).to_be_disabled()
+    await expect(page.get_by_role("button", name="Save Spans")).to_have_count(0)
     await page.get_by_role("button", name="Guidelines").click()
     await expect(page.get_by_role("button", name="Guidelines")).to_have_attribute("aria-expanded", "true")
 

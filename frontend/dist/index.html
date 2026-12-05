@@ -14,7 +14,12 @@
     <meta name="twitter:description" content="AI-powered data labeling judgment — score, verify, and improve label quality at scale." />
     <title>RGI Data Label Judgment</title>
     <script>
-      if (new URLSearchParams(window.location.search).get('_ptxn')) {
+      async function openCheckout() {
+        if (!new URLSearchParams(window.location.search).get('_ptxn')) return;
+        const config = await fetch('/v1/billing/checkout-config', {
+          cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
+        });
+        if (!config.ok || (await config.json()).enabled !== true) return;
         const sdk = document.createElement('script');
         sdk.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
         sdk.onload = () => {
@@ -22,8 +27,9 @@
         };
         document.head.appendChild(sdk);
       }
+      openCheckout().catch(() => {});
     </script>
-    <script type="module" crossorigin src="/assets/index-_K7JhTZX.js"></script>
+    <script type="module" crossorigin src="/assets/index-CPn1UXdC.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/jsx-runtime-Wy9s6hX0.js">
     <link rel="stylesheet" crossorigin href="/assets/index-DisNniLH.css">
   </head>

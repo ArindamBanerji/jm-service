@@ -6,13 +6,14 @@ import logging
 from html import escape
 
 import httpx
+from dakshineshwari_common.egress import no_egress
 
 FROM_ADDRESS = "RGI Data Label Judgment <label@dakshineshwari.net>"
 
 
 async def send_email(to: str, subject: str, html: str) -> bool:
     api_key = os.environ.get("RESEND_API_KEY", "")
-    if not api_key:
+    if no_egress() or not api_key:
         return False
     try:
         async with httpx.AsyncClient() as client:

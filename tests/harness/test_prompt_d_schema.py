@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
-from sqlalchemy import inspect, select, text
+from sqlalchemy import inspect, select
 
 import scheduler
 from db import repository
@@ -22,7 +22,7 @@ async def test_d_schema_upgrade_is_repeatable(db_engine, wire: Wire, monkeypatch
         # chain in reverse FK order so this remains an additive-upgrade test.
         for model in (WebhookAttempt, WebhookDelivery, WebhookEvent,
                       Prediction, ProjectExportSlot):
-            await connection.run_sync(model.__table__.drop, checkfirst=True)
+            await connection.run_sync(model.metadata.tables[model.__tablename__].drop, checkfirst=True)
     monkeypatch.setattr(migrations, "engine", db_engine)
     await migrations.migrate()
     await migrations.migrate()

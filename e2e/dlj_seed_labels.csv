@@ -1,0 +1,52 @@
+text,label,annotator
+"Customer was charged twice for the same order and requests a duplicate-charge refund",Billing,annotator_1
+"Customer was charged twice for the same order and requests a duplicate-charge refund",Billing,annotator_2
+"Customer was charged twice for the same order and requests a duplicate-charge refund",Billing,annotator_3
+"Invoice total includes an unexpected service fee that was not shown at checkout",Billing,annotator_1
+"Invoice total includes an unexpected service fee that was not shown at checkout",Billing,annotator_2
+"Invoice total includes an unexpected service fee that was not shown at checkout",Billing,annotator_3
+"Credit card payment was declined but the customer bank shows a completed charge",Billing,annotator_1
+"Credit card payment was declined but the customer bank shows a completed charge",Billing,annotator_2
+"Credit card payment was declined but the customer bank shows a completed charge",Billing,annotator_3
+"Customer needs a corrected tax invoice for a business purchase",Billing,annotator_1
+"Customer needs a corrected tax invoice for a business purchase",Billing,annotator_2
+"Customer needs a corrected tax invoice for a business purchase",Billing,annotator_3
+"Promotional discount was accepted but not applied to the final payment",Billing,annotator_1
+"Promotional discount was accepted but not applied to the final payment",Billing,annotator_2
+"Promotional discount was accepted but not applied to the final payment",Billing,annotator_3
+"Customer received the wrong size and wants to exchange the unopened item",Returns,annotator_1
+"Customer received the wrong size and wants to exchange the unopened item",Returns,annotator_2
+"Customer received the wrong size and wants to exchange the unopened item",Returns,annotator_3
+"Package arrived damaged and the customer requests a prepaid return label",Returns,annotator_1
+"Package arrived damaged and the customer requests a prepaid return label",Returns,annotator_2
+"Package arrived damaged and the customer requests a prepaid return label",Returns,annotator_3
+"Customer wants to return an unused gift that is still within the return window",Returns,annotator_1
+"Customer wants to return an unused gift that is still within the return window",Returns,annotator_2
+"Customer wants to return an unused gift that is still within the return window",Returns,annotator_3
+"Returned item reached the warehouse but the return has not been checked in",Returns,annotator_1
+"Returned item reached the warehouse but the return has not been checked in",Returns,annotator_2
+"Returned item reached the warehouse but the return has not been checked in",Returns,annotator_3
+"Customer asks whether an opened accessory is eligible for return",Returns,annotator_1
+"Customer asks whether an opened accessory is eligible for return",Returns,annotator_2
+"Customer asks whether an opened accessory is eligible for return",Returns,annotator_3
+"Mobile app crashes immediately after the latest update",Technical,annotator_1
+"Mobile app crashes immediately after the latest update",Technical,annotator_2
+"Mobile app crashes immediately after the latest update",Technical,annotator_3
+"Password reset link opens an expired-token error every time",Technical,annotator_1
+"Password reset link opens an expired-token error every time",Technical,annotator_2
+"Password reset link opens an expired-token error every time",Technical,annotator_3
+"Order tracking page stays blank in both Chrome and Safari",Technical,annotator_1
+"Order tracking page stays blank in both Chrome and Safari",Technical,annotator_2
+"Order tracking page stays blank in both Chrome and Safari",Technical,annotator_3
+"Two-factor authentication code is never delivered to the registered phone",Technical,annotator_1
+"Two-factor authentication code is never delivered to the registered phone",Technical,annotator_2
+"Two-factor authentication code is never delivered to the registered phone",Technical,annotator_3
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_1
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_2
+"Subscription auto-renewed but customer actually wants to dispute the charge amount not the renewal itself",Billing,annotator_3
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_1
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_2
+"Refund approved but payment gateway shows pending — customer wants escalation to manager",Billing,annotator_3
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_1
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_2
+"Return label not working because shipping address is international — not a Technical issue",Technical,annotator_3

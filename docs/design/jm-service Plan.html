@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>jm-service — Deployment &amp; Pricing Plan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+:root {
+  --bg:#FAF8F3;--ink:#1C2126;--soft:#44515C;--muted:#6B7883;--line:#E7E1D2;
+  --card:#FFFFFF;--inset:#F3EFE5;
+  --accent:#1E6FB8;--accent-wash:#1E6FB81a;
+  --green:#0C8367;--green-wash:#0C836714;
+  --red:#C43C4E;--amber:#b7791f;--amber-wash:#b7791f18;
+  --purple:#7C3AED;--purple-wash:#7C3AED18;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --head:'Archivo',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13171B;--ink:#ECEFF2;--soft:#C3CBD2;--muted:#93A0AB;--line:#2A323A;
+  --card:#1A2026;--inset:#12171C;
+  --accent:#5EA8E6;--accent-wash:#5EA8E622;
+  --green:#36B394;--green-wash:#36B39422;
+  --red:#E86B7A;--amber:#D79A4E;--amber-wash:#D79A4E22;
+  --purple:#A78BFA;--purple-wash:#A78BFA22;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13171B;--ink:#ECEFF2;--soft:#C3CBD2;--muted:#93A0AB;--line:#2A323A;
+  --card:#1A2026;--inset:#12171C;
+  --accent:#5EA8E6;--accent-wash:#5EA8E622;
+  --green:#36B394;--green-wash:#36B39422;
+  --red:#E86B7A;--amber:#D79A4E;--amber-wash:#D79A4E22;
+  --purple:#A78BFA;--purple-wash:#A78BFA22;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.w{max-width:820px;margin:0 auto;padding-block:2.5rem;}
+h1{font-family:var(--head);font-size:clamp(1.75rem,4vw,2.25rem);font-weight:800;line-height:1.1;margin:0 0 .4rem;}
+h1 .acc{color:var(--accent);}
+.sub{font-size:.95rem;color:var(--soft);margin:0 0 .5rem;max-width:640px;}
+.meta{font-size:.78rem;color:var(--muted);margin:0 0 2rem;}
+h2{font-family:var(--head);font-size:1.2rem;font-weight:700;margin:2rem 0 .5rem;border-bottom:2px solid var(--line);padding-bottom:.3rem;}
+h3{font-family:var(--head);font-size:.95rem;font-weight:700;margin:1.25rem 0 .3rem;color:var(--accent);}
+p{color:var(--soft);max-width:720px;margin:0 0 .75rem;font-size:.9rem;}
+
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.82rem;}
+th{background:var(--inset);padding:8px 12px;text-align:left;font-weight:600;color:var(--ink);border-bottom:2px solid var(--line);font-family:var(--head);font-size:.78rem;}
+td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--soft);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+
+.tier-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.75rem;margin:1rem 0;}
+@media(max-width:700px){.tier-grid{grid-template-columns:1fr 1fr;}}
+.tier{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1.25rem;position:relative;}
+.tier.featured{border-color:var(--accent);border-width:2px;}
+.tier-name{font-family:var(--head);font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem;}
+.tier-price{font-family:var(--head);font-size:1.5rem;font-weight:800;color:var(--ink);margin-bottom:.1rem;}
+.tier-unit{font-size:.75rem;color:var(--muted);margin-bottom:.75rem;}
+.tier-items{font-size:.8rem;color:var(--soft);line-height:1.6;}
+.tier-items div{margin-bottom:.15rem;}
+.tier-items div::before{content:"· ";color:var(--accent);}
+.tier-badge{position:absolute;top:-10px;right:12px;background:var(--accent);color:#fff;font-family:var(--head);font-size:.65rem;font-weight:700;padding:2px 10px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em;}
+
+.code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin:.75rem 0;overflow-x:auto;}
+.code pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink);white-space:pre;min-width:0;}
+.code .cm{color:var(--muted);}
+.code .kw{color:var(--purple);}
+.code .st{color:var(--green);}
+.code .num{color:var(--amber);}
+.code-label{font-family:var(--head);font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:.4rem;}
+
+.box{background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:1rem 1.25rem;margin:1rem 0;font-size:.85rem;color:var(--soft);}
+.box strong{color:var(--ink);}
+
+.econ-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;}
+@media(max-width:640px){.econ-grid{grid-template-columns:1fr;}}
+.econ{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1.25rem;}
+.econ-label{font-family:var(--head);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.3rem;}
+.econ-val{font-family:var(--head);font-size:1.3rem;font-weight:800;color:var(--ink);}
+.econ-note{font-size:.78rem;color:var(--muted);margin-top:.2rem;}
+
+.footer{text-align:center;padding:1.5rem 0;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);margin-top:2rem;}
+
+.w{min-width:0;overflow-wrap:anywhere}
+.table-scroll{max-width:100%;overflow-x:auto}
+.table-scroll table{min-width:36rem}
+.code pre{overflow-wrap:normal}
+@media(max-width:420px){.tier-grid,.econ-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head><body><main class="w">
+<h1><span class="acc">jm-service</span> — Deployment &amp; Pricing Plan</h1>
+<p class="sub">Judgment Memory as a Service. Learned MCDM with conservation bounding, verification receipts, and per-tenant compounding — hosted on Railway.</p>
+<p class="meta">Internal planning document · December 2026 · Dakshineshwari LLC</p>
+<h2>Market context — why now</h2>
+<p>TypeSafe announced an $870M Series A at a $7.5B valuation on October 9, 2026. Jev, Cloudflare Clef, and OpenAI Decisions document demand for typed model outputs. The investment documents the company’s reported valuation. Revenue, ecosystem size and adoption of our proposed service require separate evidence. <a href="https://typesafe.ai/blog/series-ai">TypeSafe funding announcement</a> · <a href="https://developers.cloudflare.com/workers-ai/models/clef-flash/">Cloudflare Clef</a> · <a href="https://developers.openai.com/api/docs/guides/decisions">OpenAI Decisions</a></p>
+<p>Customer hypothesis: teams already paying for classification will pay for tenant-specific recommendations when a downstream outcome can be linked to the action actually taken. In private beta, count partners with an instrumented outcome, measured coverage and an approved paid pilot.</p>
+<h2>What jm-service is</h2>
+<p>A hosted API accepts ordered decision-space definitions, scores numeric factors against learned centroids and records outcomes and model revisions under a tenant key. A caller can keep its classifier and use JM for decisions with observable outcomes.</p>
+<h3>API surface</h3>
+<p>Six core operations are marked <strong>core</strong>. The additional management, billing and operational routes are part of the release contract. Every scope lookup joins the authenticated tenant. Shape names below refer to the Pydantic definitions under Endpoint signatures.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Request → success response</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/tenants</td>
+<td>TenantCreate → 201 TenantCreated</td>
+<td>operator provisioning identity</td>
+</tr>
+<tr>
+<td>POST /v1/spaces</td>
+<td>SpaceCreate → 201 Space</td>
+<td><strong>core</strong>, all</td>
+</tr>
+<tr>
+<td>GET /v1/spaces</td>
+<td>PageQuery → 200 SpacePage</td>
+<td>all</td>
+</tr>
+<tr>
+<td>POST /v1/spaces/{space_id}/score</td>
+<td>ScoreIn with bounded reference → 201 Score, 422 on invalid fields</td>
+<td><strong>core</strong>, all</td>
+</tr>
+<tr>
+<td>POST /v1/spaces/{space_id}/verify</td>
+<td>VerifyIn → 200 Verification</td>
+<td><strong>core</strong>, verifier key</td>
+</tr>
+<tr>
+<td>GET /v1/spaces/{space_id}/gate</td>
+<td>— → 200 GateView</td>
+<td><strong>core</strong>, all</td>
+</tr>
+<tr>
+<td>GET /v1/spaces/{space_id}/jev</td>
+<td>— → 200 Jev</td>
+<td><strong>core</strong>, full analytics</td>
+</tr>
+<tr>
+<td>GET /v1/spaces/{space_id}/ledger</td>
+<td>PageQuery → 200 LedgerPage</td>
+<td><strong>core</strong>, full analytics</td>
+</tr>
+<tr>
+<td>GET /v1/spaces/{space_id}/jev/report</td>
+<td>— → 200 Jev</td>
+<td>all, read-only summary</td>
+</tr>
+<tr>
+<td>POST /v1/compat/systemone</td>
+<td>CompatIn → 201 CompatOut</td>
+<td>all, same score quota</td>
+</tr>
+<tr>
+<td>GET /v1/usage</td>
+<td>— → 200 Usage</td>
+<td>all</td>
+</tr>
+<tr>
+<td>POST /v1/spaces/{space_id}/webhooks</td>
+<td>HookIn → 201 HookCreated</td>
+<td>full analytics, owner</td>
+</tr>
+<tr>
+<td>GET /v1/spaces/{space_id}/webhooks</td>
+<td>PageQuery → 200 HookPage</td>
+<td>full analytics, owner</td>
+</tr>
+<tr>
+<td>PATCH /v1/spaces/{space_id}/webhooks/{hook_id}</td>
+<td>HookPatch → 200 Hook</td>
+<td>full analytics, owner</td>
+</tr>
+<tr>
+<td>DELETE /v1/spaces/{space_id}/webhooks/{hook_id}</td>
+<td>— → 204, empty body</td>
+<td>full analytics, owner</td>
+</tr>
+<tr>
+<td>POST /v1/billing/events</td>
+<td>raw signed Paddle event → 200</td>
+<td>Paddle-Signature</td>
+</tr>
+<tr>
+<td>GET /health</td>
+<td>— → 200 or 503 Health</td>
+<td>public readiness</td>
+</tr>
+</tbody>
+</table></div>
+<p>Score latency includes authentication, database I/O and a durable commit. Benchmark p50/p95/p99 by shape and concurrency before quoting latency to customers. A CPU instance suffices for the numeric scorer.</p>
+<h2>§ Zero Data Retention (ZDR)</h2>
+<p>ZDR controls retention of <strong>score-time factor vectors</strong>. The operator sets <code>zdr</code> when creating the tenant (default false). The policy applies to every space and both score routes. It is fixed for that tenant at launch. Moving an existing tenant to ZDR requires an explicit purge of prior vectors, caches and backup copies before advertising the new policy.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Retained for a ZDR tenant</th>
+<th>Used only in memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Score</td>
+<td>Timestamp, space, category, opaque reference, live and cold actions, model scores, revision and keyed request commitment</td>
+<td>Ordered normalized factors for both scoring calls</td>
+</tr>
+<tr>
+<td>Verify</td>
+<td>Evidence ID, verdict, gate counts, admission and resulting revision</td>
+<td>Original factors resupplied by the customer for an admitted centroid update</td>
+</tr>
+<tr>
+<td>Recovery and ledger</td>
+<td>Current tenant-scoped scorer checkpoint, receipts and verification history. The ledger omits the factors key.</td>
+<td>Individual vectors cannot be replayed for debugging</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Delayed outcomes.</strong> Scoring precedes verification. A verdict and confidence alone cannot reproduce the GAE update. At issue time compute a versioned HMAC over tenant, space, request key and canonical ScoreIn (configured factor order and finite float64 encoding). Store the commitment and key version. The customer retains the original factors or a deterministic score-time snapshot under the opaque reference. On an otherwise admissible ZDR verification, the trusted customer-side evidence adapter resupplies those exact factors transiently. Recompute the commitment from the bound receipt and compare before updating. A mismatch returns 409. An unavailable snapshot returns a retryable 503 without committing a final verdict or changing geometry. Held labels, abstentions and identical committed retries need no vector fetch. The public verify body stays receipt-based. Never learn at score time or substitute current case values.</p>
+<p><strong>Recovery.</strong> Save only allowlisted aggregate scorer state in scorer_runtime, excluding the last input, request caches and any per-decision update deltas. Commit the current versioned checkpoint (centroids plus every mutable GAE counter, calibration or pause state needed for the next update), receipt, gate and revision atomically. Retain a single logical current checkpoint per space. Verify its keyed integrity, shape, scope, version and revision on load. Fail closed on corruption and restore from a tested backup. Test next-update parity across restart with only permitted durable state. Standard-mode replay remains available. Gate coverage and correctness use issued receipts and mature outcomes. JEV uses the saved cold and live actions paired with the verified action. Neither computation needs stored factor vectors.</p>
+<h2>§ Data Safety Architecture</h2>
+<p>Run <code>compute_factors()</code> and the raw evidence oracle inside the customer environment. For a six-factor space the scoring payload contains six normalized numbers in the declared factor schema. Other registered shapes, including the seven-factor P2P space, keep their existing dimensions. JM accepts an opaque case reference and at most five bounded tags. Use business-neutral aliases for space, factor, category and action names. Apply the shared PII checker to customer-defined identifiers and tags. Reject extra fields and scrub values and customer-supplied field names from validation errors. Use allowlisted schema paths or indices and rule codes. The Jev interface described in the industry survey can accept freeform text in <code>state</code>. JM's decision contract accepts numeric factors and bounded identifiers. Validate the serialized compatibility payload with the same schema before persistence. <a href="industry_data_safety_patterns_v1.md">Industry data-safety patterns</a></p>
+<p>A customer-side oracle returns a scoped, authenticated outcome envelope containing only the receipt/reference and evidence identifiers, observation time, executed/resolved action and verdict inputs. Keep event logs, source records and reviewer names at the customer. Separate account contacts and Paddle billing records from decision content. Restrict operational metrics to allowlisted aggregate counts, timings and status codes. Exclude decision content from logs, traces, exceptions, audit entries and outbound telemetry. ZDR additionally excludes factor vectors from queues, responses saved for retry, database writes, disk spools and backups. A filtered input or an aggregate model can still contain sensitive information. Tenant isolation and access controls also apply to derived state.</p>
+<p>The product commitments cover limited processing, tenant-private learning with no content telemetry, and deletion within 30 days of termination or authorized request. Track deletion through live stores, workers, logs and backup expiry. Replay pending deletions before a restore can serve traffic. Before revenue, test these controls and publish the scoped template. At the first enterprise request, have counsel review the processing schedule and applicable transfer terms. Scope a future SOC 2 examination when customer demand warrants it. Assess regulated deployments separately before accepting such data. <a href="../legal/dpa-template.md">DPA template</a></p>
+<h2>§ Shared Infrastructure (dakshineshwari-common)</h2>
+<p>Build the primitives in JM during W1–W2, including Paddle signature and event-deduplication fixtures for JM-4. Extract and version the private Python distribution in W3. Both applications pin the same tested release but inject their own database sessions, tenant resolvers, secrets and Paddle destinations.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Import</th>
+<th>Responsibility</th>
+<th style="text-align: right;">Estimated implementation LOC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>common/pii_validator.py</code></td>
+<td>Detect SSNs, email, phone and plausible payment cards on normalized allowed fields. Return schema paths and rule codes.</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td><code>common/auth.py</code></td>
+<td>Validate API keys and resolve the scoped principal with the calling product's repository.</td>
+<td style="text-align: right;">60</td>
+</tr>
+<tr>
+<td><code>common/tenant.py</code></td>
+<td>Coordinate create, suspend and delete, including retryable purge jobs.</td>
+<td style="text-align: right;">50</td>
+</tr>
+<tr>
+<td><code>common/billing/paddle.py</code></td>
+<td>Verify webhook signatures, deduplicate event IDs and provide metering primitives. Each product owns its tariff and entitlement policy.</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr>
+<td><code>common/audit.py</code></td>
+<td>Append a tenant-scoped SHA-256 chain over canonical operation metadata, sequence and previous digest.</td>
+<td style="text-align: right;">40</td>
+</tr>
+</tbody>
+</table></div>
+<p>Serialize audit append with the business mutation. Anchor chain heads separately under restricted credentials to detect truncation or rewriting. Use internal random IDs, timestamps and operation codes. Exclude payloads and personal identifiers. Verify sequence, scope and chain at restore. Erase tenant-linked audit data under the same deletion policy.</p>
+<h2>Railway deployment architecture</h2>
+<p>Deploy the new API and worker in a dedicated Railway project and PostgreSQL database. The existing DLJ entry point, database, domain and deployment pipeline continue serving their customers. The new Python package is <code>jm_hosted</code> to avoid shadowing the repository’s existing <code>jm_service.py</code>.</p>
+<h3>Infrastructure stack</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Setting</th>
+<th>Operational gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API</td>
+<td>Two stateless replicas, shell expands Railway PORT</td>
+<td>Readiness queries Postgres and checks the expected Alembic revision</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>One process, same image, separate start command</td>
+<td>Claims due outbox rows with SKIP LOCKED and expiring leases</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Private network, automated backups, separate application credentials</td>
+<td>Rehearse restore in staging and compare receipt counts and scorer replay</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>Paddle Billing, merchant of record</td>
+<td>5% + $0.50 per checkout transaction, no monthly platform fee. Paddle handles tax and invoicing. <a href="https://www.paddle.com/pricing">Standard pricing</a></td>
+</tr>
+<tr>
+<td>Domain</td>
+<td>jm.dakshineshwari.net, TLS</td>
+<td>Verify DNS ownership, certificate and public health response before announcing</td>
+</tr>
+</tbody>
+</table></div>
+<p>Railway Pro has a $20 monthly minimum credited against resource usage. CPU is billed at $0.000463 per vCPU-minute. Budget separately for RAM, database, storage, backups, traffic and worker usage. The earlier $19 figure was a planning scenario. <a href="https://docs.railway.com/pricing/plans">Railway plans and rates</a> · <a href="https://docs.railway.com/pricing/understanding-your-bill">How the invoice is calculated</a></p>
+<h3>Scaling profile</h3>
+<p>At 30 days/month, 1K, 10K, 100K and 1M paid decisions/day gross $150, $1,500, $15,000 and $150,000 respectively at Builder rates. At Volume base rates those same workloads gross $30, $300, $3,000 and $30,000 if eligible. Free decisions earn $0. Estimate infrastructure from an actual mixed score/verify load test, varying hot spaces and number of tenants. Scoring a known category costs O(actions × factors). A row lock serializes learning within each space.</p>
+<h2>Pricing model</h2>
+<p>Meter each newly committed score once, including one score per accepted compat request. Reads, verification and identical retries are free. Paid accounts settle usage monthly in arrears. <code>Usage.verified</code> counts only first terminal labels, in their UTC verification month. There is no fixed JM platform fee.</p>
+<div class="tier-grid"><div class="tier"><div class="tier-name">Explorer</div><div class="tier-price">Free, 1,000 scores per tenant per UTC calendar month</div><div class="tier-items">One writable space, score, verify, gate and summary report. Community support.</div></div><div class="tier"><div class="tier-name">Builder</div><div class="tier-price">$0.005 per score</div><div class="tier-items">Unlimited spaces, detailed JEV, ledger, verdict webhooks and email support.</div></div><div class="tier"><div class="tier-name">Volume</div><div class="tier-price">$0.001 per score at 10K/day committed or approved historical volume</div><div class="tier-items">Unlimited spaces and core scoring. Full analytics, ledger and webhooks available for an additional $0.003 per score ($0.004 total).</div></div><div class="tier"><div class="tier-name">Enterprise</div><div class="tier-price">Contract</div><div class="tier-items">Dedicated deployment options, audit export, negotiated rates and service levels. SSO and self-hosted packaging require a separate delivery agreement.</div></div></div>
+<p>Builder/Volume availability objective is 99.5%; 99.9% is an Enterprise negotiation target. Advertise contractual SLAs only after monitoring, incident response, exclusions and service credits are agreed. Full analytics means detailed JEV, ledger and webhook management. Diagnostic summary, usage and gate remain available to every tier.</p>
+<h3>Pricing rationale</h3>
+<p>At a hypothetical $0.02–$0.24 per million input tokens and 1,000 tokens/call, inference costs $0.00002–$0.00024 per call. Builder adds $0.005 for each decision the customer elects to score. Track the classifier bill and the JM bill separately.</p>
+<p><strong>The pitch:</strong> Keep the classifier that works for your team. Add a receipt when JM recommends an action, return the verified outcome, and measure the next recommendations against a frozen baseline.</p>
+<h2>Competitive landscape</h2>
+<p>The original shortlist contains 14 external vendors. An inventory of model endpoints cannot establish a vendor-wide absence of learning. Use this table to scope integration diligence; validate endpoint, price, license and tenant learning features at procurement.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Vendor</th>
+<th>Candidate product from shortlist</th>
+<th>Evidence status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TypeSafe</td>
+<td>Jev</td>
+<td><a href="https://typesafe.ai/blog/series-ai">Vendor</a></td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td>Clef / Clef Flash</td>
+<td><a href="https://developers.cloudflare.com/workers-ai/models/clef-flash/">Vendor</a></td>
+</tr>
+<tr>
+<td>Perplexity</td>
+<td>pplx-decider v1.2</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td>Decisions API</td>
+<td><a href="https://developers.openai.com/api/docs/guides/decisions">Vendor</a></td>
+</tr>
+<tr>
+<td>Microsoft</td>
+<td>Decision-1</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Liquid AI</td>
+<td>D1 / D1-Omni</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Together AI</td>
+<td>Tev1-4B</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Jared Palmer</td>
+<td>Kev (0.8B–27B)</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Baseten</td>
+<td>Mammoth-1 (27B)</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>H2O</td>
+<td>Lightning-4B</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Convai</td>
+<td>Laya (421M)</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Upstage</td>
+<td>Solar Decide</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Inception</td>
+<td>Mercury Decide</td>
+<td>Listed for evaluation</td>
+</tr>
+<tr>
+<td>Respan</td>
+<td>Span-01</td>
+<td>Listed for evaluation</td>
+</tr>
+</tbody>
+</table></div>
+<p>JM’s proposed distinction is a tenant-scoped, outcome-linked receipt and a reproducible update decision. Test that distinction on shared customer workflows before making exclusivity claims.</p>
+<h2>Unit economics</h2>
+<div class="econ-grid"><div class="econ"><div class="econ-label">Assumed marginal serving cost</div><div class="econ-val">$0.00002/score</div><div class="econ-note">Sensitivity input pending load test, excluding payment and fixed costs.</div></div><div class="econ"><div class="econ-label">Builder unit economics</div><div class="econ-val">$0.005/score</div><div class="econ-note">Price is 250× assumed marginal serving cost. Variable contribution before fees is 99.6%.</div></div><div class="econ"><div class="econ-label">Volume base</div><div class="econ-val">$0.001/score</div><div class="econ-note">Equivalent price/cost ratio is 50× and variable contribution before fees is 98%.</div></div><div class="econ"><div class="econ-label">Original gross-revenue threshold</div><div class="econ-val">3,800 decisions/mo</div><div class="econ-note">$19 ÷ $0.005 covers only the illustrative fixed cost before variable costs and fees.</div></div><div class="econ"><div class="econ-label">Production sensitivity</div><div class="econ-val">4,017 Builder or 20,409 Volume scores/mo</div><div class="econ-note">Ceiling of $20 ÷ (price − $0.00002), before payment fees. Use actual infrastructure and provider bill for profitability.</div></div></div>
+<p>For example, 100K/day for 30 days at the Volume base rate produces $3,000 gross and $60 assumed variable serving cost. For net breakeven use ceil((fixed cost + fixed payment fees) / (unit price × (1 − percentage fees) − variable serving cost)). Include credits, taxes where applicable, support and acquisition separately. At zero customers the infrastructure bill still accrues.</p>
+<h2>Execution plan — six weeks to launch</h2>
+<p>Deliver a separate hosted sidecar in this repository. Existing DLJ remains a reference implementation and potential design partner. Its receipts, signing keys and billing customers stay in their own namespace.</p>
+<h3>Repo structure</h3>
+<p>Paths below are relative to the new <code>hosted/</code> directory under jm-service. Include package initializers in every Python package.</p>
+<div class="code"><pre><code class="language-text">jm_hosted/main.py, config.py, auth.py, models.py
+jm_hosted/routers/{tenants,health,spaces,score,verify,gate,jev,ledger,compat,usage,webhooks,billing}.py
+jm_hosted/scoring/{scorer_wrapper,oracle,gate,jev_measure}.py
+jm_hosted/storage/{postgres,tenant_store,decision_journal,outbox}.py
+jm_hosted/billing/tiers.py, jm_hosted/billing/metering.py, jm_hosted/billing/paddle.py
+jm_hosted/middleware/{rate_limit,telemetry}.py
+jm_hosted/worker.py, jm_hosted/admin.py
+migrations/env.py, migrations/script.py.mako, alembic.ini
+migrations/versions/{001_spaces,002_decisions,003_webhooks,004_usage,005_data_safety}.py
+tests/conftest.py
+tests/test_{tenants,health,spaces,score,verify,gate,jev,ledger,compat,usage,webhooks,billing}.py
+tests/test_{isolation,migrations,replay,concurrency,rate_limit,delivery,operations}.py
+pyproject.toml, requirements.lock, Dockerfile, README.md, docs/api.md, docs/runbook.md
+adapters/vercel/{package.json,src/index.ts,test/provider.test.ts}
+</code></pre></div>
+<p>Use Python 3.11, GAE 0.8.0, NumPy 1.26.4, FastAPI with Pydantic v2, SQLAlchemy 2 async, asyncpg, Alembic, uvicorn, httpx, cryptography and the official Paddle Python SDK (paddle-python-sdk, imported as paddle_billing). JM-1a locks all direct/transitive versions from a passing install. Fixtures supply two tenants with owner/verifier keys, a small deterministic prior, frozen UTC clock, separate PostgreSQL connections, migrated empty DB per test, signed billing fixtures, oracle snapshots and a callback transport with a controlled failure clock. No paid or live provider calls in unit tests.</p>
+<h3>Database schema</h3>
+<p>PostgreSQL 16 or later. CI tests against the current stable release. Alembic applies the following schema in dependency order. Tenant identity is derived from the authenticated key. Scoped endpoints select spaces by both tenant ID and space ID; child queries join their parent. All timestamps are UTC. UUIDs are generated by the application unless a database default is shown.</p>
+<div class="code"><pre><code class="language-sql">-- 001_spaces
+CREATE TABLE tenants (
+ id uuid PRIMARY KEY, email text NOT NULL UNIQUE, paddle_customer_id text UNIQUE, zdr boolean NOT NULL DEFAULT false,
+ UNIQUE(id,zdr), created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE api_keys (
+ id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES tenants, key_hash text NOT NULL UNIQUE,
+ role text NOT NULL CHECK(role IN ('owner','scorer','verifier')), revoked_at timestamptz
+);
+CREATE INDEX api_keys_tenant ON api_keys(tenant_id);
+CREATE TABLE spaces (
+ id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES tenants, name text NOT NULL,
+ config jsonb NOT NULL, shape integer[] NOT NULL, tensor_cold jsonb NOT NULL, tensor jsonb NOT NULL,
+ revision bigint NOT NULL DEFAULT 0 CHECK(revision&gt;=0), engine_version text NOT NULL,
+ scorer_runtime jsonb, checkpoint_mac text, CHECK ((scorer_runtime IS NULL) = (checkpoint_mac IS NULL)),
+ UNIQUE(tenant_id,name), UNIQUE(tenant_id,id),
+ CHECK(cardinality(shape)=3 AND 0&lt;ALL(shape) AND array_position(shape,NULL) IS NULL),
+ CHECK(jsonb_typeof(tensor)='array' AND jsonb_typeof(tensor_cold)='array'),
+ CHECK(jsonb_array_length(tensor)=shape[1]*shape[2]*shape[3]
+   AND jsonb_array_length(tensor_cold)=jsonb_array_length(tensor))
+);
+CREATE INDEX spaces_tenant_page ON spaces(tenant_id,id);
+CREATE TABLE rate_windows (
+ key_id uuid REFERENCES api_keys, minute timestamptz, used integer NOT NULL CHECK(used&gt;=0),
+ PRIMARY KEY(key_id,minute)
+);
+-- 002_decisions
+CREATE TABLE decisions (
+ receipt_id uuid PRIMARY KEY, space_id uuid NOT NULL REFERENCES spaces, tenant_id uuid NOT NULL, request_key uuid NOT NULL,
+ request_hash text NOT NULL, mac_key_version integer NOT NULL,
+ reference_id VARCHAR(64) NOT NULL CHECK(length(reference_id)&gt;0),
+ reference_tags TEXT[] NOT NULL DEFAULT '{}' CHECK(cardinality(reference_tags)&lt;=5
+   AND coalesce(array_ndims(reference_tags),1)=1 AND array_position(reference_tags,NULL) IS NULL),
+ category text NOT NULL, factors jsonb, tenant_zdr boolean NOT NULL,
+ FOREIGN KEY(tenant_id,tenant_zdr) REFERENCES tenants(id,zdr),
+ CHECK ((tenant_zdr AND factors IS NULL) OR
+        (NOT tenant_zdr AND factors IS NOT NULL AND jsonb_typeof(factors)='array')),
+ action text NOT NULL, cold_action text NOT NULL, score_response jsonb NOT NULL,
+ revision bigint NOT NULL, scored_at timestamptz NOT NULL, UNIQUE(space_id,request_key), UNIQUE(tenant_id,receipt_id),
+ FOREIGN KEY(tenant_id,space_id) REFERENCES spaces(tenant_id,id)
+);
+CREATE INDEX decisions_page ON decisions(space_id,scored_at,receipt_id);
+CREATE TABLE observations (
+ id uuid PRIMARY KEY, receipt_id uuid NOT NULL REFERENCES decisions, evidence_id text NOT NULL,
+ evidence_hash text NOT NULL, observed_at timestamptz NOT NULL, verified_at timestamptz NOT NULL,
+ oracle_version text NOT NULL, verdict text NOT NULL CHECK(verdict IN ('CONFIRM','OVERRIDE','NO_LABEL')),
+ executed_action text NOT NULL, resolved_action text, response jsonb NOT NULL,
+ UNIQUE(receipt_id,evidence_id),
+ CHECK((verdict='NO_LABEL')=(resolved_action IS NULL))
+);
+CREATE UNIQUE INDEX one_final_label ON observations(receipt_id) WHERE verdict&lt;&gt;'NO_LABEL';
+CREATE INDEX observations_receipt ON observations(receipt_id,verified_at,id);
+-- 003_webhooks
+CREATE TABLE webhook_configs (
+ id uuid PRIMARY KEY, space_id uuid NOT NULL REFERENCES spaces, url text NOT NULL,
+ secret_ciphertext bytea NOT NULL, events jsonb NOT NULL, active boolean NOT NULL DEFAULT true
+);
+CREATE INDEX webhook_space ON webhook_configs(space_id,id);
+CREATE TABLE deliveries (
+ id uuid PRIMARY KEY, hook_id uuid NOT NULL REFERENCES webhook_configs, observation_id uuid NOT NULL REFERENCES observations,
+ payload jsonb NOT NULL, attempts integer NOT NULL DEFAULT 0, due_at timestamptz NOT NULL,
+ lease_until timestamptz, state text NOT NULL, UNIQUE(hook_id,observation_id)
+);
+CREATE INDEX deliveries_due ON deliveries(state,due_at);
+-- 004_usage
+CREATE TABLE billing_accounts (
+ tenant_id uuid PRIMARY KEY REFERENCES tenants, paddle_subscription_id text UNIQUE,
+ account_status text NOT NULL DEFAULT 'active', writable_space uuid, pending_plan text, effective_at timestamptz,
+ FOREIGN KEY(tenant_id,writable_space) REFERENCES spaces(tenant_id,id)
+);
+CREATE TABLE monthly_usage (
+ tenant_id uuid REFERENCES tenants, month date, plan text NOT NULL
+ CHECK(plan IN ('explorer','builder','volume','volume_full','enterprise')),
+ scored bigint NOT NULL DEFAULT 0, verified bigint NOT NULL DEFAULT 0,
+ unit_usd numeric(12,8) NOT NULL CHECK(unit_usd&gt;=0),
+ PRIMARY KEY(tenant_id,month), CHECK(extract(day from month)=1)
+);
+CREATE TABLE billing_events (
+ provider_event_id text PRIMARY KEY, payload jsonb NOT NULL, received_at timestamptz NOT NULL, processed_at timestamptz
+);
+CREATE TABLE meter_outbox (
+ receipt_id uuid PRIMARY KEY REFERENCES decisions, tenant_id uuid NOT NULL, month date NOT NULL,
+ quantity integer NOT NULL CHECK(quantity=1),
+ plan text NOT NULL, unit_usd numeric(12,8) NOT NULL CHECK(unit_usd&gt;=0),
+ state text NOT NULL, due_at timestamptz NOT NULL, lease_until timestamptz,
+ FOREIGN KEY(tenant_id,receipt_id) REFERENCES decisions(tenant_id,receipt_id),
+ FOREIGN KEY(tenant_id,month) REFERENCES monthly_usage
+);
+CREATE INDEX meter_due ON meter_outbox(state,due_at);
+CREATE TABLE billing_batches (
+ id uuid PRIMARY KEY, tenant_id uuid NOT NULL, month date NOT NULL,
+ amount_cents bigint NOT NULL CHECK(amount_cents&gt;=0),
+ carry_out_usd numeric(12,8) NOT NULL CHECK(carry_out_usd&gt;=0 AND carry_out_usd&lt;0.01),
+ state text NOT NULL, paddle_transaction_id text UNIQUE,
+ UNIQUE(tenant_id,month), FOREIGN KEY(tenant_id,month) REFERENCES monthly_usage
+);
+</code></pre></div>
+<p><strong>Migration 005_data_safety.</strong> The listing shows the final schema. JM-3 builds or rehearses the first four revisions. JM-SAFE-2 adds the retention columns, reference fields, composite FK and runtime checkpoint to existing installs and creates the audit table below. Backfill only legacy opaque references that pass validation, use empty tags and mark historical rows as standard. Quarantine unmappable cases for operator resolution. Keep the previous request-hash version for old idempotent replays. Validate constraints and next-update restore before tightening nullability or retiring the legacy reference column. New ZDR spaces initialize a non-null, authenticated checkpoint at revision zero.</p>
+<div class="code"><pre><code class="language-sql">-- 005_data_safety, in addition to the changes identified above
+CREATE TABLE audit_operations (
+ tenant_id uuid NOT NULL REFERENCES tenants, seq bigint NOT NULL CHECK(seq &gt; 0),
+ occurred_at timestamptz NOT NULL, operation text NOT NULL, object_id uuid,
+ previous_digest char(64) NOT NULL, digest char(64) NOT NULL,
+ PRIMARY KEY(tenant_id,seq)
+);
+</code></pre></div>
+<p>Store wire config and an operator-only admin_act_enabled flag in the config JSON envelope. Keep the wire config separate when returning Space.config. Store config as ordered category/action/factor names, prior definition and oracle policy version. Validate positive shape with deployment caps of 32 categories, 32 actions and 64 factors before SQL. For a 5×5×7 configuration store 175 cells per tensor. Encode finite float64 values in [0,1] using C-order flattening and JSON with allow_nan=False. On load, reject booleans, strings, invalid dimensions, nonfinite or out-of-range numbers and mismatched versions before reshape(shape, order="C"). Preserve the immutable prior. For standard tenants, rebuild scorer runtime counters and geometry by replaying admitted observations in revision order from that prior; verify restored centroids match the cached tensor before accepting another update. Use a new space for scoring schema or conservation-policy changes. Tenant retention policy is set at provisioning.</p>
+<p>Use one transaction for score, quota and meter outbox; one for verification, gate history, model update and delivery outbox. Lock tenant then space then monthly usage in the same order across writers. Recheck receipt/idempotency under lock before checking quota. Cross-tenant ID returns 404. A previously committed request with matching canonical payload returns its saved response; conflicting replay returns 409. New score returns 201, replay 200. FINAL outcomes are immutable. NO_LABEL is a dated observation and may be followed by later mature evidence. Unique evidence IDs are receipt-scoped; the trusted source must bind an evidence ID to its original case. Refuse attribution to another case. Failed transactions leave no observable charge, receipt or update.</p>
+<h3>Endpoint signatures</h3>
+<p>The route table is the wire signature. All bodies are JSON except the signed raw webhook. POST /v1/tenants is operator-only, uses a separate provisioning credential and binds a verified customer contact. The admin CLI consumes this same contract. Path IDs are UUIDs. Tenant Bearer keys have roles owner, scorer and verifier. Owners manage spaces and billing, scorers can score/read, verifiers can verify/read, and owners may perform either. Ledger, detailed JEV and webhook management also require the full entitlement. Use <code>Idempotency-Key: &lt;uuid&gt;</code> on native and compat scores. A repeated create-space name with identical config returns the original space (200), differing config returns 409. Space definitions are immutable at launch. List using opaque cursors and a stable unique secondary key. No global tenant counts in health.</p>
+<div class="code"><pre><code class="language-python">from datetime import date
+from typing import Annotated, Generic, Literal, TypeVar
+from uuid import UUID
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
+
+Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
+Name = Annotated[str, Field(min_length=1, max_length=128)]
+PlanName = Literal["explorer", "builder", "volume", "volume_full", "enterprise"]
+Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
+class Wire(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+class TenantCreate(Wire):
+    email: str = Field(min_length=3, max_length=254)
+    zdr: bool = Field(default=False, strict=True)
+class TenantCreated(Wire):
+    tenant_id: UUID
+    zdr: bool
+Opaque = Annotated[str, Field(strict=True, min_length=1, max_length=64,
+                              pattern=r"^[A-Za-z0-9_-]+$")]
+class Reference(Wire):
+    reference_id: Opaque
+    reference_tags: list[Opaque] = Field(default_factory=list, max_length=5)
+class SpaceCreate(Wire):
+    name: Name
+    categories: list[Name] = Field(min_length=1, max_length=32)
+    actions: list[Name] = Field(min_length=2, max_length=32)
+    factors: list[Name] = Field(min_length=1, max_length=64)
+    prior: list[Unit] | None = None
+    oracle_policy: Name
+class Space(Wire):
+    id: UUID
+    config: SpaceCreate
+    revision: int
+class ScoreIn(Wire):
+    reference: Reference
+    category: Name
+    factors: dict[Name, Unit]
+class Ranked(Wire):
+    action: Name
+    probability: Unit
+    distance: float
+class Score(Wire):
+    receipt_id: UUID
+    action: Name
+    ranked: list[Ranked]
+    confidence: Unit
+    category: Name
+    tier: Literal["SHADOW","PROPOSE","ACT"]
+    revision: int
+class VerifyIn(Wire):
+    receipt_id: UUID
+    evidence_id: Name
+    observed_at: AwareDatetime
+    executed_action: Name
+class Gate(Wire):
+    category: Name
+    verified: int
+    alpha: Unit
+    q: Unit | None
+    signal: float
+    theta: float | None
+    status: Literal["OPEN","CLOSED"]
+class GateView(Wire):
+    revision: int
+    categories: list[Gate]
+class Verification(Wire):
+    receipt_id: UUID
+    evidence_id: Name
+    verdict: Verdict
+    resolved_action: Name | None
+    gate: Gate
+    learned: bool
+    revision: int
+class Jev(Wire):
+    scored: int
+    paired: int
+    coverage: Unit | None
+    cold_accuracy: Unit | None
+    learned_accuracy: Unit | None
+    delta: float | None
+    catchup_n: int | None
+class LedgerEntry(Wire):
+    reference_id: Opaque
+    reference_tags: list[Opaque] = Field(max_length=5)
+    factors: list[Unit] | None = None
+    event_id: UUID
+    at: AwareDatetime
+    kind: Literal["score","verification"]
+    data: Score | Verification
+class PageQuery(Wire):
+    limit: int = Field(default=50, ge=1, le=100)
+    cursor: str | None = None
+T = TypeVar("T")
+class Page(Wire, Generic[T]):
+    items: list[T]
+    next_cursor: str | None
+SpacePage = Page[Space]
+LedgerPage = Page[LedgerEntry]
+class Choice(Wire):
+    type: Literal["choice"]
+    options: list[Name]
+class CompatIn(Wire):
+    space_id: UUID
+    state: Json[ScoreIn]
+    questions: dict[Name, Choice]
+class CompatOut(Wire):
+    answers: dict[str, Ranked]
+    jm: Score
+class Usage(Wire):
+    month: date
+    plan: PlanName
+    scored: int
+    verified: int
+    quota: int | None
+    accrued_usd: str
+class HookIn(Wire):
+    url: HttpUrl
+    events: set[Verdict] = Field(min_length=1)
+class HookPatch(Wire):
+    active: bool
+class Hook(Wire):
+    id: UUID
+    url: HttpUrl
+    events: set[Verdict]
+    active: bool
+class HookCreated(Hook):
+    signing_secret: str
+HookPage = Page[Hook]
+class Health(Wire):
+    status: Literal["ok","unavailable"]
+    version: str
+class Error(Wire):
+    code: str
+    message: str
+    request_id: UUID
+</code></pre></div>
+<p><strong>Validation and responses.</strong> Reject blank/duplicate axis names, reserved ambiguity, mismatched prior length, boolean or nonfinite factors, missing/unknown keys, unknown category/action or unregistered oracle policy before writing. A missing prior initializes every coordinate to 0.5. Sort ties by configured action order. Enforce a 64 KiB request limit (413). Score and compat return a receipt to the same tenant; require one stable score request UUID across network retries. Ledger keyset watermarks use server commit timestamps assigned after acquiring the space lock. Grab the upper watermark under the same lock; exclude later writes from subsequent pages. Standard JSON Error for 400 bad cursor/signature, 401 missing/invalid/revoked key, 402 quota or inactive paid service, 403 role/feature, 404 absent or foreign resource, 409 contradictory replay, 422 invalid typed request, 429 short-term rate limit (Retry-After seconds), and 503 unavailable dependency. A health 503 uses Health. Never echo raw state, tokens or evidence. Page cursors bind scope, filters and last sort key with HMAC. Space and hook lists order by UUID, ledger by ascending (at,event_id,kind), using the corresponding per-source indices and a stable upper watermark.</p>
+<p><strong>Decision reference.</strong> A native scheduling request carries <code>"reference":{"reference_id":"svc-apt-2024-03-15-001","reference_tags":["dealer_15000","routine"]}</code>, its configured category and named normalized factors. The space is the URL parameter and JM chooses the recommended action. Both native and compat reject the legacy freeform context, unrecognized fields, invalid references and PII with 422 before charging. The reference joins later evidence to the decision. Verify reads it from the receipt, so a caller cannot change it by sending a new reference. Every ledger event returns reference_id and reference_tags. Populate factors only on standard score ledger entries. Serialize each ledger entry with absent optional fields excluded so a ZDR ledger never emits a factors key. Preserve nullable fields inside the saved gate and JEV responses.</p>
+<p><strong>Scoring.</strong> Pass the category index and a float64 vector in declared factor order to GAE. Sort the returned probabilities descending with stable configured order, attaching corresponding distances. Record live and cold actions on the same inputs before any future outcomes. Score never updates the prior or geometry. Confidence is a model score. It carries no guarantee of calibration.</p>
+<p><strong>Conservation policy for the hosted pilot.</strong> Per category, use the most recent 100 issued scores ordered by (scored_at,receipt_id), including the current candidate verdict where it belongs. V is the number with mature CONFIRM/OVERRIDE outcomes, α = V / number issued in this window, q = confirmed recommendations / V. These count-based service inputs are versioned policy choices. At V=0, return CLOSED, q=null, signal=0, theta=null. Otherwise calculate θ_min with GAE and pass α,q,V,θ_min to check_conservation. OPEN requires V≥20 and check.passed (α·q·V ≥ θ_min). All finalized labels in the window count, including held labels. An observation outside the window still appears in the ledger and JEV denominator. Never apply a delayed label outside this window to geometry. For autonomy use the two-sided 95% Wilson lower endpoint (z=1.96) of verified agreement: SHADOW when CLOSED or below 0.70, PROPOSE otherwise. ACT additionally requires an operator-enabled space (config.admin_act_enabled, set only by admin CLI and default false), ≥80 verified and lower bound ≥0.90; launch defaults to human approval. </p>
+<p><strong>Verification transaction.</strong> Before launching a domain, the operator registers its trusted customer-side adapter version and envelope verification key. For the private fixture, accept only preloaded case snapshots; require the sandbox to use distinct keys and storage. A new evidence ID identifies a later snapshot after an abstention. A transient source-read error returns 503 and rolls back. The verifier supplies the action actually taken and an immutable evidence reference. The operator verifies a signed, minimized envelope from the customer-side adapter bound to the same tenant and reference_id, enforce score time ≤ observation time ≤ now, and honor the policy’s observation/recurrence horizon. The customer-side CEL EventLogOracle.observe(case_id, decision_time, recommended_strategy, now) reads as-of snapshots; map only supported CEL actions. Pending/review/immature/ambiguous evidence yields NO_LABEL. For a mature successful action require that it matches the executed action. Matching the recommendation is CONFIRM; a different verified successful action is OVERRIDE. The manual-attestation adapter verifies a signed reviewer record keyed by evidence ID with case, executed and successful action, timestamp and an opaque verifier identity. Acquire consistent locks, recheck evidence digest, return the original verification on identical replay; a changed or second final judgment is 409. OPEN plus a final in-window label permits update; hold otherwise. Read standard-mode factors from the parent decision. For ZDR use the transient commitment-checked vector described above. Retain chosen indices, confidence and the immutable verification response. Increment space revision once per admitted update and commit outbox entries atomically. For standard mode restore from the prior and admitted updates in revision order or a replay-validated cache. For ZDR restore the authenticated full runtime checkpoint at the latest committed revision. Closed gates permit new observations and reads.</p>
+<div class="code"><pre><code class="language-python">import numpy as np
+from gae.profile_scorer import ProfileScorer
+from gae.calibration import check_conservation, compute_theta_min
+
+def build_scorer(config: SpaceCreate) -&gt; ProfileScorer:
+    shape = (len(config.categories), len(config.actions), len(config.factors))
+    mu = (np.full(shape, 0.5) if config.prior is None
+          else np.asarray(config.prior, dtype=np.float64).reshape(shape, order="C"))
+    return ProfileScorer(mu=mu, categories=config.categories, actions=config.actions,
+                         factors=config.factors, eta_override=0.01, auto_pause_on_amber=False)
+
+def admit(alpha: float, q: float, verified: int) -&gt; bool:
+    return verified &gt;= 20 and check_conservation(
+        alpha, q, verified, compute_theta_min(alpha, verified)).passed
+</code></pre></div>
+<p>After admission call <code>scorer.update(x, category_index=c, action_index=chosen, correct=chosen == resolved, gt_action_index=resolved, confidence=score.confidence)</code>. Score with <code>scorer.score(x, category_index=c)</code>. Keep constructor settings/version fixed on replay.</p>
+<p><strong>Compat.</strong> This is a bounded demo adapter. Accept exactly one named Choice with options matching the configured action order. Accept state only as a serialized ScoreIn validated by Pydantic Json[ScoreIn]. A client-side adapter converts prose into factors before sending a request. Validate against the tenant's space, call the same score transaction once and return the top Ranked object under the question name plus the full JM receipt. Reject prose, Noul, Score, mismatched options and multiple questions with 422. Production customers can run an upstream classifier and an explicitly versioned feature extractor on their side.</p>
+<p><strong>JEV and ledger.</strong> For the space’s lifetime compute paired agreement with the same final verified action, using the live and frozen-prior suggestions recorded at issuance. Report numerator/denominator via scored, paired, coverage=paired/scored and paired accuracies. Delta is learned minus cold; use null for undefined denominators. The free report exposes this aggregate only. Catchup_n is null until a pre-registered longitudinal comparison exists. A caller can read receipts via score/verify on all plans. Detailed ledger reads union immutable scores with each observation and its saved gate. A receipt describes a recommendation and observed outcome, without establishing causal savings.</p>
+<h3>Week-by-week execution</h3>
+<p>The weekly counts include 120 base cases and 57 additional safety cases across both products. Run legacy regressions separately. Days are engineering weekdays. Run the eight base prompts in order. Interleave the safety prompts using their stated dependencies. Within JM-SAFE-3, make the validator available to JM-SAFE-1 in W1 and finish the audit chain in W2.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Daily delivery sequence (days 1 through 5)</th>
+<th style="text-align: right;">New tests</th>
+<th style="text-align: right;">Cumulative gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W1</td>
+<td>Isolated scaffold and dependency lock → priors/score → key-scoped in-process fixture → verify/gate → deterministic replay on fixture plus reference validation (JM-SAFE-1)</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">48</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>Typed compat → Alembic and private DB → tenant keys and spaces → atomic persistence/quota → two-replica concurrency and restore plus PII/audit and ZDR (JM-SAFE-3, JM-SAFE-2)</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">104</td>
+</tr>
+<tr>
+<td>W3</td>
+<td>Paddle sandbox tenant → usage outbox → signed lifecycle events → tier transitions → month-end charge and invoice reconciliation plus shared wheel extraction (JM-SAFE-4)</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">124</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>Paired JEV → cursor ledger → encrypted subscriptions → retry worker → signed callback redelivery plus DLJ preprocessing (DLJ-SAFE-1)</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">159</td>
+</tr>
+<tr>
+<td>W5</td>
+<td>Example and API reference → free report walkthrough → deployment rehearsal → monitoring and backup restore → private partner signoff plus DLJ project consent and TTL (DLJ-SAFE-2)</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">172</td>
+</tr>
+<tr>
+<td>W6</td>
+<td>Vercel adapter → consumer contract tests → capacity run → billing reconciliation and rollback drill → launch decision plus DLJ-SAFE-3 deletion/restore sweep</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">177</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Base Codex sequence (8 prompts, plus 7 safety prompts below)</h3>
+<p>Read the repository session state before each prompt, run strict mypy and the cumulative new suite, append exact counts, commit identifiers and open gates. No production credential or deployment is required for a local gate.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Prompt</th>
+<th>Model</th>
+<th>Scope, files and acceptance</th>
+<th style="text-align: right;">New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JM-1a</td>
+<td>Spark/high</td>
+<td>Build hosted package, config, models, health/spaces/score router shells and GAE adapter. Define the nested reference with JM-SAFE-1. Check score ordering, shape, invalid inputs, readiness, cold parity and import isolation.</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td>JM-1b</td>
+<td>Spark/high</td>
+<td>Implement scoring/oracle.py and gate.py plus verify/gate routes. Exercise candidate admission, held labels, mature overrides, NO_LABEL then mature, revision and replay parity.</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td>JM-2</td>
+<td>Spark/medium</td>
+<td>Implement routers/compat.py and test_compat.py; reject unsupported text/questions and match native score, quota and replay.</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>JM-3</td>
+<td>Spark/high</td>
+<td>Implement storage, base migrations 001–004 and the 005 upgrade fixture (reference_id, reference_tags, tenant zdr), auth, admin invite/key CLI, spaces listing, tier snapshot and shared limiter. Two concurrent connections must respect isolation, deduplication and quota; migrate blank and prior staging DBs.</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr>
+<td>JM-4</td>
+<td>Spark/high</td>
+<td>Implement billing/paddle.py with paddle-python-sdk, authenticated Paddle Checkout, signed webhooks, usage/billing routers and the month-close worker. Append signed-event operation metadata to the tenant audit chain in the same transaction. Test Explorer quota, verified activation, Builder and both Volume rates, cent carry, tier changes, late/duplicate events and a lost charge response. Reconcile one sandbox invoice to its receipts before enabling paid traffic.</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr>
+<td>JM-5</td>
+<td>Spark/high</td>
+<td>Implement JEV, ledger and webhook routers and delivery worker. Test empty/paired JEV, authenticated pagination, encrypted secret, redelivery, hostile destinations, archive and rotation.</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td>JM-6</td>
+<td>Spark/medium</td>
+<td>Write docs/api.md, runbook, health probes, telemetry, deployment and restore tests. Validate the free report and receipts in staging.</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>JM-7</td>
+<td>Spark/medium</td>
+<td>Ship adapters/vercel with five executable consumer tests. Require clean API contract and test invoice, restore, monitoring and capacity gates before opening paid traffic.</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Base verification totals 115 Python cases and 5 adapter cases. The combined release estimate is 177 after the safety gates. Credit use depends on the execution environment. Python SDK, LangGraph, dashboard integration and OTEL export follow launch.</p>
+<h2>§ Data-Safety Execution Plan</h2>
+<p>Run the following seven prompts alongside the base JM sequence. Read session state and the two product contracts before each prompt. Apply migrations only to an isolated test database, run strict mypy on changed Python and record actual tests and open items in session state. Estimated cases are additional to the base 120.</p>
+<h3>Prompt JM-SAFE-1: Reference Field + Validation (Spark/medium)</h3>
+<p>W1, with JM-1a before JM-1b. Define hosted models and exercise the native/compat, verification and ledger projections against fixture adapters. JM-2, JM-3 and JM-5 must rerun those contract tests against their real routes and storage. Bind verification to the original reference. Reject freeform context, extra nested keys, six tags, overlength IDs and PII with sanitized 422s. Preserve idempotent retries. Test exactly 64 characters and five tags, retrieval through the ledger and cross-tenant denial. Gate on wire-contract parity and strict mypy. Estimate 30 LOC and 8 tests.</p>
+<h3>Prompt JM-SAFE-2: ZDR Mode (Spark/medium)</h3>
+<p>W2, after JM-3's storage layer and the shared validation primitives in JM-SAFE-3. Implement operator tenant creation, migration, nullable decision factors, conditional ledger serialization and the ZDR checkpoint/verification path above. Use the customer-held score-time vector for admitted updates. Inspect SQL rows, receipt JSON, queue contents and error output for a seeded vector. Exercise lost acknowledgments, mismatched and unavailable resupply, concurrency and next-update parity after restart. Compare gate/JEV against standard mode. Gate on a database-level rejection of a ZDR row containing factors and strict mypy. Estimate 40 LOC for the policy switch and 6 tests. Checkpoint integration effort must be re-estimated if the pinned scorer needs a new state adapter.</p>
+<h3>Prompt JM-SAFE-3: PII Validator + Audit Chain (Spark/high)</h3>
+<p>Start in W1 with JM-SAFE-1 and finish in W2 before enabling JM-SAFE-2. Build the shared validator and audit primitives locally in JM. Exercise email, SSN, phone and Luhn-confirmed card patterns, Unicode normalization, false positives on offsets and dates, malformed/nested metadata, sanitized diagnostics, concurrent chain append, tamper detection and rollback. Wire the validator into both score paths and control-plane names. Gate on safe errors, integrity fixtures and strict mypy. Estimate 120 LOC and 15 tests.</p>
+<h3>Prompt JM-SAFE-4: dakshineshwari-common Extraction (Spark/medium)</h3>
+<p>W3 after JM-4's Paddle adapter and JM-SAFE-1–3. Package all five modules as a private wheel with explicit imports, version lock and product-specific adapters. Use an isolated install to exercise JM and DLJ consumers with distinct stores and secrets. Check that DLJ's fixed Starter price and JM's per-score usage remain separate. Gate on five integration tests, existing billing/auth regressions and strict mypy. Extraction moves existing code and adds approximately 0 net implementation LOC.</p>
+<h3>Prompt DLJ-SAFE-1: Upload Preprocessor (Spark/high)</h3>
+<p>W4 after the shared wheel gate. Implement the three functions and allowlist in the DLJ safety design. Apply them to bounded report intake, project batch/single import and connector writes before any persistence. Use tenant-scoped digests and collision-safe display aliases. Exercise nested content, disguised PII, aliases, invalid scalar forms, atomic rejection and disk-spool/log inspection. Gate on 15 preprocessing tests and strict mypy. Estimate 200 LOC. <a href="dlj-design.md">DLJ ingestion contract</a></p>
+<h3>Prompt DLJ-SAFE-2: Content Mode + Consent (Spark/medium)</h3>
+<p>W4–W5 after DLJ-SAFE-1. Migrate the project backing table, version owner consent, implement TTL/withdrawal, protect legacy readers and enable content only on authorized paths. Preserve metadata-only reports. Attach the two-product DPA and test stripped, opt-in and deployment-gated self-hosted modes, replays, expiry and restore. Gate on 8 policy/integration tests and strict mypy. Estimate 80 LOC for the mode and consent path.</p>
+<h3>Prompt DLJ-SAFE-3: Integration + Sweep (Astra/high)</h3>
+<p>W6 after the six implementation gates. Trace a canary through the actual browser upload, reports (JSON, HTML, PDF), Label Studio connector, API exports, storage, retries, logs and deletion on restored backups. Compare agreement and geometry from stripped and permitted opt-in fixtures. Verify tenant isolation, no-egress enterprise configuration and the two deletion deadlines. Run both full suites, migration rehearsals, strict mypy and the frontend checks. Gate on observed results and reconciled deletion evidence. Verification only, approximately 0 new LOC or new counted tests.</p>
+<p><strong>Budget.</strong> The seven prompt estimates total <strong>470 implementation LOC and 57 new cases</strong> (8 + 6 + 15 + 5 + 15 + 8 + 0). The wider delivery estimate is <strong>770 LOC</strong>: 70 for JM reference/ZDR, 330 for the five shared modules, 200 for preprocessing and 170 for DLJ integration including consent and tests. The 300-line difference comprises 210 lines of auth/tenant/billing primitives developed in base JM tasks and 90 lines of DLJ integration/test scaffolding. The 120 validator/audit and 80 consent lines are already included. Re-estimate after the checkpoint and upload-path spikes.</p>
+<h3>Deployment and billing operations</h3>
+<p><strong>Railway settings.</strong> Select the dedicated hosted project, environment and service; set source root to <code>/hosted</code>. Use its Dockerfile with a non-root runtime. API start command: <code>sh -c 'exec uvicorn jm_hosted.main:app --host 0.0.0.0 --port "$PORT"'</code>. Pre-deploy command on the API service: <code>alembic -c alembic.ini upgrade head</code>. Health path /health, timeout 120s. Worker command: <code>python -m jm_hosted.worker</code>, one replica, restart on failure, no HTTP domain. Run only one release migration at a time using a PostgreSQL advisory lock. Prefer expand/contract migrations and roll the app back against the compatible schema. New services use Railway service settings or supported infrastructure-as-code. The root DLJ railway.toml remains scoped to its existing service. Legacy TOML equivalents are build.builder=DOCKERFILE, deploy.preDeployCommand, deploy.startCommand, deploy.healthcheckPath and deploy.healthcheckTimeout; no service.internalPort setting. Verify the effective config in staging. <a href="https://docs.railway.com/config-as-code/reference">Railway configuration reference</a></p>
+<p><strong>Runtime configuration.</strong> API and worker share DATABASE_URL (private asyncpg DSN), JM_ENV, JM_VERSION, KEY_PEPPER, CURSOR_SIGNING_KEY, HOOK_ENCRYPTION_KEY (versioned 32-byte encryption key) and PUBLIC_BASE_URL. Railway secrets are <code>PADDLE_API_KEY</code> and <code>PADDLE_WEBHOOK_SECRET</code> (the notification destination secret). Set <code>PADDLE_ENVIRONMENT</code> to sandbox or production and supply <code>PADDLE_BASE_PRICE_ID</code> for the monthly zero-base subscription and <code>PADDLE_USAGE_PRODUCT_ID</code> for one-time usage charges. Configure the approved checkout domain/default payment link with the matching public PADDLE_CLIENT_TOKEN for Paddle.js. Keep the API key server-side. Sandbox and live have separate keys, IDs and notification destinations. Require PORT on the Railway API. CORS_ORIGINS defaults to an empty HTTPS allowlist and LOG_LEVEL to INFO. Alembic env.py reads DATABASE_URL and uses an async engine with run_sync. Configure the tenant oracle verification key and scoped outcome-envelope transport. Raw source credentials stay at the customer. Provision versioned request/checkpoint MAC keys independently of the API-key pepper. Reject missing configuration at startup, redact logs and rotate credentials with an overlap window. <a href="https://developer.paddle.com/sdks/libraries/python/">Python SDK</a> · <a href="https://developer.paddle.com/sdks/sandbox/">Sandbox</a></p>
+<p><strong>Signup and changes.</strong> An authenticated operator verifies email ownership, calls POST /v1/tenants with the selected zdr setting, creates the Explorer billing period and displays the random 256-bit owner key once. Store HMAC-SHA256(key,KEY_PEPPER). The admin CLI issues and revokes role keys. Landing-page signup requests an invite. For a paid upgrade, persist the owner-approved checkout intent and customer binding, create a Paddle transaction for the base price and pass its ID to checkout. Activate Builder only after a signed active subscription matches the intended transaction, customer and price. Start charging on subsequent scores. The JM-4 sandbox gate must demonstrate saved payment details on the zero-base checkout and collection of the first usage-only bill. Volume requires opt-in and either a signed 10K/day commitment or 300K scores in the last complete 30-day period. The owner requests Builder, Volume, full analytics or Explorer changes through JM. Persist the approved plan and effective UTC month boundary. A downgrade to Explorer keeps one owner-designated writable space. Freeze the effective rate on each paid receipt. Past-due accounts receive 402 for new scores and retain reads and verification. Enterprise terms remain operator-managed. Open authenticated Paddle portal sessions for invoices, payment details and cancellation. Portal plan switching requires product collections and early access and cannot enforce JM's Volume qualification. <a href="https://developer.paddle.com/build/transactions/pass-transaction-checkout/">Checkout</a> · <a href="https://developer.paddle.com/build/subscriptions/customer-portal-upgrades-downgrades/">Customer portal</a></p>
+<p><strong>Metering and reconciliation.</strong> Each paid score writes one immutable usage row in its receipt transaction. Sum exact USD decimals across the tenant's closed UTC month, including Builder $0.005, Volume $0.001 and Volume full $0.004 per score. Usage.accrued_usd includes delivered rows. Under the tenant lock, seal one billing batch per month in chronological order. Add the prior fractional-cent carry, bill whole cents and persist the remainder. For example, 1,000 Builder decisions produce a single $5 usage line. Zero usage generates no charge. Carry sub-cent amounts forward and waive the residual fraction on final closure. Retain receipts for reconciliation and route offline Enterprise contracts to manual invoicing.</p>
+<p>For a collectible batch, use the SDK to submit one non-recurring inline price against the usage product, quantity 1, USD unit_price.amount in whole cents, with the batch ID in its description. Use POST /subscriptions/{subscription_id}/charge with effective_from set to immediately. Record the Paddle transaction ID from the associated signed transaction event after matching the subscription and batch line item. Compare the invoice's usage subtotal before tax to the sealed batch. After a timeout or lost reply, quarantine the batch and match the subscription, batch ID and amount against provider transactions before retrying. Defer whole-cent batches below the provider minimum, retaining the outstanding balance for the next collectible bill. For cancellation, reconcile open batches and arrange a final payable invoice or record an explicit write-off. The launch gate includes small-ticket pricing and the final-bill path. Paddle's native metering beta uses prepaid allowances. JM meters locally to preserve monthly postpaid terms. <a href="https://developer.paddle.com/build/subscriptions/bill-add-one-time-charge/">One-time subscription charges</a> · <a href="https://developer.paddle.com/changelog/2023/bill-custom-items-one-time-subscription-charge/">Custom subscription charges</a> · <a href="https://developer.paddle.com/build/usage-based-billing/">Native usage billing</a></p>
+<p><strong>Billing webhooks.</strong> Verify Paddle-Signature against the raw request bytes with the SDK verifier and timestamp check. Reject invalid signatures with 400. Persist verified events under their event_id and acknowledge with HTTP 200 within five seconds, including committed duplicates. Process asynchronously. Use subscription.activated, subscription.updated, subscription.past_due and subscription.canceled for access changes. Use transaction.completed, transaction.payment_failed and transaction.past_due for settlement and dunning. Compare occurred_at per provider object and reconcile stale or conflicting state against Paddle. A checkout redirect grants no access. <a href="https://developer.paddle.com/webhooks/about/respond-to-webhooks/">Webhook delivery</a> · <a href="https://developer.paddle.com/webhooks/about/signature-verification/">Signature verification</a> · <a href="https://developer.paddle.com/build/subscriptions/provision-access-webhooks/">Subscription lifecycle</a></p>
+<p><strong>Rate limits and monitoring.</strong> Atomic PostgreSQL fixed-minute windows per authenticated key: Explorer 60 requests/minute, Builder 600, Volume 3,000, Enterprise contract (default 3,000). Count successful and rejected authenticated requests; expire window rows after two minutes. Exempt readiness and signed billing callbacks. Limit ingress for invalid credentials separately at the edge. Quota is per tenant across all keys. Return 429 until next minute, 402 on score 1,001 for Explorer. Emit counts/latencies by endpoint, tier and status, gate changes, oldest queued job, verification coverage and provider reconciliation differences. Omit factors, receipt payloads and keys from telemetry.</p>
+<p><strong>Delivery and incident response.</strong> Each webhook sends a stable event ID, timestamp and HMAC-SHA256 of timestamp + "." + raw body. HookPatch toggles active. To change URL or event mask, create a replacement and archive the old hook. Return signing secret once; rotate by creating a replacement and disabling the prior hook. HTTPS only, validate resolved public destinations at connection time, block private/link-local addresses, disable redirects, enforce five-second timeout. Worker claims leased rows; 2xx succeeds, 408/429/5xx or timeout retries after 1m, 5m, 30m, 2h and 12h, then dead-letter. Disable stops pending sends. Soft delete preserves audit FKs. On-call pages after three failed external one-minute probes, 5xx &gt;2% for 5 min (≥100 requests), or oldest due job &gt;15 min. Notify tenant owner when 429s exceed 5% for 10 min. Alert oracle owner when every previously open category closes for 30 min with ≥20 new labels. Continue scoring the last committed model, keep receipts and hold updates. Restore DB in staging weekly, target RPO ≤24h and RTO ≤4h, reconcile outboxes before enabling writes.</p>
+<p><strong>Legacy TOML translation.</strong> This example documents the API settings for an existing Railway service that still reads TOML. Configure replicas and the separate worker in service settings. The deployment gate compares the effective settings with these values.</p>
+<div class="code"><pre><code class="language-toml">[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+preDeployCommand = "alembic -c alembic.ini upgrade head"
+startCommand = "sh -c 'exec uvicorn jm_hosted.main:app --host 0.0.0.0 --port $PORT'"
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+</code></pre></div>
+<h3>Verification ladder</h3>
+<p>From hosted/, install the locked environment; run <code>python -m pytest tests -q</code>, <code>python -m mypy --strict jm_hosted</code>, and the Vercel package tests. Compare the existing DLJ regression suite and frozen assets against their pre-change baseline. In staging run two API replicas against one migrated database, submit an identical score concurrently through both, verify exactly one billable receipt and replay a held then admitted standard example. Restore a ZDR checkpoint and verify next-update parity using customer-resupplied factors. Restore to a fresh DB, compare tensor, counters and next update, exercise an actual signed sandbox invoice and a callback receiver. Public release additionally requires TLS, uptime probe, backup drill and measured end-to-end latency. Capture redacted evidence in session state.</p>
+<h3>What already exists</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Verified source</th>
+<th>Work for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ProfileScorer and calibration</td>
+<td>graph-attention-engine==0.8.0, gae.profile_scorer and gae.calibration</td>
+<td>Wrap typed vector/index calls, service-specific gate and replay.</td>
+</tr>
+<tr>
+<td>EventLogOracle</td>
+<td>gae_celonis.oracle, exported from gae_celonis</td>
+<td>Install the pinned adapter in the customer-side P2P worker and return a signed, bounded outcome envelope. Other domains implement the same evidence contract.</td>
+</tr>
+<tr>
+<td>DLJ Railway, auth and billing patterns</td>
+<td>Repository root railway.toml, auth.py and billing.py</td>
+<td>Reuse DLJ’s Paddle checkout and webhook patterns. Keep the two databases, credentials and customer bindings separate. See the <a href="dlj_product_design_v1.md#dlj-paddle-cutover">DLJ production migration note</a>.</td>
+</tr>
+<tr>
+<td>Hosting, DNS and provider accounts</td>
+<td>Staging release checklist</td>
+<td>Verify ownership, TLS, restore and live-mode billing configuration before enabling paid traffic.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Revenue milestones</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Milestone</th>
+<th style="text-align: right;">Monthly external gross revenue target</th>
+<th style="text-align: right;">Downside case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W1</td>
+<td>Internal fixture demo and partner discovery</td>
+<td style="text-align: right;">$0</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W3</td>
+<td>Private Explorer signup and billing sandbox</td>
+<td style="text-align: right;">$0</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W6</td>
+<td>Launch conditional on engineering and payment gates</td>
+<td style="text-align: right;">$0</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W10</td>
+<td>DLJ internal adoption, seek first external pilot</td>
+<td style="text-align: right;">$99</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W12</td>
+<td>First external Builder cohorts</td>
+<td style="text-align: right;">$500</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W16</td>
+<td>Three paying Builders targeted</td>
+<td style="text-align: right;">$2,000</td>
+<td style="text-align: right;">$0</td>
+</tr>
+<tr>
+<td>W24</td>
+<td>First Enterprise contract targeted</td>
+<td style="text-align: right;">$5,000+</td>
+<td style="text-align: right;">$0</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are scenarios, not booked revenue. Track external paid scores and realized price separately from free traffic, pipeline, and transfers between products. $500 requires 100K monthly Builder scores; $2,000 requires 400K at that rate.</p>
+<h2>Go-to-market channels</h2>
+<h3>Three GTM channels</h3>
+<p><strong>1. Developer self-serve:</strong> Sign up, get an API key, define a decision space, start scoring. Free tier → Builder. The DLJ playbook.</p>
+<p><strong>2. Partnership integrations:</strong> Celonis (oracle for P2P), Weaviate (learned search routing), LangSmith (judgment memory for agent evaluation). Each partner's adapter is a pre-built decision space + domain-specific oracle.</p>
+<p><strong>3. Enterprise direct:</strong> Start with a customer whose procurement or data-ops team can link observable outcomes to decisions. Dedicated deployment and commercial terms are contract options.</p>
+<h2>Competitive strategy — the layer above</h2>
+<p>Use the customer's existing classifier for initial triage. Earn the additional integration by showing what happened to the recommendation after execution.</p>
+<h3>1. Sidecar architecture — keep Jev, add jm-service</h3>
+<p>Jev or another classifier can process freeform text. JM scores measured factors for a named category. Choose the high-consequence branch before issuing a JM receipt. Persist the receipt with the business action and send evidence when the observation window matures.</p>
+<div class="code"><pre><code class="language-python">def triage(classifier, jm, ticket, space_id, score_input, request_key):
+    upstream = classifier(ticket)
+    if upstream["severity"] &lt; 2:
+        return upstream["action"], None
+    scored = jm.score(space_id, score_input, idempotency_key=request_key)
+    return scored.action, scored.receipt_id
+</code></pre></div>
+<p>Here classifier and jm are application adapters. The trusted verifier independently links receipt, executed action and event evidence. A rejected suggestion counts as an override only when the alternative action has a verified successful outcome.</p>
+<h3>2. Keep Jev. Add judgment memory.</h3>
+<p>The adoption question is what a wrong decision costs the customer. Measure how often the sidecar can verify the eventual outcome and how its recorded recommendations compare to the cold policy. Any customer claim about dollar savings needs their own cost model.</p>
+<h3>3. Domain oracles are the product</h3>
+<p>The scorer is shared. The domain-specific work is deciding which observable events establish an outcome, when the window closes and when to abstain.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Domain oracle</th>
+<th>Outcome signal</th>
+<th>Evidence and release status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2P Procurement</td>
+<td>Resolution held, rework and 30-day recurrence</td>
+<td>Public BPI 2019 replay: 5,000 cases, 3,279 automatically classified as confirm/override (65.58%). Separate 450-case P2P scenario: 177 verified (39.3% coverage after filtering). Display seed 12 reached 76.7% best checkpoint accuracy, 72.7% final on 150 holdouts. Holdout-selected peak is descriptive.</td>
+</tr>
+<tr>
+<td>Search Routing</td>
+<td>Adjudicated relevance; clicks, dwell and reformulation are candidate proxies</td>
+<td>Designed priors led fixed α=.75 by 9.3 nDCG points on a procurement fixture. This measures retrieval quality; validate any click oracle separately.</td>
+</tr>
+<tr>
+<td>Label Quality</td>
+<td>Reviewer agreement, flips and boundary stability</td>
+<td>DLJ workflow exists. Use independently adjudicated labels before enabling automated verification.</td>
+</tr>
+<tr>
+<td>O2C / Order-to-Cash</td>
+<td>Payments, disputes and credit notes</td>
+<td>Proposed oracle. Transfer results in a fixture do not validate outcome labels.</td>
+</tr>
+<tr>
+<td>Trading</td>
+<td>Matured thesis outcomes, drawdown and exit evidence</td>
+<td>Prototype evidence only. Require a time-separated evaluation before activation.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../../copilot-sdk/integrations/gae-celonis/tools/bpi_replay_results.json">Public replay results</a> · <a href="../../../copilot-sdk/integrations/gae-celonis/tools/numbers.json">Scenario and checkpoint results</a> · <a href="../../../copilot-sdk/integrations/gae-weaviate/examples/data/numbers.json">Weaviate evaluation</a></p>
+<h3>4. JEV measurement as the free hook</h3>
+<p>The summary report is free on Explorer, alongside the normal verified learning loop. Show the counted cases, coverage, cold accuracy, learned accuracy and paired delta. Sparse or missing labels leave some fields null. Never extrapolate recoverable losses from an unobserved alternative.</p>
+<h3>5. Measure the cost of rebuilding history</h3>
+<p>Count mature outcomes per category and chart paired agreement against the frozen prior. An estimated catch-up distance requires an independently measured learning curve on comparable cohorts. Until then show the observed history count and return null for catchup_n.</p>
+<h2>Winning integrations — where the oracle already exists</h2>
+<p>Prioritize integrations with stable case IDs, actions, timestamped events and a reviewer who can audit a sample. Only mature, validated signals can become automatic labels.</p>
+<h3>Tier 1 — Flywheel integrations (built-in oracle)</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Integration</th>
+<th>Decision</th>
+<th>Natural oracle</th>
+<th>Volume</th>
+<th>Why it wins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LangChain / LangGraph router</td>
+<td>Tool or workflow</td>
+<td>Accepted result, execution success, retries</td>
+<td>Pilot estimate: millions/day</td>
+<td>High-volume candidate; sample disagreements and link to final outcomes.</td>
+</tr>
+<tr>
+<td>Celonis Process Connector</td>
+<td>P2P/O2C exception handling</td>
+<td>Resolution, rework, recurrence</td>
+<td>Pilot estimate: 1K–50K/month</td>
+<td>Existing P2P replay and integration shorten pilot setup.</td>
+</tr>
+<tr>
+<td>Weaviate search routing</td>
+<td>Hybrid weight</td>
+<td>Adjudicated relevance, then validate behavioral proxies</td>
+<td>Pilot estimate: 10K–1M/day</td>
+<td>The existing integration supplies retrieval and reproducible evaluations.</td>
+</tr>
+<tr>
+<td>MCP hosts</td>
+<td>Tool or approach</td>
+<td>Verified task completion and user acceptance</td>
+<td>Workload-dependent</td>
+<td>Instrument one bounded workflow before expanding.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The flywheel:</strong> link decisions to observable outcomes, validate the oracle, admit qualified updates, and measure the next cohort. Budget for abstentions and human review.</p>
+<h3>Tier 2 — Enterprise accelerants (oracle from existing systems)</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Integration</th>
+<th>Decision</th>
+<th>Natural oracle</th>
+<th>Buyer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Datadog / PagerDuty</td>
+<td>Alert triage</td>
+<td>Resolution, recurrence, escalation and MTTR</td>
+<td>DevOps / SRE teams</td>
+</tr>
+<tr>
+<td>Jira / Linear</td>
+<td>Ticket routing: which team, priority, category</td>
+<td>Resolution time · Reopen rate · CSAT · Reassignment count</td>
+<td>Support teams — 100s of routing decisions/day</td>
+</tr>
+<tr>
+<td>Salesforce</td>
+<td>Deal scoring: pursue, nurture, disqualify</td>
+<td>Deal closed · Close price vs forecast · Time-to-close · Lost reason</td>
+<td>Sales ops — pipeline accuracy = revenue</td>
+</tr>
+<tr>
+<td>Labelbox / Scale AI</td>
+<td>Label quality: accept, flag, relabel, escalate</td>
+<td>Reviewer agreement, flips and consensus</td>
+<td>ML teams with an adjudicated quality sample</td>
+</tr>
+<tr>
+<td>Coupa / SAP Ariba</td>
+<td>Procurement decisions beyond P2P exceptions</td>
+<td>Supplier performance · Contract compliance · Savings realized</td>
+<td>Procurement — extends the Celonis story</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Tier 3 — Ecosystem infrastructure (required, not differentiating)</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Integration</th>
+<th>Purpose</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vercel AI SDK provider</td>
+<td>Route selected high-consequence decisions through the native JM contract.</td>
+<td>200 LOC estimate</td>
+</tr>
+<tr>
+<td>OpenTelemetry exporter</td>
+<td>Export opt-in operational timings and status only to the customer's collector. Exclude decision attributes and payloads.</td>
+<td>300 LOC estimate</td>
+</tr>
+<tr>
+<td>Postgres extension (pg-jm)</td>
+<td>Score inside SQL. Oracle = trigger on outcome table. Appeals to data engineers who don't want an external API.</td>
+<td>500 LOC</td>
+</tr>
+<tr>
+<td>n8n / Zapier nodes</td>
+<td>No-code users define decision spaces and wire oracles through workflow tools.</td>
+<td>400 LOC</td>
+</tr>
+<tr>
+<td>HuggingFace Spaces demo</td>
+<td>Interactive try-before-you-buy. Like the RGI demo (abanerji-rgi-demo-v2.hf.space).</td>
+<td>1 day</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Integration priority — the first 90 days</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Integration</th>
+<th>Why now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Week 7</td>
+<td>Celonis Process Connector</td>
+<td>First post-launch partner pilot; Vercel provider shipped in W6.</td>
+</tr>
+<tr>
+<td>Week 8</td>
+<td>LangChain / LangGraph adapter</td>
+<td>Developer volume play. Volume tier ($0.001) makes agent routing viable. Rides existing Jev ecosystem.</td>
+</tr>
+<tr>
+<td>Week 9</td>
+<td>Weaviate search routing</td>
+<td>Use the completed procurement and public benchmark runs to select a customer evaluation.</td>
+</tr>
+<tr>
+<td>Week 10</td>
+<td>MCP server</td>
+<td>Claude ecosystem momentum. Every Claude Code user becomes a potential tenant. Agent decisions verifiable.</td>
+</tr>
+<tr>
+<td>Week 11</td>
+<td>OpenTelemetry exporter</td>
+<td>Enterprise gate. Required before first enterprise deal closes.</td>
+</tr>
+<tr>
+<td>Week 12</td>
+<td>Datadog / PagerDuty adapter</td>
+<td>DataOps copilot use case. Alert triage oracle from incident lifecycle. High-value buyer.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Prioritize Tier 1 in weeks 7–10. Schedule the Python SDK after the first partner validates the HTTP contract. OTEL export follows launch monitoring. Tier 2 adapters follow demand.</p>
+<h2>Risks</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oracle quality</td>
+<td>For each domain and version require ≥500 independently adjudicated cases, entity/time-separated splits, a frozen holdout of ≥100 with ≥20 confirmations and ≥20 negatives. Publish coverage, false-confirm and false-override confusion counts, abstentions, and 95% Wilson intervals. Pilot targets: ≥70% accuracy on labeled holdout, ≥30% coverage and ≤5% false-confirm rate among proposed confirms. With inadequate support or a failed threshold, run in shadow and require human attestation. Withdraw automated verification on observed drift or broken event linkage. These are release criteria, not claims that existing fixtures passed.</td>
+</tr>
+<tr>
+<td>Classifier vendors add feedback</td>
+<td>Differentiate through portable receipts, auditable gates and domain validation; review competing features quarterly.</td>
+</tr>
+<tr>
+<td>Builder price sensitivity</td>
+<td>Offer Volume under the published threshold and compare total workflow cost on a measured pilot.</td>
+</tr>
+<tr>
+<td>Ecosystem adoption</td>
+<td>Ship the native sidecar first; make adapter investment contingent on partner usage.</td>
+</tr>
+<tr>
+<td>Improving upstream accuracy</td>
+<td>Measure residual errors and incremental paired value for each domain before selling automation.</td>
+</tr>
+<tr>
+<td>Low initial volume</td>
+<td>Budget for ongoing infrastructure and zero external revenue; monitor actual paid volume by tier.</td>
+</tr>
+<tr>
+<td>Operational or provider outage</td>
+<td>Use external probes, transaction-safe retries, restore drills, billing reconciliation and the on-call runbook.</td>
+</tr>
+</tbody>
+</table></div>
+<p class="footer">jm-service · Dakshineshwari LLC · December 2026<br/>
+</p>
+</main></body></html>
