@@ -85,8 +85,23 @@ _CREATE_JOURNAL_TABLE = """CREATE TABLE IF NOT EXISTS tenant_erasures (
 
 
 def _open_journal() -> sqlite3.Connection:
-    # Direct writes must not silently create a missing journal.
-    return sqlite3.connect(_journal_path().as_uri() + "?mode=rw", uri=True)
+    path = _journal_path()
+    missing = not path.exists()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)
+    try:
+        tables = {row[0] for row in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if tables and "tenant_erasures" not in tables:
+            raise sqlite3.OperationalError("External erasure journal schema is invalid")
+        db.execute(_CREATE_JOURNAL_TABLE)
+        db.commit()
+        if missing:
+            logger.warning("First boot: created missing tenant erasure journal")
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 
 async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession]) -> None:
@@ -107,6 +122,7 @@ async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession])
                 break
     # A newly attached empty volume may contain a zero-byte or empty SQLite
     # file. Only this first-boot path may create the table automatically.
+    path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)) as db, db:
         tables = {row[0] for row in db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}

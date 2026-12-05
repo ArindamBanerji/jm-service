@@ -157,8 +157,6 @@ async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch,
     assert await tenant_erasure.replay_tenant_erasures() == 0
     missing = tmp_path / "missing.sqlite"
     monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(missing))
-    with pytest.raises(sqlite3.OperationalError):
-        await tenant_erasure.request_erasure("target", "case", at)
     assert await tenant_erasure.replay_tenant_erasures() == 0
     assert "First boot: creating erasure journal alongside existing product data" in caplog.text
     with closing(sqlite3.connect(missing)) as db:
@@ -170,6 +168,33 @@ async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch,
     assert missing.exists()
     async with sessions() as session:
         assert await session.scalar(select(ApiKey.is_active))
+
+
+@pytest.mark.anyio
+async def test_erasure_write_creates_missing_journal(stores, tmp_path, monkeypatch):
+    sessions, _ = stores
+    await seed(sessions, "target")
+    journal = tmp_path / "fresh" / "erasures.sqlite"
+    monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(journal))
+    at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    assert await tenant_erasure.request_erasure("target", "case", at) == at + timedelta(days=30)
+    with closing(sqlite3.connect(journal)) as db:
+        assert db.execute("SELECT tenant_id FROM tenant_erasures").fetchall() == [("target",)]
+    assert await tenant_erasure.replay_tenant_erasures() == 1
+    async with sessions() as session:
+        assert await session.scalar(select(ApiKey.is_active)) is False
+
+
+@pytest.mark.anyio
+async def test_invalid_existing_erasure_journal_still_blocks_replay(stores, tmp_path, monkeypatch):
+    journal = tmp_path / "wrong.sqlite"
+    with closing(sqlite3.connect(journal)) as db, db:
+        db.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+    monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(journal))
+    with pytest.raises(sqlite3.OperationalError, match="schema is invalid"):
+        await tenant_erasure.replay_tenant_erasures()
+    with closing(sqlite3.connect(journal)) as db:
+        assert db.execute("SELECT name FROM sqlite_master WHERE name='tenant_erasures'").fetchone() is None
 
 
 @pytest.mark.anyio

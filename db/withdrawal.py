@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sqlite3
 from contextlib import closing
@@ -16,6 +17,11 @@ from db.content_retention import prediction_snapshot_metadata, purge_expired_con
 from db.models import Domain, LabelContent, LabelLog, Prediction
 
 
+logger = logging.getLogger(__name__)
+_CREATE_JOURNAL_TABLE = ("CREATE TABLE IF NOT EXISTS withdrawals "
+                         "(project_id TEXT PRIMARY KEY, withdrawn_at TEXT NOT NULL)")
+
+
 def journal_path(legacy_db: str) -> Path:
     configured = os.environ.get("DLJ_WITHDRAWAL_JOURNAL")
     if configured:
@@ -27,13 +33,24 @@ def journal_path(legacy_db: str) -> Path:
 
 
 def initialize(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path)) as conn, conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS withdrawals "
-                     "(project_id TEXT PRIMARY KEY, withdrawn_at TEXT NOT NULL)")
+        conn.execute(_CREATE_JOURNAL_TABLE)
 
 
 def _open(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=10)
+    missing = not path.exists()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True, timeout=10)
+    try:
+        conn.execute(_CREATE_JOURNAL_TABLE)
+        conn.commit()
+        if missing:
+            logger.warning("First boot: created missing consent withdrawal journal")
+        return conn
+    except BaseException:
+        conn.close()
+        raise
 
 
 def record(path: Path, project_id: UUID, at: datetime) -> None:
@@ -43,9 +60,6 @@ def record(path: Path, project_id: UUID, at: datetime) -> None:
 
 
 def _entries(path: Path) -> dict[UUID, datetime]:
-    # An explicitly configured journal must already exist. Missing media blocks startup.
-    if not os.environ.get("DLJ_WITHDRAWAL_JOURNAL"):
-        initialize(path)
     with closing(_open(path)) as conn:
         return {UUID(project): datetime.fromisoformat(at)
                 for project, at in conn.execute("SELECT project_id, withdrawn_at FROM withdrawals")}
