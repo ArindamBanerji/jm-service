@@ -17,7 +17,7 @@ from dakshineshwari_common.tenant import (create_tenant as provision_common,
                                            create_key as issue_common_key,
                                            revoke_key as revoke_common_key)
 from jm_hosted.db.models import billing_accounts, checkout_intents, monthly_usage, tenants
-from jm_hosted.billing.paddle import PaddleGateway
+from jm_hosted.billing.paddle import PaddleGateway, _record_plan
 from jm_hosted.billing.tiers import next_month, paddle_price_id, tier
 
 from jm_hosted.billing.metering import current_plan
@@ -34,6 +34,12 @@ class KeyCreate(BaseModel):
 
 class PlanChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    plan: str
+
+
+class TierOverride(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str
     plan: str
 
 
@@ -70,6 +76,33 @@ async def create_tenant(payload: TenantCreate, request: Request) -> dict[str, st
     except IntegrityError:
         raise HTTPException(409, "Tenant already exists") from None
     return {"tenant_id": tenant_id, "zdr": payload.zdr, "owner_key": token}
+
+
+@router.post("/admin/set-tier")
+async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
+    expected = request.app.state.settings.operator_token
+    given = request.headers.get("authorization", "")
+    if not expected or not hmac.compare_digest(given, f"Bearer {expected}"):
+        raise HTTPException(401, "Operator credential required")
+    if payload.plan not in {"free", "pro", "scale"}:
+        raise HTTPException(422, "Invalid plan")
+    try:
+        tenant_id = str(UUID(payload.tenant_id))
+    except ValueError:
+        raise HTTPException(404, "Tenant not found") from None
+    store = _store(request)
+    async with store.sessions.begin() as session:
+        found = (await session.execute(select(tenants.c.id).where(tenants.c.id == tenant_id)
+                                       .with_for_update())).scalar_one_or_none()
+        if found is None:
+            raise HTTPException(404, "Tenant not found")
+        previous_plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))
+        await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
+                              .values(account_status="active", pending_plan=None, effective_at=None))
+        await _record_plan(session, tenant_id, payload.plan)
+        from jm_hosted.safety.audit import append
+        await append(session, tenant_id, "OPERATOR_TIER_OVERRIDE")
+    return {"tenant_id": tenant_id, "plan": payload.plan, "previous_plan": previous_plan}
 
 
 @router.post("/tenants/{tenant_id}/keys", status_code=201)

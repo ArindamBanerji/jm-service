@@ -125,6 +125,7 @@ class CompatOut(Wire):
     answers: dict[str, Ranked]
     jm: Score
 class Usage(Wire):
+    tenant_id: str
     month: date
     plan: PlanName
     scored: int

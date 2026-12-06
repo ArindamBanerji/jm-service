@@ -2730,3 +2730,17 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Full suite: 322 passed, 1 skipped, 0 failed (`hosted/tests/`, 120-second timeout, both PostgreSQL test URL switches set to the guarded local test database). The single skip delegates DLJ withdrawal recovery to its own suite, which passed all 5 tests. The root service, combined-app, and deployment checks passed all 53 tests. Pytest emitted dependency deprecation warnings.
 - mypy: clean, 52 hosted package source files. A static scan reconciled all 26 configuration names and found no direct required-variable environment lookups in request handlers, authentication middleware or storage flows.
 - A separate local smoke check verified optional email and webhook disablement, healthy readiness, durable webhook retirement, hidden ledger access and the deletion audit event. Verification was local; deployment and migration of the live Railway service remain pending.
+
+## C13: Operator set-tier + production E2E harness
+
+- Date: 2026-12-06
+- Status: PASS for local implementation; live JM round-trips await deployment and test credentials.
+- Pre-check: hosted baseline 319 passed, 4 skipped, 0 failed. No prior blocker for local implementation.
+- Operator route: `POST /jm/v1/admin/set-tier` (standalone `/v1/admin/set-tier`) uses the existing constant-time operator bearer check, validates free/pro/scale and tenant existence, locks the tenant, clears pending billing state, reuses `_record_plan`, and appends `OPERATOR_TIER_OVERRIDE`. Existing Paddle subscription and customer IDs remain unchanged.
+- Usage: `/jm/v1/usage` now returns `tenant_id` in both database and in-memory modes.
+- E2E harness: `e2e_production/harness.py`, JM API and billing round-trips, DLJ read-only smoke, sequential runner, README, and offline harness tests. JM scripts use the installed SDK contract, create and remove a temporary space when needed, and the billing script restores the original tier in a finalizer. Windows TLS uses the OS trust store when `truststore` is installed.
+- Test count delta: +8 hosted tests; 327 passed, 4 skipped, 0 failed. Offline harness: 2 passed. Root combined-app tests: 5 passed. Live read-only DLJ smoke: 7 checks passed, 0 failed.
+- mypy: clean for 52 hosted source files and 7 E2E source files. `git diff --check` clean.
+- Files created: `e2e_production/__init__.py`, `harness.py`, `test_jm_billing.py`, `test_jm_api.py`, `test_dlj_smoke.py`, `run_all.py`, `README.md`, `test_harness_unit.py`.
+- Files modified: `hosted/jm_hosted/routers/admin.py`, `middleware/auth.py`, `routers/usage.py`, `models.py`, `safety/audit.py`, `hosted/tests/test_admin.py`, and this session state.
+- Live JM API/billing tests were not run: this shell has no `JM_API_KEY` or `OPERATOR_TOKEN`, and the new operator route has not been deployed by this change.

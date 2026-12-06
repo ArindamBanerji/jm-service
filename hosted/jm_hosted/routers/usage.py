@@ -17,7 +17,7 @@ async def usage(request: Request, tenant: str = Depends(tenant_id)) -> Usage:  #
     store = request.app.state.store
     if store is None:
         count = request.app.state.usage_counts.get(tenant, 0)
-        return Usage(month=month, plan="free", scored=count, verified=0,
+        return Usage(tenant_id=tenant, month=month, plan="free", scored=count, verified=0,
                      quota=10_000, accrued_usd="0.00000000")
     row = await store.usage(tenant, month)
     if row is not None:
@@ -25,6 +25,6 @@ async def usage(request: Request, tenant: str = Depends(tenant_id)) -> Usage:  #
     else:
         async with store.sessions() as session:
             plan = await current_plan(session, tenant, now)
-    return Usage(month=month, plan=plan, scored=row["scored"] if row else 0,
+    return Usage(tenant_id=tenant, month=month, plan=plan, scored=row["scored"] if row else 0,
                  verified=row["verified"] if row else 0, quota=tier(plan).decision_limit,
                  accrued_usd="0.00000000")
