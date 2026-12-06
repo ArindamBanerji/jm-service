@@ -38,8 +38,7 @@ if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
     echo "JM hosted requires JM_ENV=production for Railway cutover" >&2
     exit 1
   fi
-  echo "DEBUG: JM_DB_SCHEMA=${JM_DB_SCHEMA:-UNSET} JM_PURGE_JOURNAL_URL=${JM_PURGE_JOURNAL_URL:-UNSET}" >&2
-if [ "${JM_DB_SCHEMA:-}" != "jm" ] || [ -z "${JM_PURGE_JOURNAL_URL:-}" ]; then
+  if [ "${JM_DB_SCHEMA:-}" != "jm" ] || [ -z "${JM_PURGE_JOURNAL_URL:-}" ]; then
     echo "JM hosted requires JM_DB_SCHEMA=jm and JM_PURGE_JOURNAL_URL" >&2
     exit 1
   fi

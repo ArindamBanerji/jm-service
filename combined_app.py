@@ -80,4 +80,5 @@ app.include_router(usage.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
 app.include_router(webhooks.router, prefix="/jm/v1")
+# Keep this catch-all last. DLJ handles its own API and frontend routes.
 app.mount("/", dlj_app)
