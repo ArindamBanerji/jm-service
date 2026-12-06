@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,8 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.storage.database_url import normalize_database_url
+
+logger = logging.getLogger(__name__)
 
 schema = MetaData()
 requests = Table("jm_erasure_requests", schema,
@@ -84,10 +87,26 @@ class ErasureJournal:
         return sqlite_insert(table).on_conflict_do_nothing()
 
     async def initialize(self) -> None:
+        first_boot = False
+        if self.engine.dialect.name == "sqlite":
+            # SQLAlchemy accepts sqlite:/// URLs directly; only its parsed
+            # database path belongs in filesystem operations.
+            database = self.engine.url.database
+            assert database is not None
+            path = Path(database).resolve()
+            first_boot = not path.exists() or path.stat().st_size == 0
+            path.parent.mkdir(parents=True, exist_ok=True)
         async with self.engine.begin() as conn:
             if await conn.run_sync(lambda sync: inspect(sync).has_table("tenants")):
                 raise ValueError("Journal database contains product tables")
+            if self.engine.dialect.name == "sqlite":
+                existing = set(await conn.run_sync(lambda sync: inspect(sync).get_table_names()))
+                expected = set(schema.tables)
+                if existing and existing != expected:
+                    raise ValueError("Erasure journal schema is invalid")
             await conn.run_sync(schema.create_all)
+        if first_boot:
+            logger.warning("First boot: created missing JM erasure journal")
 
     async def request(self, tenant_id: str) -> None:
         async with self.engine.begin() as conn:

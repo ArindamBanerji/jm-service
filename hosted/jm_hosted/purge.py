@@ -37,8 +37,9 @@ async def execute(command: str, tenant_id: UUID | None) -> int:
     store = PostgresStore(os.environ["DATABASE_URL"])
     try:
         journal = store.deletion_journal()
+        await journal.initialize()
         if command == "init-journal":
-            await journal.initialize()
+            pass
         elif tenant_id is not None:
             await store.purge_tenant(str(tenant_id))
         else:

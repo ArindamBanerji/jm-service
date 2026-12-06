@@ -166,8 +166,9 @@ def test_failed_transaction_retries_without_losing_request(
     asyncio.run(exercise())
 
 
-def test_missing_or_colocated_journal_fails_closed(
+def test_missing_config_or_colocated_journal_fails_closed_and_fresh_file_created(
     migrated_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.delenv("JM_PURGE_JOURNAL_URL", raising=False)
     with pytest.raises(RuntimeError, match="independent"):
@@ -175,8 +176,28 @@ def test_missing_or_colocated_journal_fails_closed(
     monkeypatch.setenv("JM_PURGE_JOURNAL_URL", migrated_url)
     with pytest.raises(ValueError, match="separate"):
         purge.main(["init-journal"])
-    monkeypatch.setenv("JM_PURGE_JOURNAL_URL", "sqlite:///" + (tmp_path / "missing.db").as_posix())
-    with pytest.raises(DBAPIError):
+    path = tmp_path / "new-volume" / "missing.db"
+    monkeypatch.setenv("JM_PURGE_JOURNAL_URL", "sqlite:///" + path.as_posix())
+    with caplog.at_level(logging.WARNING):
+        assert purge.main(["replay"]) == 0
+    assert path.exists()
+    with sqlite3.connect(path) as database:
+        tables = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"jm_erasure_requests", "jm_erasure_bindings"} <= tables
+    assert "First boot: created missing JM erasure journal" in caplog.text
+    caplog.clear()
+    assert purge.main(["replay"]) == 0
+    assert "First boot: created missing JM erasure journal" not in caplog.text
+
+
+def test_nonempty_wrong_journal_schema_fails_closed(
+    migrated_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "wrong.db"
+    with sqlite3.connect(path) as database:
+        database.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+    monkeypatch.setenv("JM_PURGE_JOURNAL_URL", "sqlite:///" + path.as_posix())
+    with pytest.raises(ValueError, match="schema is invalid"):
         purge.main(["replay"])
 
 
@@ -193,9 +214,11 @@ def test_service_launch_requires_successful_restore_replay(
         raise SystemExit(0)
 
     monkeypatch.setattr(purge.os, "execv", launch)
-    with pytest.raises(DBAPIError):
+    with pytest.raises(SystemExit) as first_launch:
         purge.main([command])
-    assert not launches
+    assert first_launch.value.code == 0
+    assert len(launches) == 1
+    launches.clear()
     assert purge.main(["init-journal"]) == 0
 
     async def restore_completed_request() -> None:
