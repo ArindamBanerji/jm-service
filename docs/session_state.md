@@ -2744,3 +2744,16 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Files created: `e2e_production/__init__.py`, `harness.py`, `test_jm_billing.py`, `test_jm_api.py`, `test_dlj_smoke.py`, `run_all.py`, `README.md`, `test_harness_unit.py`.
 - Files modified: `hosted/jm_hosted/routers/admin.py`, `middleware/auth.py`, `routers/usage.py`, `models.py`, `safety/audit.py`, `hosted/tests/test_admin.py`, and this session state.
 - Live JM API/billing tests were not run: this shell has no `JM_API_KEY` or `OPERATOR_TOKEN`, and the new operator route has not been deployed by this change.
+
+## C14-CHECKOUT-DIAG: Paddle checkout validation
+
+- Date: 2026-12-06
+- Status: PASS for the local fix; a live Paddle checkout retry remains to confirm the provider response.
+- Diagnosis: the request explicitly sent `status=ready` for an automatic transaction with a customer but no address. Paddle's create-transaction contract says to omit status and let it create a draft until checkout collects the address; setting `ready` is not the supported way to start this flow. This is the inferred cause of the reported 400 because the original provider field errors were not available. A live account also requires an approved default payment link; the new diagnostics will identify that distinct provider error if it exists.
+- SDK: installed package is `paddle-python-sdk==1.20.0` (`pip show paddle-billing` has no package by that name). Its `ApiError` has `error_type`, `error_code`, `detail`, `docs_url`, `field_errors`, and `response`.
+- Fix: `PaddleGateway.create_checkout` no longer sets `status=ready`; it retains automatic collection, customer ID, price ID, and tenant/plan custom data. The checkout route returns HTTP 502 with Paddle's parsed code, detail, field errors, documentation URL, status, and request ID. Both the gateway and route log those parsed diagnostics without dumping the raw request or response body.
+- Tests: 3 new offline checkout tests; hosted suite 330 passed, 4 skipped, 0 failed (previous 327 passed, 4 skipped). Tests assert the serialized SDK payload omits status and address, and that a synthetic provider validation error yields field-level diagnostics without creating a checkout intent.
+- mypy: clean for `jm_hosted/billing/paddle.py` and `jm_hosted/routers/admin.py`. `git diff --check` clean.
+- Files created: `hosted/tests/test_checkout_validation.py`.
+- Files modified: `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/routers/admin.py`, and this session state.
+- Deployment/live provider call: not performed in this task; retry the Pro checkout after deployment to confirm Paddle's returned URL or inspect the new 502 details.

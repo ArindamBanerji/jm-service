@@ -16,7 +16,7 @@ from dakshineshwari_common.egress import no_egress
 from fastapi import HTTPException
 from paddle_billing.Entities.Shared.CustomData import CustomData
 from paddle_billing.Entities.Shared.CollectionMode import CollectionMode
-from paddle_billing.Entities.Shared.TransactionStatus import TransactionStatus
+from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
 from paddle_billing.Resources.Customers.Operations.CreateCustomer import CreateCustomer
 from paddle_billing.Resources.CustomerPortalSessions.Operations.CreateCustomerPortalSession import CreateCustomerPortalSession
 from paddle_billing.Resources.Transactions.Operations.CreateTransaction import CreateTransaction
@@ -30,6 +30,21 @@ from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.storage.postgres import PostgresStore
 
 _log = logging.getLogger("jm_hosted.billing")
+
+
+def paddle_error_details(exc: PaddleApiError) -> dict[str, Any]:
+    """Return Paddle's parsed validation diagnostics without logging request data."""
+    try:
+        body = exc.response.json()
+    except ValueError:
+        body = {}
+    meta = body.get("meta", {}) if isinstance(body, dict) else {}
+    return {"error_type": exc.error_type, "code": exc.error_code, "detail": exc.detail,
+            "field_errors": [{"field": error.field, "message": error.error}
+                             for error in exc.field_errors],
+            "status_code": exc.response.status_code,
+            "documentation_url": exc.docs_url,
+            "request_id": meta.get("request_id") if isinstance(meta, dict) else None}
 
 
 def belongs_to_jm(event: dict[str, Any]) -> bool:
@@ -98,10 +113,14 @@ class PaddleGateway:
         price_id = self._prices.get(plan)
         if not price_id:
             raise ValueError("Unknown or unconfigured Paddle plan")
-        transaction = await asyncio.to_thread(self.client.transactions.create, CreateTransaction(
-            items=[TransactionCreateItem(price_id=price_id, quantity=1)], customer_id=customer_id,
-            collection_mode=CollectionMode.Automatic, status=TransactionStatus.Ready,
-            custom_data=CustomData({"tenant_id": tenant_id, "plan": plan})))
+        try:
+            transaction = await asyncio.to_thread(self.client.transactions.create, CreateTransaction(
+                items=[TransactionCreateItem(price_id=price_id, quantity=1)], customer_id=customer_id,
+                collection_mode=CollectionMode.Automatic,
+                custom_data=CustomData({"tenant_id": tenant_id, "plan": plan})))
+        except PaddleApiError as exc:
+            _log.error("Paddle transactions.create failed: %s", paddle_error_details(exc))
+            raise
         url = transaction.checkout.url if transaction.checkout is not None else None
         if not url:
             raise ValueError("Paddle checkout URL missing")

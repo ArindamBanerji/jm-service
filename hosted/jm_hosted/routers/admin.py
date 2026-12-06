@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import secrets
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -10,6 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
+from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import insert, select, update
 from dakshineshwari_common.auth import hash_key
@@ -17,7 +19,7 @@ from dakshineshwari_common.tenant import (create_tenant as provision_common,
                                            create_key as issue_common_key,
                                            revoke_key as revoke_common_key)
 from jm_hosted.db.models import billing_accounts, checkout_intents, monthly_usage, tenants
-from jm_hosted.billing.paddle import PaddleGateway, _record_plan
+from jm_hosted.billing.paddle import PaddleGateway, _record_plan, paddle_error_details
 from jm_hosted.billing.tiers import next_month, paddle_price_id, tier
 
 from jm_hosted.billing.metering import current_plan
@@ -25,6 +27,7 @@ from jm_hosted.models import TenantCreate
 from jm_hosted.storage.postgres import PostgresStore
 
 router = APIRouter()
+_log = logging.getLogger("jm_hosted.billing")
 
 
 class KeyCreate(BaseModel):
@@ -190,7 +193,12 @@ async def checkout(tenant_id: UUID, request: Request) -> dict[str, str]:
     if tenant["paddle_customer_id"] is None:
         async with store.sessions.begin() as session:
             await session.execute(update(tenants).where(tenants.c.id == str(tenant_id)).values(paddle_customer_id=customer_id))
-    transaction_id, url = await gateway.create_checkout(customer_id, str(tenant_id), plan)
+    try:
+        transaction_id, url = await gateway.create_checkout(customer_id, str(tenant_id), plan)
+    except PaddleApiError as exc:
+        details = paddle_error_details(exc)
+        _log.error("Paddle checkout failed: %s", details)
+        raise HTTPException(502, {"error": "paddle_checkout_failed", **details}) from exc
     async with store.sessions.begin() as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == str(tenant_id)).with_for_update())
         current = (await session.execute(select(billing_accounts.c.pending_plan).where(
