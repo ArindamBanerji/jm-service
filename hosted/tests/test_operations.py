@@ -69,9 +69,9 @@ def test_health_unavailable_when_database_is_unreachable(client: TestClient) -> 
 
 
 def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
-    cast(Any, client.app).state.store = _RevisionStore("010_self_serve_auth")
+    cast(Any, client.app).state.store = _RevisionStore("011_c6_plans")
     assert client.get("/health").json()["status"] == "ok"
-    cast(Any, client.app).state.store = _RevisionStore("009_ledger_advisory_fence")
+    cast(Any, client.app).state.store = _RevisionStore("010_self_serve_auth")
     response = client.get("/health")
     assert response.status_code == 503
     assert response.json()["status"] == "unavailable"
@@ -101,7 +101,7 @@ def test_free_jev_report_is_available_without_full_analytics(
     assert response.json()["scored"] == 0
 
 
-def test_explorer_can_read_score_receipt(
+def test_free_can_read_score_receipt(
     client: TestClient, headers: dict[str, str], sample_space_config: dict,
     sample_score_input: dict,
 ) -> None:

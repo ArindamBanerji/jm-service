@@ -1,4 +1,4 @@
-"""Public Explorer registration and mailbox-based key recovery."""
+"""Public Free registration and mailbox-based key recovery."""
 from __future__ import annotations
 
 import hmac
@@ -63,7 +63,7 @@ async def register(payload: EmailIn, request: Request, response: Response) -> di
         raise HTTPException(503, "Email delivery unavailable")
     key = secrets.token_urlsafe(32)
     store = _store(request)
-    tenant_id, key_id, created = await store.register_explorer(payload.email, hash_key(key, _pepper()))
+    tenant_id, key_id, created = await store.register_free(payload.email, hash_key(key, _pepper()))
     if key_id is None:
         response.status_code = 200
         return {"tenant_id": tenant_id, "message": "Account already exists; use recovery if needed"}

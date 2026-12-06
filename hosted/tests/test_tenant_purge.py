@@ -53,7 +53,7 @@ async def populate(store: PostgresStore) -> str:
         await session.execute(insert(checkout_intents).values(transaction_id="txn_" + tenant_id,
             tenant_id=tenant_id, customer_id="ctm_" + tenant_id, price_id="base", created_at=now))
         await session.execute(insert(meter_outbox).values(receipt_id=receipt, tenant_id=tenant_id,
-            month=month, quantity=1, plan="builder", unit_usd=0, state="pending", due_at=now))
+            month=month, quantity=1, plan="pro", unit_usd=0, state="pending", due_at=now))
         await session.execute(insert(billing_batches).values(id=batch_id, tenant_id=tenant_id,
             month=month, amount_cents=1, carry_out_usd=0, state="submitted"))
     for kind, data in (

@@ -205,11 +205,11 @@ def test_r3_zdr_checkpoint_restore(recovery_db: RecoveryDB) -> None:
 def test_r4_rollback_007_to_006(recovery_db: RecoveryDB, monkeypatch: pytest.MonkeyPatch) -> None:
     db = recovery_db
     monkeypatch.setenv("DATABASE_URL", db.url.render_as_string(hide_password=False))
-    command.downgrade(db.config, "007_ledger_snapshot")
     tid, owner = tenant(db.client)
     sid = space(db.client, owner)
     receipt = _score(db, owner, sid, "r4_before")
     assert _verify(db, tid, owner, sid, receipt, "r4_before").status_code == 200
+    command.downgrade(db.config, "007_ledger_snapshot")
     assert db.client.get("/health").status_code == 503  # Readiness requires the current head.
     command.downgrade(db.config, "006_checkout_intents")
     assert db.client.get("/health").status_code == 503
@@ -217,12 +217,14 @@ def test_r4_rollback_007_to_006(recovery_db: RecoveryDB, monkeypatch: pytest.Mon
         assert connection.scalar(select(func.count()).select_from(decisions)) == 1
         assert connection.scalar(select(func.count()).select_from(observations)) == 1
         assert not inspect(connection).has_table("ledger_events")
-    receipt = _score(db, owner, sid, "r4_after")
-    assert _verify(db, tid, owner, sid, receipt, "r4_after").status_code == 200
     with db.engine.connect() as connection:
         assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "006_checkout_intents"
-        assert connection.scalar(select(func.count()).select_from(decisions)) == 2
-        assert connection.scalar(select(func.count()).select_from(observations)) == 2
+        assert connection.scalar(select(func.count()).select_from(decisions)) == 1
+        assert connection.scalar(select(func.count()).select_from(observations)) == 1
+    command.upgrade(db.config, "head")
+    assert db.client.get("/health").status_code == 200
+    receipt = _score(db, owner, sid, "r4_after")
+    assert _verify(db, tid, owner, sid, receipt, "r4_after").status_code == 200
 
 
 def test_r5_concurrent_migration_uses_advisory_lock(recovery_db: RecoveryDB,

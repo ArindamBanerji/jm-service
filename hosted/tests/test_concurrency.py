@@ -87,7 +87,7 @@ async def _setup(store: PostgresStore, *, paid: bool = False, zdr: bool = False,
         month = datetime.now(timezone.utc).date().replace(day=1)
         async with store.sessions.begin() as session:
             await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-                monthly_usage.c.month == month).values(plan="builder"))
+                monthly_usage.c.month == month).values(plan="pro"))
     created = [(await flows.create_space(store, tenant, _config(), _request())).id
                for _ in range(spaces_count)]
     return tenant, created
@@ -161,7 +161,7 @@ async def test_c2_same_key_replays_once(pg_schema: PgSchema) -> None:
         assert len({result.receipt_id for result in results}) == 1
         assert sum(bool(getattr(request.state, "replay", False)) for request in requests) == 9
         assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 1
-        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 1
+        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
         assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
     finally:
         await store.close()
@@ -179,7 +179,7 @@ async def test_c3_same_key_conflicting_payload(pg_schema: PgSchema) -> None:
         assert sum(not isinstance(result, BaseException) for result in results) == 1, results
         assert sum(isinstance(result, HTTPException) and result.status_code == 409 for result in results) == 4, results
         assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 1
-        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 1
+        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
     finally:
         await store.close()
 
@@ -193,7 +193,7 @@ async def test_c1_fifty_distinct_scores_same_space(pg_schema: PgSchema) -> None:
         assert all(not isinstance(result, BaseException) for result in results), results
         assert len({result.receipt_id for result in results}) == 50
         assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 50
-        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 50
+        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
         assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 50
         assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
     finally:
@@ -293,7 +293,7 @@ async def test_c7_first_of_month_score_creates_usage(pg_schema: PgSchema) -> Non
         prior_month = (month - timedelta(days=1)).replace(day=1)
         async with store.sessions.begin() as session:
             await session.execute(monthly_usage.insert().values(tenant_id=tenant, month=prior_month,
-                plan="builder", scored=0, verified=0, unit_usd=0))
+                plan="pro", scored=0, verified=0, unit_usd=0))
             await session.execute(monthly_usage.delete().where(monthly_usage.c.tenant_id == tenant,
                                                                monthly_usage.c.month == month))
         assert await store.usage(tenant, month) is None
@@ -302,7 +302,7 @@ async def test_c7_first_of_month_score_creates_usage(pg_schema: PgSchema) -> Non
         assert (await store.usage(tenant, month))["scored"] == 1
         assert await _count(store, monthly_usage, monthly_usage.c.tenant_id == tenant,
                             monthly_usage.c.month == month) == 1
-        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 1
+        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
     finally:
         await store.close()
 
@@ -316,7 +316,7 @@ async def test_c8_ten_first_of_month_scores_one_usage_row(pg_schema: PgSchema) -
         prior_month = (month - timedelta(days=1)).replace(day=1)
         async with store.sessions.begin() as session:
             await session.execute(monthly_usage.insert().values(tenant_id=tenant, month=prior_month,
-                plan="builder", scored=0, verified=0, unit_usd=0))
+                plan="pro", scored=0, verified=0, unit_usd=0))
             await session.execute(monthly_usage.delete().where(monthly_usage.c.tenant_id == tenant,
                                                                monthly_usage.c.month == month))
         results = await _race(*(lambda: _score(store, tenant, space) for _ in range(10)))
@@ -325,7 +325,7 @@ async def test_c8_ten_first_of_month_scores_one_usage_row(pg_schema: PgSchema) -
         assert await _count(store, monthly_usage, monthly_usage.c.tenant_id == tenant,
                             monthly_usage.c.month == month) == 1
         assert (await store.usage(tenant, month))["scored"] == 10
-        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 10
+        assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
     finally:
         await store.close()
 
@@ -420,7 +420,7 @@ def test_c11_fifty_scores_with_five_connections(pg_schema: PgSchema) -> None:
             assert all(not isinstance(result, BaseException) for result in results), results
             assert len({result.receipt_id for result in results}) == 50
             assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 50
-            assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 50
+            assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
             assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 50
             assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
             assert engine.pool.size() == 5
@@ -450,7 +450,7 @@ def test_c12_concurrent_valid_invalid_score_rollback(pg_schema: PgSchema) -> Non
                        for result in failures), failures
             assert len({result.receipt_id for result in successes}) == 1
             assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 1
-            assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 1
+            assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
             assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 1
             assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
         finally:

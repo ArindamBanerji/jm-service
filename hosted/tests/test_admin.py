@@ -38,4 +38,5 @@ def test_foreign_tenant_admin_404(db_client) -> None:
 def test_usage_summary(db_client) -> None:
     tid, headers = tenant(db_client)
     response = db_client.get(f"/v1/tenants/{tid}/usage", headers=headers)
-    assert response.status_code == 200 and response.json()["scored"] == 0
+    assert response.status_code == 200 and response.json()["decisions_used"] == 0
+    assert response.json()["decision_limit"] == 10_000

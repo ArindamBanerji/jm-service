@@ -97,7 +97,7 @@ def test_postgres_ledger_migration_and_commit_visibility(monkeypatch: pytest.Mon
     try:
         config = Config("alembic.ini")
         monkeypatch.setenv("DATABASE_URL", scoped.render_as_string(hide_password=False))
-        command.upgrade(config, "006_checkout_intents")
+        command.upgrade(config, "head")
         # Both drivers use the private schema; the HTTP client uses asyncpg.
         app_url = base.set(drivername="postgresql+asyncpg").render_as_string(hide_password=False)
         monkeypatch.setenv("DATABASE_URL", app_url)
@@ -114,9 +114,13 @@ def test_postgres_ledger_migration_and_commit_visibility(monkeypatch: pytest.Mon
             sid = space(client, headers)
             receipt = score(client, headers, sid)["receipt_id"]
             with db.begin() as conn:
-                conn.execute(monthly_usage.update().where(monthly_usage.c.tenant_id == tid).values(plan="builder"))
+                conn.execute(monthly_usage.update().where(monthly_usage.c.tenant_id == tid).values(plan="pro"))
                 original = dict(conn.execute(select(decisions).where(decisions.c.receipt_id == receipt)).mappings().one())
             assert _verify(client, tid, headers, sid, receipt, original["reference_id"]).status_code == 200
+            command.downgrade(config, "006_checkout_intents")
+            with db.connect() as conn:
+                assert conn.execute(select(monthly_usage.c.plan).where(
+                    monthly_usage.c.tenant_id == tid)).scalar_one() == "builder"
             command.upgrade(config, "head")
             url = f"/v1/spaces/{sid}/ledger"
             assert client.get("/health").status_code == 200

@@ -13,7 +13,7 @@ The image contains both FastAPI applications. It continues to serve DLJ alone un
 ## Verify and roll back
 
 - Check DLJ `GET /v1/health` and JM `GET /jm/health` both return 200. The Railway health probe remains `/v1/health`; monitor `/jm/health` separately.
-- Check `jm.jm_alembic_version` has `010_self_serve_auth`; enumerate JM tables in `jm` and confirm DLJ's `public` tables and columns are unchanged. Both products have a table named `api_keys`, so the JM connection search path is required on every API, worker and purge connection.
+- Check `jm.jm_alembic_version` has `011_c6_plans`; enumerate JM tables in `jm` and confirm DLJ's `public` tables and columns are unchanged. Both products have a table named `api_keys`, so the JM connection search path is required on every API, worker and purge connection.
 - JM API routes are under `/jm/v1/...`. DLJ routes remain at their existing paths.
 - To remove JM from traffic, set `JM_HOSTED_ENABLED=false` and redeploy the same image. This restores the original DLJ-only entrypoint without deleting JM data. Investigate JM migration or replay failures before re-enabling; do not bypass erasure replay.
 

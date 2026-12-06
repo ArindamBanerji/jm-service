@@ -80,7 +80,7 @@ async def _require_space_access(session: AsyncSession, tenant: str, space_id: UU
     if (account.pending_plan and account.account_status != "pending_checkout"
             and account.effective_at is not None and _utc(account.effective_at) <= now):
         plan = account.pending_plan
-    if not tier(plan or "explorer").full_analytics:
+    if (plan or "free") == "free":
         raise HTTPException(403, "Full analytics requires an eligible plan")
 
 

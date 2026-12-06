@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from dakshineshwari_common.auth import hash_key, resolve_principal
 
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.billing.metering import current_plan
 
 
 async def authenticate(request: Request, store: PostgresStore) -> Response | None:
@@ -48,10 +49,13 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
     now = datetime.now(timezone.utc)
     usage = await store.usage(principal.tenant_id, now.date().replace(day=1))
-    plan = usage["plan"] if usage is not None else "explorer"
+    if usage is not None:
+        plan = usage["plan"]
+    else:
+        async with store.sessions() as session:
+            plan = await current_plan(session, principal.tenant_id, now)
     request.state.plan = plan
-    maximum = {"explorer": 60, "builder": 600, "volume": 3000,
-               "volume_full": 3000, "enterprise": 3000}.get(plan, 60)
+    maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)
     if not await store.rate_limit(principal.key_id, maximum, now):
         return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                             headers={"Retry-After": "60"})

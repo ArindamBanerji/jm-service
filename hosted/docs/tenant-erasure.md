@@ -20,7 +20,7 @@ Monitor the job heartbeat and page on a nonzero exit. The job retries every inco
 
 ## Process an authorized request or termination
 
-Confirm the tenant UUID with the authorized request or termination record. Send the command as soon as the request arrives. A paid subscription cancellation alone can leave a tenant on Explorer.
+Confirm the tenant UUID with the authorized request or termination record. Send the command as soon as the request arrives. A paid subscription cancellation alone can leave a tenant on Free.
 
 ```sh
 python -m jm_hosted.purge request TENANT_UUID

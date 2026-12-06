@@ -15,7 +15,7 @@ def test_foreign_hook_id_is_hidden_in_owned_space(db_client: TestClient, migrate
     engine = create_engine(migrated_url)
     try:
         with engine.begin() as conn:
-            conn.execute(update(monthly_usage).where(monthly_usage.c.tenant_id.in_([ta, tb])).values(plan="builder"))
+            conn.execute(update(monthly_usage).where(monthly_usage.c.tenant_id.in_([ta, tb])).values(plan="pro"))
     finally:
         engine.dispose()
     hook = create(db_client, a, sa)

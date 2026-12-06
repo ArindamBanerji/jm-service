@@ -4,20 +4,19 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import logging
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID, uuid4
 
 import numpy as np
 from fastapi import HTTPException, Request
-from sqlalchemy import func, insert, null, select, text, update
+from sqlalchemy import func, insert, null, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from jm_hosted.db.models import (billing_accounts, decisions, deliveries, meter_outbox, monthly_usage,
+from jm_hosted.db.models import (billing_accounts, decisions, deliveries, monthly_usage,
                                  observations, spaces, tenants, webhook_configs)
 from jm_hosted.billing.tiers import tier as entitlement
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
@@ -29,33 +28,9 @@ from jm_hosted.scoring.gate import autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
-from jm_hosted.storage.schema import version_table
+from jm_hosted.billing.metering import ScoreLimitExceeded, at_limit, current_plan
 
 ENGINE_VERSION = "gae-0.8.0"
-_billing_log = logging.getLogger("jm_hosted.billing")
-
-
-async def _enforce_spend_cap(session: AsyncSession, tenant: str, month: date, rate: Decimal,
-                             *, alert: bool = True) -> None:
-    table = version_table(session.bind.dialect.name) if session.bind is not None else "alembic_version"
-    revision = (await session.execute(text(f"SELECT version_num FROM {table}"))).scalar_one()
-    # The populated-006 migration rehearsal runs the old schema until its upgrade.
-    if revision in {"006_checkout_intents", "007_ledger_snapshot"}:
-        return
-    cap_row = (await session.execute(select(billing_accounts.c.spend_cap_usd,
-        billing_accounts.c.spend_cap_alert_pct).where(billing_accounts.c.tenant_id == tenant))).one()
-    if cap_row.spend_cap_usd is None:
-        return
-    spent = (await session.execute(select(func.sum(meter_outbox.c.quantity * meter_outbox.c.unit_usd))
-        .where(meter_outbox.c.tenant_id == tenant, meter_outbox.c.month == month))).scalar_one()
-    projected = Decimal(str(spent or 0)) + rate
-    cap = Decimal(str(cap_row.spend_cap_usd))
-    if projected > cap:
-        raise HTTPException(402, "Monthly spend cap exceeded")
-    if alert and projected >= cap * Decimal(str(cap_row.spend_cap_alert_pct)):
-        _billing_log.warning("Tenant %s reached spend cap alert threshold", tenant)
-
-
 def _secret() -> bytes:
     secret = os.environ.get("ZDR_MASTER_KEY", "").encode()
     if len(secret) < 32:
@@ -104,6 +79,12 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
                 raise HTTPException(409, "Conflicting space configuration")
             request.state.replay = True
             return Space(id=UUID(old["id"]), config=payload, revision=old["revision"])
+        plan = await current_plan(session, tenant, datetime.now(timezone.utc))
+        cap = entitlement(plan).max_spaces
+        count = (await session.execute(select(func.count()).select_from(spaces).where(
+            spaces.c.tenant_id == tenant))).scalar_one()
+        if cap is not None and count >= cap:
+            raise HTTPException(429, "Space quota exceeded")
         await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name,
             config=payload.model_dump(mode="json"), shape=list(scorer.mu.shape),
             tensor_cold=scorer.mu.flatten(order="C").tolist(), tensor=scorer.mu.flatten(order="C").tolist(),
@@ -198,37 +179,15 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
-        usage_before = (await session.execute(select(monthly_usage).where(
-            monthly_usage.c.tenant_id == tenant, monthly_usage.c.month == month))).mappings().first()
-        account = (await session.execute(select(billing_accounts.c.tenant_id,
-            billing_accounts.c.account_status, billing_accounts.c.writable_space,
-            billing_accounts.c.pending_plan, billing_accounts.c.effective_at)
-            .where(billing_accounts.c.tenant_id == tenant))).mappings().first()
-        if account is not None and account["account_status"] == "past_due":
+        plan = await current_plan(session, tenant, now)
+        await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
+            monthly_usage.c.month == month).values(plan=plan, unit_usd=Decimal("0")))
+        account_status = (await session.execute(select(billing_accounts.c.account_status).where(
+            billing_accounts.c.tenant_id == tenant))).scalar_one_or_none()
+        if account_status == "past_due":
             raise HTTPException(402, "Account past due")
-        previous_plan = None
-        if usage_before is None:
-            previous_plan = (await session.execute(select(monthly_usage.c.plan).where(
-                monthly_usage.c.tenant_id == tenant, monthly_usage.c.month < month)
-                .order_by(monthly_usage.c.month.desc()).limit(1))).scalar_one_or_none()
-        plan = usage_before["plan"] if usage_before is not None else (previous_plan or "explorer")
-        if account is not None and account["pending_plan"] and account["effective_at"] is not None:
-            effective = account["effective_at"]
-            if effective.tzinfo is None:
-                effective = effective.replace(tzinfo=timezone.utc)
-            if effective <= now and account["account_status"] != "pending_checkout":
-                plan = account["pending_plan"]
-                await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant)
-                                      .values(pending_plan=None, effective_at=None))
-                if usage_before is not None:
-                    await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-                        monthly_usage.c.month == month).values(plan=plan, unit_usd=entitlement(plan).price))
-        if account is not None and plan == "explorer":
-            if account["writable_space"] is None:
-                await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant)
-                                      .values(writable_space=str(space_id)))
-            elif account["writable_space"] != str(space_id):
-                raise HTTPException(402, "Explorer has one writable space")
+        if await at_limit(session, tenant, plan, now=now):
+            raise ScoreLimitExceeded(tenant, plan, entitlement(plan).decision_limit)
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"
                                else sqlite_insert(decisions))
         inserted = (await session.execute(decision_insert.values(
@@ -249,20 +208,16 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         usage_insert = cast(Any, pg_insert(monthly_usage) if store.engine.dialect.name == "postgresql"
                             else sqlite_insert(monthly_usage))
         await session.execute(usage_insert.values(tenant_id=tenant, month=month, plan=plan,
-            scored=0, verified=0, unit_usd=entitlement(plan).price).on_conflict_do_nothing(
+            scored=0, verified=0, unit_usd=Decimal("0")).on_conflict_do_nothing(
                 index_elements=["tenant_id", "month"]))
+        await session.execute(update(billing_accounts).where(
+            billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
+            billing_accounts.c.effective_at <= now,
+            billing_accounts.c.account_status != "pending_checkout").values(pending_plan=None, effective_at=None))
         usage = (await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
             monthly_usage.c.month == month).values(scored=monthly_usage.c.scored + 1)
             .returning(*monthly_usage.c))).mappings().one()
         plan = usage["plan"]
-        rate = entitlement(plan).price
-        if entitlement(plan).quota is not None and usage["scored"] > entitlement(plan).quota:
-            raise HTTPException(402, "Monthly score quota exceeded")
-        if account is not None and rate > 0:
-            await _enforce_spend_cap(session, tenant, month, rate)
-        if rate > 0:
-            await session.execute(insert(meter_outbox).values(receipt_id=receipt, tenant_id=tenant,
-                month=month, quantity=1, plan=plan, unit_usd=rate, state="pending", due_at=now))
         await audit_append(session, tenant, "SCORE", object_id=receipt)
         return result
 
@@ -380,7 +335,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                                         monthly_usage.c.month == month).with_for_update())).mappings().first()
             if usage is None:
                 await session.execute(insert(monthly_usage).values(tenant_id=tenant, month=month,
-                                                                   plan="explorer", scored=0, verified=1, unit_usd=0))
+                                                                   plan="free", scored=0, verified=1, unit_usd=0))
             else:
                 await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
                                                                  monthly_usage.c.month == month)

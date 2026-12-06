@@ -27,7 +27,7 @@ def _mail(monkeypatch):
     return keys, tokens
 
 
-def test_register_creates_explorer_and_emails_hashed_key(db_client, monkeypatch, caplog) -> None:
+def test_register_creates_free_and_emails_hashed_key(db_client, monkeypatch, caplog) -> None:
     keys, _ = _mail(monkeypatch)
     response = db_client.post("/v1/auth/register", json={"email": "  User@Example.COM  "})
     assert response.status_code == 201, response.text

@@ -13,6 +13,7 @@ import os
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
+from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.storage.postgres import PostgresStore
@@ -51,6 +52,9 @@ def create_app() -> FastAPI:
     app.state.usage_counts = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()
+    @app.exception_handler(ScoreLimitExceeded)
+    async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:  # type: ignore[type-arg]
+        return JSONResponse(status_code=429, content=exc.body)
     @app.exception_handler(RequestValidationError)
     async def safe_validation(_: Request, exc: RequestValidationError) -> JSONResponse:  # type: ignore[type-arg]
         return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})

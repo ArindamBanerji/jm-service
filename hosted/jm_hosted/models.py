@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
 Name = Annotated[str, Field(min_length=1, max_length=128)]
-PlanName = Literal["explorer", "builder", "volume", "volume_full", "enterprise"]
+PlanName = Literal["free", "pro", "scale"]
 Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
 class Wire(BaseModel):
     model_config = ConfigDict(extra="forbid")

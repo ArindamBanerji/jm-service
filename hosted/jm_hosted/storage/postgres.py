@@ -127,15 +127,15 @@ class PostgresStore:
             await session.execute(insert(tenants).values(id=tenant_id, email=email, zdr=zdr))
             await session.execute(insert(billing_accounts).values(tenant_id=tenant_id))
             await session.execute(insert(monthly_usage).values(tenant_id=tenant_id, month=month,
-                                                                plan="explorer", scored=0, verified=0,
+                                                                plan="free", scored=0, verified=0,
                                                                 unit_usd=0))
             await session.execute(insert(api_keys).values(id=key_id, tenant_id=tenant_id,
                                                           key_hash=owner_key_hash, role="owner"))
             await append(session, tenant_id, "KEY_CREATE", object_id=key_id)
         return tenant_id
 
-    async def register_explorer(self, email: str, owner_key_hash: str) -> tuple[str, str | None, bool]:
-        """Create one Explorer account or issue a key after a failed first delivery."""
+    async def register_free(self, email: str, owner_key_hash: str) -> tuple[str, str | None, bool]:
+        """Create one Free account or issue a key after a failed first delivery."""
         from jm_hosted.safety.audit import append
         now = datetime.now(timezone.utc)
         month = now.date().replace(day=1)
@@ -157,7 +157,7 @@ class PostgresStore:
             if created:
                 await session.execute(insert(billing_accounts).values(tenant_id=tenant_id))
                 await session.execute(insert(monthly_usage).values(tenant_id=tenant_id, month=month,
-                    plan="explorer", scored=0, verified=0, unit_usd=0))
+                    plan="free", scored=0, verified=0, unit_usd=0))
             active = (await session.execute(select(api_keys.c.id).where(
                 api_keys.c.tenant_id == tenant_id, api_keys.c.role == "owner",
                 api_keys.c.revoked_at.is_(None)).limit(1))).scalar_one_or_none()

@@ -1,4 +1,4 @@
-"""Single-replica billing outbox worker."""
+"""Subscription-event and webhook delivery worker."""
 from __future__ import annotations
 
 import asyncio
@@ -13,9 +13,8 @@ from dakshineshwari_common.egress import no_egress
 import httpx
 from sqlalchemy import delete, select, update
 
-from jm_hosted.billing.metering import min_charge_cents, reconcile_quarantine, seal_month, submit_batch
 from jm_hosted.billing.paddle import PaddleGateway, process_event_safely
-from jm_hosted.db.models import billing_batches, billing_events, deliveries, monthly_usage, public_rate_windows, webhook_configs
+from jm_hosted.db.models import billing_events, deliveries, public_rate_windows, webhook_configs
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.webhook_destination import public_destination
 
@@ -30,43 +29,6 @@ async def run_once(store: PostgresStore, gateway: PaddleGateway | None = None) -
             .where(billing_events.c.processed_at.is_(None)).order_by(billing_events.c.received_at).limit(100))).scalars().all()
     for event_id in pending_events:
         await process_event_safely(store, event_id, gateway)
-    async with store.sessions() as session:
-        closed = (await session.execute(select(monthly_usage.c.tenant_id, monthly_usage.c.month)
-            .where(monthly_usage.c.month < now.date().replace(day=1))
-            .order_by(monthly_usage.c.tenant_id, monthly_usage.c.month))).all()
-    for tenant_id, month in closed:
-        try:
-            await seal_month(store, tenant_id, month,
-                             minimum_cents=min_charge_cents(), now=now)
-        except ValueError:
-            continue
-    if no_egress():
-        return
-    if gateway is None:
-        gateway = PaddleGateway()
-    # A previous billing worker may have died after marking an attempted charge.
-    async with store.sessions.begin() as session:
-        await session.execute(update(billing_batches).where(billing_batches.c.state == "submitting")
-                              .values(state="quarantined"))
-    async with store.sessions() as session:
-        uncertain = (await session.execute(select(billing_batches.c.tenant_id, billing_batches.c.id)
-            .where(billing_batches.c.state == "quarantined").limit(100))).all()
-    for tenant_id, batch_id in uncertain:
-        try:
-            await reconcile_quarantine(store, tenant_id, batch_id, gateway)
-        except ValueError:
-            continue
-    async with store.sessions() as session:
-        ready = (await session.execute(select(billing_batches.c.tenant_id, billing_batches.c.id)
-            .where(billing_batches.c.state == "sealed")
-            .order_by(billing_batches.c.tenant_id, billing_batches.c.month).limit(100))).all()
-    product_id = os.environ.get("PADDLE_USAGE_PRODUCT_ID", "")
-    if product_id:
-        for tenant_id, batch_id in ready:
-            try:
-                await submit_batch(store, tenant_id, batch_id, gateway, product_id)
-            except ValueError:
-                continue
     await deliver_due(store)
 
 

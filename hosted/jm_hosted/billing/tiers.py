@@ -1,35 +1,44 @@
-"""Frozen score prices and tier entitlement policy."""
+"""C6 flat monthly subscription prices and entitlements."""
 from __future__ import annotations
+
+import os
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
-from typing import Literal
+from typing import Literal, cast
 
-Plan = Literal["explorer", "builder", "volume", "volume_full", "enterprise"]
+Plan = Literal["free", "pro", "scale"]
+
 
 @dataclass(frozen=True)
 class Entitlement:
-    price: Decimal
-    quota: int | None
-    writable_spaces: int | None
-    full_analytics: bool
+    price_cents: int
+    decision_limit: int
+    max_spaces: int
+    paddle_price_id_env: str
+
 
 TIERS: dict[Plan, Entitlement] = {
-    "explorer": Entitlement(Decimal("0"), 1000, 1, False),
-    "builder": Entitlement(Decimal("0.005"), None, None, True),
-    "volume": Entitlement(Decimal("0.001"), None, None, False),
-    "volume_full": Entitlement(Decimal("0.004"), None, None, True),
-    "enterprise": Entitlement(Decimal("0"), None, None, True),
+    "free": Entitlement(0, 10_000, 1, "PADDLE_FREE_PRICE_ID"),
+    "pro": Entitlement(1900, 50_000, 5, "PADDLE_PRO_PRICE_ID"),
+    "scale": Entitlement(4900, 250_000, 25, "PADDLE_SCALE_PRICE_ID"),
 }
+
 
 def tier(name: str) -> Entitlement:
     if name not in TIERS:
         raise ValueError("Unknown billing plan")
-    return TIERS[name]  # type: ignore[index]
+    return TIERS[cast(Plan, name)]
+
+
+def paddle_price_id(name: str) -> str:
+    """Return the configured catalog price for a C6 plan."""
+    env_key = tier(name).paddle_price_id_env
+    price_id = os.environ.get(env_key, "")
+    if not price_id:
+        raise ValueError(f"{env_key} not set")
+    return price_id
+
 
 def next_month(today: date) -> date:
     return (today.replace(day=28) + timedelta(days=4)).replace(day=1)
-
-def volume_qualified(committed_daily: int | None, last_complete_30d: int) -> bool:
-    return (committed_daily is not None and committed_daily >= 10_000) or last_complete_30d >= 300_000

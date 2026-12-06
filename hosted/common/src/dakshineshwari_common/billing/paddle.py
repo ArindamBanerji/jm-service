@@ -1,4 +1,4 @@
-"""Paddle signature, durable event intake and exact usage arithmetic."""
+"""Paddle flat subscription configuration, signatures and durable event intake."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -15,8 +15,22 @@ class PaddleConfig:
     api_key: str
     webhook_secret: str
     environment: str
-    base_price_id: str
-    usage_product_id: str
+    free_price_id: str
+    pro_price_id: str
+    scale_price_id: str
+
+    def price_map(self) -> dict[str, str]:
+        """Configured Free, Pro and Scale catalog prices."""
+        prices = {plan: price for plan, price in
+                  (("free", self.free_price_id), ("pro", self.pro_price_id), ("scale", self.scale_price_id)) if price}
+        if len(set(prices.values())) != len(prices):
+            raise ValueError("Paddle plan prices must be distinct")
+        return prices
+
+
+def all_price_ids(config: PaddleConfig) -> set[str]:
+    """Return every configured C6 catalog price, excluding empty IDs."""
+    return set(config.price_map().values())
 
 
 @dataclass(frozen=True)
@@ -49,7 +63,6 @@ async def ingest(repository: EventRepository, event: dict[str, Any]) -> bool:
     except ValueError:
         raise ValueError("Paddle event timestamp invalid") from None
     return await repository.insert_billing_event(event_id, event)
-
 
 def money(value: Any) -> Decimal:
     return Decimal(str(value))

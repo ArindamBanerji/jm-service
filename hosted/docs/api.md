@@ -1,6 +1,6 @@
 # jm-service API reference
 
-All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning and the signed Paddle callback. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Explorer, Builder, Volume, Volume_full and Enterprise plans apply the documented quota and analytics entitlements.
+All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning and the signed Paddle callback. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Free, Pro and Scale have flat monthly subscriptions with decision and space limits.
 
 | Method | Path | Request → response | Access |
 |---|---|---|---|
@@ -15,6 +15,9 @@ All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisionin
 | GET | `/v1/spaces/{space_id}/ledger` | `limit=1..100`, optional cursor → `LedgerPage` | full analytics owner |
 | POST | `/v1/compat/systemone` | `CompatIn` + `Idempotency-Key` → `CompatOut` | authenticated; score quota |
 | GET | `/v1/usage` | — → `Usage` | all authenticated |
+| GET | `/v1/tenants/{tenant_id}/usage` | — → plan, decisions used/limit, spaces used/limit, reset time | owner |
+| POST | `/v1/tenants/{tenant_id}/plan` | `plan` is `free`, `pro`, or `scale` → pending plan | owner |
+| POST | `/v1/tenants/{tenant_id}/checkout` | — → Paddle checkout URL | owner; approved paid plan |
 | POST | `/v1/spaces/{space_id}/webhooks` | `HookIn` → `HookCreated` | full analytics owner |
 | GET | `/v1/spaces/{space_id}/webhooks` | `PageQuery` → `HookPage` | full analytics owner |
 | PATCH | `/v1/spaces/{space_id}/webhooks/{hook_id}` | `HookPatch` → `Hook` | full analytics owner |
@@ -96,7 +99,7 @@ The verifier reads the file on each unsigned sandbox verification. Publish chang
 
 ### Scoring and pagination
 
-Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Explorer permits 1,000 monthly scores; authenticated rate limits are 60/min Explorer, 600/min Builder, and 3,000/min Volume/Enterprise. `429` includes `Retry-After`.
+Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Free allows 10,000 decisions and 1 space per month; Pro allows 50,000 decisions and 5 spaces for $19/month; Scale allows 250,000 decisions and 25 spaces for $49/month. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. Authenticated rate limits are 60/min Free, 600/min Pro, and 3,000/min Scale; rate-limit `429` responses include `Retry-After`.
 
 Ledger cursors are opaque base64/HMAC tokens bound to tenant, space, filters, last sort key, and an upper watermark. Results sort ascending by `(at,event_id,kind)`. The default limit is 50 and the maximum is 100. For ZDR decisions, `factors` is omitted from ledger JSON rather than returned as `null`.
 
@@ -110,4 +113,4 @@ X-JM-Signature: sha256=<hex HMAC-SHA256(secret, timestamp + "." + raw-body)>
 
 Creation returns `signing_secret` once. Lists and updates never return it. Destinations must be HTTPS and resolve only to public addresses. Delivery retries are 1m, 5m, 30m, 2h and 12h, then dead-lettered.
 
-Errors use standard JSON `detail`: `400` malformed cursor/request, `401` missing or invalid key, `402` quota or inactive billing, `403` role/feature denied, `404` absent or foreign resource, `409` contradictory replay, `422` typed validation, `429` rate limit, and `503` unavailable dependency or readiness failure.
+Errors use standard JSON `detail` except the decision-cap `429` body described above: `400` malformed cursor/request, `401` missing or invalid key, `402` past-due billing, `403` role/feature denied, `404` absent or foreign resource, `409` contradictory replay, `422` typed validation, `429` decision cap or rate limit, and `503` unavailable dependency or readiness failure.
