@@ -1,6 +1,23 @@
 #!/bin/sh
 set -eu
 
+if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
+  case "${JM_DB_SCHEMA+x}:${JM_DB_SCHEMA:-}" in
+    :) schema_status=unset ;;
+    x:) schema_status=empty ;;
+    x:jm) schema_status=jm ;;
+    *) schema_status='present but not exactly jm' ;;
+  esac
+  if [ -z "${JM_PURGE_JOURNAL_URL+x}" ]; then
+    journal_status=unset
+  elif [ -z "$JM_PURGE_JOURNAL_URL" ]; then
+    journal_status=empty
+  else
+    journal_status=present
+  fi
+  printf 'JM startup: JM_DB_SCHEMA=%s, JM_PURGE_JOURNAL_URL=%s\n' "$schema_status" "$journal_status" >&2
+fi
+
 python -c "from jm_service import validate_production_config; validate_production_config()"
 
 MAX_RETRIES=5
@@ -21,7 +38,8 @@ if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
     echo "JM hosted requires JM_ENV=production for Railway cutover" >&2
     exit 1
   fi
-  if [ "${JM_DB_SCHEMA:-}" != "jm" ] || [ -z "${JM_PURGE_JOURNAL_URL:-}" ]; then
+  echo "DEBUG: JM_DB_SCHEMA=${JM_DB_SCHEMA:-UNSET} JM_PURGE_JOURNAL_URL=${JM_PURGE_JOURNAL_URL:-UNSET}" >&2
+if [ "${JM_DB_SCHEMA:-}" != "jm" ] || [ -z "${JM_PURGE_JOURNAL_URL:-}" ]; then
     echo "JM hosted requires JM_DB_SCHEMA=jm and JM_PURGE_JOURNAL_URL" >&2
     exit 1
   fi
