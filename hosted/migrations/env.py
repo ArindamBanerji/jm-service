@@ -8,13 +8,13 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from jm_hosted.db.models import metadata
+from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.schema import jm_schema
 
 config = context.config
 if config.config_file_name and config.get_section("loggers"):
     fileConfig(config.config_file_name)
-url = os.environ.get("DATABASE_URL", "sqlite:///./test.db")
-url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+url, connect_args = normalize_database_url(os.environ.get("DATABASE_URL", "sqlite:///./test.db"))
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 target_metadata = metadata
 
@@ -49,7 +49,9 @@ else:
 
     if "+asyncpg" in url:
         async def run_async() -> None:
-            engine = async_engine_from_config(config.get_section(config.config_ini_section, {}), prefix="sqlalchemy.", poolclass=pool.NullPool)
+            engine = async_engine_from_config(config.get_section(config.config_ini_section, {}),
+                                              prefix="sqlalchemy.", poolclass=pool.NullPool,
+                                              connect_args=connect_args)
             async with engine.connect() as connection:
                 await connection.run_sync(migrate)
             await engine.dispose()

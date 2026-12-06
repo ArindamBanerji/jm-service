@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 
 from jm_hosted.db.models import (api_keys, billing_accounts, billing_events, decisions, monthly_usage, observations,
                                   public_rate_windows, rate_windows, spaces, tenants)
+from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.erasure import ErasureJournal, async_url, event_bindings
 from jm_hosted.storage.purge import erase, lock_billing_intake
 from jm_hosted.storage.schema import jm_schema
@@ -23,7 +24,8 @@ from jm_hosted.storage.schema import jm_schema
 
 class PostgresStore:
     def __init__(self, url: str, *, engine: AsyncEngine | None = None) -> None:
-        database_url = async_url(url)
+        normalized_url, ssl_connect_args = normalize_database_url(url)
+        database_url = async_url(normalized_url)
         schema = jm_schema(database_url.get_backend_name())
         if engine is None:
             pool_options: dict[str, int] = {}
@@ -32,7 +34,8 @@ class PostgresStore:
                 if pool_size < 1:
                     raise ValueError("DATABASE_POOL_SIZE must be positive")
                 pool_options = {"pool_size": pool_size, "max_overflow": 5}
-            connect_args = {"server_settings": {"search_path": schema}} if schema else {}
+            connect_args: dict[str, Any] = {"server_settings": {"search_path": schema}} if schema else {}
+            connect_args.update(ssl_connect_args)
             engine = create_async_engine(database_url, hide_parameters=True,
                                          connect_args=connect_args, **pool_options)
             if engine.dialect.name == "sqlite":

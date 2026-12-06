@@ -12,6 +12,8 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from jm_hosted.storage.database_url import normalize_database_url
+
 schema = MetaData()
 requests = Table("jm_erasure_requests", schema,
     Column("tenant_id", String(36), primary_key=True),
@@ -63,7 +65,8 @@ def event_bindings(event: dict[str, Any]) -> set[str]:
 
 class ErasureJournal:
     def __init__(self, url: str, product: URL) -> None:
-        journal = async_url(url)
+        normalized_url, connect_args = normalize_database_url(url)
+        journal = async_url(normalized_url)
         if journal.get_backend_name() == "sqlite" and journal.database in (None, "", ":memory:"):
             raise ValueError("Use a durable erasure database")
         if journal.get_backend_name() == product.get_backend_name():
@@ -72,7 +75,8 @@ class ErasureJournal:
                     raise ValueError("Use a separate durable erasure database")
             elif journal.database == product.database and journal.host == product.host and journal.port == product.port:
                 raise ValueError("Use a separate durable erasure database")
-        self.engine = create_async_engine(journal, hide_parameters=True)
+        self.engine = create_async_engine(journal, hide_parameters=True,
+                                          connect_args=connect_args)
 
     def _insert_new(self, table: Table) -> Insert:
         if self.engine.dialect.name == "postgresql":
