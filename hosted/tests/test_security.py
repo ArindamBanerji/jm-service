@@ -23,14 +23,14 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.db.models import decisions, observations
-from jm_hosted.main import create_app
+from tests.p3_helpers import isolated_app
 from jm_hosted.middleware import auth as auth_middleware
 from jm_hosted.scoring.oracle import TrustedEvidence
 from jm_hosted.storage.postgres import PostgresStore
 
 
 @pytest.fixture
-def security_db(recovery_postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, str, str]]:
+def security_db(recovery_postgres_url: str, api_environment: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, str, str]]:
     """Use the guarded local PostgreSQL target in an isolated migrated schema."""
     base = make_url(recovery_postgres_url)
     schema = "jm_security_" + uuid4().hex
@@ -59,8 +59,7 @@ async def _service(security_db: tuple[str, str, str]) -> AsyncIterator[tuple[htt
     url, schema, _ = security_db
     engine = create_async_engine(url, connect_args={"server_settings": {"search_path": schema}})
     store = PostgresStore(url, engine=engine)
-    app = create_app()
-    app.state.store = store
+    app = isolated_app(url, store)
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
                                      base_url="http://testserver") as client:

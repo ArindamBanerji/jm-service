@@ -4,7 +4,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
-import os
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
@@ -30,13 +29,6 @@ class Cursor(BaseModel):
     upper: Annotated[int, Field(gt=0, le=2**63 - 1)]
     end: SortKey
     last: SortKey
-
-
-def _signing_key() -> bytes:
-    key = os.environ.get("CURSOR_SIGNING_KEY", "").strip().encode()
-    if len(key) < 32:
-        raise HTTPException(503, "Cursor signing key unavailable")
-    return key
 
 
 def _encode(raw: bytes) -> bytes:
@@ -71,7 +63,7 @@ async def _require_space_access(session: AsyncSession, tenant: str, space_id: UU
     account = (await session.execute(select(latest_plan.label("plan"), billing_accounts.c.account_status,
         billing_accounts.c.pending_plan, billing_accounts.c.effective_at)
         .select_from(spaces.outerjoin(billing_accounts, billing_accounts.c.tenant_id == spaces.c.tenant_id))
-        .where(spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)))).one_or_none()
+        .where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)))).one_or_none()
     if account is None:
         raise HTTPException(404, "Space not found")
     if account.account_status == "past_due":
@@ -104,7 +96,7 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
     scope = events.space_id == str(space_id)
     async with store.sessions() as session:
         await _require_space_access(session, tenant, space_id)
-        key = _signing_key()
+        key = request.app.state.settings.cursor_signing_key.strip().encode()
         position = _read_cursor(cursor, key, tenant, space_id) if cursor is not None else None
         if position is None:
             # Both maxima see the same committed rows, using their respective indexes.

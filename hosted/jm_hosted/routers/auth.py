@@ -50,20 +50,13 @@ def _store(request: Request) -> PostgresStore:
     return cast(PostgresStore, store)
 
 
-def _pepper() -> str:
-    pepper = os.environ.get("KEY_PEPPER", "")
-    if not pepper:
-        raise HTTPException(503, "Authentication unavailable")
-    return pepper
-
-
 @router.post("/auth/register", status_code=201)
 async def register(payload: EmailIn, request: Request, response: Response) -> dict[str, str]:
     if no_egress() or not os.environ.get("RESEND_API_KEY"):
         raise HTTPException(503, "Email delivery unavailable")
     key = secrets.token_urlsafe(32)
     store = _store(request)
-    tenant_id, key_id, created = await store.register_free(payload.email, hash_key(key, _pepper()))
+    tenant_id, key_id, created = await store.register_free(payload.email, hash_key(key, request.app.state.settings.key_pepper))
     if key_id is None:
         response.status_code = 200
         return {"tenant_id": tenant_id, "message": "Account already exists; use recovery if needed"}
@@ -88,7 +81,7 @@ async def recover(payload: EmailIn, request: Request, background: BackgroundTask
         if row is not None:
             if store.journal is None or not await store.journal.requested(str(row.id)):
                 await session.execute(update(tenants).where(tenants.c.id == row.id)
-                    .values(recovery_token_hash=hash_key(token, _pepper()),
+                    .values(recovery_token_hash=hash_key(token, request.app.state.settings.key_pepper),
                             recovery_token_expires=now + timedelta(minutes=15)))
                 recipient = str(row.email)
     if recipient is not None:
@@ -104,7 +97,7 @@ async def _deliver_recovery(recipient: str, token: str) -> None:
 @router.post("/auth/recover/confirm")
 async def confirm_recovery(payload: ConfirmIn, request: Request) -> dict[str, str]:
     store = _store(request)
-    digest = hash_key(payload.token, _pepper())
+    digest = hash_key(payload.token, request.app.state.settings.key_pepper)
     now = datetime.now(timezone.utc)
     key = secrets.token_urlsafe(32)
     key_id = str(uuid4())
@@ -130,7 +123,7 @@ async def confirm_recovery(payload: ConfirmIn, request: Request) -> dict[str, st
         for old_id in old_ids:
             await audit_append(session, tenant_id, "KEY_REVOKE", object_id=str(old_id))
         await session.execute(insert(api_keys).values(id=key_id, tenant_id=tenant_id,
-            key_hash=hash_key(key, _pepper()), role="owner"))
+            key_hash=hash_key(key, request.app.state.settings.key_pepper), role="owner"))
         await audit_append(session, tenant_id, "KEY_CREATE", object_id=key_id)
         await session.execute(update(tenants).where(tenants.c.id == tenant_id)
             .values(recovery_token_hash=None, recovery_token_expires=None))

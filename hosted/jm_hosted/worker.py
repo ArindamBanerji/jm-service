@@ -59,7 +59,7 @@ async def _send(row: dict[str, Any], timestamp: str) -> int:
 
 async def deliver_due(store: PostgresStore, *, now: datetime | None = None) -> int:
     """Lease one row per send. The monotonic attempt number fences completion."""
-    if no_egress():
+    if no_egress() or not os.environ.get("HOOK_ENCRYPTION_KEY"):
         return 0
     current = now or datetime.now(timezone.utc)
     abandoned = (deliveries.c.state == "sending") & (deliveries.c.lease_until <= current)
@@ -123,7 +123,7 @@ async def main() -> None:
         raise RuntimeError("DATABASE_URL required")
     store = PostgresStore(url)
     try:
-        gateway = None if no_egress() else PaddleGateway()
+        gateway = PaddleGateway() if not no_egress() and os.environ.get("PADDLE_API_KEY") else None
         while True:
             await run_once(store, gateway)
             await asyncio.sleep(60)

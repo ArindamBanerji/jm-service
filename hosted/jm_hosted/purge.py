@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import select
+from jm_hosted.config import Settings
 from jm_hosted.db.models import tenants
 from jm_hosted.storage.postgres import PostgresStore
 
@@ -61,6 +62,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("start-worker", help="replay before starting the hosted worker")
     args = parser.parse_args(argv)
     if args.command in {"start-api", "start-worker"}:
+        if args.command == "start-api":
+            Settings().validate_startup()
         status = asyncio.run(execute("replay", None))
         if status:
             return status

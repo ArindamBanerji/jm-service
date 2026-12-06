@@ -69,7 +69,7 @@ def test_health_unavailable_when_database_is_unreachable(client: TestClient) -> 
 
 
 def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
-    cast(Any, client.app).state.store = _RevisionStore("011_c6_plans")
+    cast(Any, client.app).state.store = _RevisionStore("013_space_deletion")
     assert client.get("/health").json()["status"] == "ok"
     cast(Any, client.app).state.store = _RevisionStore("010_self_serve_auth")
     response = client.get("/health")
@@ -77,14 +77,14 @@ def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
     assert response.json()["status"] == "unavailable"
 
 
-def test_health_returns_unavailable_for_refused_postgres_connection(monkeypatch) -> None:
+def test_health_returns_unavailable_for_refused_postgres_connection(monkeypatch, api_environment) -> None:
     # Reserve a loopback port without listening so the real asyncpg connect is refused.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as unused:
         unused.bind(("127.0.0.1", 0))
         port = unused.getsockname()[1]
         monkeypatch.setenv("DATABASE_URL", f"postgresql://probe@127.0.0.1:{port}/probe")
         monkeypatch.setenv("JM_VERSION", "refusal-probe")
-        monkeypatch.delenv("JM_PURGE_JOURNAL_URL", raising=False)
+        monkeypatch.setenv("JM_DB_SCHEMA", "jm")
         with TestClient(create_app()) as api:
             response = api.get("/health")
             assert response.status_code == 503

@@ -36,12 +36,14 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             raise HTTPException(404, "Receipt not found")
         if payload.executed_action not in space.config.actions:
             raise HTTPException(422, "Unknown action")
-        evidence = resolve_evidence(request, decision, space.config.oracle_policy, payload)
+        evidence, evidence_source = resolve_evidence(request, decision, space.config.oracle_policy,
+                                                     payload, space.evidence_policy)
         if evidence.observed_at != payload.observed_at:
             raise HTTPException(422, "Observation time does not match trusted evidence")
         if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
             raise HTTPException(422, "Observation time is invalid")
-        digest = hashlib.sha256(json.dumps({"request": payload.model_dump(mode="json", exclude={"signed_evidence"}), "evidence": {
+        digest = hashlib.sha256(json.dumps({"request": payload.model_dump(mode="json", exclude={"signed_evidence"}),
+            "evidence_source": evidence_source, "evidence": {
             "tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
             "reference_id": evidence.reference_id, "evidence_id": evidence.evidence_id,
             "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
@@ -59,10 +61,16 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
         candidate_finals = dict(request.app.state.finals)
+        sources = {receipt: saved["response"].evidence_source
+                   for (receipt, _), saved in request.app.state.observations.items()
+                   if saved["response"].verdict != "NO_LABEL"}
         if verdict != "NO_LABEL":
             candidate_finals[payload.receipt_id] = verdict
+            sources[payload.receipt_id] = evidence_source
         scoped = [d for d in request.app.state.decisions.values() if d.tenant == tenant and d.space_id == space_id]
-        current_gate = category_gate(decision.category, scoped, candidate_finals)
+        current_gate = category_gate(decision.category, scoped, candidate_finals, sources,
+                                     empty_basis="attested" if space.evidence_policy == "attested_only"
+                                     else "reported")
         window = sorted((d for d in scoped if d.category == decision.category),
                         key=lambda d: (d.scored_at, d.receipt_id))[-100:]
         learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN"
@@ -79,7 +87,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             request.app.state.finals[payload.receipt_id] = verdict
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
-                                learned=learned, revision=space.revision)
+                                learned=learned, revision=space.revision, evidence_source=evidence_source)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
         if verdict != "NO_LABEL":
             for (hook_tenant, hook_space, hook_id), hook in request.app.state.webhooks.items():

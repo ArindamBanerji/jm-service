@@ -3,18 +3,29 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from jm_hosted.models import Health
-from jm_hosted.storage.schema import version_table
+from jm_hosted.models import Health, MisconfiguredHealth
 router = APIRouter()
-@router.get("/health", response_model=Health)
+
+
+def configuration_response(request: Request) -> JSONResponse:  # type: ignore[type-arg]
+    settings = request.app.state.settings
+    if settings.configuration_errors:
+        return JSONResponse(status_code=503, content=MisconfiguredHealth(
+            missing=sorted(settings.configuration_errors)).model_dump())
+    return JSONResponse(status_code=503, content={"status": "unavailable", "version": settings.jm_version})
+
+
+@router.get("/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})
 async def health(request: Request) -> Health | JSONResponse:  # type: ignore[type-arg]
+    if not request.app.state.in_memory and request.app.state.settings.configuration_errors:
+        return configuration_response(request)
     store = request.app.state.store
     if store is not None:
         try:
             async with store.sessions() as session:
-                table = version_table(store.engine.dialect.name) if hasattr(store, "engine") else "alembic_version"
+                table = getattr(store, "version_table", "alembic_version")
                 revision = (await session.execute(text(f"SELECT version_num FROM {table}"))).scalar_one()
-            if revision != "011_c6_plans":
+            if revision != "013_space_deletion":
                 raise ValueError("Database revision mismatch")
         except (SQLAlchemyError, OSError, ValueError):
             return JSONResponse(status_code=503, content=Health(status="unavailable", version=request.app.state.settings.jm_version).model_dump())

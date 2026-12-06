@@ -1,0 +1,76 @@
+"""Public Free signup with a one-time owner key response."""
+from __future__ import annotations
+
+from math import ceil
+from time import monotonic
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from jm_hosted.billing.tiers import tier
+from jm_hosted.db.models import tenants
+from jm_hosted.routers.admin import provision_owner
+from jm_hosted.routers.auth import EmailIn
+
+router = APIRouter()
+_WINDOW_SECONDS = 3600
+_MAX_ATTEMPTS = 5
+
+
+class RegistrationOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    api_key: str
+    tenant_id: UUID
+    tier: Literal["free"]
+    decisions_per_month: int
+    spaces: int
+
+
+def enforce_rate_limit(request: Request) -> JSONResponse | None:
+    """Count all requests by socket peer IP for this app process."""
+    address = request.client.host if request.client is not None else "unknown"
+    now = monotonic()
+    with request.app.state.registration_lock:
+        attempts: dict[str, list[float]] = request.app.state.registration_attempts
+        for key, values in list(attempts.items()):
+            kept = [value for value in values if now - value < _WINDOW_SECONDS]
+            if kept:
+                attempts[key] = kept
+            else:
+                del attempts[key]
+        recent = attempts.setdefault(address, [])
+        if len(recent) >= _MAX_ATTEMPTS:
+            retry_after = max(1, ceil(_WINDOW_SECONDS - (now - recent[0])))
+            return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
+                                headers={"Retry-After": str(retry_after)})
+        recent.append(now)
+    return None
+
+
+async def _email_registered(request: Request, email: str) -> bool:
+    store = request.app.state.store
+    if store is None:
+        raise HTTPException(503, "Database is unavailable")
+    async with store.sessions() as session:
+        existing = (await session.execute(select(tenants.c.id).where(
+            func.lower(tenants.c.email) == email).limit(1))).scalar_one_or_none()
+    return existing is not None
+
+
+@router.post("/register", status_code=201, response_model=RegistrationOut)
+async def register(payload: EmailIn, request: Request, response: Response) -> RegistrationOut:
+    if await _email_registered(request, payload.email):
+        raise HTTPException(409, "email already registered")
+    try:
+        tenant_id, token = await provision_owner(request, payload.email, False, key_prefix="jm_sk_")
+    except IntegrityError:
+        raise HTTPException(409, "email already registered") from None
+    response.headers["Cache-Control"] = "no-store"
+    free = tier("free")
+    return RegistrationOut(api_key=token, tenant_id=UUID(tenant_id), tier="free",
+                           decisions_per_month=free.decision_limit, spaces=free.max_spaces)

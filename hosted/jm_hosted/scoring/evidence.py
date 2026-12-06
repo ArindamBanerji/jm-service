@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import timezone
+from datetime import timedelta, timezone, datetime
 from pathlib import Path
 from typing import cast
 from uuid import UUID
@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
 from pydantic import AwareDatetime, TypeAdapter, ValidationError
 
-from jm_hosted.models import Name, Opaque, VerifyIn, Wire
+from jm_hosted.models import EvidencePolicy, EvidenceSource, Name, Opaque, VerifyIn, Wire
 from jm_hosted.scoring.oracle import Decision, EvidenceState, TrustedEvidence
 
 
@@ -72,23 +72,28 @@ def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
 
 
 def resolve_evidence(request: Request, decision: Decision, policy: str,  # type: ignore[type-arg]
-                     payload: VerifyIn) -> TrustedEvidence:
+                     payload: VerifyIn, evidence_policy: EvidencePolicy) -> tuple[TrustedEvidence, EvidenceSource]:
+    if payload.observed_at > datetime.now(timezone.utc) + timedelta(hours=24):
+        raise HTTPException(422, "Observation time is invalid")
     envelope = payload.signed_evidence
     if envelope is None:
-        environment = request.app.state.settings.jm_env
-        if environment not in {"development", "sandbox"}:
+        if evidence_policy == "attested_only":
             raise HTTPException(422, "Signed evidence required")
+        environment = request.app.state.settings.jm_env
         if environment == "sandbox":
             path = os.environ.get("JM_SANDBOX_EVIDENCE_FILE")
             if path:
-                return _file_evidence(path, decision, policy, payload)
-        fixture = cast(TrustedEvidence | None, request.app.state.evidence.get(
-            (decision.tenant, decision.receipt_id, payload.evidence_id)))
-        if fixture is None:
-            raise HTTPException(404, "Evidence not found")
-        if fixture.evidence_id != payload.evidence_id:
-            raise HTTPException(422, "Fixture evidence ID mismatch")
-        return fixture
+                return _file_evidence(path, decision, policy, payload), "reported"
+        if environment in {"development", "sandbox"}:
+            fixture = cast(TrustedEvidence | None, request.app.state.evidence.get(
+                (decision.tenant, decision.receipt_id, payload.evidence_id)))
+            if fixture is not None:
+                if fixture.evidence_id != payload.evidence_id:
+                    raise HTTPException(422, "Fixture evidence ID mismatch")
+                return fixture, "reported"
+        return TrustedEvidence(decision.tenant, decision.receipt_id, decision.reference_id,
+                               payload.evidence_id, payload.observed_at, "success",
+                               payload.executed_action), "reported"
 
     try:
         observed_at = payload.observed_at.astimezone(timezone.utc)
@@ -117,4 +122,4 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,  # type:
     if (envelope.state == "success") != (envelope.successful_action is not None):
         raise HTTPException(422, "Inconsistent evidence outcome")
     return TrustedEvidence(decision.tenant, decision.receipt_id, decision.reference_id,
-                           payload.evidence_id, observed_at, envelope.state, envelope.successful_action)
+                           payload.evidence_id, observed_at, envelope.state, envelope.successful_action), "attested"

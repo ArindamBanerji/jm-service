@@ -40,7 +40,7 @@ def test_telemetry_uses_route_template(client: TestClient, caplog) -> None:
 
 def test_enterprise_api_serves_local_schema_without_cdn_pages(monkeypatch) -> None:
     monkeypatch.setenv("ENTERPRISE_NO_EGRESS", "true")
-    with TestClient(create_app()) as api:
+    with TestClient(create_app(in_memory=True)) as api:
         assert api.get("/docs").status_code == 404
         assert api.get("/redoc").status_code == 404
         assert "paths" in api.get("/openapi.json").json()

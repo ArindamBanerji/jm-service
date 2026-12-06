@@ -16,6 +16,7 @@ if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
     journal_status=present
   fi
   printf 'JM startup: JM_DB_SCHEMA=%s, JM_PURGE_JOURNAL_URL=%s\n' "$schema_status" "$journal_status" >&2
+  python -c "from jm_hosted.config import Settings; Settings().validate_startup(railway_cutover=True)"
 fi
 
 python -c "from jm_service import validate_production_config; validate_production_config()"
@@ -34,14 +35,6 @@ done
 echo "Migration complete"
 
 if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
-  if [ "${JM_ENV:-}" != "production" ]; then
-    echo "JM hosted requires JM_ENV=production for Railway cutover" >&2
-    exit 1
-  fi
-  if [ "${JM_DB_SCHEMA:-}" != "jm" ] || [ -z "${JM_PURGE_JOURNAL_URL:-}" ]; then
-    echo "JM hosted requires JM_DB_SCHEMA=jm and JM_PURGE_JOURNAL_URL" >&2
-    exit 1
-  fi
   (cd /app/hosted && python -m alembic upgrade head)
   echo "JM migration complete"
   python -m jm_hosted.purge replay

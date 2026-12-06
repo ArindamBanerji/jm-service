@@ -21,6 +21,7 @@ from jm_hosted.db.models import decisions, ledger_events, meter_outbox, monthly_
 from jm_hosted.models import Reference, ScoreIn, SpaceCreate, VerifyIn
 from jm_hosted.scoring.oracle import TrustedEvidence
 from jm_hosted.storage import flows
+from jm_hosted.config import Settings
 from jm_hosted.storage.postgres import PostgresStore
 
 pytestmark = pytest.mark.timeout(30)
@@ -71,7 +72,7 @@ def flow_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _request() -> Request:
-    app = SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(jm_env="development"), evidence={}))
+    app = SimpleNamespace(state=SimpleNamespace(settings=Settings(), evidence={}))
     return Request({"type": "http", "app": app, "headers": []})
 
 
@@ -458,3 +459,23 @@ def test_c12_concurrent_valid_invalid_score_rollback(pg_schema: PgSchema) -> Non
 
     asyncio.run(run())
 
+
+
+@pytest.mark.parametrize("dialect", ["sqlite", "postgresql"])
+@pytest.mark.asyncio
+async def test_concurrent_creates_share_one_free_slot(dialect, migrated_url, request):
+    store = (PostgresStore(migrated_url) if dialect == "sqlite"
+             else request.getfixturevalue("pg_schema").store())
+    try:
+        tenant_id, _ = await _setup(store, spaces_count=0)
+        async def create():
+            return await flows.create_space(store, tenant_id, _config(), _request())
+        results = await _race(create, create)
+        assert sum(isinstance(result, HTTPException) and result.status_code == 409
+                   for result in results) == 1
+        rows = await store.list_spaces(tenant_id)
+        assert len(rows) == 1
+        assert await store.delete_space(tenant_id, rows[0]["id"])
+        assert await create()
+    finally:
+        await store.close()

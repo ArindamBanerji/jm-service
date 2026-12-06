@@ -2610,3 +2610,123 @@ The live provider backup window, archive expiry and ingress log retention requir
 - Files modified: `hosted/common/src/dakshineshwari_common/billing/paddle.py`; `hosted/jm_hosted/billing/{tiers,paddle,metering}.py`; `hosted/jm_hosted/db/models.py`; `hosted/jm_hosted/main.py`; `hosted/jm_hosted/middleware/auth.py`; `hosted/jm_hosted/models.py`; `hosted/jm_hosted/routers/{admin,auth,health,jev,ledger,usage,webhooks}.py`; `hosted/jm_hosted/storage/{flows,postgres}.py`; `hosted/jm_hosted/worker.py`; `hosted/migrations/{schema.py,versions/004_usage.py}`; billing, concurrency, migration, recovery, admin, ledger, operations, isolation, signup and tenant purge tests; `hosted/docs/{api,runbook,railway-shared-deploy,tenant-erasure}.md`; both Markdown copies and the HTML copy of `jm-service Plan`.
 - File created: `hosted/migrations/versions/011_c6_plans.py`. No files removed.
 - Deployment prerequisite: migrate existing paid Paddle subscriptions to their Pro or Scale catalog prices and validate signed activation, cancellation and plan changes in Paddle Sandbox. The database migration does not alter provider subscriptions; no live Paddle calls were made in this task.
+
+## C7-REGISTER: Self-Serve Registration
+
+- Date: 2026-12-05
+- Status: PASS for local validation; no deployment performed.
+- Endpoint: `POST /register` in hosted JM, exposed as `POST /jm/register` by the combined app.
+- Auth: no API key or operator token required. The existing operator `/v1/tenants` route retains its token check.
+- Rate limit: 5 requests per socket peer IP per rolling hour, held in process memory; invalid requests count and a blocked request returns `429` with `Retry-After`.
+- Response: one-time raw `jm_sk_` owner key, UUID `tenant_id`, `tier=free`, `decisions_per_month=10000`, `spaces=1`; successful responses use `Cache-Control: no-store`.
+- Provisioning: shared atomic tenant/owner-key helper reused by operator and public routes. Email format and case-insensitive duplicates are checked; duplicates return `409` with `email already registered`.
+- New tests: `test_register_returns_free_owner_key_once`, `test_register_duplicate_email_is_conflict`, `test_register_rejects_existing_operator_email_case_insensitively`, `test_register_invalid_email_is_422`, `test_register_empty_body_is_422`, `test_registered_owner_key_can_score`, `test_register_sixth_request_from_same_ip_is_429`, `test_register_invalid_requests_also_consume_ip_limit`, `test_mounted_registration_stays_public`, and `test_public_jm_registration_reaches_combined_route`.
+- Full hosted suite: 289 passed, 4 skipped, 0 failed (baseline: 280 passed, 4 skipped). Combined app tests: 5 passed. mypy: clean, 52 hosted source files. `git diff --check`: clean.
+- Files created: `hosted/jm_hosted/routers/register.py`, `hosted/tests/test_register.py`.
+- Files modified: `combined_app.py`, `hosted/jm_hosted/routers/admin.py`, `hosted/jm_hosted/main.py`, `hosted/jm_hosted/middleware/auth.py`, `hosted/tests/test_mount_auth.py`, `tests/test_combined_app.py`, `hosted/docs/api.md`, `docs/session_state.md`.
+- Security limit: this immediate-key route does not verify mailbox ownership, so its email is an unverified account identifier. The requested in-memory IP throttle is per process and relies on the socket peer IP; a shared limit and trusted proxy configuration are needed if deployment spans replicas or proxies.
+
+## C8-DIAG: Railway checkpoint key unavailable
+
+- Date: 2026-12-05
+- Status: DIAGNOSED; read-only code investigation, no deployed environment inspected or code changed.
+- Cause: `hosted/jm_hosted/storage/flows.py:35-37` reads `ZDR_MASTER_KEY` from the process environment, encodes it as UTF-8, and returns HTTP 503 `Checkpoint key unavailable` when the result is shorter than 32 bytes. `CURSOR_SIGNING_KEY` does not satisfy this check.
+- Signing/checkpoint environment reads: `ZDR_MASTER_KEY` in `hosted/jm_hosted/storage/flows.py:35` for space checkpoint MACs and ZDR commitments; `CURSOR_SIGNING_KEY` in `hosted/jm_hosted/routers/ledger.py:36` for ledger cursor HMACs. The ledger key is stripped and also requires at least 32 UTF-8 bytes. Other key settings in hosted are for API keys, Paddle, evidence, and webhook encryption, not the space checkpoint.
+- Loading: `hosted/jm_hosted/main.py` does not load or store the checkpoint key in `app.state`. `_secret()` reads `ZDR_MASTER_KEY` when a database-backed space is created, restored, scored, or verified. Health checks database revision only and can return `ok` while this key is absent.
+- Required Railway value: set `ZDR_MASTER_KEY` to a stable secret string of at least 32 UTF-8 bytes in the JM service environment and restart/redeploy the process so it sees the variable. No base64 or hex decoding is performed; the literal environment string is used as HMAC key bytes. Use the same value across replicas. If existing spaces or ZDR decisions were signed with an earlier value, restore that exact value; changing it invalidates their checkpoint MACs and ZDR commitments. A 37-character `CURSOR_SIGNING_KEY` is sufficient for cursors if it remains at least 32 bytes after stripping, but has no effect on space creation.
+
+## C9-DIAG: Verify + Usage Diagnostics
+
+- Date: 2026-12-05
+- Status: DIAGNOSED from source; no application or SDK code changed and no Railway request made.
+- `signed_evidence`: required for every production verify, regardless of `free`/`pro`/`scale` plan or `oracle_policy`. `hosted/jm_hosted/storage/flows.py:241` calls `resolve_evidence`; `hosted/jm_hosted/scoring/evidence.py:76-81` returns 422 `Signed evidence required` whenever the envelope is absent and `JM_ENV` is neither `development` nor `sandbox`. The only unsigned paths use a preloaded development fixture or sandbox evidence file; there is no production free-tier/default-policy exception. `oracle_policy` is a required arbitrary space name, not a built-in `default` bypass.
+- Envelope fields: `key_id`, `state` (`pending`, `review`, `immature`, `ambiguous`, `success`), `successful_action` (executed action for success, null otherwise), and `signature` (128 lowercase hex characters, Ed25519 signature). The outer verify request also supplies `receipt_id`, `evidence_id`, aware `observed_at`, and `executed_action`; ZDR may require original `factors` when learning.
+- Signature: the customer-side adapter signs canonical ASCII JSON with sorted keys, `ensure_ascii=True`, compact separators, and fields `protocol=jm-evidence-v1`, `key_id`, `tenant_id`, `space_id`, `receipt_id`, `reference_id`, `oracle_policy`, `evidence_id`, UTC `observed_at` with microseconds, `executed_action`, `state`, and `successful_action`. The adapter holds an Ed25519 private key. The server reads its raw 32-byte public key as 64 hex digits from `JM_EVIDENCE_PUBLIC_KEYS[tenant_id][oracle_policy][key_id]` (see `hosted/jm_hosted/scoring/evidence.py:59-68` and `hosted/docs/api.md`).
+- SDK auto-generation: signing can be packaged into the SDK only after it has the full claims and a customer-held private key. The current server has no self-service evidence-key registration API; a newly generated key would still need its public key provisioned in `JM_EVIDENCE_PUBLIC_KEYS` on each replica. The SDK cannot make unsigned production verification work alone.
+- Quickstart recommendation: introduce an explicit `self_report_v1` free-tier oracle policy and an unsigned outcome contract, authenticated to an owner/verifier key. Pass the resolved plan into evidence resolution and create a separately identified self-reported evidence path; do not silently treat an absent signature as verified success. The current `VerifyIn` has no unsigned `state`/`successful_action` fields, so merely removing the 422 is insufficient. Decide explicitly whether self-reported final labels may open the conservation gate or update centroids; otherwise an unsigned quickstart can record `NO_LABEL` but cannot demonstrate a learning/open gate. A stronger alternative is self-service public-key registration plus SDK signing, retaining independent signed evidence.
+- Server Usage plan values: exactly `Literal["free", "pro", "scale"]` in `hosted/jm_hosted/models.py:11,121`, with the same three tier keys in `hosted/jm_hosted/billing/tiers.py:10-25`. `hosted/jm_hosted/routers/usage.py` emits `free` for its in-memory fallback and a current or stored plan for database-backed usage. `graph-attention-engine-v50/graph_attention_engine/hosted/models.py:92` still lists legacy plans and needs its `Usage.plan` Literal updated to these three values in the GAE repo.
+
+## C10-EVIDENCE: Optional Signed Evidence + Per-Space Policy
+
+- Date: 2026-12-05
+- Status: PASS for local hosted code, migration and tests; no Railway deployment or live PostgreSQL migration performed.
+- Baseline: 289 passed, 4 skipped. Migration: `012_evidence_policy`, with `spaces.evidence_policy` default `reported` and `observations.evidence_source` default `attested` for legacy rows; both columns have database CHECK constraints. Existing observation response JSON is backfilled for ledger/replay compatibility. SQLite upgrade and downgrade roundtrip passed; PostgreSQL migration SQL compiled offline.
+- Evidence policy: `reported` (default) accepts unsigned successful-action self-reports, which can open the gate and update centroids. `attested_only` rejects every unsigned verify with 422, including in development. Signed evidence is validated under either policy. The stored space policy is passed into the resolver; no client-supplied evidence source is accepted.
+- Evidence source: server-set `reported` or `attested` in the observation row, verification response and ledger's stored verification data. Idempotent exact replay returns the saved response; conflicting evidence and a second final judgment return 409.
+- Gate: final labels in the most recent 100 issued scores carry `reported_count`, `attested_count`, and `evidence_basis` (`reported`, `attested`, or `mixed`). Empty categories show the space policy as their basis. The 20-label conservation threshold is unchanged.
+- Time guard: observations more than 24 hours in the future return 422; the existing score-time-to-current-time validation remains in force.
+- New tests: 11 in `hosted/tests/test_evidence_policy.py` (reported and attested paths, mixed gate, defaults, invalid policy, learning, replay conflict, future time and legacy migration backfill). Existing signed evidence and migration contract tests were updated for per-space policy and new columns/checks.
+- Full suite: 300 passed, 4 skipped (`hosted/tests/`, `--timeout=120`), up 11 from baseline. Focused evidence tests: 11 passed with `--timeout=60`. Hosted mypy: clean (52 package files; 53 including new test). `git diff --check`: clean.
+- Files created: `hosted/migrations/versions/012_evidence_policy.py`, `hosted/tests/test_evidence_policy.py`. Files modified for C10: `hosted/jm_hosted/{models.py,db/models.py,scoring/evidence.py,scoring/gate.py,storage/flows.py,routers/spaces.py,routers/verify.py,routers/gate.py,routers/health.py}`, `hosted/migrations/versions/{001_spaces.py,002_decisions.py}`, `hosted/tests/{test_signed_evidence.py,test_migrations.py,test_operations.py}`, `hosted/docs/{api.md,runbook.md,railway-shared-deploy.md}`, `docs/session_state.md`.
+- Rollback note: migration downgrade removes the new columns but retains provenance in observation response JSON so a later upgrade does not relabel reported evidence as attested. Deploying the older strict response model against those downgraded rows would require a separate compatibility plan.
+- GAE SDK TODO (separate repo/prompt; not changed here): update `Usage.plan` to `free`/`pro`/`scale` and update strict `SpaceConfig`, `Space`, `Gate`, and `Verification` response models for the new evidence fields. Until then, SDK parsing of new server responses remains incompatible.
+
+## C11-AUDIT: Space Quota + Env Var Startup Validation
+
+- Date: 2026-12-05
+- Status: PASS (local hosted API, SQLite and PostgreSQL).
+- Baseline: `python -m pytest tests/ -q --timeout=120 --tb=no` in `hosted/` returned 300 passed, 4 skipped.
+- Space quota issues found: every tenant space row counted for the lifetime of a tenant. There was no deletion route or deletion state. The SQLite creation path lacked an effective transaction fence, the fixture and direct repository insert bypassed quota, and durable creation returned HTTP 429 for a plan conflict.
+- Space quota fixes: owners can use `DELETE /v1/spaces/{space_id}` (shared deployment prefix `/jm`). A successful deletion returns 204 and releases the slot and name in one transaction. A repeated or foreign delete returns 404. A scorer or verifier key cannot delete. Creation at capacity returns 409 with the plan, limit, and remedy. Identical active creates still replay successfully at capacity.
+- Paid tier transitions: a callback before the first score of a new UTC month could update zero usage rows, leaving the old quota in effect. An active subscription update also used an unrecognized audit operation and rolled back. Activation, update and cancellation now create or update the current entitlement row under the tenant lock, preserve existing counters, and accept the subscription-update audit operation.
+- Tenant lifecycle: limits apply to tenant ID across keys, restarts, and months. `POST /register` creates a Free tenant and rejects a duplicate email. Email registration/recovery operates on the existing account. A new API key does not reset capacity. A downgrade preserves existing spaces and blocks additional creates while usage is at or above the new cap. Active spaces belonging to other tenants never count.
+- Storage: migration `013_space_deletion` adds nullable `spaces.deleted_at` and a unique active (tenant, name) index. Existing rows stay active. Owner usage and the create gate share the active-count query. Deletion disables subscriptions for that space, clears any billing writable-space selection, and records `SPACE_DELETE`. Checkpoints, historical decisions, monthly usage and audit records survive. The tenant erasure procedure still includes archived rows. Downgrade refuses to expose previously deleted spaces.
+- Startup validation: added to the lifespan in `hosted/jm_hosted/main.py`, using a validated settings snapshot. The `start-api` replay launcher and shared Railway entrypoint preflight configuration before replay or migration. Only the explicitly selected in-memory development fixture bypasses deployment validation.
+- Health endpoint: `/health` (shared path `/jm/health`) reports 503 with `{"status":"misconfigured","missing":[...]}` for missing or invalid settings if startup is bypassed. Successful startup still requires a query against the product database at migration head for readiness to return 200. A database outage or stale revision returns 503 `unavailable`. The shared Railway DLJ probe is a separate endpoint.
+- Env vars classified: 7 required, 19 optional for the standalone hosted API, counting settings-model fields, dynamic Paddle names, and shared egress policy. Shared cutover additionally requires `JM_HOSTED_ENABLED=true` and the otherwise optional `JM_ENV=production`. These counts exclude DLJ settings, test-only database controls and unused runbook suggestions.
+
+### Quota source inventory
+
+Paths and line numbers below refer to the pre-change scan under `hosted/`.
+
+| File and line(s) | What the code checked or reported | Value |
+|---|---|---|
+| `jm_hosted/billing/tiers.py:17,21–25` | Per-plan maximum active spaces | Free 1, Pro 5, Scale 25 |
+| `jm_hosted/storage/flows.py:75–89` | Replayed by tenant/name, resolved the effective current plan, then compared all tenant rows to `max_spaces` | Reject at count >= 1/5/25, formerly 429 |
+| `jm_hosted/routers/admin.py:108–113` | Reported tenant row count and plan maximum | Same unfiltered count, 1/5/25 |
+| `jm_hosted/routers/register.py:76` | Returned initial Free entitlements | 1 space, 10,000 decisions/month |
+| `jm_hosted/routers/spaces.py:26–36`, `jm_hosted/storage/postgres.py:236–238` | Fixture name replay and lower-level repository insert | Both allowed unlimited distinct inserts |
+| `jm_hosted/storage/flows.py:100`, `jm_hosted/routers/spaces.py:39,43,45` | List pagination | Default 50, accepted 1–100 per page |
+| `jm_hosted/storage/flows.py:179`, `jm_hosted/models.py:132`, `jm_hosted/routers/usage.py:21,29` | Tenant fence for monthly scoring and decision quota in responses | Free 10,000, Pro 50,000, Scale 250,000 decisions/month |
+| `tests/test_billing.py:42,126–145,163,226,340` | Usage, space creation boundary, reported maximum, policy tuples, and Free score quota | Free usage 10,000; spaces 1/5/25; prices 0/1900/4900 cents |
+| `tests/test_spaces.py:7–8`, `tests/test_concurrency.py:379` | Space shape limits and ledger pagination | 32 categories, 32 actions, 64 factors; 50 ledger events per page |
+
+### Required deployment settings
+
+| Variable | Minimum requirement and consumers |
+|---|---|
+| `DATABASE_URL` | Supported product database URL. Use the existing PostgreSQL product database on Railway. The hosted tests also exercise SQLite. Used by store construction, migrations, worker and purge. |
+| `KEY_PEPPER` | Nonblank, at least 16 UTF-8 bytes. Keep the same literal secret across replicas and restarts for existing API key hashes and recovery. Used in auth middleware, owner provisioning, key creation, and recovery. |
+| `ZDR_MASTER_KEY` | Nonblank, at least 32 UTF-8 bytes. Preserve the exact secret for existing checkpoint MACs and ZDR commitments. |
+| `CURSOR_SIGNING_KEY` | At least 32 UTF-8 bytes after trimming surrounding whitespace. Keep it stable across replicas for signed ledger cursors. |
+| `OPERATOR_TOKEN` | Nonblank ASCII bearer credential. Required by operator tenant provisioning. |
+| `JM_DB_SCHEMA` | Exactly `jm`. PostgreSQL uses this search path and `jm.jm_alembic_version`. SQLite uses its local version table. |
+| `JM_PURGE_JOURNAL_URL` | Supported URL for a separate durable database. An in-memory SQLite journal or the product database is rejected. Initialize the journal and replay outstanding erasures before serving traffic. |
+
+Before the change, authentication and provisioning read `KEY_PEPPER` in `middleware/auth.py:28,44`, `routers/admin.py:57,83`, and `routers/auth.py:54`. Operator provisioning read `OPERATOR_TOKEN` in `routers/admin.py:67`. Checkpoint and commitment handling read `ZDR_MASTER_KEY` in `storage/flows.py:35`, and pagination read `CURSOR_SIGNING_KEY` in `routers/ledger.py:36`. `DATABASE_URL` came from the settings model, `purge.py:37`, and `worker.py:121`. `storage/schema.py:8` and `storage/postgres.py:60` read schema and journal configuration. The old health handler queried the product database revision only and could return 200 without usable secrets.
+
+### Optional configuration inventory
+
+| Variables | Consumers and behavior when absent |
+|---|---|
+| `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_FREE_PRICE_ID`, `PADDLE_PRO_PRICE_ID`, `PADDLE_SCALE_PRICE_ID` | `billing/paddle.py`, `billing/tiers.py`, `routers/billing.py`, `worker.py`. Provider checkout/portal needs a key, callbacks need a valid signature, and paid checkout needs its catalog price. Provider environment defaults to production. Local Free usage and quotas continue without Paddle. |
+| `RESEND_API_KEY`, `JM_RESEND_FROM` | `email.py`, `routers/auth.py`. The email-based flow requires delivery credentials. The sender has a built-in default. The direct `/register` route does not require email delivery. |
+| `HOOK_ENCRYPTION_KEY` | `main.py`, `routers/webhooks.py`, `worker.py`. Configure the same valid Fernet key on the API and worker for outbound webhooks. Without it creation is unavailable and delivery pauses. Removed the transient per-process encryption-key fallback. |
+| `JM_EVIDENCE_PUBLIC_KEYS`, `JM_SANDBOX_EVIDENCE_FILE` | `scoring/evidence.py`. The registry is required for signed evidence. A configured sandbox file can supply fixture outcomes. Reported spaces support unsigned observations. |
+| `DATABASE_POOL_SIZE`, `RAILWAY_ENVIRONMENT` | `storage/postgres.py`, `storage/database_url.py`. PostgreSQL pool size defaults to 20 and must be positive. Railway detection influences the default SSL setting. |
+| `JM_ENV`, `JM_VERSION`, `PORT`, `CORS_ORIGINS`, `LOG_LEVEL` | `config.py`, API construction and purge launcher. Defaults are development, 0.1.0, 8000, an empty origin list, and INFO respectively. The shared Railway cutover explicitly enforces production. |
+| `ENTERPRISE_NO_EGRESS` | Shared `dakshineshwari_common/egress.py`, used by the API, billing, email, webhooks and worker. Defaults to false. |
+
+`PUBLIC_BASE_URL` and `MIN_CHARGE_CENTS` have no consumers in the hosted API or its bundled common package. No hosted localhost or minimum-charge behavior depends on either name.
+
+### Verification
+
+- Reviewed the changed quota checks, active-space read/write predicates, delete transaction, migration, settings loader, auth paths, health probe and both launch paths. Required credentials and schema selection come from application/store state during requests. Independent CLI processes load their own configuration.
+- New tests in `test_space_lifecycle.py`: `test_deletion_frees_quota_and_name`, `test_only_owning_tenant_owner_can_delete`, `test_fixture_space_quota_and_delete`, and `test_railway_schema_upgrade_and_space_lifecycle`. The PostgreSQL rehearsal migrates a disposable database, starts the production-configured app twice, and checks the active row, tombstone and revision directly.
+- Extended `test_tier_space_creation_boundary` to create all 1/5/25 spaces through HTTP before checking the next request. Added `test_concurrent_creates_share_one_free_slot` for SQLite and PostgreSQL.
+- Added `test_subscription_updates_space_entitlement_before_first_monthly_score` covering signed activation with no current-month row, a subsequent Pro-to-Scale change, preserved scored usage, and six active spaces. Adapted the existing wrong-space receipt isolation test to use a paid tenant with two active spaces.
+- New tests in `test_startup_config.py`: `test_missing_setting_blocks_startup` (all seven names individually), `test_all_errors_reported_at_startup_and_readiness`, `test_invalid_values_reported_together`, `test_required_settings_are_snapshotted`, `test_optional_paddle_key_can_be_absent`, and `test_lifespan_loads_environment_at_startup`.
+
+- Full suite: 322 passed, 1 skipped, 0 failed (`hosted/tests/`, 120-second timeout, both PostgreSQL test URL switches set to the guarded local test database). The single skip delegates DLJ withdrawal recovery to its own suite, which passed all 5 tests. The root service, combined-app, and deployment checks passed all 53 tests. Pytest emitted dependency deprecation warnings.
+- mypy: clean, 52 hosted package source files. A static scan reconciled all 26 configuration names and found no direct required-variable environment lookups in request handlers, authentication middleware or storage flows.
+- A separate local smoke check verified optional email and webhook disablement, healthy readiness, durable webhook retirement, hidden ledger access and the deletion audit event. Verification was local; deployment and migration of the live Railway service remain pending.

@@ -21,5 +21,10 @@ async def get_gate(space_id: UUID, request: Request, tenant: str = Depends(tenan
         if space is None:
             raise HTTPException(404, "Space not found")
         scoped = [d for d in request.app.state.decisions.values() if d.tenant == tenant and d.space_id == space_id]
+        sources = {receipt: saved["response"].evidence_source
+                   for (receipt, _), saved in request.app.state.observations.items()
+                   if saved["response"].verdict != "NO_LABEL"}
         return GateView(revision=space.revision,
-                        categories=[category_gate(c, scoped, request.app.state.finals) for c in space.config.categories])
+                        categories=[category_gate(c, scoped, request.app.state.finals, sources,
+                                                  empty_basis="attested" if space.evidence_policy == "attested_only"
+                                                  else "reported") for c in space.config.categories])

@@ -12,8 +12,9 @@ from jm_hosted import purge
 
 
 def test_uvicorn_logs_refused_readiness_without_raw_target(
-    migrated_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    migrated_url: str, api_environment: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("JM_DB_SCHEMA", "jm")
     with socket.socket() as refused, socket.socket() as listener:
         refused.bind(("127.0.0.1", 0))
         listener.bind(("127.0.0.1", 0))

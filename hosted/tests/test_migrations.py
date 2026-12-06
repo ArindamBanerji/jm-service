@@ -27,9 +27,9 @@ def test_downgrade_roundtrip(migrated_url: str) -> None:
 @pytest.mark.parametrize("table,columns", [
     ("tenants", {"id", "email", "zdr", "created_at"}),
     ("api_keys", {"tenant_id", "key_hash", "role", "revoked_at"}),
-    ("spaces", {"tenant_id", "shape", "tensor", "tensor_cold", "revision", "scorer_runtime", "checkpoint_mac"}),
+    ("spaces", {"tenant_id", "shape", "tensor", "tensor_cold", "revision", "scorer_runtime", "checkpoint_mac", "evidence_policy"}),
     ("decisions", {"receipt_id", "tenant_id", "tenant_zdr", "factors", "request_hash", "mac_key_version"}),
-    ("observations", {"receipt_id", "evidence_id", "evidence_hash", "verdict", "response"}),
+    ("observations", {"receipt_id", "evidence_id", "evidence_hash", "verdict", "response", "evidence_source"}),
     ("audit_operations", {"tenant_id", "seq", "previous_digest", "digest"}),
 ])
 def test_required_columns(migrated_url: str, table: str, columns: set[str]) -> None:
@@ -59,7 +59,10 @@ def test_sqlite_shape_and_reference_checks(migrated_url: str) -> None:
     space_checks = {check["name"] for check in inspector.get_check_constraints("spaces")}
     decision_checks = {check["name"] for check in inspector.get_check_constraints("decisions")}
     assert {"ck_space_shape_sqlite", "ck_space_tensors_sqlite", "ck_space_tensor_size_sqlite"} <= space_checks
+    assert "ck_space_evidence_policy" in space_checks
     assert "ck_reference_tags_sqlite" in decision_checks
+    assert "ck_observation_evidence_source" in {
+        check["name"] for check in inspector.get_check_constraints("observations")}
 
 
 def test_zdr_policy_database_immutable(migrated_url: str) -> None:
@@ -76,13 +79,13 @@ def test_zdr_policy_database_immutable(migrated_url: str) -> None:
 
 
 @pytest.mark.skipif(not os.environ.get("JM_TEST_POSTGRES_URL"), reason="requires a PostgreSQL test database")
-def test_postgres_ledger_migration_and_commit_visibility(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_postgres_ledger_migration_and_commit_visibility(api_environment: None, monkeypatch: pytest.MonkeyPatch) -> None:
     from fastapi.testclient import TestClient
     from sqlalchemy.engine import make_url
     from sqlalchemy.exc import OperationalError
     from sqlalchemy.ext.asyncio import create_async_engine
     from jm_hosted.db.models import decisions, monthly_usage
-    from jm_hosted.main import create_app
+    from tests.p3_helpers import isolated_app
     from jm_hosted.storage.postgres import PostgresStore
     from tests.p3_helpers import tenant, space, score
     from tests.test_zdr import _verify
@@ -102,12 +105,11 @@ def test_postgres_ledger_migration_and_commit_visibility(monkeypatch: pytest.Mon
         app_url = base.set(drivername="postgresql+asyncpg").render_as_string(hide_password=False)
         monkeypatch.setenv("DATABASE_URL", app_url)
         monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
-        monkeypatch.setenv("KEY_PEPPER", "test-pepper")
+        monkeypatch.setenv("KEY_PEPPER", "test-pepper-12345")
         monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
         monkeypatch.setenv("CURSOR_SIGNING_KEY", "k" * 32)
-        app = create_app()
-        app.state.store = PostgresStore(app_url, engine=create_async_engine(
-            app_url, connect_args={"server_settings": {"search_path": schema}}))
+        app = isolated_app(app_url, PostgresStore(app_url, engine=create_async_engine(
+            app_url, connect_args={"server_settings": {"search_path": schema}})))
         monkeypatch.setenv("DATABASE_URL", scoped.render_as_string(hide_password=False))
         with TestClient(app) as client:
             tid, headers = tenant(client)

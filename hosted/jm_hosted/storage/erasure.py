@@ -66,18 +66,22 @@ def event_bindings(event: dict[str, Any]) -> set[str]:
     return keys
 
 
+def validate_journal_url(journal: URL, product: URL | None) -> None:
+    if journal.get_backend_name() == "sqlite" and journal.database in (None, "", ":memory:"):
+        raise ValueError("Use a durable erasure database")
+    if product is not None and journal.get_backend_name() == product.get_backend_name():
+        if journal.get_backend_name() == "sqlite":
+            if Path(journal.database or "").resolve() == Path(product.database or "").resolve():
+                raise ValueError("Use a separate durable erasure database")
+        elif journal.database == product.database and journal.host == product.host and (journal.port or 5432) == (product.port or 5432):
+            raise ValueError("Use a separate durable erasure database")
+
+
 class ErasureJournal:
     def __init__(self, url: str, product: URL) -> None:
         normalized_url, connect_args = normalize_database_url(url)
         journal = async_url(normalized_url)
-        if journal.get_backend_name() == "sqlite" and journal.database in (None, "", ":memory:"):
-            raise ValueError("Use a durable erasure database")
-        if journal.get_backend_name() == product.get_backend_name():
-            if journal.get_backend_name() == "sqlite":
-                if Path(journal.database or "").resolve() == Path(product.database or "").resolve():
-                    raise ValueError("Use a separate durable erasure database")
-            elif journal.database == product.database and journal.host == product.host and journal.port == product.port:
-                raise ValueError("Use a separate durable erasure database")
+        validate_journal_url(journal, product)
         self.engine = create_async_engine(journal, hide_parameters=True,
                                           connect_args=connect_args)
 

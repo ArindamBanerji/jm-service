@@ -203,9 +203,10 @@ def test_nonempty_wrong_journal_schema_fails_closed(
 
 @pytest.mark.parametrize(("command", "module"), [("start-api", "uvicorn"), ("start-worker", "jm_hosted.worker")])
 def test_service_launch_requires_successful_restore_replay(
-    command: str, module: str, migrated_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    command: str, module: str, migrated_url: str, api_environment: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("JM_PURGE_JOURNAL_URL", "sqlite:///" + (tmp_path / "journal.db").as_posix())
+    monkeypatch.setenv("JM_DB_SCHEMA", "jm")
     launches: list[list[str]] = []
 
     def launch(executable: str, argv: list[str]) -> None:

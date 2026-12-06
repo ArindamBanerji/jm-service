@@ -2,7 +2,6 @@
 # mypy: disable-error-code=type-arg
 from __future__ import annotations
 
-import os
 import hmac
 import hashlib
 from datetime import datetime, timezone
@@ -25,9 +24,7 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
                      "/v1/auth/recover/confirm": 5}
     maximum = public_limits.get(route_path)
     if maximum is not None:
-        pepper = os.environ.get("KEY_PEPPER", "")
-        if not pepper:
-            return JSONResponse({"detail": "Authentication unavailable"}, status_code=503)
+        pepper = request.app.state.settings.key_pepper
         address = request.client.host if request.client is not None else "unknown"
         ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
         allowed = await store.public_rate_limit(route_path, ip_hash, maximum,
@@ -36,14 +33,12 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
             return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                                 headers={"Retry-After": "60"})
         return None
-    if route_path in {"/health", "/v1/tenants", "/v1/billing/events"}:
+    if route_path in {"/health", "/register", "/v1/tenants", "/v1/billing/events"}:
         return None
     authorization = request.headers.get("authorization", "")
     if not authorization.startswith("Bearer ") or authorization.count(" ") != 1:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
-    pepper = os.environ.get("KEY_PEPPER", "")
-    if not pepper:
-        return JSONResponse({"detail": "Authentication unavailable"}, status_code=503)
+    pepper = request.app.state.settings.key_pepper
     principal = await resolve_principal(authorization, pepper, store)
     if principal is None:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)

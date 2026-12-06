@@ -2,7 +2,6 @@
 # mypy: disable-error-code=type-arg
 from __future__ import annotations
 
-import os
 import hmac
 import secrets
 from datetime import datetime, timezone
@@ -12,12 +11,12 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import insert, select, update
 from dakshineshwari_common.auth import hash_key
 from dakshineshwari_common.tenant import (create_tenant as provision_common,
                                            create_key as issue_common_key,
                                            revoke_key as revoke_common_key)
-from jm_hosted.db.models import billing_accounts, checkout_intents, monthly_usage, spaces, tenants
+from jm_hosted.db.models import billing_accounts, checkout_intents, monthly_usage, tenants
 from jm_hosted.billing.paddle import PaddleGateway
 from jm_hosted.billing.tiers import next_month, paddle_price_id, tier
 
@@ -52,19 +51,22 @@ def _owner(request: Request, tenant_id: UUID) -> None:
         raise HTTPException(403, "Owner key required")
 
 
+async def provision_owner(request: Request, email: str, zdr: bool, *, key_prefix: str = "") -> tuple[str, str]:
+    """Create a tenant and its first owner key in one store transaction."""
+    pepper = request.app.state.settings.key_pepper
+    token = key_prefix + secrets.token_urlsafe(32)
+    tenant_id = await provision_common(_store(request), email, zdr, hash_key(token, pepper))
+    return tenant_id, token
+
+
 @router.post("/tenants", status_code=201)
 async def create_tenant(payload: TenantCreate, request: Request) -> dict[str, str | bool]:
-    expected = os.environ.get("OPERATOR_TOKEN", "")
+    expected = request.app.state.settings.operator_token
     given = request.headers.get("authorization", "")
     if not expected or not hmac.compare_digest(given, f"Bearer {expected}"):
         raise HTTPException(401, "Operator credential required")
-    pepper = os.environ.get("KEY_PEPPER", "")
-    if not pepper:
-        raise HTTPException(503, "Key pepper is unavailable")
-    store = _store(request)
-    token = secrets.token_urlsafe(32)
     try:
-        tenant_id = await provision_common(store, payload.email, payload.zdr, hash_key(token, pepper))
+        tenant_id, token = await provision_owner(request, payload.email, payload.zdr)
     except IntegrityError:
         raise HTTPException(409, "Tenant already exists") from None
     return {"tenant_id": tenant_id, "zdr": payload.zdr, "owner_key": token}
@@ -75,9 +77,7 @@ async def create_key(tenant_id: UUID, payload: KeyCreate, request: Request) -> d
     _owner(request, tenant_id)
     if payload.role not in {"owner", "scorer", "verifier"}:
         raise HTTPException(422, "Invalid role")
-    pepper = os.environ.get("KEY_PEPPER", "")
-    if not pepper:
-        raise HTTPException(503, "Key pepper is unavailable")
+    pepper = request.app.state.settings.key_pepper
     token = secrets.token_urlsafe(32)
     key_id = await issue_common_key(_store(request), str(tenant_id), hash_key(token, pepper), payload.role)
     return {"key_id": key_id, "api_key": token}
@@ -100,8 +100,7 @@ async def usage(tenant_id: UUID, request: Request) -> dict[str, Any]:
         plan = await current_plan(session, str(tenant_id), now)
         row = (await session.execute(select(monthly_usage).where(
             monthly_usage.c.tenant_id == str(tenant_id), monthly_usage.c.month == month))).mappings().first()
-        count = (await session.execute(select(func.count()).select_from(spaces).where(
-            spaces.c.tenant_id == str(tenant_id)))).scalar_one()
+        count = await _store(request).active_space_count(session, str(tenant_id))
     policy = tier(plan)
     return {"month": month.isoformat(), "plan": plan, "decisions_used": row["scored"] if row else 0,
             "verified": row["verified"] if row else 0, "decision_limit": policy.decision_limit,
@@ -133,7 +132,10 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
 
 
 def _gateway(request: Request) -> PaddleGateway:
-    return cast(PaddleGateway, getattr(request.app.state, "paddle_gateway", None) or PaddleGateway())
+    try:
+        return cast(PaddleGateway, getattr(request.app.state, "paddle_gateway", None) or PaddleGateway())
+    except ValueError:
+        raise HTTPException(503, "Paddle billing disabled") from None
 
 
 @router.post("/tenants/{tenant_id}/checkout")
@@ -146,15 +148,15 @@ async def checkout(tenant_id: UUID, request: Request) -> dict[str, str]:
     if account["pending_plan"] not in {"pro", "scale"} or account["account_status"] != "pending_checkout":
         raise HTTPException(409, "No approved paid checkout")
     gateway = _gateway(request)
-    customer_id = tenant["paddle_customer_id"] or await gateway.create_customer(tenant["email"])
-    if tenant["paddle_customer_id"] is None:
-        async with store.sessions.begin() as session:
-            await session.execute(update(tenants).where(tenants.c.id == str(tenant_id)).values(paddle_customer_id=customer_id))
     plan = str(account["pending_plan"])
     try:
         base_price = paddle_price_id(plan)
     except ValueError as exc:
         raise HTTPException(503, "Paddle price unavailable") from exc
+    customer_id = tenant["paddle_customer_id"] or await gateway.create_customer(tenant["email"])
+    if tenant["paddle_customer_id"] is None:
+        async with store.sessions.begin() as session:
+            await session.execute(update(tenants).where(tenants.c.id == str(tenant_id)).values(paddle_customer_id=customer_id))
     transaction_id, url = await gateway.create_checkout(customer_id, str(tenant_id), plan)
     async with store.sessions.begin() as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == str(tenant_id)).with_for_update())

@@ -19,7 +19,7 @@ router = APIRouter()
 async def _database_jev(request: Request, tenant: str, space_id: UUID) -> Jev:
     store = request.app.state.store
     async with store.sessions() as session:
-        exists = await session.execute(select(spaces.c.id).where(spaces.c.tenant_id == tenant,
+        exists = await session.execute(select(spaces.c.id).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant,
                                                                  spaces.c.id == str(space_id)))
         if exists.scalar_one_or_none() is None:
             raise HTTPException(404, "Space not found")
@@ -35,6 +35,8 @@ async def _database_jev(request: Request, tenant: str, space_id: UUID) -> Jev:
 async def _jev(request: Request, tenant: str, space_id: UUID) -> Jev:
     if request.app.state.store is not None:
         return await _database_jev(request, tenant, space_id)
+    if (tenant, space_id) not in request.app.state.spaces:
+        raise HTTPException(404, "Space not found")
     decisions_for_space = [d for d in request.app.state.decisions.values()
                            if d.tenant == tenant and d.space_id == space_id]
     receipt_ids = {d.receipt_id for d in decisions_for_space}

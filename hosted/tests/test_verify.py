@@ -93,13 +93,24 @@ def test_future_time_rejected(client: TestClient, headers: dict, created_space: 
     assert client.post(f"/v1/spaces/{created_space}/verify", headers=headers, json=body).status_code == 422
 
 
-def test_wrong_space_receipt_hidden(client: TestClient, headers: dict, created_space: str, sample_score_input: dict) -> None:
-    score = score_case(client, created_space, headers, sample_score_input)
-    other_config = cast(FastAPI, client.app).state.spaces[("tenant-a", __import__("uuid").UUID(created_space))].config.model_dump()
-    other_config["name"] = "other"
-    other = client.post("/v1/spaces", headers=headers, json=other_config).json()["id"]
-    body, _ = verify_case(client, created_space, headers, sample_score_input, score)
-    assert client.post(f"/v1/spaces/{other}/verify", headers=headers, json=body).status_code == 404
+def test_wrong_space_receipt_hidden(db_client: TestClient, migrated_url: str,
+                                    sample_space_config: dict, sample_score_input: dict) -> None:
+    from sqlalchemy import create_engine, update
+    from jm_hosted.db.models import monthly_usage
+    from tests.p3_helpers import tenant
+
+    tid, owner = tenant(db_client)
+    engine = create_engine(migrated_url)
+    with engine.begin() as conn:
+        conn.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid).values(plan="pro"))
+    engine.dispose()
+    original, other = [db_client.post("/v1/spaces", headers=owner,
+                       json={**sample_space_config, "name": name}).json()["id"] for name in ("original", "other")]
+    score = score_case(db_client, original, owner, sample_score_input)
+    body = {"receipt_id": score["receipt_id"], "evidence_id": "observation",
+            "observed_at": datetime.now(timezone.utc).isoformat(), "executed_action": score["action"]}
+    assert db_client.post(f"/v1/spaces/{original}/verify", headers=owner, json=body).status_code == 200
+    assert db_client.post(f"/v1/spaces/{other}/verify", headers=owner, json=body).status_code == 404
 
 
 def test_revision_once_on_admitted_update(client: TestClient, headers: dict, created_space: str, sample_score_input: dict) -> None:

@@ -1,11 +1,15 @@
 # jm-service API reference
 
-All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning and the signed Paddle callback. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Free, Pro and Scale have flat monthly subscriptions with decision and space limits.
+All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning, public authentication routes, and the signed Paddle callback. `POST /register` is public and returns a new Free tenant's owner key once; behind the combined app its path is `/jm/register`. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Free, Pro and Scale have flat monthly subscriptions with decision and space limits.
+
+The email supplied to `/register` is not verified. Treat it as an unverified account identifier; use the existing email-delivery registration flow when proof of mailbox ownership is required. The five-attempt hourly limit is per application process.
 
 | Method | Path | Request → response | Access |
 |---|---|---|---|
+| POST | `/register` | email → owner `api_key`, tenant ID, Free limits | public; 5 attempts/IP/hour per process |
 | POST | `/v1/tenants` | `TenantCreate` → `TenantCreated` | operator provisioning |
-| POST | `/v1/spaces` | `SpaceCreate` → `Space` | all authenticated |
+| POST | `/v1/spaces` | `SpaceCreate` → `Space` | owner |
+| DELETE | `/v1/spaces/{space_id}` | 204 on success, 404 for a deleted or foreign space | owner |
 | GET | `/v1/spaces` | `limit` → `SpacePage` | all authenticated |
 | POST | `/v1/spaces/{space_id}/score` | `ScoreIn` + `Idempotency-Key` → `Score` | scorer/owner; quota applies |
 | POST | `/v1/spaces/{space_id}/verify` | `VerifyIn` → `Verification` | verifier/owner |
@@ -27,7 +31,13 @@ All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisionin
 
 `ScoreIn` carries a bounded opaque `reference`, configured category, and named normalized factors. `Score` records the live action and ranked alternatives.
 
-### Verify a signed outcome
+### Verify an outcome
+
+Spaces use `evidence_policy: "reported"` by default. With this policy, omit `signed_evidence` to report that `executed_action` succeeded; the server records `evidence_source: "reported"`, and these final labels count toward the gate and learning. To require signatures, create the space with `evidence_policy: "attested_only"`; an unsigned verify then returns `422`. A supplied signature is always checked, including in reported spaces. `Verification` includes the server-assigned `evidence_source`, and each gate category includes `evidence_basis`, `reported_count`, and `attested_count` for final labels in the current 100-score window.
+
+For an unsigned report, submit `receipt_id`, a new `evidence_id`, an aware `observed_at`, and `executed_action`. The reported action must belong to the space. An existing final label cannot be replaced; retrying identical evidence returns its saved result.
+
+#### Signed evidence
 
 The customer-side adapter evaluates the space's oracle policy and signs the resulting observation. Set `JM_EVIDENCE_PUBLIC_KEYS` on each API replica to a JSON object of the form `{"<tenant_id>":{"<oracle_policy>":{"<key_id>":"<64 hex digits>"}}}`. Each value encodes the adapter's raw 32-byte Ed25519 public key. Use separate key pairs for independent tenants and separate keys and storage for sandbox deployments. The adapter keeps its private key. During rotation, publish both key IDs for the period in which callers may retry old envelopes.
 
@@ -61,7 +71,7 @@ body["signed_evidence"] = {
 
 A `success` observation must name the successful executed action. Verification returns `CONFIRM` for the recommended action or `OVERRIDE` for another configured action. The `pending`, `review`, `immature`, and `ambiguous` states use `successful_action: null` and yield `NO_LABEL`. The observation time must fall between scoring and verification. Retry the same request to retrieve its recorded result. After `NO_LABEL`, submit a later snapshot with a new evidence ID. Contradictory replays and second final judgments return `409`.
 
-Production requires signed evidence. Invalid signatures, unknown key IDs, and missing envelopes return `422`. An unconfigured tenant/policy or an unusable configured key returns `503`. Requests carrying a signature always verify it.
+`attested_only` spaces require signed evidence in every environment. Invalid signatures and unknown key IDs return `422`; an unconfigured tenant/policy or unusable configured key returns `503`. Requests carrying a signature always verify it.
 
 ### Verify a sandbox pilot fixture
 
@@ -99,7 +109,7 @@ The verifier reads the file on each unsigned sandbox verification. Publish chang
 
 ### Scoring and pagination
 
-Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Free allows 10,000 decisions and 1 space per month; Pro allows 50,000 decisions and 5 spaces for $19/month; Scale allows 250,000 decisions and 25 spaces for $49/month. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. Authenticated rate limits are 60/min Free, 600/min Pro, and 3,000/min Scale; rate-limit `429` responses include `Retry-After`.
+Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Monthly decision limits are 10,000 on Free, 50,000 on Pro ($19/month), and 250,000 on Scale ($49/month). Active space limits per tenant are 1, 5, and 25 respectively. At capacity a new space returns `409`. An exact replay of an active configuration returns the existing space. Deleting a space releases its name and slot immediately, disables its webhooks, and retains prior decisions, usage and audit history. Recreating the same name returns a new ID. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. Authenticated rate limits are 60/min Free, 600/min Pro, and 3,000/min Scale; rate-limit `429` responses include `Retry-After`.
 
 Ledger cursors are opaque base64/HMAC tokens bound to tenant, space, filters, last sort key, and an upper watermark. Results sort ascending by `(at,event_id,kind)`. The default limit is 50 and the maximum is 100. For ZDR decisions, `factors` is omitted from ledger JSON rather than returned as `null`.
 

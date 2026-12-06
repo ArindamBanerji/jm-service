@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from typing import cast
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -22,7 +21,7 @@ router = APIRouter()
 
 
 def _fernet(request: Request) -> Fernet:
-    configured = os.environ.get("HOOK_ENCRYPTION_KEY") or getattr(request.app.state, "hook_encryption_key", "")
+    configured = request.app.state.hook_encryption_key
     if not configured:
         raise HTTPException(503, "Webhook encryption key unavailable")
     try:
@@ -66,7 +65,7 @@ async def _full_access(request: Request, tenant: str) -> None:
 async def _space_exists(request: Request, tenant: str, space_id: UUID) -> None:
     if request.app.state.store is not None:
         async with request.app.state.store.sessions() as session:
-            found = await session.execute(select(spaces.c.id).where(spaces.c.tenant_id == tenant,
+            found = await session.execute(select(spaces.c.id).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant,
                                                                     spaces.c.id == str(space_id)))
             if found.scalar_one_or_none() is None:
                 raise HTTPException(404, "Space not found")
@@ -79,12 +78,16 @@ async def create_webhook(space_id: UUID, payload: HookIn, request: Request,
                          tenant: str = Depends(tenant_id)) -> HookCreated:  # type: ignore[type-arg]
     await _full_access(request, tenant)
     await _space_exists(request, tenant, space_id)
+    cipher = _fernet(request)
     await _validate_destination(str(payload.url))
     hook_id = uuid4()
     secret = Fernet.generate_key()
-    encrypted = _fernet(request).encrypt(secret)
+    encrypted = cipher.encrypt(secret)
     if request.app.state.store is not None:
-        async with request.app.state.store.sessions.begin() as session:
+        async with request.app.state.store.space_write() as session:
+            if not await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id == tenant,
+                    spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None)).with_for_update(read=True)):
+                raise HTTPException(404, "Space not found")
             await session.execute(webhook_configs.insert().values(id=str(hook_id), space_id=str(space_id),
                 url=str(payload.url), secret_ciphertext=encrypted, events=sorted(payload.events), active=True))
     else:
@@ -104,7 +107,7 @@ async def list_webhooks(space_id: UUID, request: Request, query: PageQuery = Dep
     if request.app.state.store is not None:
         async with request.app.state.store.sessions() as session:
             rows = (await session.execute(select(webhook_configs).join(spaces, spaces.c.id == webhook_configs.c.space_id)
-                .where(spaces.c.tenant_id == tenant, webhook_configs.c.space_id == str(space_id))
+                .where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant, webhook_configs.c.space_id == str(space_id))
                 .order_by(webhook_configs.c.id).limit(query.limit))).mappings().all()
         items = [_hook({"id": row["id"], "url": row["url"], "events": row["events"], "active": row["active"]}) for row in rows]
     else:
@@ -120,9 +123,9 @@ async def patch_webhook(space_id: UUID, hook_id: UUID, payload: HookPatch, reque
     await _full_access(request, tenant)
     await _space_exists(request, tenant, space_id)
     if request.app.state.store is not None:
-        async with request.app.state.store.sessions.begin() as session:
+        async with request.app.state.store.space_write() as session:
             owned_space = select(spaces.c.id).where(spaces.c.id == str(space_id),
-                                                    spaces.c.tenant_id == tenant)
+                                                    spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None)).with_for_update(read=True)
             row = (await session.execute(update(webhook_configs).where(
                 webhook_configs.c.id == str(hook_id), webhook_configs.c.space_id.in_(owned_space)
             ).values(active=payload.active).returning(*webhook_configs.c))).mappings().first()
@@ -142,9 +145,9 @@ async def delete_webhook(space_id: UUID, hook_id: UUID, request: Request,
     await _full_access(request, tenant)
     await _space_exists(request, tenant, space_id)
     if request.app.state.store is not None:
-        async with request.app.state.store.sessions.begin() as session:
+        async with request.app.state.store.space_write() as session:
             owned_space = select(spaces.c.id).where(spaces.c.id == str(space_id),
-                                                    spaces.c.tenant_id == tenant)
+                                                    spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None)).with_for_update(read=True)
             row = (await session.execute(update(webhook_configs).where(
                 webhook_configs.c.id == str(hook_id), webhook_configs.c.space_id.in_(owned_space)
             ).values(active=False).returning(*webhook_configs.c))).mappings().first()

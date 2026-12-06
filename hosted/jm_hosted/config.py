@@ -1,12 +1,61 @@
-"""Environment-backed development configuration."""
+"""Hosted API settings captured once for the application."""
+from functools import cached_property
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from sqlalchemy.exc import ArgumentError
+from jm_hosted.storage.database_url import normalize_database_url
+from jm_hosted.storage.erasure import async_url, validate_journal_url
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore", frozen=True)
     jm_env: str = "development"
     jm_version: str = "0.1.0"
-    database_url: str = ""
+    database_url: str = Field(default="", repr=False)
+    key_pepper: str = Field(default="", repr=False)
+    zdr_master_key: str = Field(default="", repr=False)
+    cursor_signing_key: str = Field(default="", repr=False)
+    operator_token: str = Field(default="", repr=False)
+    jm_db_schema: str = ""
+    jm_purge_journal_url: str = Field(default="", repr=False)
     port: int = 8000
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
+
+    @cached_property
+    def configuration_errors(self) -> dict[str, str]:
+        errors = {}
+        for name, value, minimum in (
+            ("KEY_PEPPER", self.key_pepper, 16),
+            ("ZDR_MASTER_KEY", self.zdr_master_key, 32),
+            ("CURSOR_SIGNING_KEY", self.cursor_signing_key.strip(), 32),
+        ):
+            if not value.strip() or len(value.encode()) < minimum:
+                errors[name] = f"requires at least {minimum} UTF-8 bytes"
+        if not self.operator_token.strip() or not self.operator_token.isascii():
+            errors["OPERATOR_TOKEN"] = "requires a nonblank ASCII bearer token"
+        if self.jm_db_schema != "jm":
+            errors["JM_DB_SCHEMA"] = "must be jm"
+        urls = {}
+        for name, value in (("DATABASE_URL", self.database_url),
+                            ("JM_PURGE_JOURNAL_URL", self.jm_purge_journal_url)):
+            try:
+                urls[name] = async_url(normalize_database_url(value)[0])
+            except (ArgumentError, ValueError, KeyError):
+                errors[name] = "requires a PostgreSQL or SQLite URL"
+        if "JM_PURGE_JOURNAL_URL" in urls:
+            try:
+                validate_journal_url(urls["JM_PURGE_JOURNAL_URL"], urls.get("DATABASE_URL"))
+            except ValueError:
+                errors["JM_PURGE_JOURNAL_URL"] = "requires a separate durable database"
+        return errors
+
+    def validate_startup(self, *, railway_cutover: bool = False) -> None:
+        errors = dict(self.configuration_errors)
+        if railway_cutover and self.jm_env != "production":
+            errors["JM_ENV"] = "must be production for Railway cutover"
+        if errors:
+            raise RuntimeError("Invalid JM configuration: " + ", ".join(
+                f"{name} ({reason})" for name, reason in sorted(errors.items())))

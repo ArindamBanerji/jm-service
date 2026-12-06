@@ -21,7 +21,8 @@ from paddle_billing.Resources.Customers.Operations.CreateCustomer import CreateC
 from paddle_billing.Resources.CustomerPortalSessions.Operations.CreateCustomerPortalSession import CreateCustomerPortalSession
 from paddle_billing.Resources.Transactions.Operations.CreateTransaction import CreateTransaction
 from paddle_billing.Resources.Transactions.Operations.Create.TransactionCreateItem import TransactionCreateItem
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import billing_accounts, billing_events, checkout_intents, monthly_usage, tenants
 from jm_hosted.billing.tiers import TIERS, paddle_price_id
@@ -113,6 +114,21 @@ class PaddleGateway:
 
 
 
+async def _record_plan(session: AsyncSession, tenant_id: str, plan: str) -> None:
+    """Apply the entitlement even before the first score of the UTC month.
+
+    The caller holds the tenant lock and has updated its billing account.
+    Updating only the plan and price preserves any current usage counters.
+    """
+    month = datetime.now(timezone.utc).date().replace(day=1)
+    existing = await session.scalar(update(monthly_usage).where(
+        monthly_usage.c.tenant_id == tenant_id, monthly_usage.c.month == month
+    ).values(plan=plan, unit_usd=0).returning(monthly_usage.c.tenant_id))
+    if existing is None:
+        await session.execute(insert(monthly_usage).values(tenant_id=tenant_id, month=month,
+                                                           plan=plan, unit_usd=0))
+
+
 async def process_event(store: PostgresStore, event_id: str,
                         gateway: PaddleGateway | None = None) -> None:
     async with store.sessions() as session:
@@ -192,19 +208,15 @@ async def process_event(store: PostgresStore, event_id: str,
                     return
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                     .values(account_status="active", paddle_subscription_id=data["id"], pending_plan=None, effective_at=None))
-                month = datetime.now(timezone.utc).date().replace(day=1)
-                await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant_id,
-                                                                monthly_usage.c.month == month).values(plan=plan, unit_usd=0))
+                await _record_plan(session, tenant_id, plan)
                 await audit_append(session, tenant_id, "SUBSCRIPTION_ACTIVATED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
-            elif (account["account_status"] in {"active", "past_due"} and account["pending_plan"] is None
+            elif (plan is not None and account["account_status"] in {"active", "past_due"} and account["pending_plan"] is None
                   and data.get("id") == account["paddle_subscription_id"]
                   and base and base in prices and data.get("status") == "active"):
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                                       .values(account_status="active"))
-                month = datetime.now(timezone.utc).date().replace(day=1)
-                await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant_id,
-                    monthly_usage.c.month == month).values(plan=plan, unit_usd=0))
+                await _record_plan(session, tenant_id, plan)
                 await audit_append(session, tenant_id, "SUBSCRIPTION_REACTIVATED" if account["account_status"] == "past_due" else "SUBSCRIPTION_UPDATED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
         elif kind in {"subscription.past_due", "transaction.payment_failed", "transaction.past_due"}:
@@ -216,10 +228,7 @@ async def process_event(store: PostgresStore, event_id: str,
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                                       .values(account_status="canceled", pending_plan="free",
                                               effective_at=datetime.now(timezone.utc)))
-                month = datetime.now(timezone.utc).date().replace(day=1)
-                await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant_id,
-                                                                monthly_usage.c.month == month)
-                                      .values(plan="free", unit_usd=0))
+                await _record_plan(session, tenant_id, "free")
                 await audit_append(session, tenant_id, "SUBSCRIPTION_CANCELED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
         await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)

@@ -74,7 +74,7 @@ def test_free_space_cap_and_upgrade(db_client, monkeypatch) -> None:
     payload = {"name": "second", "categories": ["routine"], "actions": ["do", "wait"],
                "factors": ["age"], "oracle_policy": "fixture"}
     blocked = db_client.post("/v1/spaces", headers=headers, json=payload)
-    assert blocked.status_code == 429, blocked.text
+    assert blocked.status_code == 409, blocked.text
     score(db_client, headers, first)
     _activate(db_client, monkeypatch, tid, headers, FakePaddle())
     created = db_client.post("/v1/spaces", headers=headers, json=payload)
@@ -130,18 +130,11 @@ def test_tier_space_creation_boundary(db_client, monkeypatch, plan, limit) -> No
         _activate(db_client, monkeypatch, tid, headers, FakePaddle(), plan)
     payload = {"name": "boundary", "categories": ["routine"], "actions": ["do", "wait"],
                "factors": ["age"], "oracle_policy": "fixture"}
-    if limit > 1:
-        first = space(db_client, headers)
-        async def seed():
-            async with db_client.app.state.store.sessions.begin() as session:
-                template = dict((await session.execute(select(spaces).where(spaces.c.id == first))).mappings().one())
-                for _ in range(limit - 2):
-                    await session.execute(insert(spaces).values(**{**template, "id": str(uuid4()), "name": "seed_" + uuid4().hex}))
-        asyncio.run(seed())
-    accepted = db_client.post("/v1/spaces", headers=headers, json=payload)
-    assert accepted.status_code == 201, accepted.text
+    for i in range(limit):
+        accepted = db_client.post("/v1/spaces", headers=headers, json={**payload, "name": f"space_{i}"})
+        assert accepted.status_code == 201, accepted.text
     blocked = db_client.post("/v1/spaces", headers=headers, json={**payload, "name": "over_limit"})
-    assert blocked.status_code == 429, blocked.text
+    assert blocked.status_code == 409, blocked.text
     assert "quota" in blocked.json()["detail"].lower()
     async def count():
         async with db_client.app.state.store.sessions() as session:
@@ -389,3 +382,31 @@ def test_failed_paddle_event_is_logged_without_payload(monkeypatch, caplog) -> N
     assert "event_id=evt_log_check" in caplog.text
     assert "error_type=RuntimeError" in caplog.text
     assert "secret-event-payload" not in caplog.text
+
+
+def test_subscription_updates_space_entitlement_before_first_monthly_score(db_client, monkeypatch):
+    tid, owner = tenant(db_client)
+    first = space(db_client, owner)
+    month = datetime.now(timezone.utc).date().replace(day=1)
+    previous = (month - timedelta(days=1)).replace(day=1)
+
+    async def move_period():
+        async with db_client.app.state.store.sessions.begin() as session:
+            await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid)
+                                  .values(month=previous))
+
+    db_client.portal.call(move_period)
+    _activate(db_client, monkeypatch, tid, owner, FakePaddle(), "pro")
+    usage_url = f"/v1/tenants/{tid}/usage"
+    assert db_client.get(usage_url, headers=owner).json()["max_spaces"] == 5
+    score(db_client, owner, first)
+    event = {"event_id": str(uuid4()), "event_type": "subscription.updated",
+             "occurred_at": (datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat(),
+             "data": {"id": "sub_fixture", "customer_id": "ctm_fixture", "status": "active",
+                      "custom_data": {"tenant_id": tid}, "items": [{"price": {"id": "pri_scale"}}]}}
+    assert _send_event(db_client, monkeypatch, event).status_code == 200
+    usage = db_client.get(usage_url, headers=owner).json()
+    assert (usage["max_spaces"], usage["decisions_used"]) == (25, 1)
+    payload = {"categories": ["routine"], "actions": ["do", "wait"], "factors": ["age"], "oracle_policy": "fixture"}
+    for i in range(5):
+        assert db_client.post("/v1/spaces", headers=owner, json={**payload, "name": f"extra_{i}"}).status_code == 201

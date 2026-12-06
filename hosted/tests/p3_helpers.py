@@ -11,7 +11,33 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
+from cryptography.fernet import Fernet
+from sqlalchemy import create_engine
+from jm_hosted.config import Settings
+from jm_hosted.storage.erasure import schema as journal_schema
+from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.main import create_app
+from fastapi import FastAPI
+
+
+@pytest.fixture
+def api_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    journal = "sqlite:///" + (tmp_path / "api-journal.db").as_posix()
+    engine = create_engine(journal)
+    journal_schema.create_all(engine)
+    engine.dispose()
+    monkeypatch.setenv("JM_PURGE_JOURNAL_URL", journal)
+    monkeypatch.setenv("KEY_PEPPER", "test-pepper-12345")
+    monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
+    monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
+    monkeypatch.setenv("CURSOR_SIGNING_KEY", "k" * 32)
+    monkeypatch.setenv("HOOK_ENCRYPTION_KEY", Fernet.generate_key().decode())
+
+
+def isolated_app(url: str, store: PostgresStore) -> FastAPI:
+    """Use the private schema already selected by the PostgreSQL test engine."""
+    return create_app(settings=Settings(database_url=url, jm_db_schema="jm"), store=store)
+
 
 
 @pytest.fixture
@@ -23,10 +49,8 @@ def migrated_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 @pytest.fixture
-def db_client(migrated_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    monkeypatch.setenv("KEY_PEPPER", "test-pepper")
-    monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
-    monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
+def db_client(migrated_url: str, api_environment: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("JM_DB_SCHEMA", "jm")
     with TestClient(create_app()) as client:
         yield client
 

@@ -20,7 +20,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.db.models import billing_batches, meter_outbox, monthly_usage
-from jm_hosted.main import create_app
+from tests.p3_helpers import isolated_app
 from jm_hosted.storage.postgres import PostgresStore
 from tests.p3_helpers import score, space, tenant
 
@@ -48,7 +48,7 @@ def _portal(client: TestClient) -> Any:
 
 
 @pytest.fixture
-def billing_client(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str) -> Iterator[TestClient]:
+def billing_client(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str, api_environment: None) -> Iterator[TestClient]:
     base = make_url(recovery_postgres_url)
     assert base.host in {"localhost", "127.0.0.1"} and base.port == 5433 and base.database == "jm_test"
     schema = "jm_b3_" + uuid4().hex
@@ -57,7 +57,7 @@ def billing_client(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str) 
         connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
     scoped = admin.url.update_query_dict({"options": f"-csearch_path={schema}"})
     monkeypatch.setenv("DATABASE_URL", scoped.render_as_string(hide_password=False))
-    monkeypatch.setenv("KEY_PEPPER", "test-pepper")
+    monkeypatch.setenv("KEY_PEPPER", "test-pepper-12345")
     monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
     monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
     monkeypatch.setenv("PADDLE_PRO_PRICE_ID", "pri_pro")
@@ -67,9 +67,8 @@ def billing_client(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str) 
         command.upgrade(Config("alembic.ini"), "head")
         app_url = base.set(drivername="postgresql+asyncpg").render_as_string(hide_password=False)
         monkeypatch.setenv("DATABASE_URL", app_url)
-        app = create_app()
-        app.state.store = PostgresStore(app_url, engine=create_async_engine(
-            app_url, connect_args={"server_settings": {"search_path": schema}}))
+        app = isolated_app(app_url, PostgresStore(app_url, engine=create_async_engine(
+            app_url, connect_args={"server_settings": {"search_path": schema}})))
         with TestClient(app) as client:
             yield client
     finally:

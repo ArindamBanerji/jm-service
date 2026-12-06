@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 
+from fastapi import HTTPException
+
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal, cast
@@ -29,6 +31,13 @@ def tier(name: str) -> Entitlement:
     if name not in TIERS:
         raise ValueError("Unknown billing plan")
     return TIERS[cast(Plan, name)]
+
+
+def enforce_space_limit(plan: str, count: int) -> None:
+    cap = tier(plan).max_spaces
+    if count >= cap:
+        raise HTTPException(409, f"Space quota reached for {plan} ({cap} active spaces allowed). "
+                                 "Delete a space to create another.")
 
 
 def paddle_price_id(name: str) -> str:

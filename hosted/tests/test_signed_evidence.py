@@ -41,7 +41,11 @@ def test_production_verifies_without_fixtures_across_restart(
 ) -> None:
     tid, headers = tenant(db_client, zdr=True)
     other, foreign_headers = tenant(db_client)
-    sid = space(db_client, headers)
+    created = db_client.post("/v1/spaces", headers=headers,
+        json={"name": "schedule", "categories": ["routine"], "actions": ["do", "wait"],
+              "factors": ["age"], "oracle_policy": "fixture", "evidence_policy": "attested_only"})
+    assert created.status_code == 201, created.text
+    sid = created.json()["id"]
     receipt = score_case(db_client, sid, headers, {
         "reference": {"reference_id": "case_abc"}, "category": "routine", "factors": {"age": 0.5},
     })
@@ -122,7 +126,6 @@ def test_sandbox_fixture_and_invalid_signature(db_client: TestClient, monkeypatc
     unsigned = {k: v for k, v in body.items() if k != "signed_evidence"}
     path = f"/v1/spaces/{sid}/verify"
     with TestClient(create_app()) as api:
-        assert api.post(path, headers=headers, json=unsigned).status_code == 404
         rid = UUID(receipt["receipt_id"])
         cast(FastAPI, api.app).state.evidence[(tid, rid, claims["evidence_id"])] = TrustedEvidence(
             tid, rid, "case_xyz", claims["evidence_id"], datetime.fromisoformat(claims["observed_at"]),
@@ -181,4 +184,5 @@ def test_pilot_verifies_against_operator_file(
         assert api.get("/v1/usage", headers=headers).json()["verified"] == 1
     monkeypatch.setenv("JM_ENV", "production")
     with TestClient(create_app()) as api:
-        assert api.post(path, headers=headers, json=final_body).status_code == 422
+        replay = api.post(path, headers=headers, json=final_body)
+        assert replay.status_code == 200 and replay.json() == recorded.json()

@@ -9,6 +9,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
 Name = Annotated[str, Field(min_length=1, max_length=128)]
 PlanName = Literal["free", "pro", "scale"]
+EvidencePolicy = Literal["reported", "attested_only"]
+EvidenceSource = Literal["reported", "attested"]
 Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
 class Wire(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -30,10 +32,12 @@ class SpaceCreate(Wire):
     factors: list[Name] = Field(min_length=1, max_length=64)
     prior: list[Unit] | None = None
     oracle_policy: Name
+    evidence_policy: EvidencePolicy = "reported"
 class Space(Wire):
     id: UUID
     config: SpaceCreate
     revision: int
+    evidence_policy: EvidencePolicy = "reported"
 class ScoreIn(Wire):
     reference: Reference
     category: Name
@@ -70,6 +74,9 @@ class Gate(Wire):
     signal: float
     theta: float | None
     status: Literal["OPEN","CLOSED"]
+    evidence_basis: Literal["reported", "attested", "mixed"]
+    reported_count: int
+    attested_count: int
 class GateView(Wire):
     revision: int
     categories: list[Gate]
@@ -81,6 +88,7 @@ class Verification(Wire):
     gate: Gate
     learned: bool
     revision: int
+    evidence_source: EvidenceSource
 class Jev(Wire):
     scored: int
     paired: int
@@ -139,6 +147,10 @@ HookPage = Page[Hook]
 class Health(Wire):
     status: Literal["ok","unavailable"]
     version: str
+class MisconfiguredHealth(Wire):
+    status: Literal["misconfigured"] = "misconfigured"
+    missing: list[str]
+
 class Error(Wire):
     code: str
     message: str

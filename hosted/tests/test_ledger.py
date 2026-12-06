@@ -78,8 +78,8 @@ def test_signed_cursor_scope_and_entitlement_on_every_page(
     assert db_client.get(url, headers=owner, params={"cursor": cursor}).status_code == 403
     _plan(engine, tid, "pro")
     monkeypatch.delenv("CURSOR_SIGNING_KEY")
-    assert db_client.get(url, headers=owner).status_code == 503
-    assert db_client.get(url, headers=owner, params={"cursor": cursor}).status_code == 503
+    assert db_client.get(url, headers=owner).status_code == 200
+    assert db_client.get(url, headers=owner, params={"cursor": cursor}).status_code == 200
 
 
 def test_effective_entitlement_across_month_boundary(db_client: TestClient, engine: Engine) -> None:

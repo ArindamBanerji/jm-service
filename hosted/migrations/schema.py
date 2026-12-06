@@ -1,6 +1,6 @@
 """Copy declared table definitions into ordered Alembic operations."""
 from alembic import op
-from sqlalchemy import CheckConstraint, MetaData, text
+from sqlalchemy import CheckConstraint, MetaData, UniqueConstraint, text
 from sqlalchemy.schema import ColumnCollectionConstraint
 from jm_hosted.db.models import metadata
 
@@ -21,6 +21,8 @@ def create(names: tuple[str, ...], *, excluded: dict[str, set[str]] | None = Non
                     "plan IN ('explorer','builder','volume','volume_full','enterprise')",
                     name="ck_usage_plan"))
         omitted = (excluded or {}).get(name, set())
+        if name == "spaces" and "deleted_at" in omitted:
+            table.append_constraint(UniqueConstraint("tenant_id", "name", name="uq_space_name"))
         pg_only = {"ck_space_shape", "ck_space_tensors", "ck_space_tensor_size",
                    "ck_reference_tags", "ck_decision_factors", "ck_usage_month"}
         constraints = [constraint for constraint in table.constraints
@@ -33,6 +35,8 @@ def create(names: tuple[str, ...], *, excluded: dict[str, set[str]] | None = Non
         if name == "decisions" and dialect == "postgresql":
             op.alter_column("decisions", "reference_tags", server_default=text("'{}'"))
         for index in source.indexes:
+            if index.name in omitted:
+                continue
             kwargs = {}
             if index.dialect_options["postgresql"].get("where") is not None:
                 kwargs["postgresql_where"] = index.dialect_options["postgresql"]["where"]

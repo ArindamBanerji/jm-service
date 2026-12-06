@@ -1,5 +1,5 @@
-"""JM hosted fixture application. Durable stores and auth arrive in JM-3."""
-from typing import Any, cast
+"""Hosted application, startup validation, and request lifecycle."""
+from typing import Any
 from threading import RLock
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
@@ -7,14 +7,13 @@ from time import perf_counter
 import json
 import logging
 from fastapi import FastAPI, Request
-from cryptography.fernet import Fernet
 from dakshineshwari_common.egress import no_egress
 import os
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.storage.postgres import PostgresStore
 
@@ -23,22 +22,33 @@ telemetry_log.setLevel(logging.INFO)
 if not telemetry_log.hasHandlers():
     telemetry_log.addHandler(logging.StreamHandler())
 
-def create_app() -> FastAPI:
+def create_app(*, in_memory: bool = False, settings: Settings | None = None,
+               store: PostgresStore | None = None) -> FastAPI:
+    initial_settings = settings or Settings()
+    if in_memory and (initial_settings.jm_env != "development" or initial_settings.database_url or store is not None):
+        raise ValueError("In-memory fixtures require development mode without a database")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if not in_memory:
+            loaded = settings or Settings()
+            app.state.settings = loaded
+            loaded.validate_startup()
+            app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
+        app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", "")
         try:
             yield
         finally:
             if app.state.store is not None:
                 await app.state.store.close()
+                app.state.store = None
 
     offline = no_egress()
     app = FastAPI(title="jm-service", version="0.1.0", lifespan=lifespan,
                   docs_url=None if offline else "/docs", redoc_url=None if offline else "/redoc")
-    app.state.settings = Settings()
-    if app.state.settings.jm_env != "development" and not app.state.settings.database_url:
-        raise RuntimeError("DATABASE_URL is required outside development")
-    app.state.store = PostgresStore(app.state.settings.database_url) if app.state.settings.database_url else None
+    app.state.settings = initial_settings
+    app.state.in_memory = in_memory
+    app.state.store = store
     app.state.spaces = {}
     app.state.scores = {}
     app.state.scorers = {}
@@ -46,12 +56,13 @@ def create_app() -> FastAPI:
     app.state.observations = {}
     app.state.webhooks = {}
     app.state.deliveries = {}
-    app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", Fernet.generate_key().decode())
     app.state.finals = {}
     app.state.evidence = {}
     app.state.usage_counts = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()
+    app.state.registration_attempts = {}
+    app.state.registration_lock = RLock()
     @app.exception_handler(ScoreLimitExceeded)
     async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:  # type: ignore[type-arg]
         return JSONResponse(status_code=429, content=exc.body)
@@ -60,6 +71,12 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
     @app.middleware("http")
     async def database_auth(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
+        if app.state.store is None and not in_memory:
+            return health.configuration_response(request)
+        if request.url.path == "/register":
+            limited = register.enforce_rate_limit(request)
+            if limited is not None:
+                return limited
         if app.state.store is not None:
             denial = await authenticate(request, app.state.store)
             if denial is not None:
@@ -85,6 +102,7 @@ def create_app() -> FastAPI:
             response.status_code = 200
         return response
     app.include_router(health.router)
+    app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
     app.include_router(score.router, prefix="/v1")
     app.include_router(verify.router, prefix="/v1")

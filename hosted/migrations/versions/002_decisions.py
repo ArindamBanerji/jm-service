@@ -4,5 +4,6 @@ down_revision = "001_spaces"
 branch_labels = None
 depends_on = None
 TABLES = ("decisions", "observations")
-def upgrade() -> None: create(TABLES)
+def upgrade() -> None:
+    create(TABLES, excluded={"observations": {"evidence_source", "ck_observation_evidence_source"}})
 def downgrade() -> None: drop(TABLES)

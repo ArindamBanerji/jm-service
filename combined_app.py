@@ -13,7 +13,7 @@ from jm_hosted.main import app as jm_app
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
-    spaces, usage, verify, webhooks,
+    spaces, usage, verify, webhooks, register,
 )
 from jm_service import app as dlj_app
 
@@ -43,6 +43,12 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         return await call_next(request)
     started = perf_counter()
     store = app.state.store
+    if store is None and not app.state.in_memory:
+        return health.configuration_response(request)
+    if request.url.path == "/jm/register":
+        limited = register.enforce_rate_limit(request)
+        if limited is not None:
+            return limited
     if store is not None:
         # authenticate() expects the path relative to the JM app. Use a copy
         # so the real scope still matches the /jm-prefixed routes.
@@ -68,6 +74,7 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
 
 
 app.include_router(health.router, prefix="/jm")
+app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
 app.include_router(score.router, prefix="/jm/v1")
 app.include_router(verify.router, prefix="/jm/v1")

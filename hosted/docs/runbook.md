@@ -18,7 +18,21 @@ Set the single worker replica's start command to `python -m jm_hosted.purge star
 
 ## Configuration and rotation
 
-Configure `DATABASE_URL`, `JM_PURGE_JOURNAL_URL`, `JM_ENV`, `JM_VERSION`, `KEY_PEPPER`, `CURSOR_SIGNING_KEY`, `HOOK_ENCRYPTION_KEY` and `PUBLIC_BASE_URL` on the deployed service. Production verification also needs the tenant and policy public keys in `JM_EVIDENCE_PUBLIC_KEYS`. For Paddle-enabled deployments, provide `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_FREE_PRICE_ID`, `PADDLE_PRO_PRICE_ID`, and `PADDLE_SCALE_PRICE_ID`. For disconnected enterprise deployments, set `ENTERPRISE_NO_EGRESS=true` on every replica. [Enterprise configuration](../../docs/enterprise-no-egress.md)
+The hosted API refuses startup and reports every missing or invalid required setting together. Supply the following on every replica.
+
+| Setting | Deployment requirement |
+|---|---|
+| `DATABASE_URL` | JM product database URL. Use PostgreSQL on Railway. |
+| `JM_DB_SCHEMA` | Exactly `jm`. The shared database uses `jm.jm_alembic_version`. |
+| `JM_PURGE_JOURNAL_URL` | Independent durable erasure database. Initialize and replay it before serving. |
+| `OPERATOR_TOKEN` | Nonblank ASCII bearer credential for operator provisioning. |
+| `KEY_PEPPER` | Stable secret of at least 16 UTF-8 bytes for existing API key hashes. |
+| `ZDR_MASTER_KEY` | Stable secret of at least 32 UTF-8 bytes for checkpoints and commitments. |
+| `CURSOR_SIGNING_KEY` | At least 32 UTF-8 bytes after trimming surrounding whitespace. |
+
+For shared Railway cutover also set `JM_HOSTED_ENABLED=true` and `JM_ENV=production`. Apply `013_space_deletion` before starting the new version. The migration treats existing spaces as active. For a legacy standalone PostgreSQL installation with JM tables in another schema, migrate those tables and the Alembic revision into the configured JM schema and verify tenant counts on a restored copy before cutover. Downgrade is blocked once a space has been deleted because the previous version would expose it again. Readiness returns 503 for a configuration error, an unreachable product database, or a mismatched migration head. Set a stable Fernet `HOOK_ENCRYPTION_KEY` on the API and delivery worker to enable outbound webhooks.
+
+Signed verification requires tenant and policy public keys in `JM_EVIDENCE_PUBLIC_KEYS`; unsigned reports on `reported` spaces do not. For Paddle-enabled deployments, provide `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_FREE_PRICE_ID`, `PADDLE_PRO_PRICE_ID`, and `PADDLE_SCALE_PRICE_ID`. For disconnected enterprise deployments, set `ENTERPRISE_NO_EGRESS=true` on every replica. [Enterprise configuration](../../docs/enterprise-no-egress.md)
 
 Self-serve Free signup requires migration 011, `RESEND_API_KEY`, and a verified sender in `JM_RESEND_FROM` (default `jm-service <label@dakshineshwari.net>`). The public registration and recovery routes use database-backed per-IP minute limits. Registration emails the owner key once; recovery emails a 15-minute token, and successful confirmation returns the replacement key once while revoking all prior keys. Keep `KEY_PEPPER` stable across replicas and protect the sender account.
 

@@ -6,12 +6,15 @@ from typing import Any, cast
 import pytest
 from starlette.requests import Request
 
+from types import SimpleNamespace
+from jm_hosted.config import Settings
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.storage.postgres import PostgresStore
 
 
 def _request(path: str) -> Request:
     scope: dict[str, Any] = {
+        "app": SimpleNamespace(state=SimpleNamespace(settings=Settings())),
         "type": "http", "http_version": "1.1", "method": "GET",
         "scheme": "http", "server": ("testserver", 80), "client": ("127.0.0.1", 1),
         "path": "/jm" + path, "root_path": "/jm", "headers": [],
@@ -23,6 +26,11 @@ def _request(path: str) -> Request:
 @pytest.mark.asyncio
 async def test_mounted_health_stays_public() -> None:
     assert await authenticate(_request("/health"), cast(PostgresStore, object())) is None
+
+
+@pytest.mark.asyncio
+async def test_mounted_registration_stays_public() -> None:
+    assert await authenticate(_request("/register"), cast(PostgresStore, object())) is None
 
 
 @pytest.mark.asyncio

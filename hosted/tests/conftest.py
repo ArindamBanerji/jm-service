@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from jm_hosted.main import create_app
-from tests.p3_helpers import migrated_url, db_client  # noqa: F401
+from tests.p3_helpers import api_environment, migrated_url, db_client  # noqa: F401
 
 
 @pytest.fixture(scope="session")
@@ -29,8 +29,8 @@ def recovery_postgres_url() -> str:
     return url.render_as_string(hide_password=False)
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    with TestClient(create_app()) as client:
+def client(api_environment: None) -> Iterator[TestClient]:
+    with TestClient(create_app(in_memory=True)) as client:
         yield client
 
 @pytest.fixture

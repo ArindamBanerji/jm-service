@@ -22,7 +22,7 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.db.models import decisions, metadata, monthly_usage, observations, spaces
-from jm_hosted.main import create_app
+from tests.p3_helpers import isolated_app
 from jm_hosted.models import SpaceCreate
 from jm_hosted.scoring.oracle import TrustedEvidence
 from jm_hosted.scoring.scorer_wrapper import score_factors
@@ -40,7 +40,7 @@ class RecoveryDB:
 
 
 @pytest.fixture
-def recovery_db(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str) -> Iterator[RecoveryDB]:
+def recovery_db(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str, api_environment: None) -> Iterator[RecoveryDB]:
     base = make_url(recovery_postgres_url)
     if base.get_backend_name() != "postgresql":
         pytest.fail("Recovery tests require PostgreSQL")
@@ -55,17 +55,15 @@ def recovery_db(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str) -> 
     config = Config("alembic.ini")
     monkeypatch.setenv("DATABASE_URL", scoped_url.render_as_string(hide_password=False))
     monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
-    monkeypatch.setenv("KEY_PEPPER", "test-pepper")
+    monkeypatch.setenv("KEY_PEPPER", "test-pepper-12345")
     monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
     monkeypatch.setenv("CURSOR_SIGNING_KEY", "k" * 32)
-    monkeypatch.delenv("JM_PURGE_JOURNAL_URL", raising=False)
     try:
         command.upgrade(config, "head")
         app_url = base.set(drivername="postgresql+asyncpg").render_as_string(hide_password=False)
         monkeypatch.setenv("DATABASE_URL", app_url)
-        app = create_app()
-        app.state.store = PostgresStore(app_url, engine=create_async_engine(app_url,
-            connect_args={"server_settings": {"search_path": schema}}))
+        app = isolated_app(app_url, PostgresStore(app_url, engine=create_async_engine(
+            app_url, connect_args={"server_settings": {"search_path": schema}})))
         with TestClient(app) as client:
             yield RecoveryDB(client, engine, config, scoped_url)
     finally:
@@ -176,7 +174,7 @@ def test_r3_zdr_checkpoint_restore(recovery_db: RecoveryDB) -> None:
         saved = dict(connection.execute(select(spaces).where(spaces.c.id == sid)).mappings().one())
     assert saved["revision"] > 0
     config = SpaceCreate.model_validate(saved["config"])
-    expected = score_factors(_scorer(saved, tid), np.array([0.73]),
+    expected = score_factors(_scorer(saved, tid, b"x" * 32), np.array([0.73]),
                              config.categories.index("routine"))[0]
     for index in range(10):
         value = 0.3 if index % 2 else 0.8
@@ -199,7 +197,7 @@ def test_r3_zdr_checkpoint_restore(recovery_db: RecoveryDB) -> None:
     with db.engine.connect() as connection:
         updated = connection.execute(select(spaces).where(spaces.c.id == sid)).mappings().one()
     assert updated["revision"] == saved["revision"] + 1
-    _scorer(updated, tid)  # MAC and tensor consistency must still validate.
+    _scorer(updated, tid, b"x" * 32)  # MAC and tensor consistency must still validate.
 
 
 def test_r4_rollback_007_to_006(recovery_db: RecoveryDB, monkeypatch: pytest.MonkeyPatch) -> None:

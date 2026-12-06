@@ -41,7 +41,7 @@ def test_register_creates_free_and_emails_hashed_key(db_client, monkeypatch, cap
             return tenant, key
     tenant, key = asyncio.run(stored())
     assert tenant["email"] == "user@example.com" and tenant["zdr"] is False
-    assert key["key_hash"] == hash_key(keys[0][1], "test-pepper")
+    assert key["key_hash"] == hash_key(keys[0][1], "test-pepper-12345")
     assert keys[0][1] not in str(dict(key))
     assert all(keys[0][1] not in record.message for record in caplog.records)
     assert db_client.get("/v1/spaces", headers={"Authorization": "Bearer " + keys[0][1]}).status_code == 200
@@ -98,7 +98,7 @@ def test_recovery_known_mailbox_sends_hashed_expiring_token(db_client, monkeypat
             return (await session.execute(select(tenants.c.recovery_token_hash,
                 tenants.c.recovery_token_expires).where(tenants.c.email == "recover@example.com"))).one()
     row = asyncio.run(stored())
-    assert row.recovery_token_hash == hash_key(tokens[0][1], "test-pepper")
+    assert row.recovery_token_hash == hash_key(tokens[0][1], "test-pepper-12345")
     assert tokens[0][1] != row.recovery_token_hash and row.recovery_token_expires is not None
 
 

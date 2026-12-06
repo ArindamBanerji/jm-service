@@ -100,7 +100,7 @@ def test_entrypoint_runs_migration():
     serve = script.index('exec uvicorn combined_app:app --host 0.0.0.0 --port "${PORT:-8000}"')
     assert script.index("validate_production_config()") < script.index("run_migration()") < jm_migration < replay < serve
     assert '"${JM_HOSTED_ENABLED:-false}" = "true"' in script
-    assert '"${JM_DB_SCHEMA:-}" != "jm"' in script
+    assert script.index("validate_startup(railway_cutover=True)") < jm_migration
     assert 'exec uvicorn jm_service:app --host 0.0.0.0 --port "${PORT:-8000}"' in script
 
 
@@ -124,6 +124,7 @@ def test_combined_routes_and_lifespans(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(combined_app.jm_app.router, "lifespan_context", context_for("jm"))
     monkeypatch.setattr(combined_app.dlj_app.router, "lifespan_context", context_for("dlj"))
     monkeypatch.setattr(combined_app.jm_app.state, "store", None)
+    monkeypatch.setattr(combined_app.jm_app.state, "in_memory", True)
     with TestClient(combined_app.app) as http:
         assert entered == ["jm", "dlj"]
         assert http.get("/jm/health").json()["status"] == "ok"

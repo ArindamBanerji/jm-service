@@ -4,18 +4,20 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import event as sa_event, func, insert, select, update
+from sqlalchemy import event as sa_event, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from jm_hosted.db.models import (api_keys, billing_accounts, billing_events, decisions, monthly_usage, observations,
-                                  public_rate_windows, rate_windows, spaces, tenants)
+                                  public_rate_windows, rate_windows, spaces, tenants, webhook_configs)
+from jm_hosted.config import Settings
 from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.erasure import ErasureJournal, async_url, event_bindings
 from jm_hosted.storage.purge import erase, lock_billing_intake
@@ -23,10 +25,13 @@ from jm_hosted.storage.schema import jm_schema
 
 
 class PostgresStore:
-    def __init__(self, url: str, *, engine: AsyncEngine | None = None) -> None:
+    def __init__(self, url: str, *, engine: AsyncEngine | None = None,
+                 settings: Settings | None = None) -> None:
         normalized_url, ssl_connect_args = normalize_database_url(url)
         database_url = async_url(normalized_url)
-        schema = jm_schema(database_url.get_backend_name())
+        dialect = database_url.get_backend_name()
+        schema = (settings.jm_db_schema if dialect == "postgresql" else None) if settings else jm_schema(dialect)
+        self.version_table = "jm.jm_alembic_version" if schema else "alembic_version"
         if engine is None:
             pool_options: dict[str, int] = {}
             if database_url.get_backend_name() == "postgresql":
@@ -57,7 +62,7 @@ class PostgresStore:
                     cursor.close()
         self.engine = engine
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
-        journal_url = os.environ.get("JM_PURGE_JOURNAL_URL")
+        journal_url = settings.jm_purge_journal_url if settings else os.environ.get("JM_PURGE_JOURNAL_URL")
         self.journal = ErasureJournal(journal_url, engine.url) if journal_url else None
 
     def deletion_journal(self) -> ErasureJournal:
@@ -233,18 +238,57 @@ class PostgresStore:
                                   .values(used=row["used"] + 1))
             return True
 
-    async def create_space(self, tenant_id: str, values: Mapping[str, Any]) -> None:
+    @asynccontextmanager
+    async def space_write(self) -> AsyncIterator[AsyncSession]:
         async with self.sessions.begin() as session:
+            # SQLite ignores SELECT FOR UPDATE. Reserve its writer before reading
+            # quota, checkpoint or ownership state used by this transaction.
+            if self.engine.dialect.name == "sqlite":
+                await session.execute(text("BEGIN IMMEDIATE"))
+            yield session
+
+    async def check_space_quota(self, session: AsyncSession, tenant_id: str) -> None:
+        from jm_hosted.billing.metering import current_plan
+        from jm_hosted.billing.tiers import enforce_space_limit
+        plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))
+        enforce_space_limit(plan, await self.active_space_count(session, tenant_id))
+
+    async def create_space(self, tenant_id: str, values: Mapping[str, Any]) -> None:
+        async with self.space_write() as session:
+            await session.execute(select(tenants.c.id).where(tenants.c.id == tenant_id).with_for_update())
+            await self.check_space_quota(session, tenant_id)
             await session.execute(insert(spaces).values(tenant_id=tenant_id, **values))
+
+    @staticmethod
+    async def active_space_count(session: AsyncSession, tenant_id: str) -> int:
+        return (await session.execute(select(func.count()).select_from(spaces).where(
+            spaces.c.tenant_id == tenant_id, spaces.c.deleted_at.is_(None)))).scalar_one()
+
+    async def delete_space(self, tenant_id: str, space_id: str) -> bool:
+        from jm_hosted.safety.audit import append
+        async with self.space_write() as session:
+            # Verification locks the space before appending to the tenant audit chain.
+            row = await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id == tenant_id,
+                spaces.c.id == space_id, spaces.c.deleted_at.is_(None)).with_for_update(key_share=True))
+            if row is None:
+                return False
+            await append(session, tenant_id, "SPACE_DELETE", object_id=space_id)
+            await session.execute(update(spaces).where(spaces.c.id == space_id)
+                                  .values(deleted_at=datetime.now(timezone.utc)))
+            await session.execute(update(webhook_configs).where(webhook_configs.c.space_id == space_id)
+                                  .values(active=False))
+            await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id,
+                billing_accounts.c.writable_space == space_id).values(writable_space=None))
+        return True
 
     async def space(self, tenant_id: str, space_id: str) -> Mapping[str, Any] | None:
         async with self.sessions() as session:
-            return cast(Mapping[str, Any] | None, (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant_id,
+            return cast(Mapping[str, Any] | None, (await session.execute(select(spaces).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant_id,
                                                                 spaces.c.id == space_id))).mappings().first())
 
     async def list_spaces(self, tenant_id: str) -> list[Mapping[str, Any]]:
         async with self.sessions() as session:
-            return cast(list[Mapping[str, Any]], (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant_id)
+            return cast(list[Mapping[str, Any]], (await session.execute(select(spaces).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant_id)
                                                .order_by(spaces.c.id))).mappings().all())
 
     async def save_decision(self, tenant_id: str, values: Mapping[str, Any]) -> None:

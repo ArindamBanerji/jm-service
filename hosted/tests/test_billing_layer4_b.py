@@ -19,7 +19,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.db.models import billing_accounts, billing_batches, billing_events, decisions, meter_outbox, monthly_usage
-from jm_hosted.main import create_app
+from tests.p3_helpers import isolated_app
 from jm_hosted.scoring.oracle import TrustedEvidence
 from jm_hosted.storage.postgres import PostgresStore
 from tests.p3_helpers import tenant
@@ -79,7 +79,7 @@ def _store(client: TestClient) -> PostgresStore:
 
 
 @pytest.fixture
-def b3_client(recovery_postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def b3_client(recovery_postgres_url: str, api_environment: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Isolate each case in its own migrated schema on guarded local PostgreSQL."""
     base = make_url(recovery_postgres_url)
     schema = "jm_b3b_" + uuid4().hex
@@ -97,8 +97,7 @@ def b3_client(recovery_postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> It
     monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
     engine = create_async_engine(recovery_postgres_url,
                                  connect_args={"server_settings": {"search_path": schema}})
-    app = create_app()
-    app.state.store = PostgresStore(recovery_postgres_url, engine=engine)
+    app = isolated_app(recovery_postgres_url, PostgresStore(recovery_postgres_url, engine=engine))
     try:
         with TestClient(app) as client:
             yield client
