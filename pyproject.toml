@@ -2,7 +2,12 @@
 python_version = "3.11"
 check_untyped_defs = true
 explicit_package_bases = true
+mypy_path = "hosted"
 exclude = ["^hosted/", "^frontend/", "^node_modules/"]
+
+[[tool.mypy.overrides]]
+module = ["gae.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 markers = [

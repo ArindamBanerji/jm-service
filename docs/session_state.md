@@ -2757,3 +2757,24 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Files created: `hosted/tests/test_checkout_validation.py`.
 - Files modified: `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/routers/admin.py`, and this session state.
 - Deployment/live provider call: not performed in this task; retry the Pro checkout after deployment to confirm Paddle's returned URL or inspect the new 502 details.
+
+## C15: PII gate hardening
+
+- Date: 2026-12-06
+- Status: PASS. The pending live Paddle checkout retry from C14 was not a blocker for local security work.
+- Shared validator: added IBAN detection with MOD-97 check digits, UK National Insurance format, context-gated US passport detection plus the current letter-and-eight-digit format, Visa/Mastercard/Amex issuer and Luhn checks, international phone numbers, and valid birth dates paired with name-like text. Existing SSN, email, and Unicode normalization remain active.
+- False-positive controls: checksum/issuer checks and contextual date/passport matching; business references, Paddle transaction IDs, timestamps, invalid IBANs, and invalid card numbers remain accepted.
+- New tests: 25 in `hosted/tests/test_pii_validation.py`, including a score-route rejection and a clean invoice score. Hosted full suite: 355 passed, 4 skipped, 0 failed (previous 330 passed, 4 skipped). Common package: 7 passed.
+- mypy: `common/src/dakshineshwari_common/pii_validator.py` clean.
+- Files created: `hosted/tests/test_pii_validation.py`.
+- Files modified: `hosted/common/src/dakshineshwari_common/pii_validator.py`.
+
+## C16: DLJ structured access logging
+
+- Date: 2026-12-06
+- Status: PASS.
+- Middleware: `combined_app.py` logs non-JM requests through `dlj.telemetry` as JSON with route-template endpoint, method, status code, and `perf_counter` latency. It excludes `/v1/health`; `/jm/` requests continue to use only the JM telemetry logger. It never logs bodies, headers, query parameters, or path parameter values.
+- Test delta: 1 new combined-app test covering DLJ success and error responses, route templates, omitted secrets, JM isolation, and health exclusion. Root DLJ full suite: 485 passed, 0 failed.
+- mypy: `combined_app.py` clean with the exact project command after adding `mypy_path = "hosted"` and a narrow missing-stub override for `gae.*` in `pyproject.toml`.
+- Files modified: `combined_app.py`, `tests/test_combined_app.py`, `pyproject.toml`, and this session state.
+- Verification: `git diff --check` clean; final changed functions and tests reviewed line by line.

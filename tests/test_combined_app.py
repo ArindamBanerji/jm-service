@@ -1,6 +1,7 @@
 """The combined ASGI app exposes JM paths without hiding DLJ routes."""
 
 import asyncio
+import json
 
 import httpx
 from fastapi.responses import JSONResponse
@@ -115,3 +116,47 @@ def test_jm_authenticated_state_reaches_router(monkeypatch) -> None:
             assert response.json() == {"items": [], "next_cursor": None}
 
     asyncio.run(check())
+
+
+def test_dlj_structured_access_log_is_safe_and_jm_is_not_duplicated(monkeypatch, caplog) -> None:
+    monkeypatch.setattr(combined_app.app.state, "store", None)
+    monkeypatch.setattr(combined_app.app.state, "in_memory", True)
+
+    async def check() -> None:
+        transport = httpx.ASGITransport(app=combined_app.app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get(
+                "/v1/labels/private@example.com/pending?token=query-secret",
+                headers={"Authorization": "Bearer header-secret"})
+            entries = [record for record in caplog.records if record.name == "dlj.telemetry"]
+            assert len(entries) == 1
+            event = json.loads(entries[0].message)
+            assert event == {"event": "request_complete",
+                             "endpoint": "/v1/labels/{domain_id}/pending",
+                             "method": "GET", "status_code": response.status_code,
+                             "latency_ms": event["latency_ms"]}
+            assert event["latency_ms"] >= 0
+            assert all(secret not in entries[0].message for secret in
+                       ("private@example.com", "query-secret", "header-secret"))
+
+            caplog.clear()
+            public = await client.get("/openapi.json?email=another@example.com")
+            assert public.status_code == 200
+            public_entries = [record for record in caplog.records if record.name == "dlj.telemetry"]
+            assert len(public_entries) == 1
+            public_event = json.loads(public_entries[0].message)
+            assert public_event["endpoint"] == "/openapi.json"
+            assert public_event["status_code"] == 200
+            assert "another@example.com" not in public_entries[0].message
+
+            caplog.clear()
+            await client.get("/jm/health")
+            assert not [record for record in caplog.records if record.name == "dlj.telemetry"]
+            assert len([record for record in caplog.records if record.name == "jm_hosted.telemetry"]) == 1
+
+            caplog.clear()
+            await client.get("/v1/health")
+            assert not [record for record in caplog.records if record.name == "dlj.telemetry"]
+
+    with caplog.at_level("INFO"):
+        asyncio.run(check())

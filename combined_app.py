@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.routing import Match
 from jm_hosted.main import app as jm_app
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.routers import (
@@ -71,6 +72,42 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         json.dumps({"event": "request_complete", **fields}), extra=fields,
     )
     return response
+
+
+def _dlj_endpoint(request: Request) -> str:
+    """Resolve the DLJ route template without logging user-supplied path values."""
+    def find(routes: Any) -> str | None:
+        for route in routes:
+            nested = getattr(route, "original_router", None)
+            if nested is not None:
+                found = find(nested.routes)
+                if found is not None:
+                    return found
+            elif route.matches(request.scope)[0] == Match.FULL:
+                return str(getattr(route, "path", "unmatched"))
+        return None
+
+    return find(dlj_app.router.routes) or "unmatched"
+
+
+@app.middleware("http")
+async def dlj_access_logging(request: Request, call_next: Any) -> Any:
+    if request.url.path.startswith("/jm/"):
+        return await call_next(request)
+    started = perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        if request.url.path != "/v1/health":
+            fields = {"endpoint": _dlj_endpoint(request), "method": request.method,
+                      "status_code": status_code,
+                      "latency_ms": round((perf_counter() - started) * 1000, 2)}
+            logging.getLogger("dlj.telemetry").info(
+                json.dumps({"event": "request_complete", **fields}), extra=fields,
+            )
 
 
 app.include_router(health.router, prefix="/jm")
