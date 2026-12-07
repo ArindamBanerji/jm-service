@@ -24,7 +24,20 @@ async def lifespan(_: FastAPI):
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(jm_app.router.lifespan_context(jm_app))
         await stack.enter_async_context(dlj_app.router.lifespan_context(dlj_app))
-        yield
+        pg_handler = None
+        if app.state.settings.jm_hosted_enabled and app.state.store is not None:
+            from jm_hosted.logging_handler import PostgresLogHandler
+            pg_handler = PostgresLogHandler(app.state.store)
+            pg_handler.setLevel(logging.INFO)
+            logging.getLogger("jm_hosted").addHandler(pg_handler)
+            logging.getLogger("uvicorn.error").addHandler(pg_handler)
+        try:
+            yield
+        finally:
+            if pg_handler is not None:
+                logging.getLogger("jm_hosted").removeHandler(pg_handler)
+                logging.getLogger("uvicorn.error").removeHandler(pg_handler)
+                await pg_handler.aclose()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

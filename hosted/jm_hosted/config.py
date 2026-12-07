@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
+    jm_hosted_enabled: bool = False
 
     @cached_property
     def configuration_errors(self) -> dict[str, str]:
