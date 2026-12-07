@@ -36,7 +36,7 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
             return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                                 headers={"Retry-After": "60"})
         return None
-    if route_path in {"/health", "/register", "/v1/tenants", "/v1/billing/events", "/v1/admin/set-tier"}:
+    if route_path in {"/health", "/register", "/v1/tenants", "/v1/billing/events", "/v1/admin/set-tier", "/v1/admin/log-drain", "/v1/admin/logs"}:
         return None
     authorization = request.headers.get("authorization", "")
     if not authorization.startswith("Bearer ") or authorization.count(" ") != 1:

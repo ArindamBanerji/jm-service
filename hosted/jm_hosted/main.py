@@ -93,7 +93,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             "latency_ms": round((perf_counter() - started) * 1000, 2),
             "tier": getattr(request.state, "plan", "unknown"),
         }
-        telemetry_log.info(json.dumps({"event": "request_complete", **fields}), extra=fields)
+        if request.url.path != "/v1/admin/log-drain":
+            telemetry_log.info(json.dumps({"event": "request_complete", **fields}), extra=fields)
         return response
     @app.middleware("http")
     async def replay_status(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]

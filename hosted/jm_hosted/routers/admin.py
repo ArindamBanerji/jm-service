@@ -6,20 +6,20 @@ import hmac
 import ipaddress
 import logging
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 from dakshineshwari_common.auth import hash_key
 from dakshineshwari_common.tenant import (create_tenant as provision_common,
                                            create_key as issue_common_key,
                                            revoke_key as revoke_common_key)
-from jm_hosted.db.models import billing_accounts, checkout_intents, monthly_usage, tenants
+from jm_hosted.db.models import billing_accounts, checkout_intents, log_entries, monthly_usage, tenants
 from jm_hosted.billing.paddle import PaddleGateway, _record_plan, paddle_error_details
 from jm_hosted.billing.tiers import next_month, paddle_price_id, tier
 
@@ -64,6 +64,64 @@ def _owner(request: Request, tenant_id: UUID) -> None:
         raise HTTPException(404, "Tenant not found")
     if getattr(request.state, "key_role", None) != "owner":
         raise HTTPException(403, "Owner key required")
+
+
+def _operator(request: Request) -> None:
+    expected = request.app.state.settings.operator_token
+    given = request.headers.get("authorization", "")
+    if not expected or not hmac.compare_digest(given, f"Bearer {expected}"):
+        raise HTTPException(403, "Operator credential required")
+
+
+class DrainLog(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    timestamp: str
+    message: str
+    severity: str
+    attrs: dict[str, Any]
+
+
+@router.post("/admin/log-drain")
+async def receive_log_drain(payload: list[DrainLog], request: Request) -> dict[str, str]:
+    rows = []
+    for entry in payload:
+        raw = entry.model_dump(mode="json")
+        attrs = entry.attrs
+        rows.append({"severity": entry.severity, "message": entry.message,
+                     "service": attrs.get("service") if isinstance(attrs.get("service"), str) else None,
+                     "deployment_id": attrs.get("deployment_id") if isinstance(attrs.get("deployment_id"), str) else None,
+                     "raw": raw})
+    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    async with _store(request).sessions.begin() as session:
+        old_ids = select(log_entries.c.id).where(log_entries.c.received_at < cutoff).order_by(
+            log_entries.c.received_at).limit(1000)
+        await session.execute(delete(log_entries).where(log_entries.c.id.in_(old_ids)))
+        if rows:
+            await session.execute(insert(log_entries), rows)
+    return {"status": "ok"}
+
+
+@router.get("/admin/logs")
+async def list_logs(request: Request, limit: int = Query(100, ge=1, le=1000),
+                    severity: str | None = None, since: datetime | None = None,
+                    until: datetime | None = None, service: str | None = None,
+                    search: str | None = None) -> list[dict[str, Any]]:
+    _operator(request)
+    query = select(log_entries)
+    if severity is not None:
+        query = query.where(log_entries.c.severity == severity)
+    if since is not None:
+        query = query.where(log_entries.c.received_at >= since)
+    if until is not None:
+        query = query.where(log_entries.c.received_at <= until)
+    if service is not None:
+        query = query.where(log_entries.c.service == service)
+    if search is not None:
+        query = query.where(log_entries.c.message.ilike(f"%{search}%"))
+    query = query.order_by(log_entries.c.received_at.desc(), log_entries.c.id.desc()).limit(limit)
+    async with _store(request).sessions() as session:
+        rows = (await session.execute(query)).mappings().all()
+    return [dict(row) for row in rows]
 
 
 async def provision_owner(request: Request, email: str, zdr: bool, *, key_prefix: str = "") -> tuple[str, str]:

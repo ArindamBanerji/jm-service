@@ -9,6 +9,15 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase
 
 metadata = MetaData()
+# Global operational logs have no tenant owner and must stay outside tenant erasure.
+log_metadata = MetaData()
+log_entries = Table("log_entries", log_metadata,
+    Column("id", BigInteger().with_variant(Integer(), "sqlite"), primary_key=True),
+    Column("received_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("severity", Text), Column("message", Text, nullable=False),
+    Column("service", Text), Column("deployment_id", Text),
+    Column("raw", JSONB().with_variant(JSON(), "sqlite")))
+Index("idx_log_entries_received", log_entries.c.received_at.desc())
 # Public abuse limits have no tenant owner and are intentionally outside the
 # tenant data graph used for erasure and restore replay.
 public_metadata = MetaData()
