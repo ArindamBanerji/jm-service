@@ -40,10 +40,10 @@ if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
   python -m jm_hosted.purge replay
   echo "JM erasure replay complete"
   python3 -c 'import os, sqlite3; from db.tenant_erasure import _journal_path, _CREATE_JOURNAL_TABLE; p = _journal_path() if os.getenv("DLJ_TENANT_ERASURE_JOURNAL") else None; missing = p is not None and not p.exists(); p.parent.mkdir(parents=True, exist_ok=True) if missing else None; db = sqlite3.connect(p) if missing else None; db.execute(_CREATE_JOURNAL_TABLE) if db is not None else None; db.commit() if db is not None else None; db.close() if db is not None else None'
-  exec uvicorn combined_app:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log
+  exec uvicorn combined_app:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log --forwarded-allow-ips="${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"
 fi
 
 # Existing DLJ deployments remain on their original app until the hosted
 # schema and independent erasure journal are configured for cutover.
 python3 -c 'import os, sqlite3; from db.tenant_erasure import _journal_path, _CREATE_JOURNAL_TABLE; p = _journal_path() if os.getenv("DLJ_TENANT_ERASURE_JOURNAL") else None; missing = p is not None and not p.exists(); p.parent.mkdir(parents=True, exist_ok=True) if missing else None; db = sqlite3.connect(p) if missing else None; db.execute(_CREATE_JOURNAL_TABLE) if db is not None else None; db.commit() if db is not None else None; db.close() if db is not None else None'
-exec uvicorn jm_service:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log
+exec uvicorn jm_service:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log --forwarded-allow-ips="${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"

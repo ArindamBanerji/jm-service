@@ -2801,3 +2801,10 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - mypy: clean for all 8 changed root source files. `git diff --check` clean.
 - Files created: `tests/test_dlj_rate_limit.py`.
 - Files modified: `rate_limit.py`, `media_intake.py`, `auth.py`, `jm_service.py`, `analytics_router.py`, `dashboard_router.py`, `label_studio.py`, `labeling_router.py`.
+
+## PROXY-TRUST: Uvicorn forwarded client IPs
+
+- Date: 2026-12-06
+- Status: PASS.
+- Added `--forwarded-allow-ips="${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"` to both Uvicorn exec lines in `docker-entrypoint.sh` (combined JM/DLJ and standalone DLJ).
+- Verification: two flag occurrences; Git Bash `bash -n docker-entrypoint.sh` passed; `git diff --check` clean.
