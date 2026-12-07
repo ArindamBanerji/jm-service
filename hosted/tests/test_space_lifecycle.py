@@ -37,6 +37,8 @@ def test_deletion_frees_quota_and_name(db_client: TestClient, migrated_url: str)
     assert rows[sid] is not None and rows[replacement] is None
     with pytest.raises(RuntimeError, match="deleted spaces"):
         command.downgrade(Config("alembic.ini"), "012_evidence_policy")
+    assert db_client.get("/health").status_code == 503
+    command.upgrade(Config("alembic.ini"), "head")
     assert db_client.get("/health").status_code == 200
 
 
@@ -81,7 +83,7 @@ def test_railway_schema_upgrade_and_space_lifecycle(recovery_postgres_url, api_e
         db = create_engine(base.set(database=name))
         try:
             with db.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "013_space_deletion"
+                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "014_ip_allowlist"
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NULL")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NOT NULL")) == 1
         finally:

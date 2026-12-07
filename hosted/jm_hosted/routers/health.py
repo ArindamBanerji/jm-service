@@ -25,7 +25,7 @@ async def health(request: Request) -> Health | JSONResponse:  # type: ignore[typ
             async with store.sessions() as session:
                 table = getattr(store, "version_table", "alembic_version")
                 revision = (await session.execute(text(f"SELECT version_num FROM {table}"))).scalar_one()
-            if revision != "013_space_deletion":
+            if revision != "014_ip_allowlist":
                 raise ValueError("Database revision mismatch")
         except (SQLAlchemyError, OSError, ValueError):
             return JSONResponse(status_code=503, content=Health(status="unavailable", version=request.app.state.settings.jm_version).model_dump())

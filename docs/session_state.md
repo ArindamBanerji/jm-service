@@ -2778,3 +2778,26 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - mypy: `combined_app.py` clean with the exact project command after adding `mypy_path = "hosted"` and a narrow missing-stub override for `gae.*` in `pyproject.toml`.
 - Files modified: `combined_app.py`, `tests/test_combined_app.py`, `pyproject.toml`, and this session state.
 - Verification: `git diff --check` clean; final changed functions and tests reviewed line by line.
+
+## C17: JM tenant IP allowlist
+
+- Date: 2026-12-06
+- Status: PASS locally.
+- Migration: `014_ip_allowlist` adds nullable PostgreSQL `TEXT[]` (`JSON` on SQLite) to `billing_accounts`. `NULL` and `[]` allow all. Migration `004_usage` excludes the later column when constructing tables from current metadata. Readiness now expects revision `014`.
+- Enforcement: after Bearer authentication, JM checks `request.client.host` against the tenant's CIDRs with `ipaddress`. Nonmatches return 403. Owner-only GET/POST `/v1/tenants/{tenant_id}/ip-allowlist` normalize CIDRs, cap requests at 20 entries, and clear with `[]`.
+- Tests: 9 new allowlist tests plus 1 new migration column case. Hosted and common full suite: 372 passed, 4 skipped, 0 failed (prior 355 hosted plus 7 common passed). The rollback test now asserts readiness is 503 at revision `013` and 200 after restoring `014`.
+- mypy: clean for all 52 hosted package source files. `git diff --check` clean.
+- Files created: `hosted/migrations/versions/014_ip_allowlist.py`, `hosted/tests/test_ip_allowlist.py`.
+- Files modified: `hosted/jm_hosted/db/models.py`, `middleware/auth.py`, `routers/admin.py`, `routers/health.py`, `hosted/migrations/versions/004_usage.py`, `hosted/tests/test_migrations.py`, `test_operations.py`, `test_space_lifecycle.py`.
+- Deployment note: Railway must configure trusted ingress proxy addresses so Uvicorn populates `request.client.host` with the real client IP. Do not trust arbitrary forwarded headers. No live Railway allowlist test was run.
+
+## C18: DLJ tier rate-limit parity
+
+- Date: 2026-12-06
+- Status: PASS locally.
+- Coverage: 103 DLJ `/v1` routes inventoried. Shared `RateLimitHeaders` enforces one budget per valid API key on ordinary routes; 12 media routes take that same budget after media admission in `require_tenant`, preserving pre-database media rejection. Unknown keys use a per-IP, per-path budget, including media routes after admission. Existing narrower public and sensitive-route limits remain in force.
+- Tier budgets: trial/Starter 60, Professional 300, Business 600, Scale 1200 requests per minute. Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` on 429.
+- Tests: 9 new rate-limit tests. Final root full suite: 494 passed, 0 failed (prior 485 plus 9). The focused rate-limit file passed 9/9.
+- mypy: clean for all 8 changed root source files. `git diff --check` clean.
+- Files created: `tests/test_dlj_rate_limit.py`.
+- Files modified: `rate_limit.py`, `media_intake.py`, `auth.py`, `jm_service.py`, `analytics_router.py`, `dashboard_router.py`, `label_studio.py`, `labeling_router.py`.

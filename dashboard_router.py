@@ -18,7 +18,6 @@ from db.models import Domain, LabelLog
 from jm_core import DomainConfig, JudgmentMemoryEngine
 from labeling_router import _category_stats
 from policy_engine import TierStatus, evaluate_domain
-from rate_limit import limiter
 
 router = APIRouter(prefix="/v1/dashboard", tags=["Dashboard"])
 project_dashboard_router = APIRouter(prefix="/v1/projects/{domain_id}/dashboard", tags=["Project dashboard"])
@@ -152,7 +151,6 @@ def cohen_kappa(left: list[str], right: list[str]) -> float | None:
 
 
 @router.get("/{domain_id}/iaa", response_model=Agreement)
-@limiter.limit("60/minute")
 async def agreement(request: Request, domain: DashboardDomain, session: Session) -> Agreement:
     verified = _verified(domain.domain_id, session)
     rows = (await session.execute(select(
@@ -215,7 +213,6 @@ async def _curve(session: AsyncSession, domain_id: str, window: int,
 
 
 @router.get("/{domain_id}/overview")
-@limiter.limit("60/minute")
 async def overview(request: Request, domain: DashboardDomain, session: Session) -> Overview:
     config = DomainConfig.from_dict(domain.config_json)
     engine = await repository.load_engine(session, domain.domain_id)
@@ -238,7 +235,6 @@ async def overview(request: Request, domain: DashboardDomain, session: Session) 
 
 
 @router.get("/{domain_id}/corrections")
-@limiter.limit("60/minute")
 async def corrections(request: Request, domain: DashboardDomain, session: Session) -> Corrections:
     verified = _verified(domain.domain_id, session)
     count = func.count()
@@ -263,7 +259,6 @@ async def corrections(request: Request, domain: DashboardDomain, session: Sessio
 
 
 @router.get("/{domain_id}/annotators")
-@limiter.limit("60/minute")
 async def annotators(request: Request, domain: DashboardDomain, session: Session,
                      limit: int = Query(50, ge=1, le=100)) -> Annotators:
     annotator = LabelLog.annotator_id
@@ -303,7 +298,6 @@ async def annotators(request: Request, domain: DashboardDomain, session: Session
 
 
 @router.get("/{domain_id}/factors")
-@limiter.limit("60/minute")
 async def factors(request: Request, domain: DashboardDomain, session: Session) -> Factors:
     verified = _verified(domain.domain_id, session)
     names = DomainConfig.from_dict(domain.config_json).factors
@@ -328,7 +322,6 @@ async def factors(request: Request, domain: DashboardDomain, session: Session) -
 
 
 @router.get("/{domain_id}/compounding")
-@limiter.limit("60/minute")
 async def compounding(request: Request, domain: DashboardDomain, session: Session, window: int = Query(10, ge=1, le=2**31-1),
                       category: str | None = None) -> Compounding:
     curve = await _curve(session, domain.domain_id, window, category)
@@ -345,4 +338,4 @@ for _path, _handler in (
     ("/iaa", agreement), ("/overview", overview), ("/corrections", corrections),
     ("/annotators", annotators), ("/factors", factors), ("/compounding", compounding),
 ):
-    project_dashboard_router.add_api_route(_path, _handler, methods=["GET"])
+    project_dashboard_router.add_api_route(_path, _handler, methods=["GET"])  # type: ignore[arg-type]

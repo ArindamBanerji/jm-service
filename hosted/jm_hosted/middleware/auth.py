@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hmac
 import hashlib
+import ipaddress
 from datetime import datetime, timezone
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from dakshineshwari_common.auth import hash_key, resolve_principal
+from sqlalchemy import select
+from jm_hosted.db.models import billing_accounts
 
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import current_plan
@@ -42,6 +45,17 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     principal = await resolve_principal(authorization, pepper, store)
     if principal is None:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    async with store.sessions() as session:
+        cidrs = (await session.execute(select(billing_accounts.c.allowed_cidrs).where(
+            billing_accounts.c.tenant_id == principal.tenant_id))).scalar_one_or_none()
+    if cidrs:
+        try:
+            client_ip = ipaddress.ip_address(request.client.host if request.client else "")
+            allowed = any(client_ip in ipaddress.ip_network(cidr, strict=False) for cidr in cidrs)
+        except ValueError:
+            allowed = False
+        if not allowed:
+            return JSONResponse({"detail": "Request IP not in tenant allowlist"}, status_code=403)
     now = datetime.now(timezone.utc)
     usage = await store.usage(principal.tenant_id, now.date().replace(day=1))
     if usage is not None:

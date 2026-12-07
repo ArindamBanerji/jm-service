@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import logging
 import secrets
 from datetime import datetime, timezone
@@ -44,6 +45,11 @@ class TierOverride(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tenant_id: str
     plan: str
+
+
+class IPAllowlistUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cidrs: list[str]
 
 
 def _store(request: Request) -> PostgresStore:
@@ -106,6 +112,31 @@ async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
         from jm_hosted.safety.audit import append
         await append(session, tenant_id, "OPERATOR_TIER_OVERRIDE")
     return {"tenant_id": tenant_id, "plan": payload.plan, "previous_plan": previous_plan}
+
+
+@router.get("/tenants/{tenant_id}/ip-allowlist")
+async def get_ip_allowlist(tenant_id: UUID, request: Request) -> dict[str, Any]:
+    _owner(request, tenant_id)
+    async with _store(request).sessions() as session:
+        cidrs = (await session.execute(select(billing_accounts.c.allowed_cidrs).where(
+            billing_accounts.c.tenant_id == str(tenant_id)))).scalar_one_or_none()
+    values = cidrs or []
+    return {"tenant_id": str(tenant_id), "allowed_cidrs": values, "count": len(values)}
+
+
+@router.post("/tenants/{tenant_id}/ip-allowlist")
+async def set_ip_allowlist(tenant_id: UUID, payload: IPAllowlistUpdate, request: Request) -> dict[str, Any]:
+    _owner(request, tenant_id)
+    if len(payload.cidrs) > 20:
+        raise HTTPException(422, "At most 20 CIDRs are allowed")
+    try:
+        values = list(dict.fromkeys(str(ipaddress.ip_network(value, strict=False)) for value in payload.cidrs))
+    except ValueError:
+        raise HTTPException(422, "Invalid CIDR") from None
+    async with _store(request).sessions.begin() as session:
+        await session.execute(update(billing_accounts).where(
+            billing_accounts.c.tenant_id == str(tenant_id)).values(allowed_cidrs=values))
+    return {"tenant_id": str(tenant_id), "allowed_cidrs": values, "count": len(values)}
 
 
 @router.post("/tenants/{tenant_id}/keys", status_code=201)

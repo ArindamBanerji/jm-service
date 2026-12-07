@@ -19,14 +19,17 @@ _MEDIA_ROUTE = re.compile(
 )
 
 
+def is_media_route(path: str, method: str) -> bool:
+    return method == "POST" and _MEDIA_ROUTE.fullmatch(path) is not None
+
+
 class MediaIntake:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
         self.slots = asyncio.BoundedSemaphore(2)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if (scope["type"] != "http" or scope["method"] != "POST"
-                or not _MEDIA_ROUTE.fullmatch(scope["path"])):
+        if scope["type"] != "http" or not is_media_route(scope["path"], scope["method"]):
             await self.app(scope, receive, send)
             return
 

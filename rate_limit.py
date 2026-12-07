@@ -1,15 +1,25 @@
 """Shared rate limiter for API routes."""
 
 from math import ceil
+import hashlib
 import logging
 from time import time
 
 from limits import parse
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from db.models import ApiKey
+from media_intake import is_media_route
+
+
+TIER_RPM = {"trial": 60, "starter": 60, "professional": 300,
+            "business": 600, "scale": 1200}
 
 limiter = Limiter(key_func=get_remote_address)
 access_logger = logging.getLogger("uvicorn.error")
@@ -37,7 +47,27 @@ class RateLimitHeaders:
         path = scope["path"].rstrip("/") or "/"
         limit = self.public.get(path)
         client = scope.get("client")
-        identity = (client[0] if client else "unknown", path)
+        identity: tuple[str, ...] = (client[0] if client else "unknown", path)
+        if limiter.enabled and limit is None and path.startswith("/v1/") and not is_media_route(path, scope["method"]):
+            # Every API route shares one budget per credential, including
+            # routes without an individual slowapi decorator.
+            headers = dict(scope.get("headers", []))
+            raw_key = headers.get(b"x-api-key", b"")
+            if raw_key:
+                digest = hashlib.sha256(raw_key).hexdigest()
+                from db import connection
+                try:
+                    async with connection.AsyncSessionLocal() as session:
+                        tier = await session.scalar(select(ApiKey.tier).where(
+                            ApiKey.key_hash == digest, ApiKey.is_active.is_(True)))
+                except SQLAlchemyError as exc:
+                    raise RuntimeError(f"Rate limit tier lookup failed: {connection.sanitize_database_error(exc)}") from None
+                limit = parse(f"{TIER_RPM.get(tier or 'trial', 60)}/minute")
+                identity = (("dlj-key", digest) if tier is not None else
+                            ("dlj-ip", client[0] if client else "unknown", path))
+            else:
+                limit = parse("60/minute")
+                identity = ("dlj-ip", client[0] if client else "unknown", path)
 
         async def send_headers(message: Message) -> None:
             if message["type"] == "http.response.start":

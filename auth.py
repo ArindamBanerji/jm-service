@@ -23,6 +23,9 @@ from db.entitlement import entitlement_decision, resolve_entitlement
 from db.tenant_lock import lock_tenant
 from email_service import send_recovery_email, send_signup_challenge_email
 from rate_limit import limiter
+from rate_limit import TIER_RPM
+from limits import parse
+from media_intake import is_media_route
 
 Session = Annotated[AsyncSession, Depends(get_db)]
 router = APIRouter(prefix="/v1/admin", tags=["Admin"])
@@ -262,7 +265,19 @@ async def require_tenant(request: Request, session: Session,
     actor = await session.scalar(select(ApiKey).where(
         ApiKey.key_hash == digest, ApiKey.is_active.is_(True)))
     if actor is None:
+        if limiter.enabled and is_media_route(request.url.path, request.method):
+            budget = parse("60/minute")
+            identity: tuple[str, ...] = ("dlj-ip", request.client.host if request.client else "unknown", request.url.path)
+            request.state.view_rate_limit = (budget, identity)
+            if not limiter.limiter.hit(budget, *identity):
+                raise HTTPException(429, "Rate limit exceeded")
         raise HTTPException(status_code=401, detail="Invalid API key")
+    if limiter.enabled and is_media_route(request.url.path, request.method):
+        budget = parse(f"{TIER_RPM.get(actor.tier, 60)}/minute")
+        identity = ("dlj-key", digest)
+        request.state.view_rate_limit = (budget, identity)
+        if not limiter.limiter.hit(budget, *identity):
+            raise HTTPException(429, "Rate limit exceeded")
     session.info["tenant_id"] = actor.tenant_id
     session.info["api_key_hash"] = digest
     session.info["actor_key_id"] = actor.id

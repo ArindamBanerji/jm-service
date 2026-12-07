@@ -30,6 +30,7 @@ def test_downgrade_roundtrip(migrated_url: str) -> None:
     ("spaces", {"tenant_id", "shape", "tensor", "tensor_cold", "revision", "scorer_runtime", "checkpoint_mac", "evidence_policy"}),
     ("decisions", {"receipt_id", "tenant_id", "tenant_zdr", "factors", "request_hash", "mac_key_version"}),
     ("observations", {"receipt_id", "evidence_id", "evidence_hash", "verdict", "response", "evidence_source"}),
+    ("billing_accounts", {"tenant_id", "allowed_cidrs"}),
     ("audit_operations", {"tenant_id", "seq", "previous_digest", "digest"}),
 ])
 def test_required_columns(migrated_url: str, table: str, columns: set[str]) -> None:

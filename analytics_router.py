@@ -18,7 +18,6 @@ from db import repository
 from db.connection import get_db
 from db.models import Domain, LabelLog, Prediction
 from jm_core import DomainConfig
-from rate_limit import limiter
 
 router = APIRouter(prefix="/v1/projects/{domain_id}/analytics", tags=["Project analytics"])
 Session = Annotated[AsyncSession, Depends(get_db)]
@@ -103,7 +102,6 @@ def _ordered_categories(project: Domain, observed: set[str]) -> list[str]:
 
 
 @router.get("/distribution", response_model=DistributionResponse)
-@limiter.limit("60/minute")
 async def distribution(request: Request, domain_id: str, tenant: ProjectTenant,
                        session: Session) -> DistributionResponse:
     project = await _project(session, tenant, domain_id)
@@ -146,7 +144,6 @@ class _Durations:
 
 
 @router.get("/throughput", response_model=ThroughputResponse)
-@limiter.limit("60/minute")
 async def throughput(request: Request, domain_id: str, tenant: ProjectTenant, session: Session,
                      days: int = Query(7, ge=1, le=90)) -> ThroughputResponse:
     project = await _project(session, tenant, domain_id)
@@ -213,7 +210,6 @@ def _root_category(row: LabelLog, by_id: dict[str, LabelLog]) -> str | None:
 
 
 @router.get("/confusion", response_model=ConfusionResponse)
-@limiter.limit("60/minute")
 async def confusion(request: Request, domain_id: str, tenant: ProjectTenant, session: Session,
                     source: Literal["human", "prediction", "all"] = "all") -> ConfusionResponse:
     project = await _project(session, tenant, domain_id)
@@ -275,7 +271,6 @@ def _agreement_matrix(annotators: list[str], observations: dict[str, dict[str, t
 
 
 @router.get("/agreement", response_model=AgreementResponse)
-@limiter.limit("60/minute")
 async def agreement(request: Request, domain_id: str, tenant: ProjectTenant,
                     session: Session) -> AgreementResponse:
     project = await _project(session, tenant, domain_id)

@@ -583,7 +583,6 @@ def create_domain(req: CreateDomainRequest, tenant: str = Depends(get_tenant)):
 
 
 @app.get("/v1/domains", response_model=DomainListResponse, tags=["Domains"])
-@limiter.limit("60/minute")
 def list_domains(request: Request, tenant: str = Depends(get_tenant)):
     """List all domains for this tenant."""
     with get_db() as db:
@@ -712,7 +711,6 @@ def learn_outcome(domain_id: str, req: LearnRequest, tenant: str = Depends(get_t
     tags=["Diagnostics"],
     responses={404: {"model": ErrorResponse}},
 )
-@limiter.limit("60/minute")
 def get_diagnostics(request: Request, domain_id: str,
                     tenant: str = Depends(get_tenant)):
     """Get noise fingerprint, conservation gate status, accuracy metrics, and state size.
@@ -733,7 +731,6 @@ def get_diagnostics(request: Request, domain_id: str,
     tags=["Diagnostics"],
     responses={404: {"model": ErrorResponse}},
 )
-@limiter.limit("60/minute")
 def export_state(request: Request, domain_id: str,
                  tenant: str = Depends(get_tenant)):
     """Export full engine state as JSON for backup or migration.

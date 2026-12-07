@@ -31,7 +31,6 @@ from labeling_router import (EditableNerSpan, IngestItem, LabelContentRequest, _
 import modality
 from modality import validate_layout
 from policy_engine import AutonomyTier, evaluate_domain
-from rate_limit import limiter
 from safety.preprocessor import aliases_for_session, preprocess
 
 router = APIRouter(prefix="/v1/label-studio", tags=["Label Studio"])
@@ -800,6 +799,5 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
 
 
 @router.get("/health")
-@limiter.limit("60/minute")
 async def health(request: Request) -> dict[str, str]:
     return {"status": "UP", "model_version": "jm-v1"}

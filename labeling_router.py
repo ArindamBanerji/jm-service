@@ -1137,7 +1137,6 @@ def image_content_exists():
 
 
 @router.get("/{domain_id}/pending")
-@limiter.limit("60/minute")
 async def pending(request: Request, domain_id: str, response: Response, session: Session, tenant: ProjectTenant,
                   category: str | None = None, limit: int = Query(default=50, ge=1, le=200),
                   offset: int = Query(default=0, ge=0),
@@ -1264,7 +1263,6 @@ async def create_label_content(domain_id: str, label_id: str, payload: LabelCont
 
 @router.get("/{domain_id}/items/{label_id}")
 @router.get("/{domain_id}/{label_id}")
-@limiter.limit("60/minute")
 async def label_detail(request: Request, response: Response, domain_id: str, label_id: str,
                        session: Session, tenant: ProjectTenant) -> dict:
     row = await _current_label(session, domain_id, label_id, tenant)
@@ -1301,7 +1299,6 @@ async def label_detail(request: Request, response: Response, domain_id: str, lab
 
 
 @autonomy_router.get("/{domain_id}/autonomy")
-@limiter.limit("60/minute")
 async def domain_autonomy(request: Request, domain_id: str, session: Session, tenant: ProjectTenant) -> dict:
     public_domain_id = domain_id
     domain_id = selected_domain_id(session, tenant, domain_id)
