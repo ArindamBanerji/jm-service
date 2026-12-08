@@ -6,10 +6,17 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean, CHAR, CheckConstraint, DateTime, Enum, Float, ForeignKey, ForeignKeyConstraint, Index, Integer, BigInteger, JSON, LargeBinary, SmallInteger, String, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Connection, MetaData, event
+from db import evidence_schema
 
 
 class Base(DeclarativeBase):
     pass
+
+
+@event.listens_for(Base.metadata, "after_create")
+def _install_evidence(metadata: MetaData, connection: Connection, **kwargs: object) -> None:
+    evidence_schema.install(connection)
 
 
 class Domain(Base):

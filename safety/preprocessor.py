@@ -17,6 +17,7 @@ from dakshineshwari_common.pii_validator import validate_no_pii
 from fastapi import HTTPException
 from sqlalchemy import select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from db.models import Annotator, AnnotatorAlias, AnnotatorAliasRegistry, Domain, Engine, LabelLog
 from db.tenant_lock import lock_tenant
@@ -161,11 +162,21 @@ async def aliases_for_session(session: AsyncSession, tenant: str,
         return ResolvedAliases({})
     if "" in names:
         raise HTTPException(422, detail="Invalid annotator_id")
-    await lock_tenant(session, tenant)
+    scoring = "score_fence" in session.info
+    if not scoring:
+        await lock_tenant(session, tenant)
     registry = await session.get(AnnotatorAliasRegistry, tenant, populate_existing=True)
     master = os.getenv("DLJ_ANNOTATOR_SALT_KEY") or os.getenv("WEBHOOK_ENCRYPTION_KEY")
     keyed_salt = hmac.digest(master.encode(), tenant.encode(), "sha256") if master else None
     reference = "key:" + hashlib.sha256(keyed_salt).hexdigest() if keyed_salt else None
+    if scoring and registry is None:
+        created = await session.scalar(pg_insert(AnnotatorAliasRegistry).values(
+            tenant_id=tenant, next_code=1, salt_reference=reference or "local:" + secrets.token_hex(32)
+        ).on_conflict_do_nothing().returning(AnnotatorAliasRegistry.tenant_id))
+        registry = await session.get(AnnotatorAliasRegistry, tenant)
+        assert registry is not None
+        if created is not None:
+            await _reserve_legacy_codes(session, tenant)
     if registry is None:
         registry = AnnotatorAliasRegistry(tenant_id=tenant, next_code=1,
                                           salt_reference=reference or "local:" + secrets.token_hex(32))
@@ -187,6 +198,14 @@ async def aliases_for_session(session: AsyncSession, tenant: str,
             AnnotatorAlias.tenant_id == tenant, AnnotatorAlias.digest.in_(values[start:start + 500])))
         codes.update((digest, code) for digest, code in rows if digest is not None)
     missing = [digest for digest in values if digest not in codes]
+    if scoring and missing:
+        # Known aliases are immutable. Only allocation requires the registry row.
+        registry = await session.get(AnnotatorAliasRegistry, tenant, with_for_update=True, populate_existing=True)
+        assert registry is not None
+        rows = await session.execute(select(AnnotatorAlias.digest, AnnotatorAlias.code).where(
+            AnnotatorAlias.tenant_id == tenant, AnnotatorAlias.digest.in_(missing)))
+        codes.update((digest, code) for digest, code in rows if digest is not None)
+        missing = [digest for digest in missing if digest not in codes]
     if missing:
         reserved = set(await session.scalars(select(AnnotatorAlias.code).where(
             AnnotatorAlias.tenant_id == tenant, AnnotatorAlias.digest.is_(None),

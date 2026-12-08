@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from db.connection import engine, sanitize_database_error
 from db.entitlement import entitlement_decision
+from db import evidence_schema
 from db.models import (ApiKey, Base, CheckoutIntent, Domain, LabelContent, ProjectBillingOwner,
                        ProviderRepairManifest, ProviderRepairQuarantine,
                        SubscriptionBinding, TransitionLog, WebhookAttempt,
@@ -102,6 +103,10 @@ def _rebuild_sqlite_label_log(connection: Connection) -> None:
             connection.exec_driver_sql(f"DROP TABLE temp.{backup}")
         if connection.exec_driver_sql("PRAGMA foreign_key_check").first() is not None:
             raise MigrationInvariantError("Foreign key violation after label rebuild")
+        if inspector.has_table("dlj_evidence"):
+            evidence_schema.source_triggers(connection)
+            connection.exec_driver_sql("CREATE INDEX dlj_label_parent ON label_log "
+                                       "(tenant_id,domain_id,superseded_by) WHERE superseded_by IS NOT NULL")
         for statement in (
             "CREATE INDEX ix_label_log_domain_id ON label_log (domain_id)",
             "CREATE INDEX ix_label_log_category ON label_log (category)",
@@ -286,6 +291,9 @@ async def migrate() -> None:
                 await connection.exec_driver_sql("BEGIN IMMEDIATE")
             if await connection.run_sync(lambda c: inspect(c).has_table("dlj_schema_revision")):
                 if await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=1")):
+                    if not await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=2")):
+                        await connection.run_sync(evidence_schema.install)
+                        await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (2)")
                     return
             else:
                 await connection.exec_driver_sql("CREATE TABLE dlj_schema_revision (revision INTEGER PRIMARY KEY)")
@@ -545,7 +553,7 @@ async def migrate() -> None:
                 "CREATE INDEX IF NOT EXISTS ix_export_active ON project_export_slot(expires_at) WHERE lease_token IS NOT NULL",
             ):
                 await connection.exec_driver_sql(ddl)
-            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1)")
+            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1),(2) ON CONFLICT DO NOTHING")
     except MigrationInvariantError:
         raise
     except Exception as exc:

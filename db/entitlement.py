@@ -86,7 +86,7 @@ def require_payer_eligibility(record: ApiKey, purpose: EntitlementPurpose) -> En
 
 
 async def resolve_entitlement(tenant_id: str, session: AsyncSession, *,
-                              for_update: bool = False, service_token: bool = False,
+                              for_update: bool = False, quota_lock: bool = False, service_token: bool = False,
                               purpose: EntitlementPurpose | None = None) -> ApiKey:
     """Return the effective payer, using the authenticated key only before owner setup."""
     actor_id = session.info.get("actor_key_id") if for_update else None
@@ -96,7 +96,7 @@ async def resolve_entitlement(tenant_id: str, session: AsyncSession, *,
     bound_keys = select(ApiKey, ProjectBillingOwner.billing_key_id).select_from(ApiKey).join(
         ProjectBillingOwner, key_match).where(ProjectBillingOwner.owner_tenant_id == tenant_id)
     if for_update:
-        bound_keys = bound_keys.order_by(ApiKey.id).with_for_update(of=ApiKey).execution_options(
+        bound_keys = bound_keys.order_by(ApiKey.id).with_for_update(of=ApiKey, key_share=quota_lock).execution_options(
             populate_existing=True)
     bound = (await session.execute(bound_keys)).all()
     if bound:
@@ -113,7 +113,7 @@ async def resolve_entitlement(tenant_id: str, session: AsyncSession, *,
         ids = {payer_id} if actor_id is None else {payer_id, actor_id}
         key_query = select(ApiKey).where(ApiKey.id.in_(ids))
         if for_update:
-            key_query = key_query.order_by(ApiKey.id).with_for_update().execution_options(populate_existing=True)
+            key_query = key_query.order_by(ApiKey.id).with_for_update(key_share=quota_lock).execution_options(populate_existing=True)
         keys = {key.id: key for key in await session.scalars(key_query)}
     if actor_id is not None:
         actor = keys.get(actor_id)

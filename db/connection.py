@@ -77,6 +77,13 @@ async def _rollback(session: AsyncSession) -> None:
 
 async def commit_write(session: AsyncSession) -> None:
     """Make a database write durable before an HTTP success is returned."""
+    if "score_fence" in session.info:
+        from trial_guard import finish_scoring
+        try:
+            await finish_scoring(session)
+        except BaseException:
+            await _rollback(session)
+            raise
     try:
         await session.commit()
     except Exception as exc:

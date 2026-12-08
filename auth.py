@@ -22,6 +22,7 @@ from db.retention_cleanup import purge_challenges
 from db.models import ApiKey, Domain, ProjectBillingOwner, ProjectMember, SignupChallenge, TenantGuard
 from db.entitlement import entitlement_decision, resolve_entitlement
 from db.tenant_lock import lock_tenant
+from trial_guard import begin_scoring
 from email_service import send_recovery_email, send_signup_challenge_email
 from rate_limit import limiter
 from rate_limit import TIER_RPM
@@ -306,6 +307,9 @@ async def require_project_tenant(request: Request, session: Session, actor_tenan
     if not isinstance(public_id, str) or not public_id:
         return actor_tenant
     write = request.method in {"POST", "PUT", "PATCH", "DELETE"}
+    scoring = write and session.get_bind().dialect.name == "postgresql" and request.scope["route"].name in {
+        "ingest", "ingest_batch", "project_import_batch", "project_import_one", "import_predictions",
+    }
     selected_project: Domain | None = None
     owner_guard_locked = False
     try:
@@ -313,7 +317,7 @@ async def require_project_tenant(request: Request, session: Session, actor_tenan
     except ValueError:
         pass
     else:
-        if write and session.get_bind().dialect.name == "postgresql":
+        if write and not scoring and session.get_bind().dialect.name == "postgresql":
             # Discover an owned UUID and acquire only its tenant guard. The
             # domain itself is still re-read and locked after the payer keys.
             owner_guard = select(TenantGuard.tenant_id).where(
@@ -349,10 +353,13 @@ async def require_project_tenant(request: Request, session: Session, actor_tenan
         owned = matches[0].id if matches and matches[0].tenant_id == actor_tenant else None
         candidate_member_id = matches[0].id if matches and owned is None else None
     if owned is not None:
-        if write and not owner_guard_locked:
-            await lock_tenant(session, actor_tenant)
-        owner_payer = await resolve_entitlement(actor_tenant, session, for_update=write,
-                                                purpose="write" if write else None)
+        if scoring:
+            owner_payer = await begin_scoring(session, actor_tenant, "write")
+        else:
+            if write and not owner_guard_locked:
+                await lock_tenant(session, actor_tenant)
+            owner_payer = await resolve_entitlement(actor_tenant, session, for_update=write,
+                                                    purpose="write" if write else None)
         if write:
             current_project = await session.get(Domain, owned, with_for_update=True,
                                                 populate_existing=True)
@@ -385,11 +392,12 @@ async def require_project_tenant(request: Request, session: Session, actor_tenan
         raise HTTPException(409, "Project selection changed; reload and retry")
     payer: ApiKey | None = None
     if write:
-        await lock_tenant(session, project.tenant_id)
+        if not scoring:
+            await lock_tenant(session, project.tenant_id)
         if await session.get(ProjectBillingOwner, project.tenant_id) is None:
             raise HTTPException(409, "Project billing owner must be reconciled")
-        payer = await resolve_entitlement(project.tenant_id, session, for_update=True,
-                                          purpose="member_write")
+        payer = (await begin_scoring(session, project.tenant_id, "member_write") if scoring else
+                 await resolve_entitlement(project.tenant_id, session, for_update=True, purpose="member_write"))
         project = await session.get(Domain, project.id, with_for_update=True,
                                     populate_existing=True)
         member = await session.scalar(select(ProjectMember).where(

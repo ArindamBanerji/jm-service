@@ -90,9 +90,9 @@ async def test_batch_uses_one_scoped_evidence_read(wire: Wire, db_engine):
     payer_locks = []
 
     def count_evidence(conn, cursor, statement, parameters, context, executemany):
-        if "WITH RECURSIVE verified_lineage" in statement:
+        if "FROM dlj_evidence_total t" in statement:
             reads.append(statement)
-        if "FROM api_keys" in statement and "FOR UPDATE" in statement:
+        if "FROM api_keys" in statement and ("FOR UPDATE" in statement or "FOR NO KEY UPDATE" in statement):
             payer_locks.append(statement)
 
     event.listen(db_engine.sync_engine, "before_cursor_execute", count_evidence)

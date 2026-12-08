@@ -464,35 +464,37 @@ def _sample_items() -> list[IngestItem]:
         raise HTTPException(503, detail="Sample fixture unavailable") from exc
 
 
-_stats_domain = bindparam("stats_domain", type_=String())
-_stats_tenant = bindparam("stats_tenant", type_=String())
-_category_observations = (
-    select(LabelLog.category, LabelLog.verified_outcome)
-    .where(LabelLog.domain_id == _stats_domain, LabelLog.tenant_id == _stats_tenant,
-           repository.active_verified_evidence(_stats_domain, _stats_tenant),
-           LabelLog.verified_at.is_not(None), LabelLog.verified_outcome.is_not(None))
-    .order_by(LabelLog.verified_at, LabelLog.scored_at, LabelLog.id).execution_options(yield_per=500)
-)
-
-
 async def _category_stats(session: AsyncSession, domain_id: str,
                           categories: list[str]) -> dict[str, dict]:
-    rows = await session.stream(_category_observations, {
-        "stats_domain": domain_id, "stats_tenant": session.info.get("tenant_id", "")})
-    gates = {category: ConservationState() for category in categories}
-    correct_totals = dict.fromkeys(categories, 0)
-    async for category, outcome in rows:
-        if category in gates:
-            gates[category].update(bool(outcome), category)
-            correct_totals[category] += int(bool(outcome))
-    stats: dict[str, dict] = {}
-    for category, gate in gates.items():
-        recent = gate.accuracy_window[-50:]
+    """Use the lifetime totals, the first full baseline, and the latest gate window."""
+    aggregate = "json_agg" if session.get_bind().dialect.name == "postgresql" else "json_group_array"
+    scope = "e.domain_id=t.domain_id AND e.tenant_id=t.tenant_id AND e.category=t.category"
+    size = ConservationState().window_size
+    rows = await session.execute(text(f"""
+        SELECT t.category,t.observations,t.correct,
+            (SELECT avg(x) FROM (SELECT CAST(outcome AS INTEGER) AS x FROM dlj_evidence e
+                WHERE {scope} ORDER BY verified_at,scored_at,id LIMIT :size) earliest),
+            (SELECT {aggregate}(x) FROM (SELECT CAST(outcome AS INTEGER) AS x FROM dlj_evidence e
+                WHERE {scope} ORDER BY verified_at DESC,scored_at DESC,id DESC LIMIT :size) recent)
+        FROM dlj_evidence_total t WHERE t.tenant_id=:tenant AND t.domain_id=:domain AND t.scope=''
+    """), {"tenant": session.info.get("tenant_id", ""), "domain": domain_id, "size": size})
+    observations = {category: (count, correct, first, recent)
+                    for category, count, correct, first, recent in rows}
+    stats = {}
+    for category in categories:
+        count, correct, first, recent = observations.get(category, (0, 0, 0, []))
+        gate = ConservationState()
+        window = list(reversed(json.loads(recent) if isinstance(recent, str) else recent))
+        gate.total_verified = count
+        gate.category_coverage = {category: count} if count else {}
+        gate.rolling_accuracy = sum(window) / len(window) if window else 0.0
+        gate.baseline_accuracy = float(first) if count >= size else 0.0
+        gate.short_window = window[-gate.w_short:]
         passed, reason = gate.check_gate(1)
+        tail = window[-50:]
         stats[category] = {
-            "verified_count": gate.total_verified,
-            "accuracy": correct_totals[category] / gate.total_verified if gate.total_verified else None,
-            "rolling_accuracy": sum(recent) / len(recent) if recent else None,
+            "verified_count": count, "accuracy": correct / count if count else None,
+            "rolling_accuracy": sum(tail) / len(tail) if tail else None,
             "conservation_gate_pass": passed,
             "conservation_reason": reason if reason != "clear" else None,
         }
@@ -751,9 +753,9 @@ async def ingest(request: IngestRequest, response: Response, session: Session, t
     try:
         result = await _ingest(session, selected_domain_id(session, tenant, request.domain_id), request,
                                session.info.get("selected_project_public_id", request.domain_id))
+        await commit_write(session)
         if warning := session.info.get("volume_warning"):
             response.headers["X-Volume-Warning"] = warning
-        await commit_write(session)
         return result
     except IntegrityError as exc:
         raise HTTPException(status_code=409, detail="Domain or label already exists") from exc
@@ -909,10 +911,12 @@ async def ingest_batch(request: IngestBatchRequest, response: Response, session:
         prepare_content(domain, item, known, index)
     request_id = uuid4().hex
     results: list[IngestResponse] = []
+    evidence_cache: dict[tuple[str, ...], dict[str, dict]] = {}
     for index, item in enumerate(request.items):
         try:
             results.append(await _ingest(session, selected_domain_id(session, tenant, request.domain_id), item,
-                                         session.info.get("selected_project_public_id", request.domain_id), aliases=aliases))
+                                         session.info.get("selected_project_public_id", request.domain_id),
+                                         aliases=aliases, evidence_cache=evidence_cache))
         except (HTTPException, SQLAlchemyError, StaleDataError, ValueError) as exc:
             if isinstance(exc, HTTPException) and exc.status_code in {402, 429}:
                 raise
@@ -927,9 +931,9 @@ async def ingest_batch(request: IngestBatchRequest, response: Response, session:
                                extra={"request_id": request_id})
                 detail = f"Internal error processing item {index}"
             raise HTTPException(status_code=422, detail={"item_index": index, "error": detail}) from exc
+    await commit_write(session)
     if warning := session.info.get("volume_warning"):
         response.headers["X-Volume-Warning"] = warning
-    await commit_write(session)
     return IngestBatchResponse(results=results, batch_size=len(results))
 
 
@@ -2119,12 +2123,14 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
     payer_id = session.info.get("payer_key_id")
     payer = await session.get(ApiKey, payer_id) if payer_id is not None else None
     results: list[dict] = []
+    evidence_cache: dict[tuple[str, ...], dict[str, dict]] = {}
     now = datetime.now(timezone.utc)
     for index, item in enumerate(payload.items):
         try:
             scored = await _ingest(session, domain.domain_id, IngestItem(
                 label_id=item.label_id, category=item.category, annotator_id=item.annotator_id,
-                factors=item.factors, text=item.text, content=item.content), domain.public_domain_id, aliases=aliases)
+                factors=item.factors, text=item.text, content=item.content), domain.public_domain_id,
+                aliases=aliases, evidence_cache=evidence_cache, locked_domain=domain)
             row = await session.scalar(select(LabelLog).where(
                 LabelLog.domain_id == domain.domain_id, LabelLog.tenant_id == tenant,
                 LabelLog.label_id == item.label_id).with_for_update())
