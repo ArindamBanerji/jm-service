@@ -38,6 +38,7 @@ from db import connection
 from db.models import (ApiKey, Domain, Engine, LabelContent, LabelLog, Prediction,
                        ProjectExportSlot, ProjectMember, ProjectRequest)
 from db.entitlement import effective_state
+from db.retention_cleanup import purge_receipts
 from db.tenant_lock import lock_tenant
 from db import repository
 from db.content_retention import (consent_active, copy_retained_text, prediction_snapshot_metadata, readable_text,
@@ -655,6 +656,23 @@ def request_digest(body: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+async def _live_receipt(session: AsyncSession, project: UUID, actor: UUID, operation: str,
+                        key: str) -> ProjectRequest | None:
+    now = datetime.now(timezone.utc)
+    await purge_receipts(session, project, now)
+    receipt = await session.get(ProjectRequest, (project, actor, operation, key), with_for_update=True)
+    if receipt is None:
+        return None
+    expiry = receipt.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry <= now:
+        await session.delete(receipt)
+        await session.flush()
+        return None
+    return receipt
+
+
 def matches_import_receipt(stored: str, current: str, payload: ProjectImportBatch) -> bool:
     # MM-01 used exactly the current canonical DTO, including null content and notes.
     if stored == current:
@@ -693,8 +711,7 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
     if actor is None:
         raise HTTPException(401, detail="Authenticated actor is unavailable")
     digest = request_digest(payload.model_dump(mode="json"))
-    receipt = await session.get(ProjectRequest, (domain.id, actor, "import_batch", payload.request_key),
-                                with_for_update=True)
+    receipt = await _live_receipt(session, domain.id, actor, "import_batch", payload.request_key)
     if receipt is not None:
         for index, item in enumerate(payload.items):
             item.check_annotation_fields(domain, None if session.info.get("single_import") else index)
@@ -1606,7 +1623,14 @@ async def project_sla(domain_id: str, tenant: ProjectTenant, session: Session) -
                        verified_count=count, min_verified_for_sla=minimum)
 
 
+EXPORT_GLOBAL_LIMIT = 8
+EXPORT_SEND_TIMEOUT = 5.0
+
+
 async def _claim_export_slot(session: AsyncSession, project_id: UUID) -> tuple[int, UUID]:
+    if session.get_bind().dialect.name == "postgresql":
+        await session.execute(text("SELECT pg_advisory_xact_lock("
+            "hashtextextended(current_database() || current_schema() || '/dlj_export_slots', 0))"))
     values = [{"project_id": project_id, "slot": slot} for slot in (1, 2)]
     if session.get_bind().dialect.name == "postgresql":
         await session.execute(pg_insert(ProjectExportSlot).values(values).on_conflict_do_nothing(
@@ -1615,6 +1639,11 @@ async def _claim_export_slot(session: AsyncSession, project_id: UUID) -> tuple[i
         await session.execute(sqlite_insert(ProjectExportSlot).values(values).on_conflict_do_nothing(
             index_elements=[ProjectExportSlot.project_id, ProjectExportSlot.slot]))
     now = datetime.now(timezone.utc)
+    active = (await session.scalars(select(ProjectExportSlot.slot).where(
+        ProjectExportSlot.lease_token.is_not(None), ProjectExportSlot.expires_at > now
+    ).limit(EXPORT_GLOBAL_LIMIT))).all()
+    if len(active) >= EXPORT_GLOBAL_LIMIT:
+        raise HTTPException(429, detail="Export capacity reached")
     statement = (select(ProjectExportSlot).where(
         ProjectExportSlot.project_id == project_id,
         or_(ProjectExportSlot.lease_token.is_(None), ProjectExportSlot.expires_at <= now))
@@ -1993,10 +2022,11 @@ async def export_project(domain_id: str, tenant: ProjectTenant, session: Session
                                                 headers={"Cache-Control": "no-store"})
                         # Aborting after headers tells the client the download is incomplete.
                         raise RuntimeError("Export consent or retention changed during transfer")
-                    if pending_start is not None:
-                        await send(pending_start)
-                        pending_start = None
-                    await send(message)
+                    async with asyncio.timeout(EXPORT_SEND_TIMEOUT):
+                        if pending_start is not None:
+                            await send(pending_start)
+                            pending_start = None
+                        await send(message)
 
             try:
                 async with asyncio.timeout(max(0, EXPORT_TIMEOUT_SECONDS - (monotonic() - started))):
@@ -2066,8 +2096,7 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
     if actor is None:
         raise HTTPException(401, detail="Authenticated actor is unavailable")
     digest = request_digest(payload.model_dump(mode="json"))
-    receipt = await session.get(ProjectRequest, (domain.id, actor, "prediction_import", payload.request_key),
-                                with_for_update=True)
+    receipt = await _live_receipt(session, domain.id, actor, "prediction_import", payload.request_key)
     if receipt is not None:
         for index, item in enumerate(payload.items):
             item.check_annotation_fields(domain, index)

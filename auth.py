@@ -13,11 +13,12 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from limits import RateLimitItemPerHour
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.connection import commit_write, get_db
+from db.retention_cleanup import purge_challenges
 from db.models import ApiKey, Domain, ProjectBillingOwner, ProjectMember, SignupChallenge, TenantGuard
 from db.entitlement import entitlement_decision, resolve_entitlement
 from db.tenant_lock import lock_tenant
@@ -65,6 +66,7 @@ async def register(request: Request, payload: RegisterRequest, session: Session)
                                  or existing.signup_email != payload.email
                                  or existing.subscription_state == "cleaned_up"):
         raise HTTPException(status_code=409, detail="Email already registered")
+    await purge_challenges(session, datetime.now(timezone.utc))
     token = secrets.token_hex(32)
     session.add(SignupChallenge(
         token_digest=hashlib.sha256(token.encode()).hexdigest(), email=payload.email,
@@ -174,6 +176,7 @@ async def confirm(request: Request, payload: ConfirmRequest, session: Session) -
     if proof is None:
         raise HTTPException(400, detail="Invalid or expired confirmation code")
     email, name = proof
+    await session.execute(delete(SignupChallenge).where(SignupChallenge.token_digest == digest))
     matching = (await session.scalars(select(ApiKey).where(or_(
         func.lower(ApiKey.contact_email) == email,
         func.lower(ApiKey.signup_email) == email)).limit(2))).all()

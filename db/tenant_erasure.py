@@ -14,7 +14,7 @@ from pathlib import Path
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from db import connection
+from db import connection, journal_checkpoint
 from db.models import (
     Annotator, AnnotatorAlias, AnnotatorAliasRegistry, ApiKey, ConnectorConfigRow,
     Base, Domain, Engine, LabelContent, LabelLog,
@@ -67,16 +67,14 @@ def _journal_path() -> Path:
     return path.resolve()
 
 
-def initialize_journal() -> None:
+def initialize_journal(*, trusted_sha256: str | None = None) -> None:
     path = _journal_path()
     product = connection.engine.url
     if product.get_backend_name() == "sqlite" and product.database and Path(product.database).resolve() == path:
         raise ValueError("Provision the journal outside the product database")
-    # Refuse to initialize over an existing journal or product database.
-    with path.open("xb"):
+    journal_checkpoint.provision(path, "tenant_erasures", _CREATE_JOURNAL_TABLE, trusted_sha256)
+    with closing(_open_journal()) as db, db:
         pass
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute(_CREATE_JOURNAL_TABLE)
 
 
 _CREATE_JOURNAL_TABLE = """CREATE TABLE IF NOT EXISTS tenant_erasures (
@@ -85,50 +83,14 @@ _CREATE_JOURNAL_TABLE = """CREATE TABLE IF NOT EXISTS tenant_erasures (
 
 
 def _open_journal() -> sqlite3.Connection:
-    path = _journal_path()
-    missing = not path.exists()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)
+    db = journal_checkpoint.open_verified(_journal_path(), "tenant_erasures")
     try:
-        tables = {row[0] for row in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'")}
-        if tables and "tenant_erasures" not in tables:
-            raise sqlite3.OperationalError("External erasure journal schema is invalid")
-        db.execute(_CREATE_JOURNAL_TABLE)
-        db.commit()
-        if missing:
-            logger.warning("First boot: created missing tenant erasure journal")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='erasure_deadline'").fetchone():
+            db.execute("CREATE INDEX erasure_deadline ON tenant_erasures(tenant_id, received_at)")
         return db
     except BaseException:
         db.close()
         raise
-
-
-async def _ensure_first_boot_journal(sessions: async_sessionmaker[AsyncSession]) -> None:
-    """Provision a missing journal before replay, warning when product rows exist."""
-    path = _journal_path()
-    if path.exists():
-        with closing(_open_journal()) as db:
-            tables = {row[0] for row in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'")}
-        if "tenant_erasures" in tables:
-            return
-        if tables:
-            raise sqlite3.OperationalError("External erasure journal schema is invalid")
-    async with sessions() as session:
-        for table in Base.metadata.tables.values():
-            if (await session.execute(select(table.c[0]).limit(1))).first() is not None:
-                logger.warning("First boot: creating erasure journal alongside existing product data")
-                break
-    # A newly attached empty volume may contain a zero-byte or empty SQLite
-    # file. Only this first-boot path may create the table automatically.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path.as_uri() + "?mode=rwc", uri=True)) as db, db:
-        tables = {row[0] for row in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'")}
-        if tables - {"tenant_erasures"}:
-            raise sqlite3.OperationalError("External erasure journal schema is invalid")
-        db.execute(_CREATE_JOURNAL_TABLE)
 
 
 def _record(tenant_id: str, case_ref: str, received_at: datetime) -> datetime:
@@ -139,6 +101,7 @@ def _record(tenant_id: str, case_ref: str, received_at: datetime) -> datetime:
         if db.execute("SELECT tenant_id, received_at FROM tenant_erasures WHERE case_ref = ?",
                       (case_ref,)).fetchone() != (tenant_id, stamp):
             raise ValueError("Case reference already identifies a different request")
+        journal_checkpoint.advance(db, "tenant_erasures")
         earliest, = db.execute("SELECT min(received_at) FROM tenant_erasures WHERE tenant_id = ?",
                                (tenant_id,)).fetchone()
     return datetime.fromisoformat(earliest) + timedelta(days=30)
@@ -200,20 +163,26 @@ async def request_erasure(tenant_id: str, case_ref: str, received_at: datetime) 
 async def replay_tenant_erasures(engine: AsyncEngine | None = None) -> int:
     """After migration, before admitting traffic or starting any worker."""
     sessions = connection.AsyncSessionLocal if engine is None else async_sessionmaker(engine)
-    await _ensure_first_boot_journal(sessions)
-    with closing(_open_journal()) as db:
-        tenants = db.execute("SELECT DISTINCT tenant_id FROM tenant_erasures ORDER BY tenant_id").fetchall()
-    for (tenant_id,) in tenants:
-        async with sessions.begin() as session:
-            keys = await _locked_keys(session, tenant_id)
-            await _erase(session, tenant_id, keys)
-    return len(tenants)
+    count = 0
+    after = ""
+    while True:
+        with closing(_open_journal()) as db, db:
+            ids = db.execute("SELECT DISTINCT tenant_id FROM tenant_erasures WHERE tenant_id > ? "
+                             "ORDER BY tenant_id LIMIT 128", (after,)).fetchall()
+        if not ids:
+            return count
+        for (tenant_id,) in ids:
+            async with sessions.begin() as session:
+                keys = await _locked_keys(session, tenant_id)
+                await _erase(session, tenant_id, keys)
+        count += len(ids)
+        after = ids[-1][0]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("init-journal", help="Provision a new external journal once")
+    commands.add_parser("init-journal", help="Provision a new external journal once").add_argument("--trusted-sha256")
     request = commands.add_parser("request", help="Apply a verified written tenant-wide request offline")
     request.add_argument("--tenant-id", required=True)
     request.add_argument("--case-ref", required=True)
@@ -222,7 +191,7 @@ def main() -> None:
     commands.add_parser("cleanup-cancellations", help="Run the regular sibling-aware cancellation sweep")
     args = parser.parse_args()
     if args.command == "init-journal":
-        initialize_journal()
+        initialize_journal(trusted_sha256=args.trusted_sha256)
     elif args.command == "replay":
         print(f"Replayed {asyncio.run(replay_tenant_erasures())} tenant erasures")
     elif args.command == "cleanup-cancellations":

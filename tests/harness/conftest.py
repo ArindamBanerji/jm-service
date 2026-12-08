@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 import asyncio
+import os
 from pathlib import Path
 import sys
 from unittest.mock import AsyncMock
@@ -97,6 +98,11 @@ async def wire(factory, db_engine, tmp_path, monkeypatch) -> AsyncIterator[Wire]
             await send(message)
         await app(scope, receive, capture)
 
+    from db.withdrawal import initialize, journal_path
+    if not os.environ.get("DLJ_WITHDRAWAL_JOURNAL"):
+        local_journal = journal_path(jm_service.DB_PATH)
+        if not local_journal.exists():
+            initialize(local_journal)
     jm_service.limiter.reset()
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=observed),

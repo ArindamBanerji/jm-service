@@ -29,6 +29,8 @@ async def serve(directory: Path) -> None:
         connection.AsyncSessionLocal = billing.AsyncSessionLocal = scheduler.AsyncSessionLocal = sessions
         jm_service.labeling_engine = engine
         jm_service.DB_PATH = str(directory / "legacy.db")
+        from db.withdrawal import initialize, journal_path
+        initialize(journal_path(jm_service.DB_PATH))
         os.environ["WEBHOOK_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
         key = await Factory(sessions).user()
         with socket.socket() as listener:

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 import jm_service
 import scheduler
-from db import connection, tenant_erasure
+from db import connection, tenant_erasure, withdrawal
 from db.models import (
     AnnotatorAlias, AnnotatorAliasRegistry, ApiKey, Base, CheckoutIntent, Domain,
     LabelContent, LabelLog, ProviderRepairQuarantine, RetainedText, TransitionLog,
@@ -108,6 +108,7 @@ async def test_authorized_request_and_pre_request_restore(stores, tmp_path, monk
     monkeypatch.setattr(connection, "AsyncSessionLocal", restored_sessions)
     monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
     monkeypatch.delenv("DLJ_WITHDRAWAL_JOURNAL", raising=False)
+    withdrawal.initialize(withdrawal.journal_path(jm_service.DB_PATH))
     reconcile = jm_service.reconcile_withdrawals
     replay_order = []
 
@@ -157,32 +158,25 @@ async def test_missing_journal_and_unknown_target(stores, tmp_path, monkeypatch,
     assert await tenant_erasure.replay_tenant_erasures() == 0
     missing = tmp_path / "missing.sqlite"
     monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(missing))
-    assert await tenant_erasure.replay_tenant_erasures() == 0
-    assert "First boot: creating erasure journal alongside existing product data" in caplog.text
-    with closing(sqlite3.connect(missing)) as db:
-        assert db.execute("SELECT count(*) FROM tenant_erasures").fetchone() == (0,)
-    monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
-    monkeypatch.setattr(jm_service, "labeling_engine", sessions.kw["bind"])
-    async with jm_service.app.router.lifespan_context(jm_service.app):
-        pass
-    assert missing.exists()
+    with pytest.raises(sqlite3.OperationalError):
+        await tenant_erasure.replay_tenant_erasures()
+    assert not missing.exists()
     async with sessions() as session:
         assert await session.scalar(select(ApiKey.is_active))
 
 
 @pytest.mark.anyio
-async def test_erasure_write_creates_missing_journal(stores, tmp_path, monkeypatch):
+async def test_erasure_write_refuses_missing_journal(stores, tmp_path, monkeypatch):
     sessions, _ = stores
     await seed(sessions, "target")
     journal = tmp_path / "fresh" / "erasures.sqlite"
     monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(journal))
     at = datetime.now(timezone.utc) - timedelta(seconds=1)
-    assert await tenant_erasure.request_erasure("target", "case", at) == at + timedelta(days=30)
-    with closing(sqlite3.connect(journal)) as db:
-        assert db.execute("SELECT tenant_id FROM tenant_erasures").fetchall() == [("target",)]
-    assert await tenant_erasure.replay_tenant_erasures() == 1
+    with pytest.raises(sqlite3.OperationalError):
+        await tenant_erasure.request_erasure("target", "case", at)
+    assert not journal.exists()
     async with sessions() as session:
-        assert await session.scalar(select(ApiKey.is_active)) is False
+        assert await session.scalar(select(ApiKey.is_active)) is True
 
 
 @pytest.mark.anyio
@@ -199,7 +193,7 @@ async def test_invalid_existing_erasure_journal_still_blocks_replay(stores, tmp_
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("empty_file", [False, True])
-async def test_fresh_product_provisions_empty_journal_on_startup(tmp_path, monkeypatch, empty_file):
+async def test_first_install_requires_explicit_provisioning(tmp_path, monkeypatch, empty_file):
     product = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'fresh.sqlite').as_posix()}")
     connection.enable_sqlite_foreign_keys(product)
     async with product.begin() as conn:
@@ -212,6 +206,13 @@ async def test_fresh_product_provisions_empty_journal_on_startup(tmp_path, monke
     monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
     monkeypatch.delenv("DLJ_WITHDRAWAL_JOURNAL", raising=False)
     try:
+        with pytest.raises(sqlite3.OperationalError):
+            async with jm_service.app.router.lifespan_context(jm_service.app):
+                pytest.fail("unprovisioned journal admitted")
+        if empty_file:
+            journal.unlink()
+        tenant_erasure.initialize_journal()
+        withdrawal.initialize(withdrawal.journal_path(jm_service.DB_PATH))
         async with jm_service.app.router.lifespan_context(jm_service.app):
             with closing(sqlite3.connect(journal)) as db:
                 assert db.execute("SELECT count(*) FROM tenant_erasures").fetchone() == (0,)

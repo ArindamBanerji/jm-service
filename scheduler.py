@@ -485,10 +485,12 @@ async def cleanup_cancelled_tenants() -> int:
 
 async def run_scheduled_tasks() -> None:
     """Run scheduled jobs while keeping the next hourly attempt alive on error."""
+    from db.retention_cleanup import maintenance
     from db.content_retention import run_purge
 
     try:
         await run_purge()
+        await maintenance(AsyncSessionLocal)
     except Exception as exc:
         logger.error("Content TTL purge failed: %s", type(exc).__name__)
     try:

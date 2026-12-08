@@ -24,10 +24,14 @@ pytestmark = pytest.mark.anyio
 wire_context = asynccontextmanager(inspect.unwrap(wire))
 
 
-async def test_missing_withdrawal_journal_creates_schema(tmp_path: Path, monkeypatch) -> None:
+async def test_missing_withdrawal_journal_requires_provisioning(tmp_path: Path, monkeypatch) -> None:
     journal = tmp_path / "fresh" / "withdrawals.sqlite"
     monkeypatch.setenv("DLJ_WITHDRAWAL_JOURNAL", str(journal))
     async with database(tmp_path, True) as engine:
+        with pytest.raises(sqlite3.OperationalError):
+            await reconcile(engine, journal)
+        assert not journal.exists()
+        initialize(journal)
         await reconcile(engine, journal)
     with closing(sqlite3.connect(journal)) as db:
         assert db.execute("SELECT count(*) FROM withdrawals").fetchone() == (0,)

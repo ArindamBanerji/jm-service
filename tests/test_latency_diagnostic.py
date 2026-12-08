@@ -177,6 +177,8 @@ async def test_latency_diagnostic(tmp_path, monkeypatch):
         for module in (connection, scheduler, billing):
             monkeypatch.setattr(module, "AsyncSessionLocal", sessions)
         monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.db"))
+        from db.withdrawal import initialize, journal_path
+        initialize(journal_path(jm_service.DB_PATH))
         monkeypatch.setattr(jm_service, "labeling_engine", engine)
         app = instrument(jm_service.app, engine, monkeypatch, samples)
         async with diagnostic_client(app) as client:

@@ -77,20 +77,31 @@ def _rebuild_sqlite_label_log(connection: Connection) -> None:
         selected = ", ".join(columns)
         connection.execute(text(
             f"INSERT INTO label_log_new ({selected}) SELECT {selected} FROM label_log"))
-        has_content = inspect(connection).has_table("label_content")
-        if has_content:
-            connection.exec_driver_sql(
-                "CREATE TEMP TABLE saved_label_content AS SELECT * FROM label_content")
-            expected = connection.exec_driver_sql("SELECT count(*) FROM temp.saved_label_content").scalar_one()
-            connection.exec_driver_sql("DELETE FROM label_content")
-        connection.execute(text("DROP TABLE label_log"))
-        connection.execute(text("ALTER TABLE label_log_new RENAME TO label_log"))
-        if has_content:
-            connection.exec_driver_sql("INSERT INTO label_content SELECT * FROM temp.saved_label_content")
-            actual = connection.exec_driver_sql("SELECT count(*) FROM label_content").scalar_one()
-            if actual != expected:
-                raise MigrationInvariantError(f"Label content count changed during rebuild: {expected} to {actual}")
-            connection.exec_driver_sql("DROP TABLE temp.saved_label_content")
+        inspector = inspect(connection)
+        # Save dependent tables in dependency order, including grandchildren.
+        children = []
+        parents = {"label_log"}
+        for name, _ in inspector.get_sorted_table_and_fkc_names():
+            if name and name != "label_log" and any(fk["referred_table"] in parents
+                    for fk in inspector.get_foreign_keys(name)):
+                parents.add(name)
+                children.append(name)
+        quote = connection.dialect.identifier_preparer.quote_identifier
+        saved = [(quote(name), quote("saved_" + name)) for name in children]
+        for child, backup in reversed(saved):
+            connection.exec_driver_sql(f"CREATE TEMP TABLE {backup} AS SELECT * FROM {child}")
+            connection.exec_driver_sql(f"DELETE FROM {child}")
+        connection.exec_driver_sql("DROP TABLE label_log")
+        connection.exec_driver_sql("ALTER TABLE label_log_new RENAME TO label_log")
+        for child, backup in saved:
+            connection.exec_driver_sql(f"INSERT INTO {child} SELECT * FROM temp.{backup}")
+            counts = connection.exec_driver_sql(
+                f"SELECT (SELECT count(*) FROM {child}), (SELECT count(*) FROM temp.{backup})").one()
+            if counts[0] != counts[1]:
+                raise MigrationInvariantError("Child count changed during label rebuild")
+            connection.exec_driver_sql(f"DROP TABLE temp.{backup}")
+        if connection.exec_driver_sql("PRAGMA foreign_key_check").first() is not None:
+            raise MigrationInvariantError("Foreign key violation after label rebuild")
         for statement in (
             "CREATE INDEX ix_label_log_domain_id ON label_log (domain_id)",
             "CREATE INDEX ix_label_log_category ON label_log (category)",
@@ -197,6 +208,8 @@ def repair_provider_links(connection: Connection) -> None:
 
 def rollback_notes_guidelines(connection: Connection) -> None:
     """Repeat-safe rollback for the Notes + Guidelines additive migration."""
+    if inspect(connection).has_table("dlj_schema_revision"):
+        connection.exec_driver_sql("DELETE FROM dlj_schema_revision WHERE revision=1")
     for table, columns in (("label_log", ("review_notes", "notes")),
                            ("domains", ("guidelines_updated_at",))):
         if not inspect(connection).has_table(table):
@@ -256,6 +269,8 @@ def undo_provider_link(connection: Connection, key_id: UUID) -> bool:
             session.delete(binding)
         if manifest.owner_created:
             session.delete(owner)
+        if inspect(connection).has_table("dlj_schema_revision"):
+            session.execute(text("DELETE FROM dlj_schema_revision WHERE revision=1"))
         session.delete(manifest)
         session.commit()
         return True
@@ -264,6 +279,17 @@ def undo_provider_link(connection: Connection, key_id: UUID) -> bool:
 async def migrate() -> None:
     try:
         async with engine.begin() as connection:
+            if connection.dialect.name == "postgresql":
+                await connection.execute(text("SELECT pg_advisory_xact_lock("
+                    "hashtextextended(current_database() || current_schema() || '/dlj_migrate', 0))"))
+            else:
+                await connection.exec_driver_sql("BEGIN IMMEDIATE")
+            if await connection.run_sync(lambda c: inspect(c).has_table("dlj_schema_revision")):
+                if await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=1")):
+                    return
+            else:
+                await connection.exec_driver_sql("CREATE TABLE dlj_schema_revision (revision INTEGER PRIMARY KEY)")
+
             def upgrade(sync_connection: Connection) -> None:
                 inspector = inspect(sync_connection)
                 for table in ("domains", "engines", "label_log", "annotators"):
@@ -291,6 +317,7 @@ async def migrate() -> None:
                             "label_schema": "VARCHAR(20) NOT NULL DEFAULT 'single'",
                             "modality_enforced": "BOOLEAN NOT NULL DEFAULT false",
                             "content_consent": "BOOLEAN NOT NULL DEFAULT false",
+                            "withdrawal_scrub_version": "INTEGER NOT NULL DEFAULT 0",
                             "content_ttl_days": "INTEGER NOT NULL DEFAULT 90",
                         }.items():
                             if column not in names:
@@ -381,7 +408,8 @@ async def migrate() -> None:
                                 _rebuild_sqlite_label_log(sync_connection)
                         if sync_connection.dialect.name == "postgresql":
                             for column in ("category", "recommended_action", "confidence", "scored_at"):
-                                sync_connection.execute(text(f"ALTER TABLE label_log ALTER COLUMN {column} DROP NOT NULL"))
+                                if any(c["name"] == column and not c["nullable"] for c in inspector.get_columns(table)):
+                                    sync_connection.execute(text(f"ALTER TABLE label_log ALTER COLUMN {column} DROP NOT NULL"))
                         elif any(column["name"] in {"category", "recommended_action", "confidence", "scored_at"}
                                  and not column["nullable"] for column in inspector.get_columns("label_log")):
                             _rebuild_sqlite_label_log(sync_connection)
@@ -510,6 +538,14 @@ async def migrate() -> None:
                 await connection.run_sync(normalize_historical_tombstones)
             await connection.run_sync(lambda sync_connection:
                                       cast(Table, LabelContent.__table__).create(sync_connection, checkfirst=True))
+            for ddl in (
+                "CREATE INDEX IF NOT EXISTS ix_signup_challenge_expiry ON signup_challenge(expires_at)",
+                "CREATE INDEX IF NOT EXISTS ix_signup_challenge_consumed ON signup_challenge(consumed_at)",
+                "CREATE INDEX IF NOT EXISTS ix_project_request_expiry ON project_request(expires_at)",
+                "CREATE INDEX IF NOT EXISTS ix_export_active ON project_export_slot(expires_at) WHERE lease_token IS NOT NULL",
+            ):
+                await connection.exec_driver_sql(ddl)
+            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1)")
     except MigrationInvariantError:
         raise
     except Exception as exc:

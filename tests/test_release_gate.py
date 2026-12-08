@@ -46,6 +46,8 @@ async def wire(tmp_path, monkeypatch):
         monkeypatch.setenv("DLJ_IMAGE_PROJECTS_ENABLED", "true")
         factory = Factory(sessions)
         key = await factory.user()
+        from db.withdrawal import initialize, journal_path
+        initialize(journal_path(jm_service.DB_PATH))
         jm_service.limiter.reset()
         async with jm_service.app.router.lifespan_context(jm_service.app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=jm_service.app),

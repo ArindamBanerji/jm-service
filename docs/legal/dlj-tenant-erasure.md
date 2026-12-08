@@ -4,6 +4,10 @@ The [DLJ DPA](dpa-template.md) gives the service 30 days from effective tenant t
 
 ## Provision the deletion journal
 
+Set `DLJ_JOURNAL_CHECKPOINT_DIR` to an absolute directory on independently retained durable storage. All DLJ replicas must share the same current directory and absolute journal paths. Preserve that directory across product and journal restores. Each checkpoint binds its journal identity to the last appended row. DLJ checks both values before replay and advances the checkpoint in the same SQLite transaction as each recorded intent. Both filesystems must support SQLite locking, rollback journals and durable sync.
+
+For an existing installation, stop writers and reconcile each journal against independent authorization records. Obtain a trusted SHA-256 digest of its current, quiesced SQLite file. Enroll it once using `python -m db.tenant_erasure init-journal --trusted-sha256 DIGEST` or `python -m db.withdrawal /absolute/path/withdrawals.sqlite --trusted-sha256 DIGEST`. On a new installation, use the same commands without the digest and provision both journals before starting the app. Startup rejects missing journals and mismatched checkpoints.
+
 Set `DLJ_TENANT_ERASURE_JOURNAL` to the absolute path of an independently durable SQLite file. Give only the service and authorized operators access. All processes for this installation must see the same current journal on storage supporting SQLite locking and durable commits. Keep its independent recovery copy current and reconcile it against the authorization and terminal billing cases after a disaster. Keep the ledger through the lifetime of every restore source it covers. Use separate journals per environment.
 
 Before the first deployment, run `python -m db.tenant_erasure init-journal` once from the DLJ root. The command requires a new path. Production requires this journal. Self-hosted deployments enable the same startup gate by setting the variable. The product database, legacy SQLite volume, and project withdrawal journal have separate roles and restore lifecycles.

@@ -2831,3 +2831,30 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Files created: `experiments/cdk/__init__.py`, `experiments/cdk/generate.py`, `tests/cdk/__init__.py`, `tests/cdk/test_fixtures.py`, `fixtures/cdk/schema.json`, `fixtures/cdk/manifest.json`, and `fixtures/cdk/{honda_dallas,bmw_scottsdale,rural_chevy,ford_midsize,new_toyota}/EX-{1,2,3,4,5,6,7,8}.json` (40 files).
 - Manifest hash: sha256 `4b9dba58fbdf4834d84d2fc991785c6b9405da03060c32c6c0cfd67f3e9c1c7b`.
 - Generator review: all functions read line by line. Replayed seed 21, checked the 40 fixture paths, factor and action contracts, chronology, EX-5 joins, stable replay, seed variation, and EX-3 matched vehicle factors. No scorer calls or hosted endpoints were added.
+
+## DLJ-FIX-1: Restore, Migrations & Retention (find-all-fix-all)
+
+- Date: 2026-12-07
+- Status: FAIL at baseline. Implementation stopped per the baseline gate.
+- DLJ root baseline: 501 passed, 1 failed. No post-change run.
+- Failure: `tests/harness/test_key_recovery.py::test_recovery_limit_uses_normalized_email_for_everyone` raised `TimeoutError` at line 101 on `POST /v1/auth/recover`. The traceback reaches `auth.py:119` and asyncpg connection establishment. The request did not return a response for the test to check.
+- Hosted baseline: 384 passed, 4 skipped, 0 failed.
+- P1 fixes 01 and 02, P2 fixes 03–07 and 58, and P3 fix 68: pending. For 01 the user authorized updating conflicting tests to require explicit first-install provisioning and refusal on restore without a journal.
+- Files modified: `docs/session_state.md`. Files created: none. Mypy: not run because no Python files changed.
+
+## DLJ-FIX-1: Restore, Migrations & Retention (find-all-fix-all)
+
+- Date: 2026-12-07
+- Status: PASS locally.
+- DLJ root baseline: 502 passed → 515 passed (+13). The baseline rerun included the recovery rate-limit test. No exclusion was needed.
+- Hosted regression: 384 passed, 4 skipped, 0 failed.
+- P1 01 PASS. The erasure and withdrawal openers require explicit provisioning. A separate SQLite checkpoint verifies journal identity and the append high-water mark and advances in the journal-write transaction. The entrypoint delegates admission to the DLJ lifespan. Existing journal tables and historical entries remain readable after offline enrollment using an independently verified digest. Deployment procedure: [journal provisioning](legal/dlj-tenant-erasure.md#provision-the-deletion-journal).
+- P1 02 PASS. Withdrawal pages through 64 label IDs and their spans at a time and clears inline media in SQL. All scrub work and the consent change commit together. The 135-row fixture contains over 8 MiB of inline media and stayed below the 4 MiB Python-allocation ceiling.
+- P2 03 PASS. Startup reads withdrawal journal pages, commits per project and skips scrub versions already applied. A two-project interruption test verified rollback and restart, and existing restore tests cover pre-withdrawal backups.
+- P2 04 and 05 PASS. Startup serializes migration ownership and records completion transactionally. Nullability DDL uses the catalog. SQLite rebuilds preserve dependent rows and validate row counts and foreign keys. Tests exercised PostgreSQL with a label reader open and SQLite with retained text, content and prediction references.
+- P2 06 and 07 PASS. Successful signup confirmation deletes the proof and personal fields. Indexed cleanup removes expired or previously consumed proofs and expired import receipts in bounded batches. Label and prediction imports share project-locked key expiry handling.
+- P2 58 PASS. Retained chunks hold the consent fence through the send with a five-second timeout. A global budget permits eight concurrent exports alongside the existing per-project limit of two. The stalled-consumer test verifies withdrawal completes and the lease is released.
+- P3 68 PASS. Fresh and enrolled erasure journals have an index on tenant and receipt time. Tenant replay enumerates at most 128 distinct IDs per page. The query-plan test checks the deadline index on an enrolled legacy journal.
+- Files modified: `auth.py`, `db/migrate.py`, `db/models.py`, `db/tenant_erasure.py`, `db/withdrawal.py`, `docker-entrypoint.sh`, `labeling_router.py`, `scheduler.py`, `docs/legal/dlj-tenant-erasure.md`, `docs/quality/p8-withdrawal-recovery.md`, `docs/session_state.md`, `tests/harness/conftest.py`, `tests/release_server.py`, `tests/sprint0_browser_server.py`, `tests/test_latency_diagnostic.py`, `tests/test_release_gate.py`, `tests/test_tenant_erasure.py`, `tests/test_withdrawal_recovery.py`.
+- Files created: `db/journal_checkpoint.py`, `db/retention_cleanup.py`, `tests/test_restore_retention.py`.
+- Mypy: clean after individual Python edits and across `db/ auth.py labeling_router.py` (14 source files). Focused suite: 13 passed. Final review compared the function bodies in modified Python files with HEAD and traced the changed paths against the nine audit entries.

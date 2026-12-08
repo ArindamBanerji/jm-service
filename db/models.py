@@ -49,6 +49,7 @@ class Domain(Base):
     content_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     content_ttl_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90,
                                                    server_default=text("90"))
+    withdrawal_scrub_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     content_withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -153,6 +154,7 @@ class ConnectorConfigRow(Base):
 
 class ProjectRequest(Base):
     __tablename__ = "project_request"
+    __table_args__ = (Index("ix_project_request_expiry", "expires_at"),)
 
     project_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("domains.id"), primary_key=True)
     actor_key_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("api_keys.id"), primary_key=True)
@@ -458,6 +460,8 @@ class LifecycleNotice(Base):
 
 class SignupChallenge(Base):
     __tablename__ = "signup_challenge"
+    __table_args__ = (Index("ix_signup_challenge_expiry", "expires_at"),
+                      Index("ix_signup_challenge_consumed", "consumed_at"))
     token_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
     email: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     requested_name: Mapped[str | None] = mapped_column(String(200))
