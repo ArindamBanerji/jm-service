@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import event, func, insert, select, text
 
-from db import repository
+from db import repository, tenant_erasure
 from db.models import ApiKey, LabelLog
 from db.tenant_lock import lock_tenant
 from jm_core import ConservationState
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.anyio
 
 async def test_gate_windows_match_replay_after_correction(factory, db_engine):
     scoped = await factory.domain()
-    outcomes = [True] * 9700 + [False] * 300
+    outcomes = [i % 4 != 0 for i in range(400)] + [True] * 9300 + [False] * 300
     start = datetime.now(timezone.utc) - timedelta(days=1)
     async with factory.sessions.begin() as session:
         session.info["tenant_id"] = factory.tenant
@@ -96,3 +96,39 @@ async def test_independent_projects_and_generation_fence(wire, db_engine, monkey
         expected = 1 if change_state else 2
         assert await session.scalar(select(ApiKey.labels_today)) == expected
         assert await session.scalar(select(func.count()).select_from(LabelLog)) == expected
+
+
+async def test_inflight_score_yields_to_erasure(wire, db_engine, monkeypatch):
+    if db_engine.dialect.name != "postgresql":
+        pytest.skip("Concurrent erasure fence requires PostgreSQL")
+    tenant = wire.factory.tenant
+    await wire.factory.domain()
+    async with wire.factory.sessions.begin() as session:
+        await lock_tenant(session, tenant)
+    scored, deleting, resume = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    score = repository.score_and_persist
+    async def pause(*args, **kwargs):
+        result = await score(*args, **kwargs)
+        scored.set()
+        await resume.wait()
+        return result
+    async def erase():
+        async with wire.factory.sessions.begin() as session:
+            keys = await tenant_erasure._locked_keys(session, tenant)
+            deleting.set()
+            await tenant_erasure._erase(session, tenant, keys)
+    monkeypatch.setattr(repository, "score_and_persist", pause)
+    writer = asyncio.create_task(wire.client.post("/v1/projects/demo/labels/batch", json={
+        "request_key": "late-import", "items": [{"label_id": "late", "category": "A",
+            "factors": {"quality": .8, "difficulty": .2}}]}))
+    try:
+        await asyncio.wait_for(scored.wait(), 10)
+        eraser = asyncio.create_task(erase())
+        await asyncio.wait_for(deleting.wait(), 10)
+    finally:
+        resume.set()
+    assert (await writer).status_code == 409
+    await asyncio.wait_for(eraser, 10)
+    async with wire.factory.sessions() as session:
+        assert await session.scalar(select(func.count()).select_from(LabelLog)) == 0
+        assert await session.scalar(select(ApiKey.is_active)) is False

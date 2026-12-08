@@ -125,6 +125,12 @@ class LabelLog(Base):
     idempotency_token: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
+@event.listens_for(LabelLog.__table__, "after_drop")
+def _drop_evidence(table: object, connection: Connection, **kwargs: object) -> None:
+    connection.exec_driver_sql("DROP TABLE IF EXISTS dlj_evidence")
+    connection.exec_driver_sql("DROP TABLE IF EXISTS dlj_evidence_total")
+
+
 class LabelContent(Base):
     __tablename__ = "label_content"
 

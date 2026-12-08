@@ -71,8 +71,13 @@ def source_triggers(conn: Connection) -> None:
 
 
 def install(conn: Connection) -> None:
-    if inspect(conn).has_table("dlj_evidence"):
+    inspector = inspect(conn)
+    if inspector.has_table("dlj_evidence") or not inspector.has_table("label_log"):
         return
+    if conn.dialect.name == "postgresql":
+        # Old replicas can still be writing. Fence the backfill and trigger
+        # installation together so no committed verification falls between them.
+        conn.exec_driver_sql("LOCK TABLE label_log IN SHARE ROW EXCLUSIVE MODE")
     # CTAS preserves each dialect's native UUID and timestamp representations.
     conn.exec_driver_sql("""CREATE TABLE dlj_evidence AS SELECT id,tenant_id,domain_id,label_id,
         category,annotator_id,verified_at,scored_at,verified_outcome AS outcome FROM label_log WHERE FALSE""")
@@ -116,3 +121,8 @@ def install(conn: Connection) -> None:
         AND NOT EXISTS (SELECT 1 FROM replaced r WHERE
         r.label_id=p.label_id AND r.domain_id=p.domain_id AND r.tenant_id=p.tenant_id)""")
     source_triggers(conn)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql("""CREATE OR REPLACE FUNCTION dlj_clear_evidence() RETURNS trigger
+            LANGUAGE plpgsql AS $$ BEGIN TRUNCATE dlj_evidence, dlj_evidence_total; RETURN NULL; END $$""")
+        conn.exec_driver_sql("""CREATE TRIGGER dlj_clear_evidence AFTER TRUNCATE ON label_log
+            FOR EACH STATEMENT EXECUTE FUNCTION dlj_clear_evidence()""")
