@@ -2808,3 +2808,26 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Status: PASS.
 - Added `--forwarded-allow-ips="${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"` to both Uvicorn exec lines in `docker-entrypoint.sh` (combined JM/DLJ and standalone DLJ).
 - Verification: two flag occurrences; Git Bash `bash -n docker-entrypoint.sh` passed; `git diff --check` clean.
+
+## JM-FIX-1: Scoring & Gate Correctness
+
+- Date: 2026-12-07
+- Status: PASS locally.
+- Baseline: 375 passed, 4 skipped → 384 passed, 4 skipped (+9 tests).
+- Files modified: `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/routers/jev.py`, `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/routers/health.py`, `hosted/tests/test_operations.py`, `hosted/tests/test_space_lifecycle.py`, `pyproject.toml`, `docs/session_state.md`.
+- Files created: `hosted/migrations/versions/016_gate_window_index.py`, `hosted/tests/test_scoring_scale.py`.
+- P1 fixes: 1A PASS — score and verify fetch the latest 100 decisions in the category and final observations for only those receipts, preserving `alpha*q*V >= theta_min`; 1B PASS — the database gate endpoint uses the same bounded query for every category; 1C PASS — JEV computes its unchanged lifetime response with one SQL aggregate rather than materializing decisions and observations in application memory; 1D PASS — ledger already used `LIMIT limit+1` and `next_cursor` without a total `COUNT(*)`, confirmed by a regression test.
+- Migration 016 adds `(space_id, category, scored_at DESC, receipt_id DESC)` to bound gate index work. Readiness expects revision `016_gate_window_index`. A query plan test confirms index use on SQLite.
+- Verification: `python -m pytest tests/ -q --timeout=120 --tb=short` from `hosted/`: 384 passed, 4 skipped; `python -m pytest tests/test_scoring_scale.py -q --timeout=120`: 9 passed; `python -m mypy hosted/jm_hosted/ --config-file pyproject.toml`: 53 source files clean; `git diff --check`: clean. Final changed functions and migration reviewed line by line.
+- Scale note: JEV now transfers a constant-size aggregate result but still scans scoped database rows on each request. Incremental lifetime counters would remove that remaining database work if JEV request volume becomes high.
+
+## CDK-C21: Synthetic Data Generator
+
+- Date: 2026-12-07
+- Status: PASS.
+- Baseline before changes: root 494 passed; hosted 372 passed, 7 failed, 4 skipped. The hosted baseline failures were health/readiness assertions returning 503.
+- Fixtures: 42 JSON files (40 experiment fixtures, schema, manifest), 11,386,384 bytes. EX-1 has 1,000 cases per dealer; EX-2 has 500 per dealer; EX-7 has 1,200 across the group. All 41 manifest-listed file hashes verified.
+- Tests: 8 focused fixture tests passed; root regression 502 passed; hosted regression 384 passed, 4 skipped; mypy clean for `experiments/cdk/generate.py`.
+- Files created: `experiments/cdk/__init__.py`, `experiments/cdk/generate.py`, `tests/cdk/__init__.py`, `tests/cdk/test_fixtures.py`, `fixtures/cdk/schema.json`, `fixtures/cdk/manifest.json`, and `fixtures/cdk/{honda_dallas,bmw_scottsdale,rural_chevy,ford_midsize,new_toyota}/EX-{1,2,3,4,5,6,7,8}.json` (40 files).
+- Manifest hash: sha256 `4b9dba58fbdf4834d84d2fc991785c6b9405da03060c32c6c0cfd67f3e9c1c7b`.
+- Generator review: all functions read line by line. Replayed seed 21, checked the 40 fixture paths, factor and action contracts, chronology, EX-5 joins, stable replay, seed variation, and EX-3 matched vehicle factors. No scorer calls or hosted endpoints were added.

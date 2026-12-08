@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGI for CDK Global</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root {
+  --bg: #FAFBFC; --card: #FFFFFF; --fg: #1A1D23; --muted: #5A6270; --subtle: #8B95A5;
+  --navy: #0B2545; --navy-light: #EDF1F7;
+  --blue: #2563EB; --blue-light: #EEF4FF;
+  --green: #059669; --green-light: #ECFDF5;
+  --amber: #B45309; --amber-light: #FFFBEB;
+  --purple: #7C3AED; --purple-light: #F5F3FF;
+  --question: #94330E; --question-bg: #FFF7ED;
+  --border: #E5E8ED; --neutral: #F4F5F7;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  --radius: 12px; --radius-sm: 8px;
+  --head: 'Space Grotesk', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+  --navy: #93B5E1; --navy-light: #111A2E;
+  --blue: #60A5FA; --blue-light: #111A2E;
+  --green: #34D399; --green-light: #0A1F17;
+  --amber: #FBBF24; --amber-light: #1A1708;
+  --purple: #A78BFA; --purple-light: #1A152E;
+  --question: #FB923C; --question-bg: #1E1710;
+  --border: #2A2E38; --neutral: #1E2129;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+  --navy: #93B5E1; --navy-light: #111A2E;
+  --blue: #60A5FA; --blue-light: #111A2E;
+  --green: #34D399; --green-light: #0A1F17;
+  --amber: #FBBF24; --amber-light: #1A1708;
+  --purple: #A78BFA; --purple-light: #1A152E;
+  --question: #FB923C; --question-bg: #1E1710;
+  --border: #2A2E38; --neutral: #1E2129;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.65; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+.hero { text-align: center; padding: 1.5rem 0 2.5rem; }
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px;
+  background: var(--navy-light); border: 1px solid var(--navy); border-radius: 20px;
+  font-size: 11px; font-weight: 600; color: var(--navy); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1.25rem; }
+.hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--navy); }
+.hero h1 { font-family: var(--head); font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 700;
+  line-height: 1.15; margin: 0 0 0.75rem; text-wrap: balance; }
+.hero .sub { font-size: 1rem; color: var(--muted); max-width: 580px; margin: 0 auto; }
+
+.sec { margin-bottom: 2.75rem; }
+.sec-label { font-family: var(--head); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--blue); margin-bottom: 0.4rem; }
+.sec h2 { font-family: var(--head); font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem; }
+.sec .lead { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem; max-width: 640px; }
+
+/* Adversarial question */
+.aq { background: var(--question-bg); border-left: 3px solid var(--question); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+.aq p { font-size: 0.88rem; font-style: italic; color: var(--fg); line-height: 1.5; }
+.aq .attr { font-size: 0.72rem; color: var(--question); font-style: normal; font-weight: 600; margin-top: 0.4rem; }
+
+/* Answer card */
+.answer { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+.answer h3 { font-family: var(--head); font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.answer p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.answer.ex-p1 { border-left: 3px solid var(--green); }
+.answer.ex-p2 { border-left: 3px solid var(--amber); }
+.answer.ex-p3 { border-left: 3px solid var(--purple); }
+.answer-row { display: flex; gap: 1rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.answer-chip { font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 5px; }
+.chip-green { background: var(--green-light); color: var(--green); }
+.chip-blue { background: var(--blue-light); color: var(--blue); }
+.chip-amber { background: var(--amber-light); color: var(--amber); }
+
+/* Pattern walkthrough */
+.pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
+@media (max-width: 700px) { .pattern { grid-template-columns: 1fr 1fr; } }
+.pstep { background: var(--neutral); border-radius: var(--radius-sm); padding: 1rem 0.75rem; text-align: center; }
+.pstep-n { font-family: var(--head); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--subtle); margin-bottom: 0.3rem; }
+.pstep h4 { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; }
+.pstep p { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+
+/* Phase groups */
+.phase-group { margin-bottom: 2.5rem; }
+.phase-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+.phase-badge { font-family: var(--head); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 4px 10px; border-radius: 5px; }
+.p1 .phase-badge { background: var(--green-light); color: var(--green); }
+.p2 .phase-badge { background: var(--amber-light); color: var(--amber); }
+.p3 .phase-badge { background: var(--purple-light); color: var(--purple); }
+.phase-title { font-family: var(--head); font-size: 1rem; font-weight: 600; }
+.phase-meta { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
+
+/* Surface pair */
+.surfaces { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 600px) { .surfaces { grid-template-columns: 1fr; } }
+.surface { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.1rem; }
+.surface-name { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.2rem; }
+.surface-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.4; margin-bottom: 0.4rem; }
+.surface-impact { font-family: var(--head); font-size: 0.76rem; font-weight: 600; }
+.p1 .surface-impact { color: var(--green); }
+.p2 .surface-impact { color: var(--amber); }
+.p3 .surface-impact { color: var(--purple); }
+
+/* Cross-system */
+.cross { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+@media (max-width: 700px) { .cross { grid-template-columns: 1fr; } }
+.cross-card { background: var(--amber-light); border-radius: var(--radius-sm); padding: 0.85rem; }
+.cross-card h4 { font-family: var(--head); font-size: 0.75rem; font-weight: 600; color: var(--amber); margin-bottom: 0.25rem; }
+.cross-card p { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+
+/* Phase summary bar */
+.phase-bar { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; align-items: center;
+  background: var(--neutral); border-radius: var(--radius-sm); padding: 0.85rem 1rem; }
+.pb-stat { text-align: center; }
+.pb-stat .v { font-family: var(--head); font-size: 1rem; font-weight: 700; }
+.p1 .pb-stat .v { color: var(--green); }
+.p2 .pb-stat .v { color: var(--amber); }
+.p3 .pb-stat .v { color: var(--purple); }
+.pb-stat .l { font-size: 0.65rem; color: var(--muted); }
+.pb-effort { font-size: 0.75rem; color: var(--muted); margin-left: auto; max-width: 260px; text-align: right; }
+
+/* Creds */
+.creds { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 600px) { .creds { grid-template-columns: 1fr; } }
+.cred { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.1rem; }
+.cred h4 { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.4rem; }
+.cred ul { list-style: none; padding: 0; }
+.cred li { font-size: 0.75rem; color: var(--muted); padding: 0.15rem 0 0.15rem 0.85rem; position: relative; }
+.cred li::before { content: ""; position: absolute; left: 0; top: 0.5rem; width: 4px; height: 4px; border-radius: 50%; }
+.cred-ship li::before { background: var(--green); }
+.cred-sec li::before { background: var(--blue); }
+
+.callout { text-align: center; padding: 1.25rem; margin: 2rem 0; }
+.callout p { font-family: var(--head); font-size: 1.05rem; font-weight: 600; max-width: 560px; margin: 0 auto; text-wrap: balance; line-height: 1.4; }
+
+.footer { margin-top: 2.5rem; text-align: center; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.footer p { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.2rem; }
+.footer a { color: var(--blue); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <div class="hero-badge"><span class="dot"></span> Design Document</div>
+  <h1>RGI for CDK Global</h1>
+  <p class="sub">A decision substrate for CDK's product surface — one learning loop, eleven decision surfaces, three phases.</p>
+  <div style="background:var(--blue-light); border:1px solid var(--blue); border-radius:var(--radius-sm); padding:1rem 1.25rem; margin-top:1.5rem; text-align:left; max-width:580px; display:inline-block;">
+    <p style="font-size:0.85rem; color:var(--fg); margin:0; line-height:1.5;"><strong>Proposed pilot</strong> · Five rooftops, 90 days. Test whether verified attendance and sales change the next recommendation. The $68K annual scenario depends on the incremental jobs and sales each store can actually deliver.</p>
+  </div>
+</div>
+
+<!-- ============ THE GAP ============ -->
+<div class="sec">
+  <div class="sec-label">Three Questions</div>
+  <h2>What would convince a dealer to change tomorrow’s recommendation?</h2>
+
+  <div class="aq">
+    <p>CDK describes 9,000+ customers across automotive and heavy truck. How many have both scheduling and verified attendance data available for a pilot? <a href="https://www.cdkglobal.com/about">CDK company profile</a> If Dallas and Scottsdale use the same scheduling workflow, how often should they recommend different slots for comparable jobs? Which differences persist when tested on later appointments?</p>
+  </div>
+
+  <div class="aq">
+    <p>Nearly half of respondents in CDK’s 2026 study already use AI. Which evidence would help a service director decide whether to keep a scheduling change next quarter? <a href="https://www.cdkglobal.com/insights/ai-dealership-2026">CDK, November 2026</a></p>
+  </div>
+
+  <div class="aq">
+    <p>Tekion introduced T1 Pro to orchestrate agents in Automotive Retail Cloud. CDK showcased a built-in CDP, DXP benchmarks and AIVA. Can a group operator trace a change in either platform’s recommendation to an outcome at one store? <a href="https://tekion.com/blog/tekion-unveils-new-ai-agents-and-t1-pro-its-ai-interface-and-agent-orchestrator">Tekion announcement</a> · <a href="https://www.cdkglobal.com/media-center/cdk-showcases-automotive-retail-leadership-nada-2026">CDK at NADA</a></p>
+  </div>
+
+  <p class="lead" style="margin-top:1.25rem;">CDK’s November Fixed Ops update adds appointment confirmation, recognition of returning customers, text continuation and call transcripts. Its August CRM release describes dealer knowledge banks and automated follow-up. The pilot asks what a verified attendance or sale adds to these workflows. <a href="https://www.cdkglobal.com/product-updates/fixed-operations-suite/faster-smarter-conversations-aiva-fixed-ops">Fixed Ops release</a> · <a href="https://www.cdkglobal.com/product-updates/crm/ai-virtual-assistant-aiva-crm">CRM release</a></p>
+</div>
+
+<!-- ============ THE PATTERN ============ -->
+<div class="sec">
+  <div class="sec-label">The Pattern</div>
+  <h2>Score. Verify. Reshape. — One Loop, Every Dealer Product.</h2>
+  <p class="lead">Start with an available service slot. Extend the same receipt-and-outcome pattern to other decisions only when the dealer can identify a permissible action, an owner and a reliable outcome.</p>
+
+  <div class="aq">
+    <p>For a simulated Dallas store booking 200 appointments a week, which action changed rank after the last month of verified attendance? Can we reproduce its ranking with the old and new model state?</p>
+    <div class="attr">Pilot acceptance question for the service director</div>
+  </div>
+
+  <div class="pattern">
+    <div class="pstep">
+      <div class="pstep-n">Step 1</div>
+      <h4>Score</h4>
+      <p>AIVA recommends a 2pm Tuesday slot. JM scores the decision using 6 factors: time of day, vehicle age, service type, customer tenure, advisor load, historical show rate.</p>
+    </div>
+    <div class="pstep">
+      <div class="pstep-n">Step 2</div>
+      <h4>Verify</h4>
+      <p>Match the attendance record to the original booking. Keep reschedules and unresolved visits separate until their outcome window closes.</p>
+    </div>
+    <div class="pstep">
+      <div class="pstep-n">Step 3</div>
+      <h4>Reshape</h4>
+      <p>The verifier checks evidence for the executed action. Eligible outcomes can update that dealer’s category and action centroids when the gate opens.</p>
+    </div>
+    <div class="pstep">
+      <div class="pstep-n">Step 4</div>
+      <h4>Compound</h4>
+      <p>Replay a held-out appointment against both checkpoints. Show the change in rank beside the observed show rate and sample size for comparable appointments.</p>
+    </div>
+  </div>
+
+  <div class="answer">
+    <h3>Existing scorer foundation</h3>
+    <p>RGI applies the scoring pattern in procurement, security operations, data operations, trading and purchasing prototypes. A dealer pilot needs its own factors, allowable actions and evidence rules.</p>
+  </div>
+</div>
+
+<!-- ============ HOW IT LAYERS (moved before phases) ============ -->
+<div class="sec">
+  <div class="sec-label">Architecture Note</div>
+  <h2>Where JM fits in the scheduling workflow</h2>
+  <p class="lead">CDK owns the customer conversation and the available slots. JM ranks discrete actions from normalized inputs. Its action score is distinct from an observed attendance rate. Confirm with CDK which scheduling signals and outcome feeds a pilot can access.</p>
+
+  <div class="answer">
+    <h3>One score and one verification per labeled decision</h3>
+    <p>After space provisioning, POST to /jm/v1/spaces/{space_id}/score with a stable idempotency key. Save the receipt, then POST to that space’s /verify with the executed action and receipt-scoped evidence. Reconcile late outcomes and retries. Each surface needs an agreed mapping from business evidence to an admissible label.</p>
+    <div class="answer-row">
+      <span class="answer-chip chip-green">JM API is live today</span>
+      <span class="answer-chip chip-blue">Dealer-scoped credentials</span>
+      <span class="answer-chip chip-amber">Adapter owns retries and reconciliation</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PHASE 1 ============ -->
+<div class="sec">
+  <div class="sec-label">Phased Integration</div>
+  <h2>Three phases, each self-contained</h2>
+  <p class="lead">Advance after the dealer validates outcome coverage, comparison quality and incremental contribution. The pilot assumes access through approved interfaces without a DMS schema migration.</p>
+</div>
+
+<div class="phase-group p1">
+  <div class="phase-head">
+    <span class="phase-badge">Phase 1</span>
+    <span class="phase-title">Prove the Loop</span>
+    <span class="phase-meta">90 days · 5 pilot dealers</span>
+  </div>
+
+  <div class="aq">
+    <p>In the synthetic pilot, Rural Chevy has 30 appointments a week. Which categories still have too little verified evidence to change the recommendation policy?</p>
+    <div class="attr">Hosted JM checks the latest 100 decisions per category. Learning requires at least 20 verified decisions and a passing conservation check. A separate autonomy rule governs acting on a ranking.</div>
+  </div>
+
+  <div class="surfaces" style="margin-bottom:1rem;">
+    <div class="surface">
+      <div class="surface-name">AIVA Service Scheduling</div>
+      <div class="surface-desc">Rank eligible slots and compare completed appointments with the existing scheduling policy. In an illustrative year, 240 incremental completed jobs at $200 contribution each yield $48K. NADA reports $508 in service and parts sales per customer repair order for June YTD 2026. Use each store’s actual contribution margin. <a href="https://www.nada.org/media/4694/download">NADA Data, p. 11</a></div>
+      <div class="surface-impact">~$48K / dealer / yr (modeled)</div>
+    </div>
+    <div class="surface">
+      <div class="surface-name">CRM Lead Prioritization</div>
+      <div class="surface-desc">Rank call, message and defer for each eligible lead. Count sales within 30 days of first inquiry. Ten additional sales at $2,000 contribution each would yield $20K annually. Track duplicate leads and sales already credited to another channel.</div>
+      <div class="surface-impact">~$20K / dealer / yr (modeled)</div>
+    </div>
+  </div>
+
+  <div class="aq">
+    <p>What would justify deferring outreach, and how would we distinguish a useful deferral from a lead lost to follow-up?</p>
+  </div>
+
+  <div class="phase-bar">
+    <div class="pb-stat"><div class="v">~$68K</div><div class="l">per dealer / yr</div></div>
+    <div class="pb-stat"><div class="v">2</div><div class="l">decision surfaces</div></div>
+    <div class="pb-stat"><div class="v">API only</div><div class="l">integration</div></div>
+    <div class="pb-effort">CDK and pilot stores would supply booking, attendance and CRM sale joins. Start in shadow mode, then compare an approved intervention against the current workflow.</div>
+  </div>
+</div>
+
+<!-- ============ PHASE 2 ============ -->
+<div class="phase-group p2">
+  <div class="phase-head">
+    <span class="phase-badge">Phase 2</span>
+    <span class="phase-title">Expand + Connect</span>
+    <span class="phase-meta">6 months · all pilot dealers</span>
+  </div>
+
+  <div class="aq">
+    <p>"Same trade-in, same vehicle. Monday morning vs Saturday afternoon, different appraiser. Same price, same reasoning? Or does the number move with the person and the pressure?"</p>
+  </div>
+
+  <div class="surfaces" style="margin-bottom:0.75rem;">
+    <div class="surface">
+      <div class="surface-name">Parts Ordering</div>
+      <div class="surface-desc">Rank replenishment bands against seasonal demand. Measure aged inventory at cost alongside fill rate and lost sales.</div>
+      <div class="surface-impact">~$15–25K / dealer / yr</div>
+    </div>
+    <div class="surface">
+      <div class="surface-name">Vehicle Pricing</div>
+      <div class="surface-desc">Rank appraisal bands for matched vehicles and compare dispersion and sale-price error. Account for recon costs, holding time and unsold vehicles.</div>
+      <div class="surface-impact">~$50–90K / dealer / yr</div>
+    </div>
+  </div>
+  <div class="surfaces" style="margin-bottom:0.75rem;">
+    <div class="surface">
+      <div class="surface-name">Service Advisor Upsell</div>
+      <div class="surface-desc">Rank optional services after the advisor establishes eligibility. Track acceptance, cancellations and contribution per completed job.</div>
+      <div class="surface-impact">~$45K / dealer / yr</div>
+    </div>
+    <div class="surface">
+      <div class="surface-name">Technician Dispatch</div>
+      <div class="surface-desc">Restrict assignments to qualified technicians. Track first-fix rate, cycle time and efficiency by job mix. NADA illustrates efficiency with 9.5 billed hours over 7 hours actually worked (136%). Use store history for the benchmark. <a href="https://www.nada.org/media/2555/download">NADA technician worksheet</a></div>
+      <div class="surface-impact">~$75K / dealer / yr</div>
+    </div>
+  </div>
+  <div class="surfaces" style="margin-bottom:1rem;">
+    <div class="surface">
+      <div class="surface-name">Recall Prioritization</div>
+      <div class="surface-desc">Compare permitted contact channels among eligible owners. Preserve required notices and urgency. Track booking and completed remedies separately.</div>
+      <div class="surface-impact">~$5–15K / dealer / yr</div>
+    </div>
+    <div class="surface" style="background:transparent; border:none; padding:0;">
+    </div>
+  </div>
+
+  <div class="aq">
+    <p>"A service advisor at a Ford dealer recommends a brake job. That recommendation pulls parts, assigns a tech, blocks a bay. When the customer declines, do those three systems learn from the same 'no' — or does each one process the cancellation independently?"</p>
+    <div class="attr">A shared repair-order event can carry different evidence for three decisions.</div>
+  </div>
+
+  <div class="cross">
+    <div class="cross-card">
+      <h4>Service → Parts → Capacity</h4>
+      <p>Join the booking to the parts issue and job completion. Each receipt needs evidence specific to the decision it records.</p>
+    </div>
+    <div class="cross-card">
+      <h4>Upsell → Dispatch → Parts</h4>
+      <p>Use the accepted work scope to update the job plan. Verify labor assignment and material use against the recorded job.</p>
+    </div>
+    <div class="cross-card">
+      <h4>CRM → Pricing → Acquisition</h4>
+      <p>Trace lead and appraisal decisions together in Phase 2. Acquisition becomes measurable when Phase 3 adds the purchase and resale records.</p>
+    </div>
+  </div>
+
+  <div class="phase-bar">
+    <div class="pb-stat"><div class="v">~$258–318K</div><div class="l">per dealer / yr (cumulative)</div></div>
+    <div class="pb-stat"><div class="v">7</div><div class="l">decision surfaces</div></div>
+    <div class="pb-stat"><div class="v">3</div><div class="l">cross-system loops</div></div>
+    <div class="pb-effort">Agree on repair-order identifiers, event delivery rights and reconciliation with the pilot stores. Validate each connection before attributing savings.</div>
+  </div>
+</div>
+
+<!-- ============ PHASE 3 ============ -->
+<div class="phase-group p3">
+  <div class="phase-head">
+    <span class="phase-badge">Phase 3</span>
+    <span class="phase-title">Platform + Ecosystem</span>
+    <span class="phase-meta">12 months</span>
+  </div>
+
+  <div class="aq">
+    <p>When a dealer changes marketplace apps, who may retain, export or delete learned parameters? Define those rights before testing portability.</p>
+  </div>
+
+  <div class="aq">
+    <p>Can four enrolled pilot rooftops supply a useful prior for a fifth, even when their make and service mixes differ?</p>
+  </div>
+
+  <div class="surfaces" style="margin-bottom:0.75rem;">
+    <div class="surface">
+      <div class="surface-name">F&I Recommendation</div>
+      <div class="surface-desc">Rank eligible optional bundles for human review. Measure cancellations, suitability and net contribution through a defined follow-up window.</div>
+      <div class="surface-impact">~$19K / dealer / yr</div>
+    </div>
+    <div class="surface">
+      <div class="surface-name">CDP Campaign Targeting</div>
+      <div class="surface-desc">Test campaign timing and channels with CDK’s existing CDP segmentation. Compare retained customers against an eligible holdout.</div>
+      <div class="surface-impact">~$10–15K / dealer / yr</div>
+    </div>
+  </div>
+  <div class="surfaces">
+    <div class="surface">
+      <div class="surface-name">Inventory Acquisition</div>
+      <div class="surface-desc">Score auction bids using market data + local demand. Verify days to sale and gross profit. The upstream partner to vehicle pricing.</div>
+      <div class="surface-impact">~$30–50K / dealer / yr</div>
+    </div>
+    <div class="surface">
+      <div class="surface-name">Fortellis ISV Sidecar</div>
+      <div class="surface-desc">Pilot one participating ISV. Fortellis documents an API Directory, Marketplace and dealer subscription portal. CDK lists an async open repair-order API. Verify its fields and the dealer’s authorization, and budget for certification before consumption. <a href="https://docs.fortellis.io/">Fortellis developer documentation</a> · <a href="https://www2.cdkglobal.com/api-solutions-fixed-ops">Fixed Ops APIs</a> · <a href="https://www.cdkglobal.com/api-licensing-terms">API licensing terms</a></div>
+      <div class="surface-impact">Per-ISV value · ecosystem scale</div>
+    </div>
+  </div>
+
+  <div class="phase-bar" style="margin-top:1rem;">
+    <div class="pb-stat"><div class="v">~$317–402K</div><div class="l">per dealer / yr (all phases)</div></div>
+    <div class="pb-stat"><div class="v">11</div><div class="l">total surfaces</div></div>
+    <div class="pb-stat"><div class="v">Fortellis</div><div class="l">ecosystem</div></div>
+    <div class="pb-effort">Propose one marketplace listing after CDK and the ISV validate subscription, access and revocation. Ecosystem value is unpriced.</div>
+  </div>
+</div>
+
+<!-- ============ EXPERIMENTS ============ -->
+<div class="sec">
+  <div class="sec-label">Experiment protocols</div>
+  <h2>Eight experiments on CDK-shaped data</h2>
+  <p class="lead">These eight studies use fictional dealerships and synthetic outcomes. The SDK’s CompoundingScorer wraps GAE ProfileScorer. Hosted JM uses its own ProfileScorer wrapper and verification policy. Record versions and report results for each execution path.</p>
+</div>
+
+<div style="display:flex; flex-direction:column; gap:1rem; margin-bottom:2.5rem;">
+
+  <div class="answer ex-p1">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-1</span>
+      <span class="answer-chip chip-blue">Phase 1</span>
+    </div>
+    <h3>AIVA Show Rate by Service Type</h3>
+    <p>Generate 1,000 appointments per dealer across four service types with six scheduling factors. Compare frozen and updating policies on the same eligible slots. Measure attendance by rooftop and service type, with counts for thin cells.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--green); font-weight:600;">Plot attendance, action accuracy and centroid change by service type.</p>
+  </div>
+
+  <div class="answer ex-p2">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-2</span>
+      <span class="answer-chip chip-blue">Phase 2</span>
+    </div>
+    <h3>Parts Dead Stock Reduction</h3>
+    <p>Replay 500 seasonal ordering decisions per dealer against identical demand streams. Price inventory past the aging threshold at cost and compare with a fixed reorder rule. Record stockouts and the update gate.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Plot aged inventory value, fill rate and admitted updates by dealer.</p>
+  </div>
+
+  <div class="answer ex-p2">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-3</span>
+      <span class="answer-chip chip-blue">Phase 2</span>
+    </div>
+    <h3>Appraiser Consistency on Trade-Ins</h3>
+    <p>Give three simulated appraisers matched vehicles with different initial estimates. Rank discrete trade-in bands and verify against realized net sale values. Check whether appraisers agree more often while preserving valuation accuracy.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Plot within-vehicle appraisal dispersion, pricing error and days to sale.</p>
+  </div>
+
+  <div class="answer ex-p1">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-4</span>
+      <span class="answer-chip chip-blue">Phase 1</span>
+    </div>
+    <h3>CRM Lead-to-Close by Rooftop</h3>
+    <p>Compare call, message and defer across the five pilot stores using fully matured 30-day leads. Urban Science’s 2025 analysis found 6% 30-day close for internet leads and 14% for phone leads. Use these as channel context and measure each simulated store against its own control. <a href="https://www.urbanscience.com/resources/close-rate-vs-defection-rate-what-both-metrics-reveal-about-dealership-performance/">Urban Science analysis</a></p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--green); font-weight:600;">Plot 30-day sales per mature lead and paired lift by rooftop and source.</p>
+  </div>
+
+  <div class="answer ex-p2">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-5</span>
+      <span class="answer-chip chip-blue">Phase 2</span>
+    </div>
+    <h3>Fixed Ops Decline Cascade</h3>
+    <p>Score upsell, dispatch and parts in separate JM spaces. A Ford work order records brakes accepted and flush declined. The adapter joins each receipt to the evidence for its executed action and submits separate verifications. Dispatch and parts require observed job scope and material use. Missing evidence stays unlabeled.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Compare connected and upsell-only updates on the same held-out jobs.</p>
+  </div>
+
+  <div class="answer ex-p3">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-6</span>
+      <span class="answer-chip chip-blue">Phase 3</span>
+    </div>
+    <h3>New Dealer Onboarding — Fleet Transfer</h3>
+    <p>Train on four fictional source dealers. Average aligned category × action × factor centroids into a prior for New Toyota. Compare against the generic prior on identical target cases, starting before any local verification. Keep target evidence counts empty in both arms.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--purple); font-weight:600;">Plot held-out action accuracy against local decisions and report any negative transfer.</p>
+  </div>
+
+  <div class="answer ex-p2">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-7</span>
+      <span class="answer-chip chip-blue">Phase 2</span>
+    </div>
+    <h3>Recall Outreach Channel Optimization</h3>
+    <p>Simulate 1,200 eligible vehicles and compare outreach channels against the same 60-day control. Record remedy availability, bookings and completed repairs. NHTSA reports 73.4% average completion for 2024 vehicle recalls with five quarters of reporting or earlier full completion. Its reporting horizon differs from this pilot. <a href="https://www.nhtsa.gov/sites/nhtsa.gov/files/2026-03/2025-annual-recalls-report.pdf">NHTSA 2025 annual report</a></p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Plot bookings and completed remedies per eligible vehicle by channel.</p>
+  </div>
+
+  <div class="answer ex-p1">
+    <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+      <span class="answer-chip chip-green">EX-8</span>
+      <span class="answer-chip chip-blue">Phase 1</span>
+    </div>
+    <h3>Holiday Regime Break — AIVA Re-convergence</h3>
+    <p>Inject a known change in holiday attendance into two simulated seasons. Use explicit calendar context. Compare a continuing scorer with a reset policy. Measure decisions to recover under a fixed criterion and retain runs that never recover.</p>
+    <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--green); font-weight:600;">Plot both holiday transitions and time to recovery, including censored runs.</p>
+  </div>
+
+</div>
+
+<!-- ============ DEMO APP ============ -->
+<div class="sec">
+  <div class="sec-label">Proposed demo</div>
+  <h2>CDK Decision Intelligence Demo</h2>
+  <p class="lead">The first version reads saved synthetic results. The fleet view, comparison and questions screens work offline after assets load. A later optional screen can demonstrate the hosted scoring loop.</p>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem;">
+    <div class="answer">
+      <h3>Dealer Fleet View</h3>
+      <p>5 dealer cards — Honda Dallas, BMW Scottsdale, Rural Chevy, Ford Midsize, New Toyota. Each shows volume, service mix, current show rate, conservation status. Click to drill into any dealer's scoring geometry.</p>
+    </div>
+    <div class="answer">
+      <h3>Live Scoring Loop</h3>
+      <p>Optional screen 2 shows the score receipt, executed action, verification verdict and update status. A labeled replay remains available throughout the meeting.</p>
+    </div>
+    <div class="answer">
+      <h3>Fleet Comparison</h3>
+      <p>Compare rates and denominators across five rooftops. Inspect sparse categories and overlay New Toyota’s seeded and cold-start curves.</p>
+    </div>
+    <div class="answer">
+      <h3>Questions Answered</h3>
+      <p>Each question links to the relevant fixture version, comparison and result. Identify unanswered questions and inconclusive runs.</p>
+    </div>
+  </div>
+
+  <div class="answer" style="margin-top:1rem;">
+    <h3>Reproducible playback</h3>
+    <p>Pin every chart to a fixture hash and scorer revision. Enable live scoring only after the demo tenant has enough quota and its evidence mapping has passed a rehearsal.</p>
+    <div class="answer-row">
+      <span class="answer-chip chip-green">Static v1</span>
+      <span class="answer-chip chip-blue">Reproducible experiments</span>
+      <span class="answer-chip chip-amber">Optional hosted demonstration</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WHAT'S SHIPPED ============ -->
+<div class="sec">
+  <div class="sec-label">What's Shipped</div>
+  <h2>Implementation available for pilot review</h2>
+  <div class="creds">
+    <div class="cred cred-ship">
+      <h4>RGI implementation</h4>
+      <ul>
+        <li>JM hosted API — live and billing, self-serve signup</li>
+        <li>DLJ provides the hosted service alongside JM</li>
+        <li>RGI reports GAE v0.9.2 and 1,462 engine tests. Record the installed version for each experiment.</li>
+        <li>5 copilots built on the same substrate</li>
+        <li>Hosted score and verify routes</li>
+        <li>Local scoring uses numerical factors. Measure hosted request latency separately.</li>
+      </ul>
+    </div>
+    <div class="cred cred-sec">
+      <h4>Enterprise security</h4>
+      <ul>
+        <li>Bearer auth · tenant isolation · PII rejection gate</li>
+        <li>Per-tenant IP allowlists · per-tier rate limits</li>
+        <li>Structured audit records and tenant erasure workflow</li>
+        <li>Recovery suite exercises backup restoration</li>
+        <li>C19–C20 added log storage and buffered application logging</li>
+        <li>Published: rgi.dakshineshwari.net/security/</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CLOSE ============ -->
+<div class="callout">
+  <p>Start with one store’s scheduling history.<br>
+  Replay the recommendations with its service director.<br>
+  Agree which outcomes justify changing the next available slot.<br>
+  <span style="font-size:0.85rem; color:var(--muted); font-weight:400; font-family:var(--body);">Expand only when the pilot demonstrates incremental value.</span></p>
+</div>
+
+<div style="text-align:center; margin-bottom:1.5rem;">
+  <p style="font-size:0.78rem; color:var(--subtle);">All dollar amounts are illustrative annual gross contribution opportunities before costs and overlap adjustments. Phase 2 adds $190–250K and Phase 3 adds $59–84K. Deduplicate shared repair orders, price the integration and confirm capacity before estimating net return. These are proposals for pilot validation.</p>
+</div>
+
+<div class="footer">
+  <p><strong>Arindam Banerji, PhD</strong> · Dakshineshwari LLC</p>
+  <p><a href="https://rgi.dakshineshwari.net">rgi.dakshineshwari.net</a> · <a href="https://rgi.dakshineshwari.net/security/">security</a> · <a href="https://github.com/ArindamBanerji/graph-attention-engine">github</a></p>
+  <p style="font-size:0.78rem;">arindam.banerji@gmail.com</p>
+</div>
+
+</div>
+</body>
+</html>
