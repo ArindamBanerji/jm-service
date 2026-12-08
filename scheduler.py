@@ -69,7 +69,7 @@ async def _claim_webhook_deliveries(limit: int = WEBHOOK_SEND_LIMIT) -> list[Cla
         # already cancelled the corresponding delivery row.
         active_leases = await session.scalar(select(func.count()).select_from(WebhookEndpoint).where(
             WebhookEndpoint.lease_until >= now))
-        available = max(0, limit - int(active_leases or 0))
+        available = min(limit, max(0, WEBHOOK_SEND_LIMIT - int(active_leases or 0)))
         cutoff = now - timedelta(days=30)
         final_attempt_is_old = exists(select(WebhookAttempt.delivery_id).where(
             WebhookAttempt.delivery_id == WebhookDelivery.id,
@@ -506,19 +506,39 @@ async def run_scheduled_tasks() -> None:
             logger.error("Scheduler error: %s (details withheld)", type(exc).__name__)
 
 
-async def scheduler_loop() -> None:
-    """Dispatch webhooks every two seconds and run maintenance hourly."""
-    loop = asyncio.get_running_loop()
-    next_maintenance = loop.time() + 3600
-    while True:
-        await asyncio.sleep(2)
-        try:
-            await dispatch_webhooks_once()
-        except Exception as exc:
+async def _dispatch_loop() -> None:
+    """Refill available slots whenever an individual delivery finishes."""
+    running: set[asyncio.Task[None]] = set()
+    try:
+        while True:
             try:
-                logger.error("Webhook dispatcher error: %s", sanitize_database_error(exc))
-            except Exception:
-                logger.error("Webhook dispatcher error: %s (details withheld)", type(exc).__name__)
-        if loop.time() >= next_maintenance:
-            await run_scheduled_tasks()
-            next_maintenance = loop.time() + 3600
+                if not no_egress() and len(running) < WEBHOOK_SEND_LIMIT:
+                    claims = await _claim_webhook_deliveries(WEBHOOK_SEND_LIMIT - len(running))
+                    running.update(asyncio.create_task(_deliver_claim(claim)) for claim in claims)
+                if not running:
+                    await asyncio.sleep(1)
+                    continue
+                done, running = await asyncio.wait(running, timeout=1, return_when=asyncio.FIRST_COMPLETED)
+                for task in done:
+                    if not task.cancelled() and (error := task.exception()) is not None:
+                        logger.error("Webhook worker failed: %s", type(error).__name__)
+            except Exception as exc:
+                logger.error("Webhook dispatcher failed: %s", sanitize_database_error(exc))
+                await asyncio.sleep(1)
+    finally:
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+
+
+async def _maintenance_loop() -> None:
+    while True:
+        await asyncio.sleep(3600)
+        await run_scheduled_tasks()
+
+
+async def scheduler_loop() -> None:
+    """Run independent dispatch and maintenance tasks with coordinated shutdown."""
+    async with asyncio.TaskGroup() as group:
+        group.create_task(_dispatch_loop())
+        group.create_task(_maintenance_loop())
