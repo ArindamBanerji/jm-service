@@ -83,7 +83,7 @@ def test_railway_schema_upgrade_and_space_lifecycle(recovery_postgres_url, api_e
         db = create_engine(base.set(database=name))
         try:
             with db.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "015_log_drain"
+                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "016_gate_window_index"
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NULL")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NOT NULL")) == 1
         finally:

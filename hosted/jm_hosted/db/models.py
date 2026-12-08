@@ -88,6 +88,8 @@ decisions = Table("decisions", metadata,
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL AND jsonb_typeof(factors)='array')", name="ck_decision_factors").ddl_if(dialect="postgresql"),
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL)", name="ck_decision_factors_sqlite").ddl_if(dialect="sqlite"))
 Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
+Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
+      decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
 observations = Table("observations", metadata,
     Column("id", uuid_type, primary_key=True), Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), nullable=False),
     Column("evidence_id", Text, nullable=False), Column("evidence_hash", Text, nullable=False),

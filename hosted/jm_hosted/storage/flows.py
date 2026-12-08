@@ -30,6 +30,25 @@ from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import ScoreLimitExceeded, at_limit, current_plan
 
 ENGINE_VERSION = "gae-0.8.0"
+
+
+async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
+                       category: str) -> tuple[list[Any], dict[UUID, str], dict[UUID, Any]]:
+    """Read only the latest 100 issuances and their final evidence."""
+    window = (await session.execute(select(decisions).where(
+        decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+        decisions.c.category == category).order_by(
+            decisions.c.scored_at.desc(), decisions.c.receipt_id.desc()).limit(100))).mappings().all()
+    receipts = [row["receipt_id"] for row in window]
+    if not receipts:
+        return [], {}, {}
+    final_rows = (await session.execute(select(
+        observations.c.receipt_id, observations.c.verdict, observations.c.evidence_source).where(
+            observations.c.receipt_id.in_(receipts), observations.c.verdict != "NO_LABEL"))).all()
+    return list(window), {UUID(r.receipt_id): r.verdict for r in final_rows}, {
+        UUID(r.receipt_id): r.evidence_source for r in final_rows}
+
+
 def _scorer(row: Any, tenant: str, secret: bytes) -> Any:
     config = SpaceCreate.model_validate(row["config"])
     scorer = build_scorer(config)
@@ -97,19 +116,12 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
                                                            spaces.c.id == str(space_id)))).mappings().first()
         if space is None:
             raise HTTPException(404, "Space not found")
-        rows = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
-                                                           decisions.c.space_id == str(space_id)))).mappings().all()
-        final_rows = (await session.execute(select(observations.c.receipt_id, observations.c.verdict,
-                                                  observations.c.evidence_source)
-            .join(decisions, decisions.c.receipt_id == observations.c.receipt_id)
-            .where(decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
-                   observations.c.verdict != "NO_LABEL"))).all()
-    finals = {UUID(row.receipt_id): row.verdict for row in final_rows}
-    sources = {UUID(row.receipt_id): row.evidence_source for row in final_rows}
-    recorded = [_decision(row) for row in rows]
-    config = SpaceCreate.model_validate(space["config"])
+        config = SpaceCreate.model_validate(space["config"])
+        windows = {name: await _gate_window(session, tenant, space_id, name)
+                   for name in config.categories}
     return GateView(revision=space["revision"],
-                    categories=[category_gate(name, recorded, finals, sources,
+                    categories=[category_gate(name, [_decision(row) for row in windows[name][0]],
+                                              windows[name][1], windows[name][2],
                                               empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                               else "reported") for name in config.categories])
 
@@ -149,14 +161,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         scorer = _scorer(row, tenant, secret)
         ranked = score_factors(scorer, factors, config.categories.index(payload.category))
         cold = score_factors(build_scorer(config), factors, config.categories.index(payload.category))[0].action
-        window = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
-                         decisions.c.space_id == str(space_id), decisions.c.category == payload.category)
-                         .order_by(decisions.c.scored_at.desc(), decisions.c.receipt_id.desc()).limit(100))).mappings().all()
-        final_rows = (await session.execute(select(observations.c.receipt_id, observations.c.verdict)
-                         .join(decisions, decisions.c.receipt_id == observations.c.receipt_id)
-                         .where(decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
-                                observations.c.verdict != "NO_LABEL"))).all()
-        finals = {UUID(r.receipt_id): r.verdict for r in final_rows}
+        window, finals, _ = await _gate_window(session, tenant, space_id, payload.category)
         gate = category_gate(payload.category, [_decision(d) for d in window], finals)
         confirmed = sum(finals.get(UUID(d["receipt_id"])) == "CONFIRM" for d in window)
         tier = autonomy(gate, confirmed, bool(row["config"].get("admin_act_enabled", False)))
@@ -276,16 +281,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             verdict, resolved = adjudicate(decision, evidence, payload.executed_action, now)
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
-        window_rows = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
-                          decisions.c.space_id == str(space_id), decisions.c.category == decision.category)
-                          .order_by(decisions.c.scored_at.desc(), decisions.c.receipt_id.desc()).limit(100))).mappings().all()
-        final_rows = (await session.execute(select(observations.c.receipt_id, observations.c.verdict,
-                                                  observations.c.evidence_source)
-                         .join(decisions, decisions.c.receipt_id == observations.c.receipt_id)
-                         .where(decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
-                                observations.c.verdict != "NO_LABEL"))).all()
-        finals = {UUID(r.receipt_id): r.verdict for r in final_rows}
-        sources = {UUID(r.receipt_id): r.evidence_source for r in final_rows}
+        window_rows, finals, sources = await _gate_window(session, tenant, space_id, decision.category)
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source

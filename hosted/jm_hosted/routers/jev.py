@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import and_, case, func, select
 
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.billing.tiers import tier
@@ -23,13 +23,23 @@ async def _database_jev(request: Request, tenant: str, space_id: UUID) -> Jev:
                                                                  spaces.c.id == str(space_id)))
         if exists.scalar_one_or_none() is None:
             raise HTTPException(404, "Space not found")
-        decision_rows = (await session.execute(select(decisions).where(
-            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))).mappings().all()
-        observation_rows = (await session.execute(select(observations).join(
-            decisions, decisions.c.receipt_id == observations.c.receipt_id).where(
-                decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
-                observations.c.verdict != "NO_LABEL"))).mappings().all()
-    return measure_jev(decision_rows, observation_rows)
+        final = and_(observations.c.receipt_id == decisions.c.receipt_id,
+                     observations.c.verdict.in_(("CONFIRM", "OVERRIDE")))
+        paired = observations.c.resolved_action.is_not(None)
+        totals = (await session.execute(select(
+            func.count(decisions.c.receipt_id),
+            func.sum(case((paired, 1), else_=0)),
+            func.sum(case((and_(paired, decisions.c.cold_action == observations.c.resolved_action), 1), else_=0)),
+            func.sum(case((and_(paired, decisions.c.action == observations.c.resolved_action), 1), else_=0)),
+        ).select_from(decisions.outerjoin(observations, final)).where(
+            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))).one()
+    scored, matched, cold_hits, live_hits = (int(value or 0) for value in totals)
+    cold = cold_hits / matched if matched else None
+    live = live_hits / matched if matched else None
+    return Jev(scored=scored, paired=matched, coverage=matched / scored if scored else None,
+               cold_accuracy=cold, learned_accuracy=live,
+               delta=live - cold if live is not None and cold is not None else None,
+               catchup_n=None)
 
 
 async def _jev(request: Request, tenant: str, space_id: UUID) -> Jev:
