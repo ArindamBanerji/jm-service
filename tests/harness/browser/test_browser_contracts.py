@@ -11,6 +11,9 @@ from time import monotonic, sleep
 from playwright.async_api import ConsoleMessage, Page, async_playwright, expect
 import pytest
 import uvicorn
+from sqlalchemy import select
+
+from db.models import Domain
 
 from jm_service import app
 from ..fixtures.factory import Wire
@@ -169,6 +172,10 @@ async def test_s27_real_queue_bulk_against_shared_write_backend(page: Page, wire
 
 @pytest.mark.prompt_b
 async def test_known_failure_review_draft(page: Page, wire: Wire):
+    # Both editors use declared tags so the second save exercises a stale revision.
+    async with wire.factory.sessions.begin() as session:
+        project = (await session.scalars(select(Domain).where(Domain.tenant_id == wire.factory.tenant))).one()
+        project.config_json = {**project.config_json, "categories": ["A", "B", "new", "local-change", "remote"]}
     await wire.request("POST", "/v1/labels/demo/items/L1/content", status=201,
                        json={"content_type": "text_multilabel", "tags": ["A"]})
     await page.goto("/#/review/L1")
