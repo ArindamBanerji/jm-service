@@ -24,7 +24,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ModelWrapValidatorHandler, PrivateAttr, field_validator, model_validator
-from sqlalchemy import LargeBinary, case, func, null, or_, select, text, update
+from sqlalchemy import LargeBinary, bindparam, case, func, null, or_, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
@@ -477,8 +477,10 @@ async def _category_stats(session: AsyncSession, domain_id: str,
                 WHERE {scope} ORDER BY verified_at,scored_at,id LIMIT :size) earliest),
             (SELECT {aggregate}(x) FROM (SELECT CAST(outcome AS INTEGER) AS x FROM dlj_evidence e
                 WHERE {scope} ORDER BY verified_at DESC,scored_at DESC,id DESC LIMIT :size) recent)
-        FROM dlj_evidence_total t WHERE t.tenant_id=:tenant AND t.domain_id=:domain AND t.scope=''
-    """), {"tenant": session.info.get("tenant_id", ""), "domain": domain_id, "size": size})
+        FROM dlj_evidence_total t WHERE t.tenant_id=:tenant AND t.domain_id=:domain
+            AND t.category IN :categories AND t.scope=''
+    """).bindparams(bindparam("categories", expanding=True)), {
+        "tenant": session.info.get("tenant_id", ""), "domain": domain_id, "categories": categories, "size": size})
     observations = {category: (count, correct, first, recent)
                     for category, count, correct, first, recent in rows}
     stats = {}
