@@ -231,7 +231,7 @@ async def test_s31_tag_draft_during_category_save_verify_and_navigation(page: Pa
     await page.goto("/#/queue")
     await page.get_by_role("link", name="Review →").first.click()
     tag = page.get_by_role("combobox", name="Add tag")
-    await tag.fill("important")
+    await tag.fill("B")
     await tag.press("Enter")
     await tag.fill("next")
     await page.get_by_role("button", name="Save Tags").click()
