@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import secrets
+
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from auth import Tenant
 from db.repository import cancel_open_deliveries, record_webhook_event
@@ -70,9 +73,8 @@ def _view(endpoint: WebhookEndpoint) -> dict:
         "active": endpoint.active, "key_version": endpoint.key_version,
         "destination_version": endpoint.destination_version,
         "signing_secret_masked": "dlj_whsec_****",
-        # updated_at identifies a rotation only when every config change was a rotation.
-        "rotated_at": (endpoint.updated_at.isoformat()
-                       if endpoint.key_version > 1 and endpoint.destination_version == endpoint.key_version else None),
+        "rotated_at": endpoint.rotated_at.isoformat() if endpoint.rotated_at else None,
+        "skipped_while_backlogged": endpoint.skipped_while_backlogged,
         "created_at": endpoint.created_at.isoformat(),
         "updated_at": endpoint.updated_at.isoformat(),
     }
@@ -84,6 +86,8 @@ async def _admin_project(session: AsyncSession, project_id: UUID, tenant: str, *
     if role not in {"owner", "admin"}:
         raise HTTPException(403, "Project role does not allow this action")
     if destination is not None:
+        # Only authorization reads precede DNS. Recheck them under the write fence below.
+        await session.rollback()
         await validate_public_https(destination)
     if write:
         project, _ = await _project(session, project_id, tenant, {"owner", "admin"})
@@ -116,7 +120,7 @@ async def create_webhook(project_id: UUID, payload: WebhookCreate, session: Sess
     plaintext = secrets.token_urlsafe(32)
     endpoint = WebhookEndpoint(
         project_id=project_id, url=payload.url,
-        secret_ciphertext=encrypt_secret(plaintext), key_version=1,
+        secret_ciphertext=encrypt_secret(plaintext, project_id), key_version=1,
         subscribed_events=payload.subscribed_events, active=True,
         destination_version=1, created_at=now, updated_at=now)
     session.add(endpoint)
@@ -124,14 +128,22 @@ async def create_webhook(project_id: UUID, payload: WebhookCreate, session: Sess
     return {**_view(endpoint), "signing_secret": plaintext}
 
 
+async def _page(session: AsyncSession, project_id: UUID, active: bool | None,
+                limit: int, offset: int) -> list[WebhookEndpoint]:
+    query = select(WebhookEndpoint).where(WebhookEndpoint.project_id == project_id)
+    if active is not None:
+        query = query.where(WebhookEndpoint.active == active)
+    return list(await session.scalars(query.order_by(WebhookEndpoint.active.desc(), WebhookEndpoint.created_at,
+                                                     WebhookEndpoint.id).offset(offset).limit(limit)))
+
+
 @router.get("/{project_id}/webhooks")
-async def list_webhooks(project_id: UUID, session: Session, tenant: Tenant) -> list[dict]:
-    """List webhook configuration without disclosing signing secrets."""
+async def list_webhooks(project_id: UUID, session: Session, tenant: Tenant,
+                        active: bool | None = None, limit: int = Query(50, ge=1, le=100),
+                        offset: int = Query(0, ge=0)) -> list[dict]:
+    """List a page of configurations, optionally filtering active or archived endpoints."""
     await _admin_project(session, project_id, tenant, write=False)
-    rows = (await session.scalars(select(WebhookEndpoint).where(
-        WebhookEndpoint.project_id == project_id).order_by(
-            WebhookEndpoint.created_at, WebhookEndpoint.id))).all()
-    return [_view(row) for row in rows]
+    return [_view(row) for row in await _page(session, project_id, active, limit, offset)]
 
 
 def _health_state(endpoint: WebhookEndpoint, delivery: WebhookDelivery | None) -> str:
@@ -143,32 +155,24 @@ def _health_state(endpoint: WebhookEndpoint, delivery: WebhookDelivery | None) -
         return "healthy"
     if delivery.state == "dead":
         return "failing"
-    if delivery.state in {"pending", "leased"} and delivery.attempts > 0:
+    if delivery.state in {"pending", "leased"} and (delivery.attempts > 0 or delivery.error_class):
         return "retrying"
     return "healthy"
 
 
 @router.get("/{project_id}/webhooks/health")
-async def webhook_health(project_id: UUID, session: Session, tenant: Tenant) -> dict:
-    """Return the latest durable delivery health for every project endpoint."""
+async def webhook_health(project_id: UUID, session: Session, tenant: Tenant,
+                         active: bool | None = True, limit: int = Query(50, ge=1, le=100),
+                         offset: int = Query(0, ge=0)) -> dict:
+    """Summarize the requested page using each endpoint's current attempt pointer."""
     await _admin_project(session, project_id, tenant, write=False)
-    endpoints = (await session.scalars(select(WebhookEndpoint).where(
-        WebhookEndpoint.project_id == project_id).order_by(
-            WebhookEndpoint.created_at, WebhookEndpoint.id))).all()
-    ranked = select(WebhookDelivery.id, func.row_number().over(
-        partition_by=WebhookDelivery.endpoint_id,
-        order_by=(WebhookAttempt.started_at.desc(), WebhookAttempt.attempt_no.desc(),
-                  WebhookDelivery.id.desc())).label("rank")).join(
-            WebhookAttempt, WebhookAttempt.delivery_id == WebhookDelivery.id).join(
-            WebhookEndpoint, WebhookEndpoint.id == WebhookDelivery.endpoint_id).where(
-                WebhookEndpoint.project_id == project_id,
-                WebhookEndpoint.destination_version == WebhookDelivery.destination_version).subquery()
-    latest = await session.scalars(select(WebhookDelivery).join(
-        ranked, ranked.c.id == WebhookDelivery.id).where(ranked.c.rank == 1))
-    by_endpoint = {row.endpoint_id: row for row in latest}
+    endpoints = await _page(session, project_id, active, limit, offset)
+    ids = [e.latest_delivery_id for e in endpoints if e.latest_delivery_id is not None]
+    latest = await session.scalars(select(WebhookDelivery).where(WebhookDelivery.id.in_(ids)))
+    by_endpoint = {(row.endpoint_id, row.destination_version): row for row in latest}
     items: list[dict] = []
     for endpoint in endpoints:
-        delivery = by_endpoint.get(endpoint.id)
+        delivery = by_endpoint.get((endpoint.id, endpoint.destination_version))
         status = _health_state(endpoint, delivery)
         items.append({
             "webhook_id": str(endpoint.id), "status": status, "active": endpoint.active,
@@ -197,13 +201,13 @@ async def list_deliveries(project_id: UUID, endpoint_id: UUID, session: Session,
     total = int(await session.scalar(select(func.count()).select_from(
         WebhookDelivery).where(predicate)) or 0)
     rows = (await session.execute(select(WebhookDelivery, WebhookEvent).join(
-        WebhookEvent, WebhookEvent.id == WebhookDelivery.event_id).where(
-            predicate).order_by(WebhookEvent.created_at.desc(), WebhookDelivery.id)
+        WebhookEvent, WebhookEvent.id == WebhookDelivery.event_id).options(load_only(WebhookEvent.id, WebhookEvent.event_type)).where(
+            predicate).order_by(WebhookDelivery.created_at.desc(), WebhookDelivery.id)
         .offset(offset).limit(limit))).all()
     attempts = (await session.execute(select(
         WebhookAttempt, WebhookDelivery, WebhookEvent
     ).join(WebhookDelivery, WebhookDelivery.id == WebhookAttempt.delivery_id).join(
-        WebhookEvent, WebhookEvent.id == WebhookDelivery.event_id).where(
+        WebhookEvent, WebhookEvent.id == WebhookDelivery.event_id).options(load_only(WebhookEvent.id, WebhookEvent.event_type)).where(
             WebhookDelivery.endpoint_id == endpoint.id).order_by(
                 WebhookAttempt.started_at.desc(), WebhookAttempt.attempt_no.desc()).limit(20))).all()
     return {
@@ -242,16 +246,32 @@ async def update_webhook(project_id: UUID, endpoint_id: UUID, payload: WebhookPa
             WebhookEndpoint.project_id == project_id, WebhookEndpoint.active.is_(True)))
         if int(count or 0) >= 5:
             raise HTTPException(422, "A project can have at most five active webhook endpoints")
-    old_version = endpoint.destination_version
-    if "url" in payload.model_fields_set:
-        endpoint.url = payload.url  # type: ignore[assignment]
-    if "subscribed_events" in payload.model_fields_set:
-        endpoint.subscribed_events = payload.subscribed_events  # type: ignore[assignment]
-    if "active" in payload.model_fields_set:
-        endpoint.active = payload.active  # type: ignore[assignment]
-    endpoint.destination_version += 1
-    endpoint.updated_at = datetime.now(timezone.utc)
-    await cancel_open_deliveries(session, endpoint, old_version)
+    previous_active = endpoint.active
+    next_url = payload.url if payload.url is not None else endpoint.url
+    next_active = payload.active if payload.active is not None else endpoint.active
+    events = set(endpoint.subscribed_events)
+    next_events = set(payload.subscribed_events) if payload.subscribed_events is not None else events
+    changed_url = httpx.URL(next_url) != httpx.URL(endpoint.url)
+    if changed_url or next_active != endpoint.active:
+        old_version = endpoint.destination_version
+        endpoint.url = next_url
+        endpoint.active = next_active
+        endpoint.destination_version += 1
+        endpoint.cooldown_until = None
+        endpoint.latest_delivery_id = None
+        await cancel_open_deliveries(session, endpoint, old_version)
+    elif removed := events - next_events:
+        event_ids = select(WebhookEvent.id).where(WebhookEvent.project_id == project_id,
+                                                  WebhookEvent.event_type.in_(removed))
+        await session.execute(update(WebhookDelivery).where(
+            WebhookDelivery.endpoint_id == endpoint.id,
+            WebhookDelivery.destination_version == endpoint.destination_version,
+            WebhookDelivery.state.in_(("pending", "leased")), WebhookDelivery.event_id.in_(event_ids)
+        ).values(state="cancelled", terminal_at=datetime.now(timezone.utc), next_attempt_at=None,
+                 lease_token=None, lease_until=None, error_class="subscription_removed"))
+    if changed_url or next_events != events or next_active != previous_active:
+        endpoint.subscribed_events = sorted(next_events)
+        endpoint.updated_at = datetime.now(timezone.utc)
     await commit_write(session)
     return _view(endpoint)
 
@@ -262,7 +282,11 @@ async def delete_webhook(project_id: UUID, endpoint_id: UUID, session: Session,
     await _admin_project(session, project_id, tenant)
     endpoint = await _endpoint(session, project_id, endpoint_id, lock=True)
     old_version = endpoint.destination_version
+    if not endpoint.active:
+        return _view(endpoint)
     endpoint.active = False
+    endpoint.latest_delivery_id = None
+    endpoint.cooldown_until = None
     endpoint.destination_version += 1
     endpoint.updated_at = datetime.now(timezone.utc)
     await cancel_open_deliveries(session, endpoint, old_version)
@@ -277,16 +301,19 @@ async def rotate_webhook(project_id: UUID, endpoint_id: UUID, session: Session,
     endpoint = await _endpoint(session, project_id, endpoint_id, lock=True)
     old_version = endpoint.destination_version
     plaintext = secrets.token_urlsafe(32)
-    endpoint.secret_ciphertext = encrypt_secret(plaintext)
+    endpoint.secret_ciphertext = encrypt_secret(plaintext, project_id)
     endpoint.key_version += 1
+    endpoint.latest_delivery_id = None
+    endpoint.cooldown_until = None
     endpoint.destination_version += 1
     endpoint.updated_at = datetime.now(timezone.utc)
+    endpoint.rotated_at = endpoint.updated_at
     await cancel_open_deliveries(session, endpoint, old_version)
     await commit_write(session)
     return {**_view(endpoint), "signing_secret": plaintext}
 
 
-@router.post("/{project_id}/webhooks/{endpoint_id}/test", status_code=201)
+@router.post("/{project_id}/webhooks/{endpoint_id}/test", status_code=202)
 async def test_webhook(project_id: UUID, endpoint_id: UUID, session: Session,
                        tenant: Tenant) -> dict:
     project = await _admin_project(session, project_id, tenant)
@@ -308,7 +335,7 @@ async def test_webhook(project_id: UUID, endpoint_id: UUID, session: Session,
     delivery = WebhookDelivery(
         endpoint_id=endpoint.id, event_id=event.id,
         destination_version=endpoint.destination_version,
-        state="pending", attempts=0, next_attempt_at=now)
+        state="pending", attempts=0, created_at=event.created_at, next_attempt_at=now)
     session.add(delivery)
     await commit_write(session)
     return {"event_id": str(event.id), "delivery_id": str(delivery.id)}

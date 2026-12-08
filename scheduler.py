@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
+from email.utils import parsedate_to_datetime
 import hashlib
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from time import time
@@ -12,23 +15,26 @@ from uuid import UUID, uuid4
 import httpx
 from dakshineshwari_common.egress import no_egress
 from fastapi import HTTPException
-from sqlalchemy import and_, delete, exists, func, or_, select, text, update
+from sqlalchemy import case, and_, delete, exists, func, or_, select, text, update
 
 from db.connection import AsyncSessionLocal, sanitize_database_error
 from db.entitlement import effective_state, entitlement_decision
 from db.models import (ApiKey, CheckoutIntent, LifecycleNotice, ProjectBillingOwner,
                        ProviderRepairQuarantine, TransitionLog, WebhookAttempt, WebhookDelivery,
                        WebhookEndpoint, WebhookEvent)
+from db.webhook_store import prune_history
 from db.tenant_lock import lock_tenant
 from db.tenant_erasure import erase_project_data, record_terminal_cancellation
 from email_service import send_email, trial_expired_email, trial_expiring_email
-from webhook_security import DestinationResolutionError, decrypt_secret, signature, validate_public_https
+from webhook_security import DestinationResolutionError, decrypt_secret, matches_project, signature, validate_public_https
 
 logger = logging.getLogger("dlj.scheduler")
 TRIAL_DAYS = 14
 RETENTION_DAYS = 30
 WEBHOOK_LEASE_SECONDS = 30
 WEBHOOK_SEND_LIMIT = 4
+WEBHOOK_ENDPOINT_INTERVAL = timedelta(milliseconds=500)
+WEBHOOK_ENDPOINT_BURST = 4
 WEBHOOK_RETRY_SECONDS = (10, 60, 300)
 
 
@@ -44,6 +50,7 @@ class ClaimedDelivery:
 class DeliveryResult:
     http_status: int | None
     error_class: str | None
+    retry_after: float = 0
 
     @property
     def delivered(self) -> bool:
@@ -65,45 +72,34 @@ async def _claim_webhook_deliveries(limit: int = WEBHOOK_SEND_LIMIT) -> list[Cla
         if session.bind is not None and session.bind.dialect.name == "postgresql":
             await session.execute(text(
                 "SELECT pg_advisory_xact_lock(hashtext('dlj-webhook-delivery-claim'))"))
+        else:
+            # Take the writer reservation before reading either lease.
+            await session.execute(text("BEGIN IMMEDIATE"))
         # Endpoint leases fence actual network sends even when rotation has
         # already cancelled the corresponding delivery row.
         active_leases = await session.scalar(select(func.count()).select_from(WebhookEndpoint).where(
             WebhookEndpoint.lease_until >= now))
         available = min(limit, max(0, WEBHOOK_SEND_LIMIT - int(active_leases or 0)))
-        cutoff = now - timedelta(days=30)
-        final_attempt_is_old = exists(select(WebhookAttempt.delivery_id).where(
-            WebhookAttempt.delivery_id == WebhookDelivery.id,
-            WebhookAttempt.attempt_no == WebhookDelivery.attempts,
-            WebhookAttempt.finished_at < cutoff))
-        terminal_ids = (await session.scalars(select(WebhookDelivery.id).where(or_(
-            and_(WebhookDelivery.state == "delivered", WebhookDelivery.delivered_at < cutoff),
-            and_(WebhookDelivery.state == "dead", final_attempt_is_old),
-            and_(WebhookDelivery.state == "cancelled", WebhookDelivery.terminal_at < cutoff),
-        )).order_by(WebhookDelivery.id).limit(500))).all()
-        if terminal_ids:
-            await session.execute(delete(WebhookAttempt).where(
-                WebhookAttempt.delivery_id.in_(terminal_ids)))
-            await session.execute(delete(WebhookDelivery).where(
-                WebhookDelivery.id.in_(terminal_ids)))
-        await session.execute(delete(WebhookEvent).where(
-            WebhookEvent.created_at < cutoff,
-            ~exists(select(WebhookDelivery.id).where(
-                WebhookDelivery.event_id == WebhookEvent.id))))
         if available == 0:
             return []
-        due = or_(
-            and_(WebhookDelivery.state == "pending",
-                 or_(WebhookDelivery.next_attempt_at.is_(None),
-                     WebhookDelivery.next_attempt_at <= now)),
-            and_(WebhookDelivery.state == "leased", WebhookDelivery.lease_until < now),
-        )
+        # Only the first open item can run. A retry delays its own endpoint.
+        head = select(WebhookDelivery).where(
+            WebhookDelivery.endpoint_id == WebhookEndpoint.id,
+            WebhookDelivery.destination_version == WebhookEndpoint.destination_version,
+            WebhookDelivery.state.in_(("pending", "leased")),
+        ).order_by(WebhookDelivery.created_at, WebhookDelivery.id).limit(1).correlate(WebhookEndpoint)
+        due_time = head.with_only_columns(case(
+            (WebhookDelivery.state == "leased", WebhookDelivery.lease_until),
+            else_=func.coalesce(WebhookDelivery.next_attempt_at, WebhookDelivery.created_at),
+        )).scalar_subquery()
         endpoint_query = select(WebhookEndpoint.id).where(
-            WebhookEndpoint.active.is_(True),
+            WebhookEndpoint.active.is_(True), due_time <= now,
+            or_(WebhookEndpoint.rate_cursor_at.is_(None), WebhookEndpoint.rate_cursor_at <=
+                now + (WEBHOOK_ENDPOINT_BURST - 1) * WEBHOOK_ENDPOINT_INTERVAL),
             or_(WebhookEndpoint.lease_until.is_(None), WebhookEndpoint.lease_until < now),
-            exists(select(WebhookDelivery.id).where(
-                WebhookDelivery.endpoint_id == WebhookEndpoint.id,
-                WebhookDelivery.destination_version == WebhookEndpoint.destination_version,
-            due))).order_by(WebhookEndpoint.id).limit(available * 2)
+            or_(WebhookEndpoint.cooldown_until.is_(None), WebhookEndpoint.cooldown_until <= now)
+        ).order_by(func.coalesce(WebhookEndpoint.last_served_at, WebhookEndpoint.created_at),
+                   WebhookEndpoint.id).limit(available)
         if session.bind is not None and session.bind.dialect.name == "postgresql":
             endpoint_query = endpoint_query.with_for_update(skip_locked=True)
         endpoint_ids = (await session.scalars(endpoint_query)).all()
@@ -115,7 +111,7 @@ async def _claim_webhook_deliveries(limit: int = WEBHOOK_SEND_LIMIT) -> list[Cla
                 WebhookEndpoint.id == endpoint_id,
                 WebhookEndpoint.active.is_(True),
                 or_(WebhookEndpoint.lease_until.is_(None), WebhookEndpoint.lease_until < now),
-            ).values(lease_token=token, lease_until=lease_until))
+            ).values(lease_token=token, lease_until=lease_until, last_served_at=now))
             if getattr(locked, "rowcount", 0) != 1:
                 continue
             endpoint = await session.get(WebhookEndpoint, endpoint_id)
@@ -124,7 +120,8 @@ async def _claim_webhook_deliveries(limit: int = WEBHOOK_SEND_LIMIT) -> list[Cla
             delivery = await session.scalar(select(WebhookDelivery).where(
                 WebhookDelivery.endpoint_id == endpoint_id,
                 WebhookDelivery.destination_version == endpoint.destination_version,
-                due).order_by(WebhookDelivery.next_attempt_at, WebhookDelivery.id).limit(1))
+                WebhookDelivery.state.in_(("pending", "leased"))
+            ).order_by(WebhookDelivery.created_at, WebhookDelivery.id).limit(1))
             if delivery is None:
                 endpoint.lease_token = None
                 endpoint.lease_until = None
@@ -144,8 +141,23 @@ async def _claim_webhook_deliveries(limit: int = WEBHOOK_SEND_LIMIT) -> list[Cla
                 endpoint.lease_token = None
                 endpoint.lease_until = None
                 continue
+            # Charge a shared endpoint token in the same transaction as the lease.
+            cursor = endpoint.rate_cursor_at
+            base = max(now, cursor.replace(tzinfo=timezone.utc)) if cursor is not None else now
+            endpoint.rate_cursor_at = base + WEBHOOK_ENDPOINT_INTERVAL
             claimed.append(ClaimedDelivery(delivery.id, endpoint_id, delivery.event_id, token))
     return claimed
+
+
+def _retry_after(header: str | None, now: datetime) -> float:
+    if not header:
+        return 0
+    try:
+        seconds = float(int(header)) if header.isascii() and header.isdecimal() else (
+            parsedate_to_datetime(header) - now).total_seconds()
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return min(3600.0, max(0.0, seconds))
 
 
 async def _send_webhook(url: str, ciphertext: bytes, canonical_body: str, key_version: int) -> DeliveryResult:
@@ -169,7 +181,9 @@ async def _send_webhook(url: str, ciphertext: bytes, canonical_body: str, key_ve
                     extensions={"sni_hostname": target.raw_host.decode("ascii")},
                 ) as response:
                     status = response.status_code
-            return DeliveryResult(status, None if 200 <= status < 300 else "http_error")
+                    delay = (_retry_after(response.headers.get("Retry-After"), datetime.now(timezone.utc))
+                             if status in (429, 503) else 0)
+            return DeliveryResult(status, None if 200 <= status < 300 else "http_error", delay)
     except DestinationResolutionError:
         return DeliveryResult(None, "dns_error")
     except HTTPException as exc:
@@ -214,6 +228,8 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
         event = await session.get(WebhookEvent, delivery.event_id)
         if event is None:
             delivery.state = "dead"
+            delivery.terminal_at = started
+            delivery.next_attempt_at = None
             delivery.error_class = "event_missing"
             delivery.lease_token = None
             delivery.lease_until = None
@@ -225,6 +241,8 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
         attempt_no = max(delivery.attempts, int(prior_attempt or 0)) + 1
         if attempt_no > 4:
             delivery.state = "dead"
+            delivery.terminal_at = started
+            delivery.next_attempt_at = None
             delivery.error_class = "attempt_limit"
             delivery.attempts = 4
             delivery.lease_token = endpoint.lease_token = None
@@ -234,6 +252,7 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
                 last.finished_at = started
                 last.outcome = "lease_expired"
             return
+        endpoint.latest_delivery_id = delivery.id
         session.add(WebhookAttempt(
             delivery_id=delivery.id, attempt_no=attempt_no, started_at=started,
             key_version=endpoint.key_version))
@@ -241,7 +260,11 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
         ciphertext = endpoint.secret_ciphertext
         canonical_body = event.canonical_body
         key_version = endpoint.key_version
-    result = await _send_webhook(url, ciphertext, canonical_body, key_version)
+        project_id = endpoint.project_id
+    if matches_project(ciphertext, project_id):
+        result = await _send_webhook(url, ciphertext, canonical_body, key_version)
+    else:
+        result = DeliveryResult(None, "signing_unavailable")
     finished = datetime.now(timezone.utc)
     async with AsyncSessionLocal.begin() as session:
         endpoint = await session.get(WebhookEndpoint, claim.endpoint_id, with_for_update=True)
@@ -258,17 +281,32 @@ async def _deliver_claim(claim: ClaimedDelivery) -> None:
             delivery.error_class = result.error_class
             delivery.lease_token = None
             delivery.lease_until = None
-            if result.delivered:
+            if result.error_class == "signing_unavailable":
+                # No HTTP request was sent. A deployment key outage consumes no receiver attempt.
+                if attempt is not None:
+                    await session.delete(attempt)
+                delivery.attempts = attempt_no - 1
+                delivery.state = "pending"
+                delivery.next_attempt_at = finished + timedelta(seconds=60)
+            elif result.delivered:
+                delivery.terminal_at = finished
                 delivery.state = "delivered"
                 delivery.delivered_at = finished
                 delivery.next_attempt_at = None
             elif attempt_no >= 4 or not result.retryable:
                 delivery.state = "dead"
+                delivery.terminal_at = finished
                 delivery.next_attempt_at = None
             else:
                 delivery.state = "pending"
-                delivery.next_attempt_at = finished + timedelta(
-                    seconds=WEBHOOK_RETRY_SECONDS[attempt_no - 1])
+                base = WEBHOOK_RETRY_SECONDS[attempt_no - 1]
+                delay = max(result.retry_after, base) + random.uniform(0, base * .2)
+                delivery.next_attempt_at = finished + timedelta(seconds=min(3600, delay))
+            if endpoint is not None and endpoint.lease_token == claim.lease_token:
+                endpoint.cooldown_until = delivery.next_attempt_at
+                if delivery.state == "dead":
+                    delay = max(result.retry_after, WEBHOOK_RETRY_SECONDS[-1])
+                    endpoint.cooldown_until = finished + timedelta(seconds=delay)
         if endpoint is not None and endpoint.lease_token == claim.lease_token:
             endpoint.lease_token = None
             endpoint.lease_until = None
@@ -328,35 +366,44 @@ async def send_trial_expiry_emails() -> int:
         return 0
     sent = 0
     now = datetime.now(timezone.utc)
-    async with AsyncSessionLocal() as session:
-        records = (await session.scalars(select(ApiKey).where(
-            ApiKey.tier == "trial", ApiKey.is_active.is_(True),
-            or_(ApiKey.subscription_state.is_(None),
-                ApiKey.subscription_state.in_(("trial", "trial_expired")))))).all()
-        for record in records:
-            if not record.created_at:
+    created_day = (now - timedelta(days=TRIAL_DAYS - 2)).replace(hour=0, minute=0, second=0, microsecond=0)
+    expiry = now - timedelta(days=TRIAL_DAYS)
+    eligible = (ApiKey.tier == "trial", ApiKey.is_active.is_(True), ApiKey.contact_email.is_not(None),
+                or_(ApiKey.subscription_state.is_(None), ApiKey.subscription_state.in_(("trial", "trial_expired"))),
+                or_(ApiKey.trial_notice_until.is_(None), ApiKey.trial_notice_until <= now),
+                or_(and_(ApiKey.created_at <= expiry, ApiKey.trial_expired_email_sent_at.is_(None)),
+                    and_(ApiKey.created_at >= created_day, ApiKey.created_at < created_day + timedelta(days=1),
+                         ApiKey.trial_expiring_email_sent_at.is_(None))))
+    after: UUID | None = None
+    while True:
+        async with AsyncSessionLocal() as session:
+            page = select(ApiKey.id).where(*eligible).order_by(ApiKey.id).limit(128)
+            if after is not None:
+                page = page.where(ApiKey.id > after)
+            ids = (await session.scalars(page)).all()
+        if not ids:
+            break
+        for key_id in ids:
+            token = uuid4().hex
+            async with AsyncSessionLocal.begin() as session:
+                row = (await session.execute(update(ApiKey).where(ApiKey.id == key_id, *eligible)
+                    .values(trial_notice_token=token, trial_notice_until=datetime.now(timezone.utc) + timedelta(minutes=2))
+                    .returning(ApiKey.contact_email, ApiKey.created_at))).one_or_none()
+            if row is None:
                 continue
-            created = record.created_at
-            if created.tzinfo is None:
-                created = created.replace(tzinfo=timezone.utc)
-            expiry = created + timedelta(days=TRIAL_DAYS)
-            days_remaining = (expiry.date() - now.date()).days
-            if not record.contact_email:
-                if days_remaining == 2 or now >= expiry:
-                    logger.info("Trial notice needs contact email for tenant %s", record.tenant_id)
-                continue
-            if now >= expiry and record.trial_expired_email_sent_at is None:
-                subject, html = trial_expired_email()
-                if await send_email(record.contact_email, subject, html):
-                    record.trial_expired_email_sent_at = now
-                    sent += 1
-            elif days_remaining == 2 and now < expiry and record.trial_expiring_email_sent_at is None:
-                subject, html = trial_expiring_email()
-                if await send_email(record.contact_email, subject, html):
-                    record.trial_expiring_email_sent_at = now
-                    sent += 1
-        if sent:
-            await session.commit()
+            expired = row.created_at.replace(tzinfo=timezone.utc) <= expiry
+            kind = "expired" if expired else "expiring"
+            subject, html = trial_expired_email() if expired else trial_expiring_email()
+            delivered = await send_email(row.contact_email, subject, html,
+                                         idempotency_key=f"dlj-trial-{key_id}-{kind}")
+            if delivered:
+                stamp = ApiKey.trial_expired_email_sent_at if expired else ApiKey.trial_expiring_email_sent_at
+                async with AsyncSessionLocal.begin() as session:
+                    completed = await session.scalar(update(ApiKey).where(ApiKey.id == key_id,
+                        ApiKey.trial_notice_token == token).values({stamp: datetime.now(timezone.utc),
+                        ApiKey.trial_notice_until: None, ApiKey.trial_notice_token: None}).returning(ApiKey.id))
+                    sent += int(completed is not None)
+        after = ids[-1]
     return sent
 
 
@@ -483,27 +530,81 @@ async def cleanup_cancelled_tenants() -> int:
     return cleaned
 
 
-async def run_scheduled_tasks() -> None:
-    """Run scheduled jobs while keeping the next hourly attempt alive on error."""
+async def _queue_metrics() -> None:
+    now = datetime.now(timezone.utc)
+    async with AsyncSessionLocal() as session:
+        depth, oldest = (await session.execute(select(func.count(), func.min(WebhookDelivery.next_attempt_at))
+            .where(WebhookDelivery.state == "pending", WebhookDelivery.next_attempt_at <= now))).one()
+    age = (now - oldest.replace(tzinfo=timezone.utc)).total_seconds() if oldest else 0
+    logger.info("Webhook queue due=%d oldest_due_seconds=%.1f", depth, age)
+
+
+Job = Callable[[], Awaitable[object]]
+
+
+def _jobs() -> list[tuple[str, Job, int]]:
     from db.retention_cleanup import maintenance
     from db.content_retention import run_purge
+    return [
+        ("content_ttl", run_purge, 3600),
+        ("receipt_cleanup", lambda: maintenance(AsyncSessionLocal), 3600),
+        ("webhook_retention", lambda: prune_history(AsyncSessionLocal), 3600),
+        ("trial_expiry", expire_trial_keys, 3600),
+        ("trial_notices", send_trial_expiry_emails, 3600),
+        ("cancelled_tenants", cleanup_cancelled_tenants, 3600),
+        ("webhook_queue_metrics", _queue_metrics, 60),
+    ]
 
+
+async def _renew_job(name: str, token: str) -> None:
+    while True:
+        await asyncio.sleep(30)
+        now = datetime.now(timezone.utc)
+        async with AsyncSessionLocal.begin() as session:
+            renewed = await session.scalar(text("""UPDATE dlj_scheduler_job SET lease_until=:until
+                WHERE name=:name AND lease_token=:token AND lease_until>:now RETURNING name"""),
+                {"name": name, "token": token, "now": now, "until": now + timedelta(minutes=2)})
+            if renewed is None:
+                raise RuntimeError("Maintenance lease expired")
+
+
+async def _run_due_job(name: str, job: Job, interval: int) -> None:
+    token = uuid4().hex
+    now = datetime.now(timezone.utc)
     try:
-        await run_purge()
-        await maintenance(AsyncSessionLocal)
-    except Exception as exc:
-        logger.error("Content TTL purge failed: %s", type(exc).__name__)
-    try:
-        await expire_trial_keys()
-        emails = await send_trial_expiry_emails()
-        cleaned = await cleanup_cancelled_tenants()
-        if emails or cleaned:
-            logger.info("Scheduler: %d trial emails, %d expired keys cleaned", emails, cleaned)
-    except Exception as exc:
+        async with AsyncSessionLocal.begin() as session:
+            claimed = await session.scalar(text("""INSERT INTO dlj_scheduler_job(name,next_run_at,lease_token,lease_until)
+                VALUES (:name,:now,:token,:until) ON CONFLICT (name) DO UPDATE SET
+                lease_token=excluded.lease_token, lease_until=excluded.lease_until
+                WHERE dlj_scheduler_job.next_run_at<=:now AND (dlj_scheduler_job.lease_until IS NULL
+                OR dlj_scheduler_job.lease_until<=:now) RETURNING name"""),
+                {"name": name, "now": now, "token": token, "until": now + timedelta(minutes=2)})
+        if claimed is None:
+            return
+        work = asyncio.ensure_future(job())
+        renewal = asyncio.create_task(_renew_job(name, token))
         try:
-            logger.error("Scheduler error: %s", sanitize_database_error(exc))
-        except Exception:
-            logger.error("Scheduler error: %s (details withheld)", type(exc).__name__)
+            done, _ = await asyncio.wait((work, renewal), return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        except Exception as exc:
+            logger.error("Maintenance %s failed: %s", name, sanitize_database_error(exc))
+            interval = min(interval, 60)
+        finally:
+            for task in (work, renewal):
+                task.cancel()
+            await asyncio.gather(work, renewal, return_exceptions=True)
+        async with AsyncSessionLocal.begin() as session:
+            await session.execute(text("""UPDATE dlj_scheduler_job SET next_run_at=:due, lease_token=NULL,
+                lease_until=NULL WHERE name=:name AND lease_token=:token"""),
+                {"name": name, "token": token, "due": datetime.now(timezone.utc) + timedelta(seconds=interval)})
+    except Exception as exc:
+        logger.error("Maintenance %s scheduling failed: %s", name, sanitize_database_error(exc))
+
+
+async def run_scheduled_tasks() -> None:
+    """Run each due job once, including when called directly by maintenance tooling."""
+    await asyncio.gather(*(_run_due_job(*entry) for entry in _jobs()))
 
 
 async def _dispatch_loop() -> None:
@@ -532,9 +633,14 @@ async def _dispatch_loop() -> None:
 
 
 async def _maintenance_loop() -> None:
-    while True:
-        await asyncio.sleep(3600)
-        await run_scheduled_tasks()
+    async def poll(name: str, job: Job, interval: int) -> None:
+        while True:
+            await _run_due_job(name, job, interval)
+            await asyncio.sleep(60)
+
+    async with asyncio.TaskGroup() as group:
+        for entry in _jobs():
+            group.create_task(poll(*entry))
 
 
 async def scheduler_loop() -> None:

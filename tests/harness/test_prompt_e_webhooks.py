@@ -157,7 +157,7 @@ async def test_webhook_test_event_and_hourly_rate_limit(wire: Wire):
     endpoint = await _endpoint(wire, project_id)
     path = f"/v1/projects/{project_id}/webhooks/{endpoint['id']}/test"
     for _ in range(10):
-        result = await wire.request("POST", path, status=201)
+        result = await wire.request("POST", path, status=202)
         assert result.json()["event_id"] and result.json()["delivery_id"]
     await wire.request("POST", path, status=429)
     page = (await wire.request(
@@ -209,6 +209,7 @@ async def test_retry_schedule_then_dead(wire: Wire, monkeypatch):
     event_id = await _event(wire, project_id)
     monkeypatch.setattr(scheduler, "_send_webhook", AsyncMock(
         return_value=scheduler.DeliveryResult(500, "http_error")))
+    monkeypatch.setattr(scheduler.random, "uniform", lambda low, high: 0.0)
     expected_delays = (10, 60, 300)
     for attempt_no in range(1, 5):
         before = datetime.now(timezone.utc)
@@ -226,10 +227,20 @@ async def test_retry_schedule_then_dead(wire: Wire, monkeypatch):
                 delta = (due - before).total_seconds()
                 assert expected_delays[attempt_no - 1] <= delta < expected_delays[attempt_no - 1] + 3
                 delivery.next_attempt_at = before - timedelta(seconds=1)
+                target = await session.get(WebhookEndpoint, delivery.endpoint_id)
+                assert target is not None
+                target.cooldown_until = delivery.next_attempt_at
+                target.rate_cursor_at = before
             else:
                 assert delivery.state == "dead" and delivery.next_attempt_at is None
 
     for permanent_status in (302, 400):
+        # Advance past the endpoint's cooldown between independent permanent failures.
+        async with wire.factory.sessions.begin() as session:
+            target = await session.get(WebhookEndpoint, UUID(endpoint["id"]))
+            assert target and target.cooldown_until is not None
+            target.cooldown_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+            target.rate_cursor_at = target.cooldown_until
         permanent_event = await _event(wire, project_id, f"permanent-{permanent_status}")
         monkeypatch.setattr(scheduler, "_send_webhook", AsyncMock(
             return_value=scheduler.DeliveryResult(permanent_status, "http_error")))
@@ -529,15 +540,18 @@ async def test_terminal_history_prunes_after_thirty_days_without_redelivery(wire
         delivery = await session.scalar(select(WebhookDelivery).where(WebhookDelivery.event_id == event.id))
         assert delivery is not None
         delivery.state, delivery.attempts, delivery.delivered_at = "delivered", 1, old
+        delivery.terminal_at = old
         session.add(WebhookAttempt(
             delivery_id=delivery.id, attempt_no=1, started_at=old,
             finished_at=old, outcome="delivered", http_status=200))
         dead_delivery = await session.scalar(select(WebhookDelivery).where(WebhookDelivery.event_id == dead_event.id))
         assert dead_delivery is not None
         dead_delivery.state, dead_delivery.attempts = "dead", 4
+        dead_delivery.terminal_at = old
         session.add(WebhookAttempt(
             delivery_id=dead_delivery.id, attempt_no=4, started_at=old,
             finished_at=old, outcome="http_error", http_status=500))
+    await scheduler.prune_history(wire.factory.sessions)
     assert await scheduler.dispatch_webhooks_once() == 0
     async with wire.factory.sessions() as session:
         assert await session.get(WebhookEvent, event_id) is None

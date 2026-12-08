@@ -88,10 +88,19 @@ async def record_webhook_event(session: AsyncSession, domain: Domain, event_type
             WebhookEndpoint.project_id == domain.id, WebhookEndpoint.active.is_(True)
         ).order_by(WebhookEndpoint.id).with_for_update())
         for endpoint in endpoints:
-            if event_type in endpoint.subscribed_events:
-                session.add(WebhookDelivery(endpoint_id=endpoint.id, event_id=event.id,
-                    destination_version=endpoint.destination_version, state="pending",
-                    attempts=0, next_attempt_at=occurred_at))
+            if event_type not in endpoint.subscribed_events:
+                continue
+            # While a receiver is cooling down, retain its first 1,000 open deliveries.
+            # The business event stays durable even when this receiver's queue is full.
+            if endpoint.cooldown_until is not None and await session.scalar(select(WebhookDelivery.id).where(
+                    WebhookDelivery.endpoint_id == endpoint.id,
+                    WebhookDelivery.destination_version == endpoint.destination_version,
+                    WebhookDelivery.state.in_(("pending", "leased"))).offset(999).limit(1)) is not None:
+                endpoint.skipped_while_backlogged += 1
+                continue
+            session.add(WebhookDelivery(endpoint_id=endpoint.id, event_id=event.id,
+                destination_version=endpoint.destination_version, state="pending",
+                attempts=0, created_at=occurred_at, next_attempt_at=occurred_at))
     return event
 
 

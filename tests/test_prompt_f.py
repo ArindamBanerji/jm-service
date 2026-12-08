@@ -145,7 +145,7 @@ async def test_review_respects_revision(wire: Wire):
 async def test_delivery_history_returns_attempts(wire: Wire):
     project = await _project(wire, "history")
     hook = await _webhook(wire, project)
-    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=201)).json()
+    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=202)).json()
     now = datetime.now(timezone.utc)
     async with wire.factory.sessions.begin() as session:
         session.add(WebhookAttempt(delivery_id=UUID(sent["delivery_id"]), attempt_no=1, key_version=1,
@@ -181,7 +181,7 @@ async def test_webhook_secret_rotation(wire: Wire):
     project = await _project(wire, "secret-rotation")
     hook = await _webhook(wire, project)
     sent = (await wire.request(
-        "POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=201
+        "POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=202
     )).json()
     rotated = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/rotate")).json()
     async with wire.factory.sessions() as session:
@@ -194,7 +194,7 @@ async def test_webhook_secret_rotation(wire: Wire):
 async def test_webhook_test_send(wire: Wire):
     project = await _project(wire, "test-send")
     hook = await _webhook(wire, project)
-    await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=201)
+    await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=202)
     page = (await wire.request("GET", f"/v1/projects/{project}/webhooks/{hook['id']}/deliveries")).json()
     assert page["total"] == 1 and page["items"][0]["event_type"] == "webhook.test"
 
@@ -294,7 +294,7 @@ async def test_f_keyboard_shortcuts_dont_fire_without_focus(wire: Wire):
 async def test_f_secret_handling_rotation_during_delivery(wire: Wire):
     project = await _project(wire, "rotation-delivery")
     hook = await _webhook(wire, project)
-    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=201)).json()
+    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=202)).json()
     await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/rotate")
     async with wire.factory.sessions() as session:
         delivery = await session.get(WebhookDelivery, UUID(sent["delivery_id"]))
@@ -306,7 +306,7 @@ async def test_f_secret_handling_rotation_during_delivery(wire: Wire):
 async def test_f_recovery_gate_webhook_failure(wire: Wire, monkeypatch):
     project = await _project(wire, "recovery-health")
     hook = await _webhook(wire, project)
-    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=201)).json()
+    sent = (await wire.request("POST", f"/v1/projects/{project}/webhooks/{hook['id']}/test", status=202)).json()
     send = AsyncMock(side_effect=[scheduler.DeliveryResult(503, "http_error"), scheduler.DeliveryResult(204, None)])
     monkeypatch.setattr(scheduler, "_send_webhook", send)
     assert await scheduler.dispatch_webhooks_once() == 1
@@ -316,6 +316,9 @@ async def test_f_recovery_gate_webhook_failure(wire: Wire, monkeypatch):
         delivery = await session.get(WebhookDelivery, UUID(sent["delivery_id"]), with_for_update=True)
         assert delivery and delivery.next_attempt_at
         delivery.next_attempt_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        endpoint = await session.get(WebhookEndpoint, delivery.endpoint_id)
+        assert endpoint is not None
+        endpoint.cooldown_until = delivery.next_attempt_at
     assert await scheduler.dispatch_webhooks_once() == 1 and send.await_count == 2
     recovered = (await wire.request("GET", f"/v1/projects/{project}/webhooks/health")).json()
     assert recovered["healthy"] == 1 and recovered["retrying"] == 0

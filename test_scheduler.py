@@ -19,7 +19,7 @@ def test_trial_notice_sent_once(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(scheduler, "AsyncSessionLocal", factory)
     recipients: list[str] = []
 
-    async def fake_send(to: str, subject: str, html: str) -> bool:
+    async def fake_send(to: str, subject: str, html: str, *, idempotency_key: str) -> bool:
         recipients.append(to)
         assert "2 days" in subject
         return True

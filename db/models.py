@@ -1,7 +1,7 @@
 """SQLAlchemy tables for labeling state and verified labels."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean, CHAR, CheckConstraint, DateTime, Enum, Float, ForeignKey, ForeignKeyConstraint, Index, Integer, BigInteger, JSON, LargeBinary, SmallInteger, String, Text, UniqueConstraint, Uuid, func, text
@@ -229,7 +229,8 @@ class Prediction(Base):
 class WebhookEvent(Base):
     __tablename__ = "webhook_event"
     __table_args__ = (UniqueConstraint("project_id", "event_type", "transition_key",
-                                       name="uq_webhook_event_transition"),)
+                                       name="uq_webhook_event_transition"),
+                      Index("ix_webhook_event_age", "created_at", "id"))
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True,
                                      default=uuid4, server_default=text("gen_random_uuid()"))
@@ -244,6 +245,17 @@ class WebhookEvent(Base):
 
 class WebhookEndpoint(Base):
     __tablename__ = "webhook_endpoint"
+    __table_args__ = (
+        Index("ix_webhook_project_active", "project_id", "active", "created_at", "id"),
+        Index("ix_webhook_endpoint_lease", "lease_until"),
+    )
+
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rate_cursor_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_served_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    skipped_while_backlogged: Mapped[int] = mapped_column(BigInteger, server_default=text("0"), nullable=False)
+    latest_delivery_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True,
                                      default=uuid4, server_default=text("gen_random_uuid()"))
@@ -268,6 +280,12 @@ class WebhookDelivery(Base):
         CheckConstraint(
             "state IN ('pending','leased','delivered','dead','cancelled')",
             name="ck_webhook_delivery_state"),
+        Index("ix_delivery_event_id", "event_id"),
+        Index("ix_delivery_terminal", "terminal_at", "id"),
+        Index("ix_delivery_history", "endpoint_id", "created_at", "id"),
+        Index("ix_delivery_head", "endpoint_id", "destination_version", "created_at", "id",
+              postgresql_where=text("state IN ('pending','leased')"),
+              sqlite_where=text("state IN ('pending','leased')")),
         Index("ix_delivery_due", "state", "next_attempt_at"),
         Index("ix_delivery_lease", "state", "lease_until"),
     )
@@ -284,10 +302,21 @@ class WebhookDelivery(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lease_token: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc), server_default=func.now())
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     terminal_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error_class: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+
+class SchedulerJob(Base):
+    __tablename__ = "dlj_scheduler_job"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    lease_token: Mapped[str | None] = mapped_column(String(32))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class WebhookAttempt(Base):
@@ -357,6 +386,8 @@ class ApiKey(Base):
     recovery_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     recovery_token_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reproof_required: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    trial_notice_token: Mapped[str | None] = mapped_column(String(32))
+    trial_notice_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trial_expiring_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     trial_expired_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -462,6 +493,13 @@ class TransitionLog(Base):
     disposition: Mapped[str] = mapped_column(String(32), nullable=False)
     reason_code: Mapped[str | None] = mapped_column(String(64))
     key_version: Mapped[int | None] = mapped_column(BigInteger)
+
+
+Index("ix_dlj_cancel_watermark", TransitionLog.key_id, TransitionLog.subscription_id,
+      TransitionLog.occurred_at, postgresql_where=text("source='paddle' AND disposition='applied' AND new_state='cancelled'"),
+      sqlite_where=text("source='paddle' AND disposition='applied' AND new_state='cancelled'"))
+Index("ix_dlj_key_subscription", ApiKey.paddle_subscription_id)
+
 
 
 class LifecycleNotice(Base):

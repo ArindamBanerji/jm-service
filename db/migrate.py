@@ -17,7 +17,7 @@ from db.entitlement import entitlement_decision
 from db import evidence_schema
 from db.models import (ApiKey, Base, CheckoutIntent, Domain, LabelContent, ProjectBillingOwner,
                        ProviderRepairManifest, ProviderRepairQuarantine,
-                       SubscriptionBinding, TransitionLog, WebhookAttempt,
+                       SchedulerJob, SubscriptionBinding, TransitionLog, WebhookAttempt,
                        WebhookDelivery, WebhookEndpoint, WebhookEvent)
 
 
@@ -35,6 +35,48 @@ def create_outbound_delivery_schema(connection: Connection) -> None:
         dtype = "TIMESTAMPTZ" if connection.dialect.name == "postgresql" else "DATETIME"
         connection.execute(text(f"ALTER TABLE webhook_delivery ADD COLUMN terminal_at {dtype}"))
         connection.execute(text("UPDATE webhook_delivery SET terminal_at=CURRENT_TIMESTAMP WHERE state='cancelled'"))
+
+
+def upgrade_webhook_dispatch(connection: Connection) -> None:
+    """Upgrade existing ledgers under the migration transaction and version fence."""
+    postgres = connection.dialect.name == "postgresql"
+    stamp = "TIMESTAMPTZ" if postgres else "DATETIME"
+    uid = "UUID" if postgres else "CHAR(32)"
+    cast(Table, SchedulerJob.__table__).create(connection, checkfirst=True)
+    key_columns = {c["name"] for c in inspect(connection).get_columns("api_keys")}
+    for name, datatype in (("trial_notice_token", "VARCHAR(32)"), ("trial_notice_until", stamp)):
+        if name not in key_columns:
+            connection.exec_driver_sql(f"ALTER TABLE api_keys ADD COLUMN {name} {datatype}")
+    for model in (ApiKey, TransitionLog):
+        for index in cast(Table, model.__table__).indexes:
+            if index.name and index.name.startswith("ix_dlj_"):
+                index.create(connection, checkfirst=True)
+    existing = {col["name"] for col in inspect(connection).get_columns("webhook_endpoint")}
+    for name, datatype in (("rotated_at", stamp), ("last_served_at", stamp), ("rate_cursor_at", stamp),
+                           ("cooldown_until", stamp), ("latest_delivery_id", uid),
+                           ("skipped_while_backlogged", "BIGINT NOT NULL DEFAULT 0")):
+        if name not in existing:
+            connection.exec_driver_sql(f"ALTER TABLE webhook_endpoint ADD COLUMN {name} {datatype}")
+    if "rotated_at" not in existing:
+        connection.exec_driver_sql("UPDATE webhook_endpoint SET rotated_at=updated_at "
+                                   "WHERE key_version>1 AND destination_version=key_version")
+    if "created_at" not in {c["name"] for c in inspect(connection).get_columns("webhook_delivery")}:
+        connection.exec_driver_sql(f"ALTER TABLE webhook_delivery ADD COLUMN created_at {stamp}")
+        connection.exec_driver_sql("""UPDATE webhook_delivery SET created_at=(
+            SELECT e.created_at FROM webhook_event e WHERE e.id=webhook_delivery.event_id)""")
+        if postgres:
+            connection.exec_driver_sql("ALTER TABLE webhook_delivery ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP")
+    connection.exec_driver_sql("""UPDATE webhook_delivery SET terminal_at=coalesce(delivered_at,
+        (SELECT max(a.finished_at) FROM webhook_attempt a WHERE a.delivery_id=webhook_delivery.id),
+        CURRENT_TIMESTAMP) WHERE state IN ('delivered','dead','cancelled') AND terminal_at IS NULL""")
+    for model in (WebhookEvent, WebhookEndpoint, WebhookDelivery):
+        for index in cast(Table, model.__table__).indexes:
+            index.create(connection, checkfirst=True)
+    if "latest_delivery_id" not in existing:
+        connection.exec_driver_sql("""UPDATE webhook_endpoint SET latest_delivery_id=(
+            SELECT d.id FROM webhook_delivery d JOIN webhook_attempt a ON a.delivery_id=d.id
+            WHERE d.endpoint_id=webhook_endpoint.id AND d.destination_version=webhook_endpoint.destination_version
+            ORDER BY a.started_at DESC, a.attempt_no DESC, d.id DESC LIMIT 1)""")
 
 
 def _upgrade_timestamps(connection: Connection, table: str, columns: tuple[str, ...]) -> None:
@@ -294,6 +336,9 @@ async def migrate() -> None:
                     if not await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=2")):
                         await connection.run_sync(evidence_schema.install)
                         await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (2)")
+                    if not await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=3")):
+                        await connection.run_sync(upgrade_webhook_dispatch)
+                        await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (3)")
                     return
             else:
                 await connection.exec_driver_sql("CREATE TABLE dlj_schema_revision (revision INTEGER PRIMARY KEY)")
@@ -541,6 +586,7 @@ async def migrate() -> None:
             await connection.run_sync(upgrade)
             await connection.run_sync(Base.metadata.create_all)
             await connection.run_sync(create_outbound_delivery_schema)
+            await connection.run_sync(upgrade_webhook_dispatch)
             if not modern_only:
                 await connection.run_sync(repair_provider_links)
                 await connection.run_sync(normalize_historical_tombstones)
@@ -553,7 +599,7 @@ async def migrate() -> None:
                 "CREATE INDEX IF NOT EXISTS ix_export_active ON project_export_slot(expires_at) WHERE lease_token IS NOT NULL",
             ):
                 await connection.exec_driver_sql(ddl)
-            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1),(2) ON CONFLICT DO NOTHING")
+            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1),(2),(3) ON CONFLICT DO NOTHING")
     except MigrationInvariantError:
         raise
     except Exception as exc:

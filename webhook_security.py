@@ -6,9 +6,11 @@ import base64
 import hashlib
 import hmac
 import ipaddress
+import json
 import os
 import socket
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from cryptography.fernet import Fernet, InvalidToken
 from dakshineshwari_common.egress import no_egress
@@ -19,26 +21,83 @@ class DestinationResolutionError(HTTPException):
     """The destination could not be resolved in this attempt."""
 
 
-def _fernet() -> Fernet:
-    encoded = os.getenv("WEBHOOK_ENCRYPTION_KEY", "")
+class SigningKeyUnavailable(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(503, "Webhook signing key unavailable")
+
+
+def _master(encoded: str) -> bytes:
     try:
-        raw = base64.urlsafe_b64decode(encoded.encode())
-        if len(raw) != 32:
+        key = base64.b64decode(encoded.encode("ascii"), altchars=b"-_", validate=True)
+        if len(key) == 32:
+            return key
+    except (ValueError, UnicodeError):
+        pass
+    raise SigningKeyUnavailable()
+
+
+def _keyring() -> list[bytes]:
+    try:
+        previous = json.loads(os.getenv("WEBHOOK_ENCRYPTION_PREVIOUS_KEYS", "[]"))
+        if not isinstance(previous, list) or not all(isinstance(k, str) for k in previous):
             raise ValueError
-        return Fernet(encoded.encode())
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(503, "Webhook encryption key is not configured") from exc
+        return [_master(value) for value in [os.getenv("WEBHOOK_ENCRYPTION_KEY", ""), *previous]]
+    except ValueError:
+        raise SigningKeyUnavailable() from None
 
 
-def encrypt_secret(secret: str) -> bytes:
-    return _fernet().encrypt(secret.encode())
+def _prefix(master: bytes, scope: bytes) -> bytes:
+    kid = hashlib.sha256(master).hexdigest()[:32].encode("ascii")
+    return b".".join((b"dlj1", kid, scope, b""))
+
+
+def _cipher(master: bytes, scope: bytes) -> Fernet:
+    key = hmac.digest(master, b"DLJ project webhook v1\0" + scope, "sha256")
+    return Fernet(base64.urlsafe_b64encode(key))
+
+
+def encrypt_secret(secret: str, project_id: UUID | None = None) -> bytes:
+    master = _master(os.getenv("WEBHOOK_ENCRYPTION_KEY", ""))
+    scope = project_id.hex.encode("ascii") if project_id else b"standalone"
+    return _prefix(master, scope) + _cipher(master, scope).encrypt(secret.encode())
 
 
 def decrypt_secret(ciphertext: bytes) -> str:
-    try:
-        return _fernet().decrypt(ciphertext).decode()
-    except (InvalidToken, UnicodeError) as exc:
-        raise RuntimeError("Webhook secret cannot be decrypted") from exc
+    keys = _keyring()
+    if ciphertext.startswith(b"dlj1."):
+        parts = ciphertext.split(b".", 3)
+        if len(parts) == 4:
+            _, _, scope, token = parts
+            for key in keys:
+                if ciphertext.startswith(_prefix(key, scope)):
+                    try:
+                        return _cipher(key, scope).decrypt(token).decode()
+                    except (InvalidToken, UnicodeError):
+                        break
+    else:
+        # Older installations stored unversioned Fernet ciphertext.
+        for key in keys:
+            try:
+                return Fernet(base64.urlsafe_b64encode(key)).decrypt(ciphertext).decode()
+            except (InvalidToken, UnicodeError):
+                continue
+    raise SigningKeyUnavailable()
+
+
+def matches_project(ciphertext: bytes, project_id: UUID) -> bool:
+    if not ciphertext.startswith(b"dlj1."):
+        return True  # Legacy ciphertext predates project-scoped keys.
+    parts = ciphertext.split(b".", 3)
+    return len(parts) == 4 and parts[2] == project_id.hex.encode("ascii")
+
+
+def rewrap_secret(ciphertext: bytes, project_id: UUID) -> bytes:
+    if not matches_project(ciphertext, project_id):
+        raise SigningKeyUnavailable()
+    master = _master(os.getenv("WEBHOOK_ENCRYPTION_KEY", ""))
+    if ciphertext.startswith(_prefix(master, project_id.hex.encode("ascii"))):
+        return ciphertext
+    return encrypt_secret(decrypt_secret(ciphertext), project_id)
 
 
 def signature(secret: str, timestamp: str, canonical_body: str) -> str:
@@ -67,20 +126,28 @@ async def validate_public_https(url: str) -> str:
         raise HTTPException(422, 'Invalid webhook URL') from None
     if any(ord(char) < 33 or char == chr(92) for char in url):
         raise HTTPException(422, 'Invalid webhook URL')
-    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+    environments = {os.getenv(name, "").strip().lower() for name in (
+        "ENVIRONMENT", "RAILWAY_ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME")}
+    dev_http = (parsed.scheme == "http" and environments.isdisjoint({"production", "prod"})
+                and bool(environments & {"development", "dev", "test"})
+                and os.getenv("DLJ_WEBHOOK_ALLOW_HTTP") == "1")
+    if ((parsed.scheme != "https" and not dev_http) or not parsed.hostname or parsed.username is not None
             or parsed.password is not None or parsed.fragment):
         raise HTTPException(422, "Webhook URL must be a public HTTPS URL")
     if len(url) > 2048:
         raise HTTPException(422, "Webhook URL exceeds 2048 characters")
     try:
-        port = parsed.port or 443
+        standard_port = 80 if dev_http else 443
+        port = standard_port if parsed.port is None else parsed.port
+        if port != standard_port:
+            raise ValueError
     except ValueError:
         raise HTTPException(422, "Webhook URL has an invalid port") from None
     try:
         async with asyncio.timeout(10):
             records = await asyncio.to_thread(
                 socket.getaddrinfo, parsed.hostname, port, 0, socket.SOCK_STREAM)
-    except OSError:
+    except (OSError, TimeoutError):
         raise DestinationResolutionError(422, "Webhook hostname could not be resolved") from None
     except UnicodeError:
         raise HTTPException(422, "Invalid webhook hostname") from None

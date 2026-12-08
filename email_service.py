@@ -11,15 +11,18 @@ from dakshineshwari_common.egress import no_egress
 FROM_ADDRESS = "RGI Data Label Judgment <label@dakshineshwari.net>"
 
 
-async def send_email(to: str, subject: str, html: str) -> bool:
+async def send_email(to: str, subject: str, html: str, *, idempotency_key: str | None = None) -> bool:
     api_key = os.environ.get("RESEND_API_KEY", "")
     if no_egress() or not api_key:
         return False
     try:
+        headers = {"Authorization": f"Bearer {api_key}"}
+        if idempotency_key is not None:
+            headers["Idempotency-Key"] = idempotency_key
         async with httpx.AsyncClient() as client:
             resp = await client.post(
                 "https://api.resend.com/emails",
-                headers={"Authorization": f"Bearer {api_key}"},
+                headers=headers,
                 json={"from": FROM_ADDRESS, "to": [to], "subject": subject, "html": html},
                 timeout=10.0,
             )
