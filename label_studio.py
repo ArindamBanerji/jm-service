@@ -510,6 +510,7 @@ class PredictionEnvelope(BaseModel):
 @router.post("/predict")
 async def predict(payload: PredictionEnvelope, response: Response, session: Session, _: AdmittedMedia,
                   tenant: Tenant) -> dict[str, list[dict[str, Any]]]:
+    """Retry a timed-out batch with the same task IDs and inputs. Committed IDs reuse their scores."""
     try:
         async with asyncio.timeout(PREDICTION_DB_SECONDS):
             return await _predict(payload, response, session, tenant)
@@ -596,6 +597,10 @@ async def _predict(payload: PredictionEnvelope, response: Response, session: Asy
             eligible = outcome.auto_accepted
         count, accuracy = await repository.verified_accuracy(session, config.domain_id, category, annotator_id) if annotator_id else (0, None)
         active_engine = engines.get(annotator_id)
+        if active_engine is None and existing is not None and existing.annotator_id != annotator_id:
+            active_engine = await repository.load_engine(session, config.domain_id, annotator_id)
+            if active_engine is not None:
+                engines[annotator_id] = active_engine
         gate_clear = bool(active_engine and active_engine.conservation.check_gate(active_engine.config.n_categories)[0])
         checks = {"project_autonomous": eligible, "annotator_verified_30": count >= 30,
                   "annotator_accuracy_80": accuracy is not None and accuracy >= .80,
