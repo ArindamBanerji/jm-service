@@ -2858,3 +2858,13 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - Files modified: `auth.py`, `db/migrate.py`, `db/models.py`, `db/tenant_erasure.py`, `db/withdrawal.py`, `docker-entrypoint.sh`, `labeling_router.py`, `scheduler.py`, `docs/legal/dlj-tenant-erasure.md`, `docs/quality/p8-withdrawal-recovery.md`, `docs/session_state.md`, `tests/harness/conftest.py`, `tests/release_server.py`, `tests/sprint0_browser_server.py`, `tests/test_latency_diagnostic.py`, `tests/test_release_gate.py`, `tests/test_tenant_erasure.py`, `tests/test_withdrawal_recovery.py`.
 - Files created: `db/journal_checkpoint.py`, `db/retention_cleanup.py`, `tests/test_restore_retention.py`.
 - Mypy: clean after individual Python edits and across `db/ auth.py labeling_router.py` (14 source files). Focused suite: 13 passed. Final review compared the function bodies in modified Python files with HEAD and traced the changed paths against the nine audit entries.
+
+- SWEEP-JM: Saved the [standalone hosted audit](design/jm_audit_v1.md) for revision `aa372b7` with all 59 findings (8 P1, 36 P2, 15 P3), seven fix prompts and coverage of 74 files.
+
+## DLJ journal first-boot provisioning
+
+- Date: 2026-12-07. Status: PASS locally.
+- With `DLJ_JOURNAL_CHECKPOINT_DIR` configured, DLJ lifespan provisions a missing tenant erasure or withdrawal journal before replay, then verifies each journal against its checkpoint. A product-database `dlj_journal_admission` row records completed admission. Once present, a missing journal or checkpoint fails startup rather than being recreated. The production checkpoint-directory guard remains in `db/journal_checkpoint.py`.
+- Fresh provisioning is permitted only before the product admission row exists. A product backup predating this change cannot independently establish whether a journal was previously provisioned; that historical ambiguity remains and requires operator verification of a genuinely fresh installation.
+- Targeted tests: 11 passed, including two new cases for first boot, repeat boot, and refusal after either journal and checkpoint are removed. DLJ root: 517 passed (prior 515, +2). Hosted regression: 384 passed, 4 skipped. Mypy: clean for `db/journal_checkpoint.py`, `db/tenant_erasure.py`, `db/withdrawal.py`, and `jm_service.py`. `git diff --check` passed.
+- Modified: `jm_service.py`, `tests/test_tenant_erasure.py`, `docs/session_state.md`. Final review read the complete changed functions and confirmed provisioning precedes both replays, existing checkpoints use `open_verified`, and admitted databases do not recreate missing journals.

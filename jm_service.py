@@ -29,7 +29,7 @@ import sentry_sdk
 from collections.abc import Awaitable, Callable
 from dakshineshwari_common.egress import no_egress
 from pathlib import Path
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, closing, contextmanager
 
 from fastapi import FastAPI, HTTPException, Header, Depends, Request
 from fastapi.exceptions import RequestValidationError
@@ -38,8 +38,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from media_intake import MediaIntake
 from cryptography.fernet import Fernet
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from db.connection import engine as labeling_engine
+from db import journal_checkpoint, tenant_erasure, withdrawal
 from db.tenant_erasure import replay_tenant_erasures, tenant_journal_required
 from db.withdrawal import journal_path, reconcile as reconcile_withdrawals
 from pydantic import BaseModel, Field, field_validator
@@ -297,13 +298,44 @@ def validate_production_config() -> None:
         raise RuntimeError("Invalid WEBHOOK_ENCRYPTION_KEY") from None
 
 
+async def _admit_journals(withdrawal_path: Path) -> None:
+    """Provision once, then require the independent checkpoints on every boot."""
+    if not os.getenv("DLJ_JOURNAL_CHECKPOINT_DIR"):
+        return
+    async with labeling_engine.begin() as connection:
+        if labeling_engine.dialect.name == "postgresql":
+            await connection.execute(text("SELECT pg_advisory_xact_lock(563321040917)"))
+        exists = await connection.run_sync(
+            lambda sync: inspect(sync).has_table("dlj_journal_admission"))
+        if not exists:
+            await connection.execute(text(
+                "CREATE TABLE dlj_journal_admission (id INTEGER PRIMARY KEY)"))
+        admitted = await connection.scalar(text(
+            "SELECT id FROM dlj_journal_admission WHERE id = 1"))
+        journals: list[tuple[Path, journal_checkpoint.Journal]] = [
+            (withdrawal_path, "withdrawals")]
+        if tenant_journal_required():
+            journals.insert(0, (tenant_erasure._journal_path(), "tenant_erasures"))
+        for path, kind in journals:
+            if not journal_checkpoint.marker(path).exists() and admitted is None:
+                if kind == "tenant_erasures":
+                    tenant_erasure.initialize_journal()
+                else:
+                    withdrawal.initialize(path)
+            with closing(journal_checkpoint.open_verified(path, kind)):
+                pass
+        if admitted is None:
+            await connection.execute(text("INSERT INTO dlj_journal_admission (id) VALUES (1)"))
+
+
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     validate_production_config()
     init_db()
+    application.state.withdrawal_journal = journal_path(DB_PATH)
+    await _admit_journals(application.state.withdrawal_journal)
     if tenant_journal_required():
         await replay_tenant_erasures(labeling_engine)
-    application.state.withdrawal_journal = journal_path(DB_PATH)
     await reconcile_withdrawals(labeling_engine, application.state.withdrawal_journal)
     application.state.engine_hash_verified = (
         hashlib.sha256(Path(__file__).with_name("jm_core.py").read_bytes()).hexdigest()

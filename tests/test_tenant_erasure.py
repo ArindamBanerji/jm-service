@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 import jm_service
 import scheduler
-from db import connection, tenant_erasure, withdrawal
+from db import connection, journal_checkpoint, tenant_erasure, withdrawal
 from db.models import (
     AnnotatorAlias, AnnotatorAliasRegistry, ApiKey, Base, CheckoutIntent, Domain,
     LabelContent, LabelLog, ProviderRepairQuarantine, RetainedText, TransitionLog,
@@ -217,6 +217,42 @@ async def test_first_install_requires_explicit_provisioning(tmp_path, monkeypatc
             with closing(sqlite3.connect(journal)) as db:
                 assert db.execute("SELECT count(*) FROM tenant_erasures").fetchone() == (0,)
         assert await tenant_erasure.replay_tenant_erasures(product) == 0
+    finally:
+        await product.dispose()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("missing_kind", ["tenant_erasures", "withdrawals"])
+async def test_configured_checkpoint_auto_provisions_once_and_refuses_missing_restore(
+        tmp_path, monkeypatch, missing_kind):
+    product_path = tmp_path / "product.sqlite"
+    product = create_async_engine(f"sqlite+aiosqlite:///{product_path.as_posix()}")
+    connection.enable_sqlite_foreign_keys(product)
+    async with product.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    erasure_path = tmp_path / "erasures.sqlite"
+    withdrawal_path = tmp_path / "withdrawals.sqlite"
+    monkeypatch.setenv("DLJ_JOURNAL_CHECKPOINT_DIR", str(tmp_path / "checkpoints"))
+    monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(erasure_path))
+    monkeypatch.setenv("DLJ_WITHDRAWAL_JOURNAL", str(withdrawal_path))
+    monkeypatch.setattr(jm_service, "labeling_engine", product)
+    monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
+    try:
+        async with jm_service.app.router.lifespan_context(jm_service.app):
+            pass
+        for path in (erasure_path, withdrawal_path):
+            assert path.is_file()
+            assert journal_checkpoint.marker(path).is_file()
+        async with jm_service.app.router.lifespan_context(jm_service.app):
+            pass
+        missing = erasure_path if missing_kind == "tenant_erasures" else withdrawal_path
+        missing.rename(tmp_path / f"saved-{missing_kind}.sqlite")
+        journal_checkpoint.marker(missing).rename(tmp_path / f"saved-{missing_kind}.checkpoint")
+        with pytest.raises(sqlite3.OperationalError):
+            async with jm_service.app.router.lifespan_context(jm_service.app):
+                pytest.fail("restored product admitted without its journal")
+        assert not missing.exists()
+        assert not journal_checkpoint.marker(missing).exists()
     finally:
         await product.dispose()
 
