@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import event, select
 
-import auth
 import projects_router
 from db import content_retention
 from db.content_retention import utc
@@ -119,33 +118,35 @@ async def test_hourly_batches_select_only_metadata(wire, db_engine, monkeypatch)
     assert set(await lifetimes(wire)) == {"5"}
 
 
-async def test_upload_waiting_for_policy_commit_uses_new_deadline(wire, monkeypatch):
+async def test_upload_waiting_for_policy_commit_uses_new_deadline(wire, db_engine, monkeypatch):
     await wire.factory.domain()
     identity = await project_id(wire)
     await set_ttl(wire, identity, 90)
     await upload(wire, "before")
     capped, release, upload_at_lock = asyncio.Event(), asyncio.Event(), asyncio.Event()
     cap = projects_router.cap_retained_lifetimes
-    lock = auth.lock_tenant
 
     async def pause_after_cap(*args):
         await cap(*args)
         capped.set()
         await asyncio.wait_for(release.wait(), 10)
 
-    async def observe_upload(*args):
-        upload_at_lock.set()
-        await lock(*args)
+    def observe_upload(conn, cursor, statement, parameters, context, many):
+        sql = statement.lower()
+        if (("from domains" in sql and "for update" in sql) or
+                (db_engine.dialect.name == "sqlite" and "tenant_guard" in sql)):
+            upload_at_lock.set()
 
     monkeypatch.setattr(projects_router, "cap_retained_lifetimes", pause_after_cap)
-    monkeypatch.setattr(auth, "lock_tenant", observe_upload)
     change = asyncio.create_task(set_ttl(wire, identity, 2))
     await asyncio.wait_for(capped.wait(), 10)
+    event.listen(db_engine.sync_engine, "before_cursor_execute", observe_upload)
     collecting = asyncio.create_task(upload(wire, "during"))
     try:
         await asyncio.wait_for(upload_at_lock.wait(), 5)
         assert not collecting.done()
     finally:
+        event.remove(db_engine.sync_engine, "before_cursor_execute", observe_upload)
         release.set()
         await asyncio.gather(change, collecting)
     await set_ttl(wire, identity, 90)
