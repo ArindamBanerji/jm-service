@@ -318,10 +318,14 @@ async def _admit_journals(withdrawal_path: Path) -> None:
             journals.insert(0, (tenant_erasure._journal_path(), "tenant_erasures"))
         for path, kind in journals:
             if not journal_checkpoint.marker(path).exists() and admitted is None:
+                digest = None
+                if path.exists():
+                    with path.open("rb") as source:
+                        digest = hashlib.file_digest(source, "sha256").hexdigest()
                 if kind == "tenant_erasures":
-                    tenant_erasure.initialize_journal()
+                    tenant_erasure.initialize_journal(trusted_sha256=digest)
                 else:
-                    withdrawal.initialize(path)
+                    withdrawal.initialize(path, trusted_sha256=digest)
             with closing(journal_checkpoint.open_verified(path, kind)):
                 pass
         if admitted is None:

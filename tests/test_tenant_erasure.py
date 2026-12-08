@@ -257,6 +257,50 @@ async def test_configured_checkpoint_auto_provisions_once_and_refuses_missing_re
         await product.dispose()
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["tenant_erasures", "withdrawals"])
+@pytest.mark.parametrize("state", ["legacy_file", "orphan_checkpoint"])
+async def test_first_admission_handles_existing_journal_state(tmp_path, monkeypatch, kind, state):
+    product_path = tmp_path / "product.sqlite"
+    product = create_async_engine(f"sqlite+aiosqlite:///{product_path.as_posix()}")
+    connection.enable_sqlite_foreign_keys(product)
+    async with product.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    erasure_path = tmp_path / "erasures.sqlite"
+    withdrawal_path = tmp_path / "withdrawals.sqlite"
+    journal = erasure_path if kind == "tenant_erasures" else withdrawal_path
+    monkeypatch.setenv("DLJ_JOURNAL_CHECKPOINT_DIR", str(tmp_path / "checkpoints"))
+    monkeypatch.setenv("DLJ_TENANT_ERASURE_JOURNAL", str(erasure_path))
+    monkeypatch.setenv("DLJ_WITHDRAWAL_JOURNAL", str(withdrawal_path))
+    monkeypatch.setattr(jm_service, "labeling_engine", product)
+    monkeypatch.setattr(jm_service, "DB_PATH", str(tmp_path / "legacy.sqlite"))
+    try:
+        if state == "legacy_file":
+            ddl = (tenant_erasure._CREATE_JOURNAL_TABLE if kind == "tenant_erasures"
+                   else withdrawal._CREATE_JOURNAL_TABLE)
+            with closing(sqlite3.connect(journal)) as db, db:
+                db.execute(ddl)
+        elif kind == "tenant_erasures":
+            tenant_erasure.initialize_journal()
+            journal.rename(tmp_path / "saved-erasure.sqlite")
+        else:
+            withdrawal.initialize(journal)
+            journal.rename(tmp_path / "saved-withdrawal.sqlite")
+        if state == "orphan_checkpoint":
+            with pytest.raises(sqlite3.OperationalError):
+                async with jm_service.app.router.lifespan_context(jm_service.app):
+                    pytest.fail("checkpoint without journal admitted")
+            assert not journal.exists()
+        else:
+            async with jm_service.app.router.lifespan_context(jm_service.app):
+                pass
+            with closing(journal_checkpoint.open_verified(journal, kind)) as db:
+                assert db.execute(f"SELECT count(*) FROM {kind}").fetchone() == (0,)
+            assert journal_checkpoint.marker(journal).is_file()
+    finally:
+        await product.dispose()
+
+
 def test_production_always_requires_journal(monkeypatch):
     for variable in ("DLJ_TENANT_ERASURE_JOURNAL", "RAILWAY_ENVIRONMENT_NAME",
                      "RAILWAY_ENVIRONMENT", "ENVIRONMENT"):
