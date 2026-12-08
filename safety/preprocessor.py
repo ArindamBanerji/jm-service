@@ -1,6 +1,7 @@
 """Project annotation metadata before it reaches a durable sink."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -14,6 +15,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Protocol
 
 from dakshineshwari_common.pii_validator import validate_no_pii
+from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap, aes_key_wrap
 from fastapi import HTTPException
 from sqlalchemy import select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -154,6 +156,40 @@ async def _reserve_legacy_codes(session: AsyncSession, tenant: str) -> None:
             session.add(AnnotatorAlias(tenant_id=tenant, code=code))
 
 
+def _wrapping_key(master: str, tenant: str) -> bytes:
+    return hmac.digest(master.encode(), b"DLJ alias wrapping v1\0" + tenant.encode(), "sha256")
+
+
+def registry_salt(registry: AnnotatorAliasRegistry, active: str | None) -> bytes:
+    reference = registry.salt_reference
+    tenant = registry.tenant_id
+    if reference.startswith("local:"):
+        return bytes.fromhex(reference[6:])
+    try:
+        previous = json.loads(os.getenv("DLJ_ANNOTATOR_PREVIOUS_KEYS", "[]"))
+        if not isinstance(previous, list) or not all(isinstance(k, str) and k for k in previous):
+            raise ValueError
+        for master in ([active] if active else []) + previous:
+            if reference.startswith("wrap:"):
+                try:
+                    return aes_key_unwrap(_wrapping_key(master, tenant), base64.b64decode(reference[5:], validate=True))
+                except InvalidUnwrap:
+                    continue
+            candidate = hmac.digest(master.encode(), tenant.encode(), "sha256")
+            if hmac.compare_digest(reference, "key:" + hashlib.sha256(candidate).hexdigest()):
+                return candidate
+    except ValueError:
+        pass
+    raise HTTPException(503, detail="Annotator alias key unavailable")
+
+
+def rewrap_registry(registry: AnnotatorAliasRegistry, active: str) -> None:
+    """Re-encrypt the same tenant salt, preserving every allocated alias."""
+    salt = registry_salt(registry, active)
+    wrapped = aes_key_wrap(_wrapping_key(active, registry.tenant_id), salt)
+    registry.salt_reference = "wrap:" + base64.b64encode(wrapped).decode("ascii")
+
+
 async def aliases_for_session(session: AsyncSession, tenant: str,
                               identifiers: Iterable[str | None]) -> ResolvedAliases:
     """Allocate a batch under the same tenant lock and transaction as its scores."""
@@ -183,12 +219,7 @@ async def aliases_for_session(session: AsyncSession, tenant: str,
         session.add(registry)
         await session.flush()
         await _reserve_legacy_codes(session, tenant)
-    if registry.salt_reference.startswith("local:"):
-        salt = bytes.fromhex(registry.salt_reference[6:])
-    elif keyed_salt is not None and registry.salt_reference == reference:
-        salt = keyed_salt
-    else:
-        raise HTTPException(503, detail="Annotator alias key unavailable")
+    salt = registry_salt(registry, master)
 
     digests = {name: hashlib.sha256(name.encode() + salt).hexdigest() for name in names}
     codes: dict[str, int] = {}

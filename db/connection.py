@@ -8,7 +8,8 @@ from collections.abc import AsyncIterator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import event
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm.exc import StaleDataError
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
@@ -75,19 +76,29 @@ async def _rollback(session: AsyncSession) -> None:
         logging.getLogger(__name__).error("Database rollback failed: %s", sanitize_database_error(exc))
 
 
-async def commit_write(session: AsyncSession) -> None:
+def batch_storage_error(error: SQLAlchemyError, index: int) -> HTTPException:
+    conflict = isinstance(error, (IntegrityError, StaleDataError))
+    detail = f"Duplicate or conflict at item {index}" if conflict else "Storage temporarily unavailable"
+    return HTTPException(409 if conflict else 503, {"item_index": index, "error": detail})
+
+
+async def commit_write(session: AsyncSession, *, batch_index: int | None = None) -> None:
     """Make a database write durable before an HTTP success is returned."""
-    if "score_fence" in session.info:
-        from trial_guard import finish_scoring
-        try:
-            await finish_scoring(session)
-        except BaseException:
-            await _rollback(session)
-            raise
     try:
+        if "score_fence" in session.info:
+            from trial_guard import finish_scoring
+            # In particular, do not flush a new receipt (actor-key FK) while
+            # an eraser holds that key and is waiting for our project lock.
+            with session.no_autoflush:
+                await finish_scoring(session)
         await session.commit()
+    except HTTPException:
+        await _rollback(session)
+        raise
     except Exception as exc:
         await _rollback(session)
+        if batch_index is not None and isinstance(exc, SQLAlchemyError):
+            raise batch_storage_error(exc, batch_index) from None
         raise HTTPException(500, detail=f"Database commit failed: {sanitize_database_error(exc)}") from None
 
 

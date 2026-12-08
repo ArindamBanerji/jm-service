@@ -1,6 +1,7 @@
 """Label Studio task adapter backed by the labeling repository."""
 from __future__ import annotations
 
+import asyncio
 import json
 import hashlib
 import os
@@ -25,7 +26,8 @@ from db.connection import commit_write, get_db
 from db.entitlement import resolve_entitlement
 from db.models import ConnectorConfigRow, Domain, LabelContent, LabelLog, ProjectRequest
 from db.tenant_lock import lock_tenant
-from jm_core import DomainConfig
+from jm_core import DomainConfig, JudgmentMemoryEngine
+from trial_guard import begin_scoring
 from labeling_router import (EditableNerSpan, IngestItem, LabelContentRequest, _category_stats,
                              _ingest, _preprocess_item, prepare_content, validate_batch_media)
 import modality
@@ -49,6 +51,8 @@ def _authorize(token: Annotated[str | None, Header(alias="X-LS-Token")] = None) 
 
 
 Authorized = Annotated[None, Depends(_authorize)]
+MAX_PREDICTION_TASKS = 100
+PREDICTION_DB_SECONDS = 30.0
 
 
 async def _admit_connector_media(request: Request, _: Authorized) -> None:
@@ -57,6 +61,8 @@ async def _admit_connector_media(request: Request, _: Authorized) -> None:
         envelope = await request.json()
     except (ValueError, RecursionError):
         raise HTTPException(422, "Invalid request body") from None
+    if isinstance(envelope, dict) and isinstance(envelope.get("tasks"), list) and len(envelope["tasks"]) > MAX_PREDICTION_TASKS:
+        raise HTTPException(413, "Prediction batches are limited to 100 tasks")
     # Field mappings are tenant data. Walk JSON values without copying containers
     # or using the Python call stack, then apply the actual mapping under its lock.
     levels: list[Iterator[Any]] = [iter((envelope,))]
@@ -178,12 +184,14 @@ async def _import_saved_configs(session: AsyncSession) -> None:
             index_elements=[ConnectorConfigRow.tenant_id, ConnectorConfigRow.project_id]))
 
 
-async def _config(session: AsyncSession, project: Any, tenant: str | None = None) -> ConnectorConfig:
+async def _config(session: AsyncSession, project: Any, tenant: str | None = None, *,
+                  lock: bool = False) -> ConnectorConfig:
     project_id = _project_id(project)
     await _import_saved_configs(session)
     scope = tenant if tenant is not None else os.getenv("LABEL_STUDIO_TENANT_ID")
     if scope is not None:
-        row = await session.get(ConnectorConfigRow, (scope, project_id))
+        row = await session.get(ConnectorConfigRow, (scope, project_id),
+                                with_for_update={"read": True} if lock else None)
         if row is not None:
             return ConnectorConfig.model_validate(row.config_json)
     mapping = json.loads(os.getenv("LS_FACTOR_MAP", json.dumps(_default_map)))
@@ -480,6 +488,8 @@ class PredictionEnvelope(BaseModel):
     def validate_task_objects(cls, tasks: Any) -> Any:
         if not isinstance(tasks, list):
             raise HTTPException(422, "tasks must be a list")
+        if len(tasks) > MAX_PREDICTION_TASKS:
+            raise HTTPException(413, "Prediction batches are limited to 100 tasks")
         for index, task in enumerate(tasks):
             if not isinstance(task, dict):
                 raise HTTPException(422, f"Task at index {index} must be an object")
@@ -500,8 +510,22 @@ class PredictionEnvelope(BaseModel):
 @router.post("/predict")
 async def predict(payload: PredictionEnvelope, response: Response, session: Session, _: AdmittedMedia,
                   tenant: Tenant) -> dict[str, list[dict[str, Any]]]:
-    await lock_tenant(session, tenant)
-    config = _bind_config(await _config(session, payload.project, tenant), tenant)
+    try:
+        async with asyncio.timeout(PREDICTION_DB_SECONDS):
+            return await _predict(payload, response, session, tenant)
+    except TimeoutError:
+        await session.rollback()
+        raise HTTPException(503, "Prediction timed out; retry the same task IDs") from None
+
+
+async def _predict(payload: PredictionEnvelope, response: Response, session: AsyncSession,
+                   tenant: str) -> dict[str, list[dict[str, Any]]]:
+    if session.get_bind().dialect.name == "postgresql":
+        await begin_scoring(session, tenant, "write")
+    else:
+        await lock_tenant(session, tenant)
+        await resolve_entitlement(tenant, session, for_update=True, purpose="write")
+    config = _bind_config(await _config(session, payload.project, tenant, lock=True), tenant)
     tasks = payload.tasks
     prepared: list[IngestItem] = []
     for index, task in enumerate(tasks):
@@ -511,11 +535,13 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
                                                  if task.get("annotator_id") is not None else None),
                                    content=_mapped_content(task, config)))
     validate_batch_media(prepared)
+    # Project first, alias registry second, as in the project ingest routes.
+    await _ensure_domain(session, config)
     aliases = await aliases_for_session(session, tenant, (item.annotator_id for item in prepared))
     for item in prepared:
         _preprocess_item(item, aliases)
-    await resolve_entitlement(tenant, session, for_update=True, purpose="write")
-    await _ensure_domain(session, config)
+    engines: dict[str | None, JudgmentMemoryEngine] = {}
+    evidence_cache: dict[tuple[str, ...], dict[str, dict]] = {}
     predictions: list[dict[str, Any]] = []
     domain = await repository.get_domain(session, config.domain_id)
     assert domain is not None
@@ -544,14 +570,23 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
                     annotator_id is not None and existing.annotator_id != annotator_id):
                 raise HTTPException(409, detail="Task changed after scoring")
             confidence = existing.confidence
-            engine = await repository.load_engine(session, config.domain_id, existing.annotator_id)
+            engine = engines.get(existing.annotator_id)
+            if engine is None:
+                engine = await repository.load_engine(session, config.domain_id, existing.annotator_id)
+                if engine is not None:
+                    engines[existing.annotator_id] = engine
             if engine is None:
                 raise HTTPException(404, detail="Project engine not found")
-            stats = await _category_stats(session, config.domain_id, engine.config.categories)
+            vocabulary = tuple(engine.config.categories)
+            stats = evidence_cache.get(vocabulary)
+            if stats is None:
+                stats = await _category_stats(session, config.domain_id, engine.config.categories)
+                evidence_cache[vocabulary] = stats
             status = evaluate_domain(engine, stats)[category]
             eligible = status.tier is AutonomyTier.AUTONOMOUS and status.conservation_gate_pass
         else:
-            outcome = await _ingest(session, config.domain_id, item, config.public_domain_id, aliases=aliases)
+            outcome = await _ingest(session, config.domain_id, item, config.public_domain_id, aliases=aliases,
+                                    locked_domain=domain, engines=engines, evidence_cache=evidence_cache)
             saved = await session.scalar(select(LabelLog).where(
                 LabelLog.domain_id == config.domain_id, LabelLog.tenant_id == tenant,
                 LabelLog.label_id == label_id))
@@ -560,7 +595,7 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
             confidence = outcome.confidence
             eligible = outcome.auto_accepted
         count, accuracy = await repository.verified_accuracy(session, config.domain_id, category, annotator_id) if annotator_id else (0, None)
-        active_engine = await repository.load_engine(session, config.domain_id, annotator_id)
+        active_engine = engines.get(annotator_id)
         gate_clear = bool(active_engine and active_engine.conservation.check_gate(active_engine.config.n_categories)[0])
         checks = {"project_autonomous": eligible, "annotator_verified_30": count >= 30,
                   "annotator_accuracy_80": accuracy is not None and accuracy >= .80,
@@ -571,9 +606,9 @@ async def predict(payload: PredictionEnvelope, response: Response, session: Sess
                             "model_version": "jm-v1", "eligibility": {
                                 "checks_passed": [name for name, passed in checks.items() if passed],
                                 "checks_failed": [name for name, passed in checks.items() if not passed]}})
+    await commit_write(session)
     if warning := session.info.get("volume_warning"):
         response.headers["X-Volume-Warning"] = warning
-    await commit_write(session)
     return {"results": predictions}
 
 

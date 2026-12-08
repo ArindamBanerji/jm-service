@@ -33,7 +33,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from modality import (MAX_INLINE, media_caption, validate_data_uri, validate_image_url,
                       validate_layout, validate_media_for_project)
-from db.connection import commit_write, get_db
+from db.connection import batch_storage_error, commit_write, get_db
 from db import connection
 from db.models import (ApiKey, Domain, Engine, LabelContent, LabelLog, Prediction,
                        ProjectExportSlot, ProjectMember, ProjectRequest)
@@ -285,6 +285,7 @@ class BulkVerifyRequest(BaseModel):
     label_ids: list[str] = Field(default_factory=list, max_length=200)
     items: list[BulkVerifyItem] | None = Field(default=None, max_length=200)
     action: Literal["approve", "reject"]
+    replacement_action: str | None = Field(default=None, min_length=1, max_length=200)
     reason: str | None = Field(default=None, max_length=1000)
     outcome: bool | None = Field(default=None, strict=True)
 
@@ -538,7 +539,8 @@ def prepare_content(domain: Domain | None, item: IngestItem | PredictionItem,
 
 async def _prepare_engine(session: AsyncSession, domain_id: str,
                           item: IngestItem, public_domain_id: str | None = None,
-                          locked_domain: Domain | None = None) -> JudgmentMemoryEngine:
+                          locked_domain: Domain | None = None,
+                          engines: dict[str | None, JudgmentMemoryEngine] | None = None) -> JudgmentMemoryEngine:
     domain = locked_domain
     if domain is None:
         domain = await repository.get_domain(session, domain_id)
@@ -566,7 +568,11 @@ async def _prepare_engine(session: AsyncSession, domain_id: str,
                     raise HTTPException(status_code=422, detail="Domain has reached 20 categories")
                 config.categories = [*config.categories, item.category]
                 domain.config_json = {**domain.config_json, "categories": config.categories}
-    engine = await repository.load_or_create_engine(session, domain_id, item.annotator_id)
+    engine = engines.get(item.annotator_id) if engines is not None else None
+    if engine is None:
+        engine = await repository.load_or_create_engine(session, domain_id, item.annotator_id)
+        if engines is not None:
+            engines[item.annotator_id] = engine
     for category in config.categories:
         if category not in engine.config.categories:
             engine.config.categories.append(category)
@@ -592,6 +598,7 @@ def _preprocess_item(item: IngestItem | PredictionItem,
 async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
                   public_domain_id: str | None = None, *, locked_domain: Domain | None = None,
                   locked_payer: ApiKey | None = None,
+                  engines: dict[str | None, JudgmentMemoryEngine] | None = None,
                   evidence_cache: dict[tuple[str, ...], dict[str, dict]] | None = None,
                   include_text: bool = False, aliases: AliasLookup | None = None) -> IngestResponse:
     tenant = session.info["tenant_id"]
@@ -605,7 +612,7 @@ async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
     known = set(domain.config_json["categories"]) if domain is not None else set()
     prepare_content(domain, item, known | {item.category})
     item = item.model_copy(update={"annotator_id": clean.get("annotator_id")})
-    engine = await _prepare_engine(session, domain_id, item, public_domain_id, locked_domain)
+    engine = await _prepare_engine(session, domain_id, item, public_domain_id, locked_domain, engines)
     item = item.model_copy(update={"annotator_id": clean.get("annotator_id"), "text": None,
                                    "notes": None, "content": None})
     await reserve_label_capacity(session, locked_payer)
@@ -712,14 +719,23 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
     actor = session.info.get("actor_key_id")
     if actor is None:
         raise HTTPException(401, detail="Authenticated actor is unavailable")
-    digest = request_digest(payload.model_dump(mode="json"))
+    body = payload.model_dump(mode="json")
+    # Historical receipts cannot prove retention intent. Only a textless
+    # opt-out can safely reuse the old canonical encoding.
+    legacy_safe = not include_text and all(item.text is None for item in payload.items)
+    digest = request_digest(body if legacy_safe else {"include_text": include_text, "batch": body})
     receipt = await _live_receipt(session, domain.id, actor, "import_batch", payload.request_key)
     if receipt is not None:
         for index, item in enumerate(payload.items):
             item.check_annotation_fields(domain, None if session.info.get("single_import") else index)
-        if not matches_import_receipt(receipt.payload_digest, digest, payload):
+        matches = (matches_import_receipt(receipt.payload_digest, digest, payload) if legacy_safe
+                   else receipt.payload_digest == digest)
+        if not matches:
             raise HTTPException(409, detail="Request key was used with different content")
-        return dict(receipt.result_json)
+        replay = dict(receipt.result_json)
+        if "score_fence" in session.info:
+            await commit_write(session)
+        return replay
     if len({item.label_id for item in payload.items}) != len(payload.items):
         raise HTTPException(422, detail="Duplicate label ID in batch")
     known = set(domain.config_json["categories"])
@@ -837,13 +853,25 @@ async def bulk_verify(request: Request, domain_id: str, payload: BulkVerifyReque
     if domain is None:
         raise HTTPException(404, detail="Domain not found")
     await require_active_project(session, domain)
-    categories = set(DomainConfig.from_dict(domain.config_json).categories)
+    config = DomainConfig.from_dict(domain.config_json)
+    categories = set(config.categories)
+    if payload.replacement_action is not None and (
+            payload.action != "reject" or payload.replacement_action not in config.actions):
+        raise HTTPException(422, "Invalid replacement action")
+    if payload.action == "reject" and payload.replacement_action is None and set(config.actions) != {"approve", "reject"}:
+        raise HTTPException(422, "Supply a replacement action from the project actions")
     rows = (await session.scalars(select(LabelLog).where(
         LabelLog.domain_id == scoped, LabelLog.tenant_id == tenant,
         LabelLog.label_id.in_(requested_ids)).order_by(LabelLog.id).with_for_update())).all()
     by_id = {row.label_id: row for row in rows}
     if len(by_id) != len(requested_ids):
         raise HTTPException(404, detail="One or more labels were not found in this domain")
+    if payload.replacement_action is not None and any(
+        item.verified_outcome is not None and by_id[item.label_id].verified_at is None
+        and by_id[item.label_id].superseded_by is None
+        and by_id[item.label_id].recommended_action == payload.replacement_action for item in requested
+    ):
+        raise HTTPException(422, "The replacement must differ from the recommended action")
     processed = 0
     skipped = 0
     errors: list[dict[str, str]] = []
@@ -886,7 +914,7 @@ async def bulk_verify(request: Request, domain_id: str, payload: BulkVerifyReque
                 continue
             raise
         actual_action = (row.recommended_action if payload.action == "approve" else
-                         "reject" if row.recommended_action == "approve" else "approve")
+                         payload.replacement_action or ("reject" if row.recommended_action == "approve" else "approve"))
         await verify(VerifyRequest(domain_id=domain_id, label_id=label_id,
                                    actual_action=actual_action,
                                    verified_outcome=item.verified_outcome,
@@ -917,21 +945,18 @@ async def ingest_batch(request: IngestBatchRequest, response: Response, session:
             results.append(await _ingest(session, selected_domain_id(session, tenant, request.domain_id), item,
                                          session.info.get("selected_project_public_id", request.domain_id),
                                          aliases=aliases, evidence_cache=evidence_cache))
-        except (HTTPException, SQLAlchemyError, StaleDataError, ValueError) as exc:
-            if isinstance(exc, HTTPException) and exc.status_code in {402, 429}:
+        except HTTPException as exc:
+            if exc.status_code != 422:
                 raise
-            if isinstance(exc, IntegrityError):
-                logger.warning("Batch item %d conflict: %s", index, type(exc).__name__,
-                               extra={"request_id": request_id})
-                detail = f"Duplicate or conflict at item {index}"
-            elif isinstance(exc, HTTPException):
-                detail = exc.detail
-            else:
-                logger.warning("Batch item %d failed: %s", index, type(exc).__name__,
-                               extra={"request_id": request_id})
-                detail = f"Internal error processing item {index}"
-            raise HTTPException(status_code=422, detail={"item_index": index, "error": detail}) from exc
-    await commit_write(session)
+            raise HTTPException(422, {"item_index": index, "error": exc.detail}) from None
+        except (SQLAlchemyError, StaleDataError, ValueError) as exc:
+            await session.rollback()
+            logger.warning("Batch item %d failed: %s", index, type(exc).__name__,
+                           extra={"request_id": request_id})
+            if isinstance(exc, SQLAlchemyError):
+                raise batch_storage_error(exc, index) from None
+            raise HTTPException(422, {"item_index": index, "error": "Invalid label"}) from None
+    await commit_write(session, batch_index=len(results) - 1)
     if warning := session.info.get("volume_warning"):
         response.headers["X-Volume-Warning"] = warning
     return IngestBatchResponse(results=results, batch_size=len(results))
@@ -1028,6 +1053,13 @@ async def create_text_task(domain_id: str, request: TextTaskRequest,
     return {"label_id": request.label_id, "status": "pending_classification", "category": None}
 
 
+def _validate_vocabulary(categories: set[str], tags: Sequence[str], labels: Sequence[str]) -> None:
+    if set(tags) - categories:
+        raise HTTPException(422, detail="Unknown tag label")
+    if set(labels) - categories:
+        raise HTTPException(422, detail="Unknown span label")
+
+
 @router.post("/{domain_id}/items/{label_id}/relabel")
 async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
                        session: Session, tenant: ProjectTenant) -> dict[str, str | None]:
@@ -1038,6 +1070,8 @@ async def relabel_item(domain_id: str, label_id: str, request: RelabelRequest,
     if project is None:
         raise HTTPException(404, detail="Project not found")
     await require_active_project(session, project)
+    _validate_vocabulary(set(project.config_json["categories"]), request.tags or [],
+                         [span.label for span in request.spans or []])
     original = await _current_label(session, domain_id, label_id, tenant, lock=True)
     if request.idempotency_token != str(original.id):
         raise HTTPException(409, detail="Stale label revision")
@@ -1212,20 +1246,20 @@ async def pending(request: Request, domain_id: str, response: Response, session:
 async def _current_label(session: AsyncSession, domain_id: str, label_id: str,
                          tenant: str, *, lock: bool = False) -> LabelLog:
     scoped = selected_domain_id(session, tenant, domain_id)
-    query = select(LabelLog).where(LabelLog.domain_id == scoped,
-                                   LabelLog.tenant_id == tenant, LabelLog.label_id == label_id)
-    row = await session.scalar(query.with_for_update() if lock else query)
-    if row is None:
+    scope = (LabelLog.domain_id == scoped, LabelLog.tenant_id == tenant)
+    chain = select(LabelLog.id, LabelLog.superseded_by).where(
+        *scope, LabelLog.label_id == label_id).cte("successors", recursive=True)
+    # UNION discards a repeated node on corrupt cyclic histories.
+    chain = chain.union(select(LabelLog.id, LabelLog.superseded_by).join(
+        chain, LabelLog.label_id == chain.c.superseded_by).where(*scope))
+    query = select(LabelLog).where(*scope, LabelLog.id.in_(
+        select(chain.c.id).where(chain.c.superseded_by.is_(None))))
+    head = await session.scalar(query.with_for_update() if lock else query)
+    if head is not None:
+        return head
+    if await session.scalar(select(LabelLog.id).where(*scope, LabelLog.label_id == label_id)) is None:
         raise HTTPException(404, detail="Label not found")
-    while row.superseded_by is not None:
-        query = select(LabelLog).where(LabelLog.domain_id == scoped,
-                                       LabelLog.tenant_id == tenant,
-                                       LabelLog.label_id == row.superseded_by)
-        successor = await session.scalar(query.with_for_update() if lock else query)
-        if successor is None:
-            raise HTTPException(409, detail="Label revision chain is incomplete")
-        row = successor
-    return row
+    raise HTTPException(409, detail="Label revision chain is incomplete or cyclic")
 
 
 @router.post("/{domain_id}/items/{label_id}/content", status_code=201)
@@ -1255,13 +1289,10 @@ async def create_label_content(domain_id: str, label_id: str, payload: LabelCont
             raise HTTPException(422, detail="Multilabel content accepts tags only")
     elif payload.spans or payload.image_url is None:
         raise HTTPException(422, detail="Image classification requires an HTTPS image URL and no spans")
-    if any(tag not in categories for tag in payload.tags):
-        raise HTTPException(422, detail="Unknown tag label")
+    _validate_vocabulary(categories, payload.tags, [span.label for span in payload.spans])
     spans = sorted(payload.spans, key=lambda span: (span.start, span.end))
     previous_end = 0
     for span in spans:
-        if span.label not in categories:
-            raise HTTPException(422, detail="Unknown span label")
         if (span.start >= span.end or (retained_source is not None and span.end > len(retained_source))
                 or span.start < previous_end):
             raise HTTPException(422, detail="Invalid or overlapping span offsets")
@@ -2106,7 +2137,10 @@ async def import_predictions(domain_id: str, payload: PredictionImportRequest,
             item.check_annotation_fields(domain, index)
         if receipt.payload_digest != digest:
             raise HTTPException(409, detail="Request key was used with different predictions")
-        return dict(receipt.result_json)
+        replay = dict(receipt.result_json)
+        if "score_fence" in session.info:
+            await commit_write(session)
+        return replay
     config = DomainConfig.from_dict(domain.config_json)
     known = set(config.categories)
     for index, item in enumerate(payload.items):

@@ -8,7 +8,7 @@ from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import and_, bindparam, case, exists, func, insert, or_, select, update
+from sqlalchemy import column, table, text, bindparam, case, exists, func, insert, or_, select, update
 from sqlalchemy.orm import aliased
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -262,44 +262,19 @@ async def record_verification(session: AsyncSession, domain_id: str, label_id: s
 
 
 def active_verified_evidence(domain_id: str | BindParameter[str], tenant_id: str | BindParameter[str]):
-    """Keep the latest verified observation along each revision chain."""
-    lineage = select(
-        LabelLog.id.label("root_id"), LabelLog.superseded_by.label("next_id"),
-        LabelLog.tenant_id.label("tenant_id"), LabelLog.domain_id.label("domain_id"),
-    ).where(LabelLog.domain_id == domain_id, LabelLog.tenant_id == tenant_id,
-            LabelLog.verified_at.is_not(None), LabelLog.superseded_by.is_not(None)).cte(
-        "verified_lineage", recursive=True)
-    descendant = aliased(LabelLog)
-    lineage = lineage.union_all(select(
-        lineage.c.root_id, descendant.superseded_by, lineage.c.tenant_id, lineage.c.domain_id,
-    ).select_from(lineage).join(descendant, and_(
-        descendant.tenant_id == lineage.c.tenant_id,
-        descendant.domain_id == lineage.c.domain_id,
-        descendant.label_id == lineage.c.next_id,
-    )).where(descendant.superseded_by.is_not(None)))
-    replacement = aliased(LabelLog)
-    replacement_verified = exists(select(replacement.id).select_from(lineage).join(replacement, and_(
-        replacement.tenant_id == lineage.c.tenant_id,
-        replacement.domain_id == lineage.c.domain_id,
-        replacement.label_id == lineage.c.next_id,
-        replacement.verified_at.is_not(None),
-    )).where(lineage.c.root_id == LabelLog.id))
-    return or_(LabelLog.superseded_by.is_(None), ~replacement_verified)
+    """Membership is maintained transactionally on verification and revision links."""
+    evidence = table("dlj_evidence", column("id"), column("tenant_id"), column("domain_id"))
+    return LabelLog.id.in_(select(evidence.c.id).where(
+        evidence.c.domain_id == domain_id, evidence.c.tenant_id == tenant_id))
 
 
 async def verified_accuracy(session: AsyncSession, domain_id: str, category: str,
                             annotator_id: str | None = None) -> tuple[int, float | None]:
-    """Return the verified count and fraction correct for this category and scope."""
-    query = select(
-        func.count(), func.avg(case((LabelLog.verified_outcome.is_(True), 1.0), else_=0.0))
-    ).where(LabelLog.domain_id == domain_id, LabelLog.tenant_id == _tenant(session),
-            LabelLog.category == category,
-            LabelLog.verified_at.is_not(None), LabelLog.verified_outcome.is_not(None),
-            active_verified_evidence(domain_id, _tenant(session)))
-    if annotator_id is not None:
-        query = query.where(LabelLog.annotator_id == annotator_id)
-    count, accuracy = (await session.execute(query)).one()
-    return count, float(accuracy) if accuracy is not None else None
+    row = (await session.execute(text("""SELECT observations, correct FROM dlj_evidence_total
+        WHERE tenant_id=:tenant AND domain_id=:domain AND category=:category AND scope=:scope"""),
+        {"tenant": _tenant(session), "domain": domain_id, "category": category,
+         "scope": ":" + annotator_id if annotator_id is not None else ""})).one_or_none()
+    return (row.observations, row.correct / row.observations) if row else (0, None)
 
 
 async def get_label_log(session: AsyncSession, domain_id: str, category: str | None = None,
