@@ -45,6 +45,12 @@ export type Evidence = {
   volume: number;
   metrics: Metric[];
   transfer: TransferRun[];
+  pooledGates?: {
+    seed: number;
+    issued: number;
+    verified: number;
+    status: string;
+  }[];
   chart: string | null;
   downloads: { panel: string; series: string; manifest: string | null }[];
   breaks: number;

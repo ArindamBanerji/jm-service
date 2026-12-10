@@ -1,34 +1,85 @@
 {
   "factors": {
-    "time_of_day": 0.7,
-    "vehicle_age": 0.4,
-    "service_type": 0.8,
-    "customer_tenure": 0.6,
-    "advisor_load": 0.3,
-    "prior_attendance": 0.85
+    "promised_time_slot": 0.7,
+    "days_since_last_visit": 0.4,
+    "repair_order_type": 0.0,
+    "customer_visit_count": 0.6,
+    "advisor_utilization": 0.3,
+    "prior_show_rate": 0.85
+  },
+  "services": {
+    "express_maintenance": 0.0,
+    "brake_service": 0.1667,
+    "diagnostic": 0.3333,
+    "recall_campaign": 0.5,
+    "warranty_repair": 0.6667,
+    "transmission_service": 0.8333,
+    "body_estimate": 1.0
   },
   "cases": {
-    "honda_dallas__oil_change": {
+    "honda_dallas__express_maintenance": {
       "history": 19,
       "score": {
-        "receipt_id": "1aefd11b-32b0-5d2d-823f-e24ded62cde3",
+        "receipt_id": "273e16f7-2732-5c85-80ce-b1cf76b171fc",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "honda_dallas__brake_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "69f2c1b2-d6de-5a7e-9910-7b142d828ee8",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
           }
         ],
         "revision": 0
@@ -60,17 +111,17 @@
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           }
         ],
         "revision": 0
@@ -92,27 +143,27 @@
         "revision": 1
       }
     },
-    "honda_dallas__recall": {
+    "honda_dallas__recall_campaign": {
       "history": 19,
       "score": {
-        "receipt_id": "747ded22-3c42-5579-a5cc-7eca611aad45",
+        "receipt_id": "b03a6b56-9b8f-5261-9c6a-96f7bff2dfff",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           }
         ],
         "revision": 0
@@ -134,27 +185,27 @@
         "revision": 1
       }
     },
-    "honda_dallas__fleet": {
+    "honda_dallas__warranty_repair": {
       "history": 19,
       "score": {
-        "receipt_id": "4a48eccb-7b90-527d-945a-9691a7aa1c7a",
+        "receipt_id": "0381d039-2f4f-57aa-842d-5c9525235e4d",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           }
         ],
         "revision": 0
@@ -176,27 +227,153 @@
         "revision": 1
       }
     },
-    "bmw_scottsdale__oil_change": {
+    "honda_dallas__transmission_service": {
       "history": 19,
       "score": {
-        "receipt_id": "8604ad65-12d6-5088-b827-64875301a1cb",
+        "receipt_id": "9e78c720-8f46-5dc9-9414-f4abb2ebf6a2",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "honda_dallas__body_estimate": {
+      "history": 19,
+      "score": {
+        "receipt_id": "a161748c-6cd2-528e-aff8-a397582ab0d9",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "bmw_scottsdale__express_maintenance": {
+      "history": 19,
+      "score": {
+        "receipt_id": "29f2f280-4d0d-5322-b944-94d7edd91bd5",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "bmw_scottsdale__brake_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "1ce7a6e8-ff72-5f7a-ba51-502071fac968",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
           }
         ],
         "revision": 0
@@ -228,17 +405,17 @@
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           }
         ],
         "revision": 0
@@ -260,27 +437,27 @@
         "revision": 1
       }
     },
-    "bmw_scottsdale__recall": {
+    "bmw_scottsdale__recall_campaign": {
       "history": 19,
       "score": {
-        "receipt_id": "9e3f60ef-90d5-5f88-b877-892787eab545",
+        "receipt_id": "a2dd66f5-4d8c-5017-972c-8337e97a8827",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           }
         ],
         "revision": 0
@@ -302,27 +479,27 @@
         "revision": 1
       }
     },
-    "bmw_scottsdale__fleet": {
+    "bmw_scottsdale__warranty_repair": {
       "history": 19,
       "score": {
-        "receipt_id": "94859108-122f-5c05-8ad6-fdef01f4ad66",
+        "receipt_id": "5e80f2d3-9c54-5262-b814-4a45d4f756df",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           }
         ],
         "revision": 0
@@ -344,27 +521,153 @@
         "revision": 1
       }
     },
-    "rural_chevy__oil_change": {
+    "bmw_scottsdale__transmission_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "69a2faa7-d263-5b6d-9856-76bad774ff5e",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "bmw_scottsdale__body_estimate": {
+      "history": 19,
+      "score": {
+        "receipt_id": "8d6463c2-dfac-5d99-a435-1ee8dab0e586",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "rural_chevy__express_maintenance": {
       "history": 4,
       "score": {
-        "receipt_id": "707b9d24-64a2-5cb9-9922-f263d67fac08",
+        "receipt_id": "16df9305-95e5-5bb0-b63a-bc35182029d3",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      }
+    },
+    "rural_chevy__brake_service": {
+      "history": 4,
+      "score": {
+        "receipt_id": "5b966f1a-797d-50ee-a2b5-c4ba30c7a712",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
           }
         ],
         "revision": 0
@@ -396,17 +699,17 @@
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           }
         ],
         "revision": 0
@@ -428,27 +731,27 @@
         "revision": 0
       }
     },
-    "rural_chevy__recall": {
+    "rural_chevy__recall_campaign": {
       "history": 4,
       "score": {
-        "receipt_id": "0063eeab-9812-557c-ac7d-005bbf9e7b28",
+        "receipt_id": "eaa38b04-b6a3-5ef2-b89e-e28fc24a6a5f",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           }
         ],
         "revision": 0
@@ -470,27 +773,27 @@
         "revision": 0
       }
     },
-    "rural_chevy__fleet": {
+    "rural_chevy__warranty_repair": {
       "history": 4,
       "score": {
-        "receipt_id": "18fe8f6b-fbd0-5297-bc05-ef0a7ee1c362",
+        "receipt_id": "2c806208-5ea9-56c6-a317-0d36e8f7ff8d",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           }
         ],
         "revision": 0
@@ -512,27 +815,153 @@
         "revision": 0
       }
     },
-    "ford_midsize__oil_change": {
+    "rural_chevy__transmission_service": {
+      "history": 4,
+      "score": {
+        "receipt_id": "2a115d46-f6e0-53ae-95dd-851ce610062b",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      }
+    },
+    "rural_chevy__body_estimate": {
+      "history": 4,
+      "score": {
+        "receipt_id": "43f516fe-2a03-5fd9-ad2a-f9c174fc0ff5",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      }
+    },
+    "ford_midsize__express_maintenance": {
       "history": 19,
       "score": {
-        "receipt_id": "11db88b5-5620-58c6-b484-f93bdff52b68",
+        "receipt_id": "2e8b182b-b879-55b9-8241-f1696b7e1e1f",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "ford_midsize__brake_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "15fc4b44-a1b2-5034-b857-84c5261aec01",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
           }
         ],
         "revision": 0
@@ -564,17 +993,17 @@
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           }
         ],
         "revision": 0
@@ -596,27 +1025,27 @@
         "revision": 1
       }
     },
-    "ford_midsize__recall": {
+    "ford_midsize__recall_campaign": {
       "history": 19,
       "score": {
-        "receipt_id": "6303354b-d112-5840-889e-e4902ee0e92c",
+        "receipt_id": "43f127cf-bbf3-59a3-95d5-89c36f1ab577",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           }
         ],
         "revision": 0
@@ -638,27 +1067,27 @@
         "revision": 1
       }
     },
-    "ford_midsize__fleet": {
+    "ford_midsize__warranty_repair": {
       "history": 19,
       "score": {
-        "receipt_id": "e826f535-03ea-55ec-9c8d-dd7cf2b2e8fe",
+        "receipt_id": "847c7ed9-05be-5d92-aa3c-48a4b1595d0b",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           }
         ],
         "revision": 0
@@ -680,27 +1109,153 @@
         "revision": 1
       }
     },
-    "new_toyota__oil_change": {
+    "ford_midsize__transmission_service": {
       "history": 19,
       "score": {
-        "receipt_id": "07eec777-9530-5a0a-abee-f4dd0951a61d",
+        "receipt_id": "616e6a26-bcad-5911-b601-881ef4b59e8c",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.33358888999999997
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "ford_midsize__body_estimate": {
+      "history": 19,
+      "score": {
+        "receipt_id": "16188378-9081-5f8e-91e7-c2abb054f256",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "new_toyota__express_maintenance": {
+      "history": 19,
+      "score": {
+        "receipt_id": "7b4c82ae-809f-5b7b-aede-6bcfa392a21c",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "new_toyota__brake_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "0d460070-7a23-572a-a0c5-cd60d9de9850",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
           }
         ],
         "revision": 0
@@ -732,17 +1287,17 @@
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028889
           }
         ],
         "revision": 0
@@ -764,27 +1319,27 @@
         "revision": 1
       }
     },
-    "new_toyota__recall": {
+    "new_toyota__recall_campaign": {
       "history": 19,
       "score": {
-        "receipt_id": "586c74ea-2959-5853-96f0-467a73e4a55c",
+        "receipt_id": "15417672-59d3-5945-a1f1-c7612128be05",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.22249999999999998
           }
         ],
         "revision": 0
@@ -806,27 +1361,111 @@
         "revision": 1
       }
     },
-    "new_toyota__fleet": {
+    "new_toyota__warranty_repair": {
       "history": 19,
       "score": {
-        "receipt_id": "8b609565-7f13-5d18-ae2d-93042a42f4ae",
+        "receipt_id": "e7d79c36-f4a2-5ccb-a0fd-5826e9708c4a",
         "action": "morning",
         "confidence": 0.3333333333333333,
         "ranked": [
           {
             "action": "morning",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "afternoon",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
           },
           {
             "action": "next_day",
             "probability": 0.3333333333333333,
-            "distance": 0.3125
+            "distance": 0.25028888999999993
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "new_toyota__transmission_service": {
+      "history": 19,
+      "score": {
+        "receipt_id": "721b1b54-7ba6-5df4-880e-f9be935b644d",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.33358888999999997
+          }
+        ],
+        "revision": 0
+      },
+      "no_show": {
+        "verdict": "NO_LABEL",
+        "learned": false,
+        "gate": "CLOSED",
+        "before": 0.5,
+        "after": 0.5,
+        "revision": 0
+      },
+      "show": {
+        "verdict": "CONFIRM",
+        "learned": true,
+        "gate": "OPEN",
+        "before": 0.5,
+        "after": 0.505,
+        "revision": 1
+      }
+    },
+    "new_toyota__body_estimate": {
+      "history": 19,
+      "score": {
+        "receipt_id": "aad44dfb-5c7c-5995-b565-53332d89005f",
+        "action": "morning",
+        "confidence": 0.3333333333333333,
+        "ranked": [
+          {
+            "action": "morning",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "afternoon",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
+          },
+          {
+            "action": "next_day",
+            "probability": 0.3333333333333333,
+            "distance": 0.4725
           }
         ],
         "revision": 0

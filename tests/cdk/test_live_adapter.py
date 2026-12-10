@@ -60,6 +60,9 @@ def test_scope_origin_and_invalid_fields(monkeypatch):
         bad = dict(appointment(), space_id="private caller value")
         denied = browser.post("/cdk/live/score", json=bad)
         assert denied.status_code == 422 and "private caller value" not in denied.text
+        mismatch = appointment("brake_service")
+        mismatch["factors"]["repair_order_type"] = 1.0
+        assert browser.post("/cdk/live/score", json=mismatch).status_code == 422
         unknown = browser.post("/cdk/live/verify", json=dict(receipt_id=str(uuid4()), outcome="show"))
         assert unknown.status_code == 404
     with TestClient(create_app(Adapter(None, None))) as browser:
@@ -84,3 +87,35 @@ def test_uncertain_verify_keeps_signed_observation_identical(monkeypatch):
         assert browser.post("/cdk/live/verify", json=payload).json()["last_step"] == "scored"
         assert browser.post("/cdk/live/verify", json=payload).json()["last_step"] == "gate"
         assert len(committed) == 2 and committed[0] == committed[1]
+
+
+def test_all_services_score_and_verify_in_existing_space(monkeypatch):
+    from experiments.cdk.appointment_contract import FACTORS, LEGACY_FACTORS, SERVICES
+    from uuid import UUID
+
+    for legacy in (True, False):
+        with rehearsal(monkeypatch, legacy=legacy) as (browser, _, adapter):
+            for service in SERVICES:
+                draft = appointment(service)
+                response = browser.post("/cdk/live/score", json=draft)
+                assert response.status_code == 200, response.text
+                score = response.json()
+                record = adapter.receipts[UUID(score["receipt_id"])]
+                assert list(record.wire_factors) == (
+                    list(LEGACY_FACTORS.values()) if legacy else list(FACTORS)
+                )
+                assert list(record.wire_factors.values()) == list(draft["factors"].values())
+                bucket = (
+                    {"express_maintenance": "oil_change", "recall_campaign": "recall"}.get(
+                        service, "diagnostic"
+                    )
+                    if legacy
+                    else service
+                )
+                assert score["category"] == "honda_dallas__" + bucket
+                result = browser.post(
+                    "/cdk/live/verify", json=dict(receipt_id=score["receipt_id"], outcome="show")
+                )
+                assert result.status_code == 200, result.text
+                assert result.json()["verdict"] == "CONFIRM"
+                assert result.json()["before"] is not None and result.json()["after"] is not None

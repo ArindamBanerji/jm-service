@@ -24,20 +24,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from jm_sdk import JMClient
 from jm_sdk.errors import JMError, JMRateLimitError
-from jm_hosted.models import GateView, Verification
+from jm_hosted.models import GateView, SpacePage, SpaceCreate, Verification
+from experiments.cdk.appointment_contract import FACTORS, LEGACY_FACTORS, Service, repair_type_value
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 Dealer = Literal["honda_dallas", "bmw_scottsdale", "rural_chevy", "ford_midsize", "new_toyota"]
-Service = Literal["oil_change", "diagnostic", "recall", "fleet"]
 Outcome = Literal["show", "no_show"]
-FACTORS = (
-    "time_of_day",
-    "vehicle_age",
-    "service_type",
-    "customer_tenure",
-    "advisor_load",
-    "prior_attendance",
-)
 ACTIONS = ("morning", "afternoon", "next_day")
 Unit = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False, strict=True)]
 T = TypeVar("T")
@@ -61,6 +53,8 @@ class ScoreInput(BaseModel):
     def check_factors(self) -> ScoreInput:
         if set(self.factors) != set(FACTORS):
             raise ValueError("Expected the six demo appointment factors")
+        if self.factors["repair_order_type"] != repair_type_value(self.service):
+            raise ValueError("Repair order type must match the selected service")
         return self
 
 
@@ -76,14 +70,12 @@ class Receipt:
     action: str
     revision: int
     before: float | None
+    category: str
+    wire_factors: dict[str, float]
     outcome: Outcome | None = None
     observed_at: datetime | None = None
     verified: Verification | None = None
     result: dict[str, Any] | None = None
-
-    @property
-    def category(self) -> str:
-        return f"{self.score.dealer}__{self.score.service}"
 
 
 @dataclass(frozen=True)
@@ -110,6 +102,17 @@ class HostedDemo(JMClient):
         except (ValueError, OverflowError, TypeError):
             return
         response.headers["Retry-After"] = str(max(0, math.ceil(seconds)))
+
+    def space_axes(self, space: UUID) -> SpaceCreate:
+        params = {"limit": "100"}
+        while True:
+            page = SpacePage.model_validate(self._http.request("GET", "/v1/spaces", params=params))
+            for item in page.items:
+                if item.id == space:
+                    return item.config
+            if not page.next_cursor:
+                raise JMError("Demo space unavailable")
+            params["cursor"] = page.next_cursor
 
     def verify_demo(self, cfg: Config, receipt_id: UUID, record: Receipt) -> Verification:
         assert record.observed_at is not None and record.outcome is not None
@@ -139,7 +142,7 @@ class HostedDemo(JMClient):
             evidence_id=evidence_id,
             observed_at=stamp,
             executed_action=record.action,
-            factors=record.score.factors,
+            factors=record.wire_factors,
             signed_evidence=envelope,
         )
         return Verification.model_validate(
@@ -172,6 +175,7 @@ class Adapter:
         self.slot = asyncio.Semaphore(1)
         self.receipts: OrderedDict[UUID, Receipt] = OrderedDict()
         self.available_at = 0.0
+        self.axes: SpaceCreate | None = None
 
     async def call(self, operation: Callable[[], T]) -> T:
         for attempt in range(2):
@@ -191,7 +195,7 @@ class Adapter:
                 await asyncio.sleep(max(0.0, delay))
         raise AssertionError("retry budget exhausted")
 
-    async def centroid(self, category: str, action: str, revision: int) -> float | None:
+    async def centroid(self, category: str, action: str, revision: int, factor: str) -> float | None:
         """Read the attendance coordinate only for a co-located, matching demo revision."""
         from jm_hosted.main import app as hosted
         from jm_hosted.db.models import spaces
@@ -213,7 +217,7 @@ class Adapter:
                     scorer.mu[
                         config.categories.index(category),
                         config.actions.index(action),
-                        config.factors.index("prior_attendance"),
+                        config.factors.index(factor),
                     ]
                 )
         if store is None:
@@ -236,7 +240,7 @@ class Adapter:
                 axes, tensor = row
                 ci = axes["categories"].index(category)
                 ai = axes["actions"].index(action)
-                fi = axes["factors"].index("prior_attendance")
+                fi = axes["factors"].index(factor)
                 return float(tensor[(ci * len(axes["actions"]) + ai) * len(axes["factors"]) + fi])
         except (TimeoutError, SQLAlchemyError, KeyError, ValueError, IndexError, TypeError):
             return None
@@ -261,20 +265,40 @@ class Adapter:
                 step = "verified"
         if self.available_at > monotonic():
             return fallback(
-                step, "Demo quota is cooling down.", 429, math.ceil(self.available_at - monotonic()),
+                step,
+                "Demo quota is cooling down.",
+                429,
+                math.ceil(self.available_at - monotonic()),
                 record.verified if record else None,
             )
         async with self.slot:
             start = monotonic()
             try:
                 if isinstance(payload, ScoreInput):
+                    if self.axes is None:
+                        self.axes = await self.call(partial(client.space_axes, cfg.space))
+                    axes = self.axes
+                    names = {
+                        name: name if name in axes.factors else LEGACY_FACTORS[name] for name in FACTORS
+                    }
+                    wire_factors = {names[name]: value for name, value in payload.factors.items()}
+                    if set(wire_factors) != set(axes.factors):
+                        return fallback(step, "Live space factors differ from the demo contract.")
                     category = f"{payload.dealer}__{payload.service}"
+                    if category not in axes.categories:
+                        # Older spaces share one assessment bucket for specialist repairs.
+                        bucket = {"express_maintenance": "oil_change", "recall_campaign": "recall"}.get(
+                            payload.service, "diagnostic"
+                        )
+                        category = f"{payload.dealer}__{bucket}"
+                    if category not in axes.categories:
+                        return fallback(step, "This rooftop has no matching live service bucket.")
                     score = await self.call(
                         partial(
                             client.score,
                             cfg.space,
                             category,
-                            payload.factors,
+                            wire_factors,
                             {"reference_id": payload.reference_id},
                             idempotency_key=payload.request_id,
                         )
@@ -283,9 +307,11 @@ class Adapter:
                     if score.category != category or score.action not in ACTIONS:
                         return fallback(step, "Live space axes differ from the demo contract.")
                     if score.receipt_id not in self.receipts:
-                        before = await self.centroid(category, score.action, score.revision)
+                        before = await self.centroid(
+                            category, score.action, score.revision, names["prior_show_rate"]
+                        )
                         self.receipts[score.receipt_id] = Receipt(
-                            payload, score.action, score.revision, before
+                            payload, score.action, score.revision, before, category, wire_factors
                         )
                         if len(self.receipts) > 512:
                             self.receipts.popitem(last=False)
@@ -295,6 +321,7 @@ class Adapter:
                             last_step=step,
                             receipt_id=str(score.receipt_id),
                             action=score.action,
+                            category=category,
                             confidence=score.confidence,
                             revision=score.revision,
                             ranked=[r.model_dump() for r in score.ranked],
@@ -314,7 +341,12 @@ class Adapter:
                 gate = next((g for g in gates.categories if g.category == record.category), None)
                 if gate is None:
                     return fallback(step, "Category gate unavailable.", verified=result)
-                after = await self.centroid(record.category, record.action, result.revision)
+                factor = (
+                    "prior_show_rate"
+                    if "prior_show_rate" in record.wire_factors
+                    else LEGACY_FACTORS["prior_show_rate"]
+                )
+                after = await self.centroid(record.category, record.action, result.revision, factor)
                 before = record.before if result.revision == record.revision + int(result.learned) else None
                 record.result = dict(
                     replay=False,

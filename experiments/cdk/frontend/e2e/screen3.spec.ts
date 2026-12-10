@@ -4,7 +4,7 @@ test("transfer chart, paired arms, per-seed checkpoints and caveat render", asyn
 }) => {
   await page.goto("/cdk/#screen3");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "New Store Onboarding"
+    "Day 1 Readiness"
   );
   await expect
     .poll(() =>

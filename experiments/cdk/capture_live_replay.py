@@ -11,9 +11,10 @@ from jm_hosted.scoring.gate import Issuance, category_gate
 from jm_hosted.scoring.oracle import Decision, TrustedEvidence, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 
-from experiments.cdk.live_adapter import ACTIONS, FACTORS, Dealer, Service
+from experiments.cdk.appointment_contract import FACTORS, SERVICES, repair_type_value
+from experiments.cdk.live_adapter import ACTIONS, Dealer
 
-PRESET = dict(zip(FACTORS, (0.7, 0.4, 0.8, 0.6, 0.3, 0.85)))
+PRESET = dict(zip(FACTORS, (0.7, 0.4, repair_type_value(SERVICES[0]), 0.6, 0.3, 0.85)))
 STAMP = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
@@ -27,7 +28,7 @@ def capture(dealer: str, service: str) -> dict[str, Any]:
         oracle_policy="cdk-attendance",
     )
     scorer = build_scorer(config)
-    factors = vector(config, PRESET)
+    factors = vector(config, {**PRESET, "repair_order_type": repair_type_value(service)})
     # Start immediately before the minimum gate count, or on a thin rural history.
     count = 4 if dealer == "rural_chevy" else 19
     issued = [
@@ -77,7 +78,7 @@ def capture(dealer: str, service: str) -> dict[str, Any]:
             current[latest.receipt_id] = verdict
         gate = category_gate(category, issued, current)
         learned = gate.status == "OPEN" and verdict != "NO_LABEL"
-        ai, fi = ACTIONS.index(best.action), FACTORS.index("prior_attendance")
+        ai, fi = ACTIONS.index(best.action), FACTORS.index("prior_show_rate")
         before = float(scorer.mu[0, ai, fi])
         if learned:
             scorer.update(
@@ -103,10 +104,10 @@ def main() -> None:
     cases = {
         dealer + "__" + service: capture(dealer, service)
         for dealer in get_args(Dealer)
-        for service in get_args(Service)
+        for service in SERVICES
     }
     target = Path(__file__).parent / "frontend/src/data/appointment_replay.json"
-    target.write_text(json.dumps(dict(factors=PRESET, cases=cases), indent=2) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(dict(factors=PRESET, services={s: repair_type_value(s) for s in SERVICES}, cases=cases), indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

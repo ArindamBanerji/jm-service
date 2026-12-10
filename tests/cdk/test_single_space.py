@@ -22,7 +22,7 @@ def stream(n=200):
         cases.append(
             dict(
                 case_id=str(i),
-                category="oil_change",
+                category="express_maintenance",
                 allowed_actions=[A, B],
                 occurrence_time=date.isoformat(),
                 maturity_time=(date + timedelta(hours=12)).isoformat(),
@@ -68,7 +68,7 @@ def test_frozen_baseline_immutable():
     before = arm.scorer.mu.copy()
     for case in stream()["cases"]:
         arm.verify(arm.score(case), True)
-    assert arm.gate("oil_change")["state"] == "open"
+    assert arm.gate("express_maintenance")["state"] == "open"
     assert np.array_equal(arm.scorer.mu, before)
     assert arm.updates == arm.scorer.decision_count == 0
 
@@ -88,7 +88,7 @@ def test_thin_evidence_gate_closure():
         case["evidence"]["missing"] = True
     arm = replay(data, SCHEMA, 21)["arms"]["learning"]
     assert arm["updates"] == 0
-    gate = arm["windows"][-1]["gate"]["oil_change"]
+    gate = arm["windows"][-1]["gate"]["express_maintenance"]
     assert gate["state"] == "closed" and gate["verified"] == 10
 
 
@@ -98,7 +98,7 @@ def test_rooftop_differences():
         data = json.loads((ROOT / dealer / "EX-1.json").read_bytes())
         stats = replay(data, SCHEMA, 21)["arms"]["frozen"]
         assert sum(r["n"] for r in stats["categories"].values()) == 1000
-        results.append(stats["categories"]["major_service"]["n"])
+        results.append(stats["categories"]["transmission_service"]["n"])
     assert results[1] > results[0]
 
 
@@ -108,7 +108,7 @@ def test_label_maturity():
         case["maturity_time"] = "2027-01-01T00:00:00+00:00"
     arm = replay(data, SCHEMA, 21)["arms"]["learning"]
     assert all(
-        w["updates"] == 0 and w["gate"]["oil_change"]["verified"] == 0
+        w["updates"] == 0 and w["gate"]["express_maintenance"]["verified"] == 0
         for w in arm["windows"]
     )
     assert arm["updates"] > 0

@@ -83,3 +83,14 @@ def test_different_seed_variation(tmp_path):
     generate(21, a)
     generate(42, b)
     assert hashlib.sha256((a / "honda_dallas" / "EX-1.json").read_bytes()).digest() != hashlib.sha256((b / "honda_dallas" / "EX-1.json").read_bytes()).digest()
+
+
+def test_cdk_scheduling_vocabulary():
+    from experiments.cdk.appointment_contract import FACTORS, SERVICES, repair_type_value
+    bundle = json.loads((ROOT / "schema.json").read_bytes())
+    replay = json.loads((ROOT.parents[1] / "experiments/cdk/frontend/src/data/appointment_replay.json").read_bytes())
+    assert tuple(bundle["surfaces"]["aiva"]["categories"]) == SERVICES
+    assert tuple(f["name"] for f in bundle["surfaces"]["aiva"]["factors"]) == FACTORS
+    assert tuple(replay["factors"]) == FACTORS
+    assert replay["services"] == {s: repair_type_value(s) for s in SERVICES}
+    assert set(replay["cases"]) == {d + "__" + s for d in DEALERS for s in SERVICES}

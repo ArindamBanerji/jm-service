@@ -6,13 +6,20 @@ test("live selection sends only appointment data; verified response drives the U
 }) => {
   await page.goto("/cdk/#live");
   await page.getByRole("combobox", {name: "Dealer", exact: true}).selectOption("ford_midsize");
-  await page.getByRole("combobox", {name: "Service type", exact: true}).selectOption("fleet");
+  await page.getByRole("combobox", {name: "Service type", exact: true}).selectOption("transmission_service");
   await page.getByRole("combobox", {name: "Source", exact: true}).selectOption("live");
-  const slider = page.getByRole("slider", { name: "prior attendance" });
+  for (const name of Object.keys(replay.factors)) {
+    await expect(page.getByRole("slider", {name: name.replaceAll("_", " "), exact:true})).toBeVisible();
+  }
+  const timeline = page.getByRole("region", {name:"Production Verification Flow"});
+  await expect(timeline).toContainText("RO #4471");
+  await expect(timeline).toContainText("VERIFIED NO-SHOW");
+  await expect(page.getByRole("combobox", {name:"Service type", exact:true}).locator("option")).toHaveCount(7);
+  const slider = page.getByRole("slider", { name: "prior show rate" });
   await slider.focus();
   await slider.press("ArrowLeft");
   await expect(slider).toHaveValue("0.84");
-  const preset = replay.cases.ford_midsize__fleet;
+  const preset = replay.cases.ford_midsize__transmission_service;
   await page.route("**/cdk/live/score", (route) => {
     const data = route.request().postDataJSON();
     expect(Object.keys(data).sort()).toEqual([
@@ -22,11 +29,13 @@ test("live selection sends only appointment data; verified response drives the U
       "service",
     ]);
     expect(data.dealer).toBe("ford_midsize");
-    expect(data.service).toBe("fleet");
-    expect(data.factors.prior_attendance).toBe(0.84);
+    expect(data.service).toBe("transmission_service");
+    expect(Object.keys(data.factors).sort()).toEqual(Object.keys(replay.factors).sort());
+    expect(data.factors.repair_order_type).toBe(replay.services.transmission_service);
+    expect(data.factors.prior_show_rate).toBe(0.84);
     expect(route.request().headers()).not.toHaveProperty("authorization");
     return route.fulfill({
-      json: { ...preset.score, replay: false, elapsed_ms: 57 },
+      json: { ...preset.score, category: "ford_midsize__diagnostic", replay: false, elapsed_ms: 57 },
     });
   });
   await page.route("**/cdk/live/verify", (route) => {
@@ -40,6 +49,7 @@ test("live selection sends only appointment data; verified response drives the U
   });
   await page.getByRole("button", { name: "Score", exact: true }).click();
   await expect(page.locator("code")).toHaveText(preset.score.receipt_id);
+  await expect(page.locator(".live-output")).toContainText(/Existing JM service bucket · diagnostic/);
   await page.getByRole("button", { name: "Customer showed up" }).click();
   await expect(page.locator(".live-output")).toContainText("CONFIRM");
   await expect(page.locator("meter")).toHaveCount(2);
@@ -71,7 +81,7 @@ test("uncertain live verification retains its last completed step", async ({
   await page.getByRole("combobox", {name: "Source", exact: true}).selectOption("live");
   await page.route("**/cdk/live/score", (route) =>
     route.fulfill({
-      json: { ...replay.cases.honda_dallas__oil_change.score, replay: false },
+      json: { ...replay.cases.honda_dallas__express_maintenance.score, replay: false },
     })
   );
   await page.route("**/cdk/live/verify", (route) =>

@@ -12,6 +12,8 @@ from tempfile import TemporaryDirectory
 import warnings
 from typing import Any, Iterable
 
+from gae.calibration import check_conservation, compute_theta_min
+from experiments.cdk.appointment_contract import ARCHIVE_FIELDS
 from experiments.cdk.generate import DEALERS, SURFACES as CONTRACTS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,7 +80,7 @@ def transfer_row(run: Data) -> Data:
 def factor_separation(learning: Data) -> dict[str, float]:
     """Mean final slot-centroid range across service categories with appointments."""
     axes = CONTRACTS["aiva"]
-    deltas = {(x["category"], x["action"], x["factor"]): x["delta"] for x in learning["changed_coordinates"]}
+    deltas = {(x["category"], x["action"], ARCHIVE_FIELDS.get(x["factor"], x["factor"])): x["delta"] for x in learning["changed_coordinates"]}
     observed = [k for k, v in learning["categories"].items() if v["n"]]
     ranges: dict[str, float] = {}
     for factor in axes["factors"]:
@@ -244,6 +246,25 @@ def publish_series(folder: Path, dest: Path) -> Data | None:
     return None
 
 
+def pooled_service_gates(seeded: dict[int, list[Data]]) -> list[Data]:
+    """Apply the experiment threshold to each seed's pooled final category windows for display."""
+    pooled = []
+    for seed, rows in sorted(seeded.items()):
+        if len(rows) != len(DEALERS):
+            continue
+        windows = [gate for row in rows for gate in row["category_gates"].values()]
+        issued = sum(g["issued"] for g in windows)
+        verified = sum(g["verified"] for g in windows)
+        confirmed = sum(round(g["q"] * g["verified"]) for g in windows if g["verified"])
+        alpha = verified / issued if issued else 0
+        quality = confirmed / verified if verified else 0
+        opened = verified >= 20 and check_conservation(
+            alpha, quality, verified, compute_theta_min(alpha, verified)
+        ).passed
+        pooled.append(dict(seed=seed, issued=issued, verified=verified, status="OPEN" if opened else "CLOSED"))
+    return pooled
+
+
 def collect(artifact_root: Path, data_dir: Path, public: Path) -> None:
     manifests: Data = {}
     results: Data = {}
@@ -327,6 +348,8 @@ def collect(artifact_root: Path, data_dir: Path, public: Path) -> None:
                         "chart": charts.get(ex), "downloads": sources[ex],
                         "breaks": sum(r.get("breaks", 0) for r in rows),
                         "pairedRecoveries": sum(r.get("paired_recoveries", 0) for r in rows)}
+        if ex == "EX-1":
+            evidence[ex]["pooledGates"] = pooled_service_gates(seeded)
         if not rows or not charts.get(ex):
             warnings.warn(f"Incomplete evidence for {ex}", stacklevel=2)
     seeds = sorted({seed for _, _, seed in selected})

@@ -21,6 +21,8 @@ function average(
 export function TransferScreen() {
   const data = evidence["EX-6"];
   const runs = data.transfer;
+  const firstGate = runs.find((run) => run.seed === 21)?.arms.transferred
+    .opening;
   const available = arms.filter((arm) => runs.some((run) => run.arms[arm]));
   const headers = available.map(
     (arm) =>
@@ -34,24 +36,27 @@ export function TransferScreen() {
     <>
       <div className="intro">
         <h1>
-          New Store Onboarding{" "}
-          <span>
-            — {runs[0]?.arms.transferred.opening ?? "Unmeasured"} Decisions to
-            the First Open Gate
-          </span>
+          Day 1 Readiness <span>— Not Starting from Zero</span>
         </h1>
         <p>
-          EX-6 · When CDK onboards a new rooftop, can a fleet prior help the
-          service director hand off a decision sooner?
+          When CDK onboards a new rooftop, the local attendance history starts
+          empty. JM can seed its first slot recommendation with patterns learned
+          across the dealer group.
         </p>
       </div>
       <div className="two-panel">
         <section className="card panel">
           <h2>New Toyota learning curve</h2>
           <p>
-            Four source dealerships seed New Toyota. Local verified appointments
-            determine when a category earns autonomy. All arms use the same
-            local decision axis and fixed evaluation panel.
+            {firstGate != null && (
+              <>
+                On seed 21, New Toyota’s first conservation gate opened after{" "}
+                {firstGate} local decisions.{" "}
+              </>
+            )}
+            Four source dealerships supply the day-one prior. Local verified
+            appointments determine when a category earns autonomy. All arms use
+            the same local decision axis and fixed evaluation panel.
           </p>
           <ChartImage
             path={data.chart}
@@ -91,7 +96,7 @@ export function TransferScreen() {
               r.arms.transferred.opening !== null &&
               r.arms.transferred.opening === r.arms.cold.opening
           )
-            ? "Transfer opened the gate no sooner — local feedback dominates. The result is inconclusive on 3 seeds. This is reported, not hidden."
+            ? "All three seeds reached their first open gate at the same local decision count under transfer and cold start. Day-one readiness means a group-informed starting recommendation. A measurable accuracy advantage needs more evidence."
             : "The available panel does not establish a transfer advantage."}
         </p>
       </aside>

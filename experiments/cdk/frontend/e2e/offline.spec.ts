@@ -40,7 +40,7 @@ test("all screens work with external requests blocked", async ({
           await entry.locator("summary").click();
       }
     }
-    for (const img of await page.getByRole("img").all())
+    for (const img of await page.locator("img").all())
       await expect
         .poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth))
         .toBeGreaterThan(0);

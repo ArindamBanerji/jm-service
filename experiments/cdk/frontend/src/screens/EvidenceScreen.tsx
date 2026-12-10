@@ -1,4 +1,5 @@
 import { asset, evidence, number } from "../data";
+import { PricingCard } from "../components/PricingCard";
 import { ChartImage } from "../components/ChartImage";
 import { MetricRow } from "../components/MetricRow";
 import { ResultTable } from "../components/ResultTable";
@@ -181,6 +182,7 @@ export function EvidenceScreen() {
           );
         })}
       </section>
+      <PricingCard />
       <p className="method-note">
         These are simulated results on fictional dealer data. A pilot with CDK
         would require access to dealer workflows and a prospective comparison.

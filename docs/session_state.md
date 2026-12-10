@@ -3300,3 +3300,21 @@ The staged source, fixtures and replay are in `%TEMP%/cdk-c28-stage-kngo7g89/`. 
 - Full suites on the qualified JM snapshot: root 594 passed, hosted 461 passed and 2 skipped with engine 0.8.0, standalone SDK 49 passed. The sibling GAE suite had 1,464 passed and 1 skipped. Mypy passed on all 83 Python files in the JM snapshot and both changed GAE files. The root count is for committed C27 scope. The working tree's 644-test baseline also included separate DLJ and C28 work.
 - Fresh worktrees must build the root application's browser assets in `frontend/` (`npm ci`, then `npm run build`) before the root suite. The full root run passed after that build. The hosted migration lifecycle case passed individually and in the final full hosted run.
 - Slot 1 ready — both parallel sessions can start from commit 9567516eca2346e35d684687b6c45c3a4ffd7263
+
+## CDK-C28 — Completion after the authorized load-test rerun
+
+2026-12-10 · **PASS with one authorized performance-test exception.** Applied the 32-file draft patch, regenerated the synthetic fixtures and all 35 dealer/service replays, and built the five-screen demo. All nine resolutions listed above are in the working implementation.
+
+| Verification | Result |
+| --- | --- |
+| Root, all tests | 643 passed. Only `tests/test_full_cycle_load.py::test_full_cycle_load` failed across both attempts (batch p95 of 534.4 ms and 603.1 ms against 500 ms). |
+| Isolated load test | 1 passed. Batch p95 was 311.0 ms over 25 successful batches. All 1,065 journey assertions passed. |
+| Root, authorized deselection | 643 passed, 1 deselected, 0 reruns. |
+| Hosted, including local PostgreSQL coverage | 461 passed, 2 skipped, 0 reruns. |
+| CDK Python | 54 passed (C27 had 50). |
+| Frontend | 23 Playwright tests passed (C27 had 19), including the final pricing-card border check. TypeScript and the production build passed. |
+| mypy | Clean on all 10 changed Python modules and test files. |
+
+The root rerun used `--deselect=tests/test_full_cycle_load.py::test_full_cycle_load`. The 500 ms assertion remains in the suite. Pricing is illustrative and dealer-dollar figures are modeled. The group view pools synthetic evidence for display. Actual gates remain local to the configured service bucket. The DMS timeline describes the proposed pilot integration.
+
+The C28 commit updates the demo source, regenerated fixtures, browser bundle and tests. The CDK JSON fixtures and archived evidence use explicit LF checkout rules to preserve their hashes. All 66 source evidence/fixture files were checked against Git’s checkout filters, including all 41 data hashes in the generated fixture manifest. No migrations. The deployable output is in `experiments/cdk/frontend/dist/`.

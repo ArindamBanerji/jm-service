@@ -1,3 +1,4 @@
+import { IntegrationDiagram } from "../components/IntegrationDiagram";
 const sources = {
   outcomes:
     "https://www.cdkglobal.com/insights/evaluate-ai-dealerships-focus-outcomes-not-features",
@@ -79,7 +80,8 @@ export function GapScreen() {
               store.
             </li>
             <li>
-              The service desk records attendance against the original receipt.
+              The DMS links the opened repair order to the original appointment
+              receipt.
             </li>
             <li>
               Verified outcomes update the local model when its conservation
@@ -89,6 +91,28 @@ export function GapScreen() {
           <a href="#live">Try a synthetic appointment →</a>
         </article>
       </div>
+      <section
+        className="card panel predictive"
+        aria-labelledby="predictive-service"
+      >
+        <span className="predictive-icon" aria-hidden="true">
+          ◇
+        </span>
+        <div>
+          <h2 id="predictive-service">Complementary to Predictive Service</h2>
+          <p>
+            CDK Predictive Service uses make, model, year and mileage to flag
+            what might fail. The JM pilot uses the same DMS context to decide
+            when to offer a visit, which slot is likely to be attended given
+            prior show rate and advisor utilization, and how to follow up on a
+            missed visit by rescheduling, calling or texting.
+          </p>
+          <a href="https://www.cdkglobal.com/ai-for-fixedops">
+            CDK Predictive Service ↗
+          </a>
+        </div>
+      </section>
+      <IntegrationDiagram />
       <article className="card panel quote">
         <blockquote>“How will we measure success?”</blockquote>
         <small>

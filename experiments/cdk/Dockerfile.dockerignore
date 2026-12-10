@@ -11,3 +11,4 @@
 !experiments/cdk/__init__.py
 !experiments/cdk/serve.py
 !experiments/cdk/live_adapter.py
+!experiments/cdk/appointment_contract.py

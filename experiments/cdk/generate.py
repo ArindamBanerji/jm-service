@@ -14,16 +14,19 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+from experiments.cdk import appointment_contract
+from experiments.cdk.appointment_contract import FACTORS, SERVICES, repair_type_value
+
+VERSION = "1.1.0"
 DEALERS = ("honda_dallas", "bmw_scottsdale", "rural_chevy", "ford_midsize", "new_toyota")
 PREFIX = ("HD", "BS", "RC", "FM", "NT")
-SERVICE = ("oil_change", "brake_service", "diagnostic", "major_service")
+SERVICE = SERVICES
 SURFACES: dict[str, dict[str, Any]] = {
-    "aiva": {"factors": ("requested_time", "vehicle_age", "service_type", "customer_tenure", "advisor_load", "prior_attendance"), "actions": ("offer_morning", "offer_afternoon", "offer_next_day"), "categories": SERVICE},
+    "aiva": {"factors": FACTORS, "actions": ("offer_morning", "offer_afternoon", "offer_next_day"), "categories": SERVICE},
     "crm": {"factors": ("inquiry_source", "lead_age", "prior_contacts", "response_recency", "inventory_match", "buying_horizon"), "actions": ("call", "message", "defer"), "categories": ("internet", "phone", "walk_in")},
     "parts": {"factors": ("available_stock", "trailing_demand", "seasonal_index", "supplier_lead_time", "job_scope"), "actions": ("reduce_stock", "hold_stock", "increase_stock"), "categories": ("routine", "brakes", "seasonal", "special_order")},
-    "pricing": {"factors": ("vehicle_age", "mileage", "condition", "market_comparable", "recon_estimate"), "actions": ("low_band", "middle_band", "high_band"), "categories": ("sedan", "suv", "truck", "luxury")},
-    "upsell": {"factors": ("service_due", "vehicle_age", "work_scope", "prior_acceptance", "visit_budget"), "actions": ("offer_standalone", "offer_bundle", "defer_upsell"), "categories": SERVICE},
+    "pricing": {"factors": ("days_since_last_visit", "mileage", "condition", "market_comparable", "recon_estimate"), "actions": ("low_band", "middle_band", "high_band"), "categories": ("sedan", "suv", "truck", "luxury")},
+    "upsell": {"factors": ("service_due", "days_since_last_visit", "work_scope", "prior_acceptance", "visit_budget"), "actions": ("offer_standalone", "offer_bundle", "defer_upsell"), "categories": SERVICE},
     "dispatch": {"factors": ("certification_match", "job_complexity", "bay_availability", "queue_load", "planned_scope"), "actions": ("eligible_specialist", "generalist", "reschedule"), "categories": SERVICE},
     "recall": {"factors": ("remedy_availability", "contactability", "prior_attempts", "days_open"), "actions": ("phone_followup", "text_followup", "email_followup"), "categories": ("airbag", "powertrain", "electrical")},
 }
@@ -47,7 +50,7 @@ def draw_category(rng: random.Random, dealer: str, surface: str) -> str:
         choices = choices[:2]
     if dealer == "bmw_scottsdale":
         if surface in ("aiva", "upsell", "dispatch"):
-            return rng.choices(choices, weights=[1, 2, 3, 5][:len(choices)])[0]
+            return rng.choices(choices, weights=[1, 2, 3, 2, 4, 6, 2])[0]
         if surface == "pricing":
             return rng.choices(choices, weights=[1, 2, 1, 7])[0]
     return rng.choice(choices)
@@ -57,7 +60,7 @@ def factors_for(rng: random.Random, surface: str, category: str, when: datetime)
     values = [round(rng.random(), 4) for _ in SURFACES[surface]["factors"]]
     if surface == "aiva":
         values[0] = round((when.hour - 8) / 10, 4)
-        values[2] = round(SERVICE.index(category) / 3, 4)
+        values[2] = repair_type_value(category)
     elif surface == "crm":
         values[0] = round(("internet", "phone", "walk_in").index(category) / 2, 4)
     elif surface == "parts":
@@ -160,7 +163,7 @@ def build_case(rng: random.Random, dealer: str, prefix: str, experiment: int, nu
 
 
 def schema() -> dict[str, Any]:
-    result: dict[str, Any] = {"version": VERSION, "factor_units": "finite normalized [0,1]", "nominal_encodings": {"service_type": dict(zip(SERVICE, (0.0, 1 / 3, 2 / 3, 1.0))), "inquiry_source": {"internet": 0.0, "phone": 0.5, "walk_in": 1.0}}, "holiday_mapping": {"ordinary": 0, "first_break_day_offsets": [315, 337], "second_break_day_offsets": [345, 364], "category": "service type remains unchanged; environment.holiday_period marks breaks"}, "surfaces": {}}
+    result: dict[str, Any] = {"version": VERSION, "factor_units": "finite normalized [0,1]", "nominal_encodings": {"repair_order_type": {service: repair_type_value(service) for service in SERVICE}, "inquiry_source": {"internet": 0.0, "phone": 0.5, "walk_in": 1.0}}, "holiday_mapping": {"ordinary": 0, "first_break_day_offsets": [315, 337], "second_break_day_offsets": [345, 364], "category": "service type remains unchanged; environment.holiday_period marks breaks"}, "surfaces": {}}
     fields = {"aiva": ("showed", "value"), "crm": ("converted", "deferred", "unsuccessful", "value"), "parts": ("stockout", "dead_stock", "fill_rate", "material_match", "value"), "pricing": ("net_sale_value", "days_to_sale", "unsold", "appraisal_value", "value"), "upsell": ("scope_match", "value"), "dispatch": ("assignment_match", "value"), "recall": ("booked", "remedy_completed_60d", "value")}
     for name, definition in SURFACES.items():
         result["surfaces"][name] = {"factors": [{"name": factor, "type": "number", "min": 0, "max": 1} for factor in definition["factors"]], "actions": list(definition["actions"]), "categories": list(definition["categories"]), "outcome_fields": list(fields[name])}
@@ -175,7 +178,7 @@ def write_json(path: Path, payload: Any) -> str:
 
 
 def generate(seed: int, out: Path, replicate: int = 0) -> dict[str, Any]:
-    revision = "sha256:" + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    revision = "sha256:" + hashlib.sha256(Path(__file__).read_bytes() + Path(appointment_contract.__file__).read_bytes()).hexdigest()
     manifest: dict[str, Any] = {"generator_version": VERSION, "code_revision": revision, "cli_arguments": {"seed": seed, "out": str(out), "replicate": replicate}, "generation_timestamp": stamp(START), "seed_derivation": "first 64 bits SHA-256 of dealer|EX-n|seed|replicate", "file_hashes": {}, "counts": {}}
     manifest["file_hashes"]["schema.json"] = write_json(out / "schema.json", schema())
     for dealer, prefix in zip(DEALERS, PREFIX):

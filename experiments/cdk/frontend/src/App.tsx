@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react";
 import { Layout, tabs } from "./components/Layout";
+import type { GroupMode } from "./components/DealerGroupToggle";
 import { FleetScreen } from "./screens/FleetScreen";
 import { TransferScreen } from "./screens/TransferScreen";
 import { EvidenceScreen } from "./screens/EvidenceScreen";
-
 import { GapScreen } from "./screens/GapScreen";
 import { LiveScreen } from "./screens/LiveScreen";
 
 const pages = {
   gap: GapScreen,
-  fleet: FleetScreen,
   live: LiveScreen,
   transfer: TransferScreen,
   evidence: EvidenceScreen,
 };
-const legacy: Record<string, keyof typeof pages> = {
+type Screen = keyof typeof pages | "fleet";
+const legacy: Record<string, Screen> = {
   screen1: "fleet",
   screen3: "transfer",
   screen4: "evidence",
 };
-function route(): keyof typeof pages {
+function route(): Screen {
   const hash = location.hash.slice(1);
   return (
     tabs.find((tab) => tab.id === hash)?.id ??
@@ -27,6 +27,7 @@ function route(): keyof typeof pages {
   );
 }
 export function App() {
+  const [groupMode, setGroupMode] = useState<GroupMode>("shared");
   const [screen, setScreen] = useState(route);
   useEffect(() => {
     function change() {
@@ -43,10 +44,14 @@ export function App() {
       tabs.find((tab) => tab.id === screen)?.label + " · CDK Dealer Fleet";
     window.scrollTo(0, 0);
   }, [screen]);
-  const Page = pages[screen];
+  const Page = screen === "fleet" ? null : pages[screen];
   return (
     <Layout active={screen}>
-      <Page />
+      {Page ? (
+        <Page />
+      ) : (
+        <FleetScreen mode={groupMode} onChange={setGroupMode} />
+      )}
     </Layout>
   );
 }

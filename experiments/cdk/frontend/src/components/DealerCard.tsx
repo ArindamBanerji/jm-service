@@ -6,17 +6,23 @@ import { MetricRow } from "./MetricRow";
 
 const stories: Record<string, string> = {
   honda_dallas:
-    "Pilot question: do morning fleet bookings miss twice as often as afternoon bookings? Review 200 verified bookings first. EX-1 measures attendance by service type. The fleet ratio remains to be measured.",
+    "Pilot question: do morning fleet express maintenance bookings miss twice as often as afternoon bookings? Review 200 verified bookings first. EX-1 measures attendance by service type. The fleet ratio remains to be measured.",
   bmw_scottsdale:
-    "Does a Saturday appointment outperform a weekday slot? A 95% Saturday versus 71% weekday split is a pilot hypothesis. BMW’s experiment reports attendance by service type.",
+    "Does a Saturday appointment for warranty repair outperform a weekday slot? A 95% Saturday versus 71% weekday split is a pilot hypothesis. BMW’s experiment reports attendance by service type.",
   rural_chevy:
-    "The service director keeps manual control for thin categories. Diagnostic and major service finished CLOSED in all three seeds.",
+    "The service director keeps manual control for thin categories. The archived diagnostic and major-service cohorts finished CLOSED in all three seeds. A transmission service pilot would track its own evidence.",
   ford_midsize:
-    "Brakes accepted, flush declined. In the repair-order simulation, upsell, dispatch and parts receive evidence from the same visit. Each surface still needs a supported outcome.",
+    "Brake service accepted, flush declined. In the repair-order simulation, upsell, dispatch and parts receive evidence from the same visit. Each surface still needs a supported outcome.",
   new_toyota:
-    "Four source rooftops seed this new store. Its first category gate opened after 73 local decisions on seed 21, at the same point as cold start.",
+    "Four source rooftops seed this new store ahead of its first appointment. The first category gate opened after 73 local decisions on seed 21. The pilot can track recall campaign and body estimate bookings separately.",
 };
-export function DealerCard({ dealer }: { dealer: Dealer }) {
+export function DealerCard({
+  dealer,
+  shared,
+}: {
+  dealer: Dealer;
+  shared: boolean;
+}) {
   const service = dealer.experiments["EX-1"];
   const mix = Object.entries(service.mix).sort(([a], [b]) =>
     a.localeCompare(b)
@@ -39,13 +45,19 @@ export function DealerCard({ dealer }: { dealer: Dealer }) {
         <div>
           <h3>{dealer.name}</h3>
           <p>
-            {dealer.target
+            {dealer.target && shared
               ? "Transfer target — held out from training"
+              : dealer.target
+              ? "New rooftop"
               : dealer.profile}
           </p>
         </div>
       </div>
-      <p className="story">{stories[dealer.id]}</p>
+      <p className="story">
+        {dealer.target && !shared
+          ? "New Toyota builds its own booking history for recall campaigns and body estimates."
+          : stories[dealer.id]}
+      </p>
       <p className="factor">
         <b>Top discriminating factor</b> ·{" "}
         {service.topFactor?.replaceAll("_", " ") ?? "Unavailable"}
@@ -76,7 +88,7 @@ export function DealerCard({ dealer }: { dealer: Dealer }) {
         · Control {service.counts[1].map(number).join("/")}
       </p>
       <div className="service-mix">
-        <h4>Service mix</h4>
+        <h4>Archived EX-1 service mix</h4>
         <div className="mix">
           {mix.map(([category, n]) => (
             <span key={category}>
@@ -96,23 +108,25 @@ export function DealerCard({ dealer }: { dealer: Dealer }) {
           label="Experiment volumes and conservation gates"
           headers={["Experiment", "Decisions / seed", "Gate states"]}
         >
-          {Object.entries(dealer.experiments).map(([id, ex]) => (
-            <tr key={id}>
-              <th scope="row">{id}</th>
-              <td>{value(ex.volume.mean, "")}</td>
-              <td>
-                {id === "EX-5" ? (
-                  Object.entries(ex.surfaceGates).map(([surface, counts]) => (
-                    <div key={surface}>
-                      {surface} <GateStatus counts={counts} />
-                    </div>
-                  ))
-                ) : (
-                  <GateStatus counts={ex.gate} />
-                )}
-              </td>
-            </tr>
-          ))}
+          {Object.entries(dealer.experiments)
+            .filter(([id]) => shared || id !== "EX-6")
+            .map(([id, ex]) => (
+              <tr key={id}>
+                <th scope="row">{id}</th>
+                <td>{value(ex.volume.mean, "")}</td>
+                <td>
+                  {id === "EX-5" ? (
+                    Object.entries(ex.surfaceGates).map(([surface, counts]) => (
+                      <div key={surface}>
+                        {surface} <GateStatus counts={counts} />
+                      </div>
+                    ))
+                  ) : (
+                    <GateStatus counts={ex.gate} />
+                  )}
+                </td>
+              </tr>
+            ))}
         </ResultTable>
         <h4>Recommendation accuracy by service type</h4>
         <div className="mix">
@@ -124,8 +138,9 @@ export function DealerCard({ dealer }: { dealer: Dealer }) {
         </div>
         <p>
           Factor ranking uses the final spread between slot centroids, averaged
-          over observed service types and seeds. It measures separation in the
-          model.
+          over observed service types and seeds. Historical synthetic
+          coordinates are displayed under their pilot field aliases. A DMS pilot
+          would measure these inputs directly.
         </p>
         <h4>Final service gates by category</h4>
         <div className="mix">
@@ -159,7 +174,16 @@ export function DealerCard({ dealer }: { dealer: Dealer }) {
         assumptions.
       </p>
       <div className="card-bottom">
-        <span>Service gates</span>
+        <span>
+          {shared
+            ? "Service gates"
+            : "Store gate · " +
+              (service.gate.closed
+                ? "CLOSED"
+                : service.gate.open
+                ? "OPEN"
+                : "Unavailable")}
+        </span>
         <GateStatus counts={service.gate} />
       </div>
     </article>

@@ -32,9 +32,9 @@ for (const [id, title] of [
   ["gap", "AIVA Schedules"],
   ["fleet", "Five Fictional Dealerships"],
   ["live", "Score an Appointment"],
-  ["transfer", "New Store Onboarding"],
+  ["transfer", "Day 1 Readiness"],
   ["evidence", "Evidence & Methodology"],
-  ["screen3", "New Store Onboarding"],
+  ["screen3", "Day 1 Readiness"],
   ["screen4", "Evidence & Methodology"],
 ]) {
   test("reload deep link " + id, async ({ page }) => {

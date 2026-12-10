@@ -117,7 +117,28 @@ def test_factor_separation_and_replay_provenance(built: Path) -> None:
         assert result["topFactor"] and 0 < result["separation"] <= 1
         assert set(result["accuracy"]) == set(result["mix"])
     captures = load(ROOT / "experiments/cdk/frontend", "appointment_replay")["cases"]
-    assert len(captures) == 20
+    assert len(captures) == 35
     for category, saved in captures.items():
         assert capture(*category.split("__")) == saved
         assert not saved["no_show"]["learned"]
+
+
+def test_pricing_card_states_terms_and_contact():
+    from urllib.parse import unquote
+    source = (ROOT / "experiments/cdk/frontend/src/components/PricingCard.tsx").read_text(encoding="utf-8")
+    for term in ("$149/mo", "2,000", "$0.02", "3 rooftops", "90 days", "illustrative", "weekly accuracy report"):
+        assert term in source
+    assert "mailto:banerji.arindam@gmail.com?subject=CDK JM Pilot Inquiry" in unquote(source)
+
+
+def test_pooled_gates_use_each_seeds_five_rooftops(built):
+    evidence = load(built, "evidence")["EX-1"]
+    series = load(built, "results")["seed-21"]["EX-1"]
+    assert [p["seed"] for p in evidence["pooledGates"]] == [21, 22, 23]
+    for pooled in evidence["pooledGates"]:
+        rows = [r for r in series["dealers"] if r["seed"] == pooled["seed"]]
+        assert len(rows) == 5
+        windows = [s for r in rows for s in r["arms"]["learning"]["windows"][-1]["gate"].values()]
+        assert pooled["verified"] == sum(s["verified"] for s in windows)
+        assert pooled["issued"] == sum(s["issued"] for s in windows)
+        assert pooled["status"] == "OPEN"

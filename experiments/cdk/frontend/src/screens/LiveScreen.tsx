@@ -1,3 +1,4 @@
+import { VerificationTimeline } from "../components/VerificationTimeline";
 import { useEffect, useRef, useState } from "react";
 import replay from "../data/appointment_replay.json";
 import { dealers } from "../data";
@@ -11,6 +12,7 @@ type Score = {
   action: string;
   confidence: number;
   ranked: Rank[];
+  category?: string;
   revision: number;
   elapsed_ms?: number;
 };
@@ -25,10 +27,17 @@ type Result = {
 };
 type Capture = { history: number; score: Score; show: Result; no_show: Result };
 const cases: Record<string, Capture> = replay.cases;
-const services = ["oil_change", "diagnostic", "recall", "fleet"];
+const serviceValues: Record<string, number> = replay.services;
+const services = Object.keys(serviceValues);
+function presetFor(service: string): Factors {
+  return { ...presets, repair_order_type: serviceValues[service] };
+}
 const human = (name: string) => name.replaceAll("_", " ");
 function adapterEndpoint(step: "score" | "verify") {
-  return new URL("/cdk/live/" + step, import.meta.env.VITE_CDK_ADAPTER_ORIGIN || location.origin);
+  return new URL(
+    "/cdk/live/" + step,
+    import.meta.env.VITE_CDK_ADAPTER_ORIGIN || location.origin
+  );
 }
 const percent = (n: number) => (n * 100).toFixed(1) + "%";
 
@@ -72,8 +81,8 @@ async function post(
 
 export function LiveScreen() {
   const [dealer, setDealer] = useState("honda_dallas");
-  const [service, setService] = useState("oil_change");
-  const [factors, setFactors] = useState<Factors>(presets);
+  const [service, setService] = useState(services[0]);
+  const [factors, setFactors] = useState<Factors>(() => presetFor(services[0]));
   const [mode, setMode] = useState<"live" | "replay">("replay");
   const [score, setScore] = useState<Score | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -200,6 +209,10 @@ export function LiveScreen() {
                 onChange={(e) => {
                   next();
                   setService(e.target.value);
+                  setFactors({
+                    ...factors,
+                    repair_order_type: serviceValues[e.target.value],
+                  });
                 }}
               >
                 {services.map((s) => (
@@ -214,15 +227,27 @@ export function LiveScreen() {
                 <span>{human(name)}</span>
                 <output>{factors[name].toFixed(2)}</output>
                 <input
+                  name={name}
                   aria-label={human(name)}
                   type="range"
                   min="0"
                   max="1"
-                  step="0.01"
+                  step={
+                    name === "repair_order_type"
+                      ? 1 / (services.length - 1)
+                      : 0.01
+                  }
                   value={factors[name]}
                   onChange={(e) => {
                     next();
-                    setFactors({ ...factors, [name]: Number(e.target.value) });
+                    let value = Number(e.target.value);
+                    if (name === "repair_order_type") {
+                      const selected =
+                        services[Math.round(value * (services.length - 1))];
+                      setService(selected);
+                      value = serviceValues[selected];
+                    }
+                    setFactors({ ...factors, [name]: value });
                   }}
                 />
               </label>
@@ -247,7 +272,7 @@ export function LiveScreen() {
             <p>
               Recorded synthetic preset with {example.history} prior
               confirmations. Slider edits apply in live mode. Recorded inputs:{" "}
-              {Object.entries(presets)
+              {Object.entries(presetFor(service))
                 .map(([k, v]) => human(k) + " " + v)
                 .join(", ")}
               .
@@ -261,6 +286,13 @@ export function LiveScreen() {
             <>
               <h3>{human(score.action)}</h3>
               <p>Recommendation confidence · {percent(score.confidence)}</p>
+              {score.category && score.category !== dealer + "__" + service && (
+                <p>
+                  Existing JM service bucket ·{" "}
+                  {human(score.category.split("__")[1])}. This bucket shares a
+                  gate across repair types.
+                </p>
+              )}
               <small>
                 Receipt <code>{score.receipt_id}</code> · Revision{" "}
                 {score.revision}
@@ -275,21 +307,22 @@ export function LiveScreen() {
                   </li>
                 ))}
               </ol>
-              {!result && (
-                <div className="actions">
-                  <button disabled={busy} onClick={() => void run("show")}>
-                    Customer showed up
-                  </button>
-                  <button
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => void run("no_show")}
-                  >
-                    Customer no-showed
-                  </button>
-                </div>
-              )}
             </>
+          )}
+          <VerificationTimeline />
+          {score && !result && (
+            <div className="actions">
+              <button disabled={busy} onClick={() => void run("show")}>
+                Customer showed up
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => void run("no_show")}
+              >
+                Customer no-showed
+              </button>
+            </div>
           )}
           {result && (
             <>
@@ -304,7 +337,7 @@ export function LiveScreen() {
                   would have worked.
                 </p>
               )}
-              <h4>Prior attendance centroid</h4>
+              <h4>Prior show rate centroid</h4>
               {result.before != null && result.after != null ? (
                 [
                   ["Before", result.before],

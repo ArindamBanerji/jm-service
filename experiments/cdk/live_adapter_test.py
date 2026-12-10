@@ -14,11 +14,14 @@ from jm_sdk.errors import JMAuthError, JMConnectionError, JMTimeoutError
 from jm_hosted.config import Settings
 from jm_hosted.main import create_app as create_hosted
 
+from experiments.cdk.appointment_contract import LEGACY_FACTORS, SERVICES, repair_type_value
 from experiments.cdk.live_adapter import ACTIONS, FACTORS, Adapter, Config, HostedDemo, create_app
 
 
 @contextmanager
-def rehearsal(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, HostedDemo, Adapter]]:
+def rehearsal(
+    monkeypatch: pytest.MonkeyPatch, *, legacy: bool = False
+) -> Iterator[tuple[TestClient, HostedDemo, Adapter]]:
     key = Ed25519PrivateKey.generate()
     registry = {"tenant-a": {"cdk-attendance": {"demo": key.public_key().public_bytes_raw().hex()}}}
     monkeypatch.setenv("JM_EVIDENCE_PUBLIC_KEYS", json.dumps(registry))
@@ -30,8 +33,11 @@ def rehearsal(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, Hos
             json=dict(
                 name="cdk-rehearsal",
                 actions=list(ACTIONS),
-                factors=list(FACTORS),
-                categories=["honda_dallas__oil_change"],
+                factors=list(LEGACY_FACTORS.values()) if legacy else list(FACTORS),
+                categories=[
+                    "honda_dallas__" + service
+                    for service in (("oil_change", "diagnostic", "recall", "fleet") if legacy else SERVICES)
+                ],
                 oracle_policy="cdk-attendance",
                 evidence_policy="attested_only",
             ),
@@ -46,12 +52,12 @@ def rehearsal(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, Hos
             yield browser, client, adapter
 
 
-def appointment() -> dict:
+def appointment(service: str = "express_maintenance") -> dict:
     return dict(
         request_id=str(uuid4()),
         dealer="honda_dallas",
-        service="oil_change",
-        factors=dict(zip(FACTORS, (0.7, 0.4, 0.8, 0.6, 0.3, 0.85))),
+        service=service,
+        factors=dict(zip(FACTORS, (0.7, 0.4, repair_type_value(service), 0.6, 0.3, 0.85))),
     )
 
 
