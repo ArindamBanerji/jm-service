@@ -6,12 +6,19 @@ import asyncio
 import logging
 import os
 import sys
-from collections.abc import Sequence
+import secrets
+import sqlite3
+from pathlib import Path
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 from jm_hosted.config import Settings
-from jm_hosted.db.models import tenants
+from jm_hosted.db.models import journal_admission, tenants
+from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.postgres import PostgresStore
 
 
@@ -23,24 +30,75 @@ async def run_queue(store: PostgresStore, *, replay: bool) -> int:
         async with store.sessions() as session:
             await session.execute(select(tenants.c.id).limit(0))
         await journal.matches(set())
-    queued = await journal.queued(replay=replay)
-    for tenant_id in queued:
-        try:
-            await store.run_purge(tenant_id, replay=replay)
-        except Exception as exc:
-            print(f"Erasure failed for {tenant_id} ({type(exc).__name__})", file=sys.stderr)
-            failures += 1
-    print(f"Processed {len(queued) - failures} erasure requests, {failures} failed")
+    seen = 0
+    after = None
+    while page := await journal.page(replay=replay, after=after):
+        for _, tenant_id in page:
+            seen += 1
+            try:
+                await store.run_purge(tenant_id, replay=replay)
+            except Exception as exc:
+                print(f"Erasure failed for {tenant_id} ({type(exc).__name__})", file=sys.stderr)
+                failures += 1
+        after = page[-1]
+    print(f"Processed {seen - failures} erasure requests, {failures} failed")
     return int(bool(failures))
+
+
+async def admit_journal(store: PostgresStore, *, provision: bool) -> str:
+    async with store.space_write() as session:
+        probe = None
+        if store.engine.dialect.name == "postgresql":
+            await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('jm/journal/admission', 0))"))
+            probe = secrets.randbits(63)
+            await session.execute(text("SELECT pg_advisory_xact_lock(:probe)"), {"probe": probe})
+        pinned = await session.scalar(select(journal_admission.c.identity).where(journal_admission.c.id == 1))
+        local_bootstrap = (pinned is None and store.engine.dialect.name == "sqlite"
+                           and os.environ.get("JM_ENV", "development") == "development"
+                           and await session.scalar(select(tenants.c.id).limit(1)) is None)
+        actual = await store.deletion_journal().initialize(
+            provision=pinned is None and (provision or local_bootstrap), probe=probe)
+        if (pinned and pinned != actual) or os.environ.get("JM_ERASURE_JOURNAL_ID", actual) != actual:
+            raise ValueError("Erasure journal identity mismatch")
+        if pinned is None:
+            if not (provision or local_bootstrap or os.environ.get("JM_ERASURE_JOURNAL_ID") == actual):
+                raise ValueError("Enroll the existing journal before replay")
+            await session.execute(journal_admission.insert().values(id=1, identity=actual))
+        return actual
+
+
+@asynccontextmanager
+async def replay_lock(store: PostgresStore) -> AsyncIterator[None]:
+    if store.engine.dialect.name == "sqlite":
+        path = Path(str(store.engine.url.database)).resolve()
+        lock = sqlite3.connect(str(path) + ".replay-lock", timeout=60, check_same_thread=False)
+        try:
+            await asyncio.to_thread(lock.execute, "BEGIN EXCLUSIVE")
+            yield
+        finally:
+            lock.close()
+    else:
+        # A dedicated connection avoids consuming a slot needed by the purge transaction.
+        url, args = normalize_database_url(os.environ["DATABASE_URL"])
+        engine = create_async_engine(url, connect_args=args, poolclass=NullPool)
+        try:
+            async with engine.begin() as connection:
+                await connection.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('jm/restore/replay', 0))"))
+                yield
+        finally:
+            await engine.dispose()
 
 
 async def execute(command: str, tenant_id: UUID | None) -> int:
     store = PostgresStore(os.environ["DATABASE_URL"])
     try:
-        journal = store.deletion_journal()
-        await journal.initialize()
+        store.deletion_journal()
+        identity = await admit_journal(store, provision=command == "init-journal")
         if command == "init-journal":
-            pass
+            print(f"Enrolled erasure journal {identity}")
+        elif command == "replay":
+            async with replay_lock(store):
+                return await run_queue(store, replay=True)
         elif tenant_id is not None:
             await store.purge_tenant(str(tenant_id))
         else:

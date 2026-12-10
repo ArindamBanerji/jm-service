@@ -372,6 +372,25 @@ def test_get_gate_returns_categories_and_revision(server):
     assert server.requests[0].url.path == f"/v1/spaces/{SPACE}/gate"
 
 
+def test_get_gate_accepts_hosted_evidence_fields(server):
+    category = dict(gate_body(), evidence_basis="mixed", reported_count=7, attested_count=13)
+    server.queue(body={"revision": 3, "categories": [category]})
+    with client() as sdk:
+        gate = sdk.gate(SPACE).categories[0]
+    assert (gate.evidence_basis, gate.reported_count, gate.attested_count) == ("mixed", 7, 13)
+
+
+def test_verify_accepts_hosted_evidence_source_and_gate(server):
+    category = dict(gate_body(), evidence_basis="attested", reported_count=0, attested_count=20)
+    server.queue(body={"receipt_id": RECEIPT, "evidence_id": "ev_7", "verdict": "CONFIRM",
+                       "resolved_action": "accept", "gate": category, "learned": True,
+                       "revision": 3, "evidence_source": "attested"})
+    with client() as sdk:
+        result = sdk.verify(SPACE, RECEIPT, "ev_7", datetime.now(timezone.utc), "accept")
+    assert result.evidence_source == "attested"
+    assert result.gate.attested_count == 20
+
+
 def test_get_jev_decodes_nullable_metrics(server):
     server.queue(body={"scored": 4, "paired": 1, "coverage": 0.25,
                        "cold_accuracy": None, "learned_accuracy": None,

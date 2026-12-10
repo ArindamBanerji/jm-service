@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from math import sqrt
-from typing import Literal
+from typing import Literal, NamedTuple
 from uuid import UUID
 
 from gae.calibration import check_conservation, compute_theta_min
@@ -11,7 +12,13 @@ from jm_hosted.models import EvidenceSource, Gate
 from jm_hosted.scoring.oracle import Decision
 
 
-def category_gate(category: str, decisions: Iterable[Decision], finals: Mapping[UUID, str],
+class Issuance(NamedTuple):
+    receipt_id: UUID
+    category: str
+    scored_at: datetime
+
+
+def category_gate(category: str, decisions: Iterable[Decision | Issuance], finals: Mapping[UUID, str],
                   sources: Mapping[UUID, EvidenceSource] | None = None,
                   *, empty_basis: EvidenceSource = "reported") -> Gate:
     window = sorted((d for d in decisions if d.category == category), key=lambda d: (d.scored_at, d.receipt_id))[-100:]

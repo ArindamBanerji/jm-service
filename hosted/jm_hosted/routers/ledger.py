@@ -15,8 +15,8 @@ from sqlalchemy import case, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.auth import require_role, tenant_id
-from jm_hosted.billing.tiers import tier
-from jm_hosted.db.models import billing_accounts, decisions, ledger_events, monthly_usage, observations, spaces
+from jm_hosted.billing.metering import usage_snapshot
+from jm_hosted.db.models import decisions, ledger_events, observations, spaces
 from jm_hosted.models import LedgerEntry, LedgerPage, Score, Verification
 
 router = APIRouter()
@@ -54,25 +54,19 @@ def _read_cursor(token: str, key: bytes, tenant: str, space: UUID) -> Cursor:
         raise HTTPException(400, "Invalid cursor") from None
 
 
-async def _require_space_access(session: AsyncSession, tenant: str, space_id: UUID) -> None:
-    now = datetime.now(timezone.utc)
-    # Entitlements carry across month boundaries until an effective plan change.
-    latest_plan = select(monthly_usage.c.plan).where(
-        monthly_usage.c.tenant_id == tenant, monthly_usage.c.month <= now.date().replace(day=1)
-    ).order_by(monthly_usage.c.month.desc()).limit(1).scalar_subquery()
-    account = (await session.execute(select(latest_plan.label("plan"), billing_accounts.c.account_status,
-        billing_accounts.c.pending_plan, billing_accounts.c.effective_at)
-        .select_from(spaces.outerjoin(billing_accounts, billing_accounts.c.tenant_id == spaces.c.tenant_id))
-        .where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)))).one_or_none()
-    if account is None:
+async def _require_space_access(session: AsyncSession, tenant: str, space_id: UUID, request: Request) -> None:
+    exists = await session.scalar(select(spaces.c.id).where(
+        spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)))
+    if exists is None:
         raise HTTPException(404, "Space not found")
-    if account.account_status == "past_due":
+    if getattr(request.state, "tenant_id", None) == tenant and hasattr(request.state, "plan"):
+        plan, status = request.state.plan, request.state.account_status
+    else:
+        snapshot = await usage_snapshot(session, tenant, datetime.now(timezone.utc))
+        plan, status = snapshot.plan, snapshot.account_status
+    if status == "past_due":
         raise HTTPException(402, "Account past due")
-    plan = account.plan
-    if (account.pending_plan and account.account_status != "pending_checkout"
-            and account.effective_at is not None and _utc(account.effective_at) <= now):
-        plan = account.pending_plan
-    if (plan or "free") == "free":
+    if plan == "free":
         raise HTTPException(403, "Full analytics requires an eligible plan")
 
 
@@ -95,7 +89,7 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
     order = (events.at, events.event_id, events.kind)
     scope = events.space_id == str(space_id)
     async with store.sessions() as session:
-        await _require_space_access(session, tenant, space_id)
+        await _require_space_access(session, tenant, space_id, request)
         key = request.app.state.settings.cursor_signing_key.strip().encode()
         position = _read_cursor(cursor, key, tenant, space_id) if cursor is not None else None
         if position is None:

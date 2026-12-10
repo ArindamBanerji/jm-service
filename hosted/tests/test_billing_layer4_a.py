@@ -33,7 +33,7 @@ class FakePaddle:
         self.calls.append(("customer", email))
         return "ctm_b3"
 
-    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str) -> tuple[str, str]:
+    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str, operation_id=None) -> tuple[str, str]:
         self.calls.append(("checkout", customer_id, tenant_id, plan))
         return "txn_b3", "https://checkout.paddle.test/b3"
 

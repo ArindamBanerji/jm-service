@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
-    checkout_intents, deliveries, metadata, meter_outbox, tenants, webhook_configs)
+    checkout_intents, deliveries, event_binding_index, metadata, meter_outbox, retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 
@@ -42,6 +42,7 @@ async def populate(store: PostgresStore) -> str:
         observed_at=now, verified_at=now, oracle_version="test", verdict="CONFIRM", executed_action="do",
         resolved_action="do", response={}))
     async with store.sessions.begin() as session:
+        await session.execute(insert(retired_subscriptions).values(tenant_id=tenant_id, subscription_id="sub_old_" + tenant_id))
         await session.execute(insert(webhook_configs).values(id=hook, space_id=sid, url="https://example.test",
             secret_ciphertext=b"fixture", events=["CONFIRM"]))
         await session.execute(insert(deliveries).values(id=str(uuid4()), hook_id=hook, observation_id=obs,
@@ -272,6 +273,7 @@ async def race_store(dialect: str, sqlite_url: str) -> AsyncIterator[PostgresSto
             async with engine.begin() as conn:
                 assert await conn.scalar(text("SELECT current_schema()")) == schema_name
                 await conn.run_sync(metadata.create_all)
+                await conn.run_sync(event_binding_index.create)
             yield store
         finally:
             await store.close()

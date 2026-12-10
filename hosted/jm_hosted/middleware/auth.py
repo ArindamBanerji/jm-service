@@ -9,11 +9,9 @@ from datetime import datetime, timezone
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from dakshineshwari_common.auth import hash_key, resolve_principal
-from sqlalchemy import select
-from jm_hosted.db.models import billing_accounts
 
-from jm_hosted.storage.postgres import PostgresStore
-from jm_hosted.billing.metering import current_plan
+from jm_hosted.storage.postgres import InactiveKey, PostgresStore
+from jm_hosted.billing.metering import usage_snapshot
 
 
 async def authenticate(request: Request, store: PostgresStore) -> Response | None:
@@ -26,10 +24,18 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     public_limits = {"/v1/auth/register": 10, "/v1/auth/recover": 5,
                      "/v1/auth/recover/confirm": 5}
     maximum = public_limits.get(route_path)
-    if maximum is not None:
+    registration = route_path == "/register" and isinstance(store, PostgresStore)
+    if registration or maximum is not None:
         pepper = request.app.state.settings.key_pepper
         address = request.client.host if request.client is not None else "unknown"
         ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
+        if registration:
+            retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))
+            if retry:
+                return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
+                                    headers={"Retry-After": str(retry)})
+            return None
+        assert maximum is not None
         allowed = await store.public_rate_limit(route_path, ip_hash, maximum,
                                                  datetime.now(timezone.utc))
         if not allowed:
@@ -45,9 +51,10 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     principal = await resolve_principal(authorization, pepper, store)
     if principal is None:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    now = datetime.now(timezone.utc)
     async with store.sessions() as session:
-        cidrs = (await session.execute(select(billing_accounts.c.allowed_cidrs).where(
-            billing_accounts.c.tenant_id == principal.tenant_id))).scalar_one_or_none()
+        snapshot = await usage_snapshot(session, principal.tenant_id, now)
+    cidrs = snapshot.allowed_cidrs
     if cidrs:
         try:
             client_ip = ipaddress.ip_address(request.client.host if request.client else "")
@@ -56,16 +63,15 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
             allowed = False
         if not allowed:
             return JSONResponse({"detail": "Request IP not in tenant allowlist"}, status_code=403)
-    now = datetime.now(timezone.utc)
-    usage = await store.usage(principal.tenant_id, now.date().replace(day=1))
-    if usage is not None:
-        plan = usage["plan"]
-    else:
-        async with store.sessions() as session:
-            plan = await current_plan(session, principal.tenant_id, now)
+    plan = snapshot.plan
     request.state.plan = plan
+    request.state.account_status = snapshot.account_status
     maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)
-    if not await store.rate_limit(principal.key_id, maximum, now):
+    try:
+        admitted = await store.rate_limit(principal.key_id, maximum, now)
+    except InactiveKey:
+        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    if not admitted:
         return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                             headers={"Retry-After": "60"})
     request.state.tenant_id = principal.tenant_id

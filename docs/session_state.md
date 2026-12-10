@@ -2876,3 +2876,418 @@ Before the change, authentication and provisioning read `KEY_PEPPER` in `middlew
 - The product `dlj_journal_admission` row still prevents enrollment after first admission. The same-file SHA-256 confirms the journal did not change between hashing and enrollment; it is not an independent historical witness. A product backup predating first admission still requires operator assurance that this is the intended legacy journal and no earlier erased intent was lost.
 - Tests: targeted tenant-erasure file 15 passed (four new parameter cases). DLJ root 521 passed (prior 517, +4). Hosted 384 passed, 4 skipped. Mypy clean on `jm_service.py`, `db/tenant_erasure.py`, `db/withdrawal.py`, `db/journal_checkpoint.py`. `git diff --check` clean.
 - Modified: `jm_service.py`, `tests/test_tenant_erasure.py`, `docs/session_state.md`. Final review read the complete changed admission function and new test function line by line and checked all four file/checkpoint combinations for both journals.
+
+## JM-FIX-2: Month Init + Logging + Workers + Billing Reconciliation
+
+- Date: 2026-12-08
+- Status: FAIL at the pre-change baseline gate.
+- Hosted baseline: pytest exited 1 on timeout during the 1,000-request PII scoring workload in hosted/tests/test_security.py (SEC4). Captured output showed 201 and 422 score responses and a main-thread stack in asyncpg/SSL write. Pytest exited before the suite summary. No post-change run.
+- Root baseline: pytest printed a failure at the position corresponding to tests/harness/scenarios/test_s28_s32.py::test_s30_domain_switch_with_detail_search_bulk_in_flight_duplicated_public_ids. After several minutes without further output, the run was interrupted. The assertion traceback and final counts were unavailable. Root regression was not run.
+- The baseline invocations overlapped on this machine. These results do not establish either failure's cause or whether it recurs in isolation.
+- P1 fixes 04, 05, 06, 07 and 08: pending at baseline.
+- Files modified: docs/session_state.md. Files created: none.
+- Mypy: clean on the unmodified hosted package (53 source files).
+
+## DLJ-FIX-2: Scoring, Revisions & Connector Batches (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: FAIL at baseline. Implementation stopped per the requested baseline gate.
+- DLJ root baseline: 520 passed, 1 failed. No post-change run.
+- Failure: `tests/harness/scenarios/test_s28_s32.py::test_s28_late_signup_after_same_tab_or_cross_tab_rotation` timed out at line 35. Playwright waited 30 seconds for the page reload to reach the load event.
+- Hosted baseline: 384 passed, 4 skipped, 0 failed.
+- P1 fixes 08 and 09: pending.
+- P2 fixes 10, 11, 12, 13, 14, 15, 57 and 61: pending.
+- Files modified by this task: `docs/session_state.md`. Files created: none.
+- Mypy: not run because no Python files changed.
+
+## CDK-C22: EX-1, EX-4, EX-8 Paired Replay
+
+- Date: 2026-12-08
+- Status: PASS for implementation, artifact generation and regression checks.
+- Root baseline: 521 passed -> 528 passed. CDK baseline: 8 passed -> 15 passed, including all 7 new single-space tests. Hosted baseline and regression: 384 passed, 4 skipped each.
+- Experiments run: EX-1, EX-4 and EX-8 completed across all five rooftops on the fixed seed panel 21, 22 and 23. The CLI seed selects the first seed of the panel.
+- EX-1: Across 15,000 matched appointments per arm, learning produced an 80.97% simulated show rate and 57.63% action accuracy. Frozen produced 79.25% and 80.55%, respectively.
+- EX-4: Across 4,710 mature leads per arm, learning produced 17.52% conversion and 67.75% action accuracy. Frozen produced 18.68% and 81.46%, respectively. The denominator includes deferrals and unsuccessful leads.
+- EX-8: All 30 paired holiday comparisons were censored. The longest interval had 53 decisions, below the 150 needed for three complete 50-case windows. No recovery-time ratio was estimable.
+- Replay: Used the installed GAE 0.9.2 direct score/update interface. Both arms rank eligible actions before the receipt enters the maturity queue. The simulator supplies evaluation labels. Only supported successful executed actions update eligible learning arms. Frozen centroids remained unchanged. Each series documents the replay conservation gate and contains per-category gate state, counts, coordinate changes and paired uncertainty.
+- Files created: experiments/cdk/replay.py, experiments/cdk/run.py, tests/cdk/test_single_space.py.
+- Artifacts: artifacts/cdk/seed-21/EX-1/series.json, artifacts/cdk/seed-21/EX-1/chart.png, artifacts/cdk/seed-21/EX-4/series.json, artifacts/cdk/seed-21/EX-4/chart.png, artifacts/cdk/seed-21/EX-8/series.json, artifacts/cdk/seed-21/EX-8/chart.png, artifacts/cdk/seed-21/manifest.json.
+- mypy: clean across all four experiments/cdk source files. Reviewed both runner modules, inspected the three rendered charts and verified all six artifact hashes.
+
+## DLJ-FIX-2: Scoring, Revisions & Connector Batches (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: PASS
+- DLJ root baseline: 522 passed, 6 deselected -> 545 passed, 0 failed in the unfiltered suite. The requested `-k "not test_s28"` excluded five tests in `test_s28_s32.py` and one S28 rerun because of the known Playwright reload timeout. All six ran in final verification. This change adds 17 test cases.
+- Hosted regression: baseline 384 passed, 4 skipped, 0 failed. The same committed hosted tree repeated at 384 passed, 4 skipped. The final shared working tree, including 21 additional hosted cases from concurrent work, passed 405 with 4 skipped and 0 failed. This change touched no hosted files.
+- P1 fixes: 08 PASS. An indexed projection maintains effective evidence and lifetime totals, and scoring reads bounded first and last windows per category. A 10,000-observation correction matched ordered replay, PostgreSQL used the window indexes, and both batch routes read the gate snapshot once. 09 PASS. Established PostgreSQL projects score independently and settle quota atomically under a commit-time entitlement check. The concurrent-project, cancellation and in-flight erasure tests passed. Initial provisioning and new alias allocation retain their respective serialization.
+- P2 fixes: 10 and 13 PASS for effective-revision reads, single-query heads, and controlled errors for missing links and cycles. 11 PASS for the 100-task prediction limit, 30-second DB deadline, atomic rollback and task-ID retry. 12 PASS for indexed 409/503 batch responses and rollback. 14 PASS for both retention-flag replay orders and original TTL preservation. 15 PASS for stable aliases during key rotation and after retiring the old key. 57 and 61 PASS for vocabulary-checked edits and explicit custom rejection actions.
+- Files modified: `auth.py`, `db/connection.py`, `db/entitlement.py`, `db/migrate.py`, `db/models.py`, `db/repository.py`, `label_studio.py`, `labeling_router.py`, `safety/preprocessor.py`, `trial_guard.py`, `tests/harness/browser/test_browser_contracts.py`, `tests/harness/scenarios/test_s28_s32.py`, `tests/test_content_ttl.py`, `tests/test_prelaunch.py`, `docs/session_state.md`.
+- Files created: `db/evidence_schema.py`, `safety/rotate_alias_keys.py`, `tests/test_scoring_batches.py`, `tests/test_scoring_scale.py`.
+- mypy: clean on the five requested modules and all 18 changed Python files.
+- Review: compared all 281 function bodies against the starting revision and reviewed the 66 new or changed bodies against the audit. Existing assertion expressions were preserved. Browser fixture tags and SQL observers were updated for the new vocabulary and lock behavior.
+- Review boundaries: P1 implementation `1acc345`, P1 migration and erasure coverage `9a050dc`, P2 implementation `929eaac`. Follow-up commits cover connector retry selection, category lookup scope and test fixtures.
+
+## JM-FIX-2: Month Init + Logging + Workers + Billing Reconciliation
+
+- Date: 2026-12-08
+- Status: PASS locally.
+- Hosted baseline: 384 passed, 4 skipped -> 405 passed, 4 skipped (+21). The baseline and final regressions each ran hosted first, then DLJ.
+- Root regression: 545 passed. The pre-change baseline was 528 passed. Concurrent DLJ work added 17 root cases during this task.
+- P1 04 PASS. Score, final verification and billing initialize the usage month under the tenant lock. Six PostgreSQL cases checked first verification and concurrent scoring across all three tiers, including counters and 10K/50K/250K quotas.
+- P1 05 PASS. The log handler uses one writer, one coalesced wakeup, a separate PostgreSQL pool, up to 1,000 queued rows plus one 50-row batch, a drop count, and a two-second default shutdown deadline. Tests exercised threaded producers, a stalled write, deadline cancellation, timer flush and PostgreSQL pool isolation.
+- P1 06 PASS. Invalid delivery ciphertext reaches dead letter through the attempt and lease fence. Poll failures roll back and retry with a delay capped at 60 seconds. Tests covered recovery and backoff reset, a corrupt delivery followed by a successful delivery, and a rejected database event alongside a valid one.
+- P1 07 PASS. Migration 017 adds indexed due times, attempt fencing and a terminal review flag. A worker claims up to 100 events for five minutes. Unresolved callbacks enter review after ten claims. Tests checked forward progress with 105 deferred callbacks, duplicate intake and terminal review eligibility.
+- P1 08 PASS. Migration 017 backfills typed provider watermarks in pages of 256 processed events. Processing advances a primary-key row for each applicable stream (up to two for a transaction linked to a subscription). Strictly newer timestamps advance the row. Tests covered empty and 512-event histories, stale and equal timestamps, pre-binding cancellation, backfill and deletion.
+- Files modified: hosted/jm_hosted/billing/metering.py, hosted/jm_hosted/billing/paddle.py, hosted/jm_hosted/db/models.py, hosted/jm_hosted/logging_handler.py, hosted/jm_hosted/routers/health.py, hosted/jm_hosted/storage/flows.py, hosted/jm_hosted/storage/postgres.py, hosted/jm_hosted/worker.py, hosted/migrations/versions/004_usage.py, hosted/tests/test_operations.py, hosted/tests/test_space_lifecycle.py, docs/session_state.md.
+- Files created: hosted/migrations/versions/017_billing_reconciliation.py, hosted/tests/test_month_boundary.py, hosted/tests/test_log_writer.py, hosted/tests/test_worker_resilience.py, hosted/tests/test_billing_watermark.py.
+- Review: checked the final modified files against findings 04–08. The two hardcoded readiness/migration test revision values track head 017. Revision 004 excludes the new fields when it copies current metadata to create the historical schema.
+- Mypy: clean across 53 hosted source files. Production migration and deployment are pending.
+
+## JM-FIX-3: P2 Batch — Storage, Safety & Middleware (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: FAIL at the pre-change hosted baseline. Implementation stopped at the requested baseline gate.
+- Hosted baseline: `python -m pytest tests/ -q --timeout=120` in `hosted/` exited 1. Pytest emitted a failure marker before the 120-second timeout in `tests/test_security.py::test_sec4_pii_requests_leave_no_logs_responses_or_rows`. The timeout dump showed the main thread in an asyncpg SSL write during the multi-key scoring workload. The process exited before the failure summary, so the earlier failure's identity, final totals and underlying cause are unconfirmed.
+- Root regression and mypy: not run. Findings and test delta: audit incomplete, zero fixes or tests applied.
+- Files modified by JM-FIX-3: `docs/session_state.md` only. Files created: none.
+- Confirmed contract for resumption: one shared fixed-minute budget per tenant across all keys, Free 60, Pro 600, Scale 3,000. Update the multi-key load test accordingly. Operator set-tier already validates the requested tier, writes the billing state and appends its audit operation in the same transaction.
+
+## DLJ-FIX-3: Webhook Dispatch & Maintenance (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: FAIL at the pre-change baseline. Stopped implementation as requested.
+- DLJ root baseline: 538 passed, 6 deselected, 1 setup error. The requested `-k "not test_s28"` excluded six cases for the known Playwright flake. No post-change run.
+- Baseline error: `tests/harness/test_prompt_e_webhooks.py::test_worker_crash_after_fourth_attempt_never_sends_a_fifth`. The `wire` fixture timed out while asyncpg waited for the PostgreSQL SSL negotiation response. The test body did not execute. Pytest reported 7:39:02 elapsed across an observed clock gap.
+- Hosted baseline: 405 passed, 4 skipped, 0 failed.
+- P1 fixes: 16 pending.
+- P2 fixes: 17, 18, 19, 20, 21, 59 and 66 pending.
+- Confirmed API contract for implementation: return 202 by default from the test-delivery endpoint and update the six existing 201 expectations. Keep the event ID and delivery ID.
+- Files modified by this task: `docs/session_state.md`.
+- Files created: none.
+- mypy: not run. No Python files changed.
+
+## CDK-C23: EX-5 Fixed Operations Fan-Out
+
+- Date: 2026-12-08
+- Status: FAIL at the pre-change baseline. Implementation stopped as requested.
+- Root baseline: 538 passed, 1 failed, 6 deselected with `-k "not test_s28"`. In `tests/harness/test_prompt_a_projects.py::test_roles_by_payer_access_matrix[cancelled-reviewer]`, asyncpg raised `TimeoutError` while opening a PostgreSQL connection.
+- CDK baseline: 15 passed. Hosted baseline: 405 passed, 4 skipped.
+- EX-5 was not run. Per-space accuracy and the scheduling delta are unmeasured. No new source, test, or artifact files were created. Post-change regressions and mypy were not run.
+
+## JM-FIX-3: P2 Batch — Storage, Safety & Middleware (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: FAIL at the DLJ pre-change baseline. Both baselines ran sequentially before any edits.
+- Hosted baseline: 404 passed, 4 skipped, 1 deselected, 0 failed in 572.30s. The requested `-k "not test_sec4_pii"` excluded `test_sec4_pii_requests_leave_no_logs_responses_or_rows` for the known asyncpg SSL timeout.
+- DLJ root baseline: 544 passed, 1 failed in 1202.06s. The unfiltered run failed in `tests/harness/scenarios/test_s28_s32.py::test_s30_domain_switch_with_detail_search_bulk_in_flight_duplicated_public_ids`. AnyIO surfaced `ConnectionResetError: [WinError 10054]` from the Windows asyncio proactor during `self._sock.shutdown(socket.SHUT_RDWR)`. The traceback does not identify the peer that reset the connection.
+- Findings: the baseline stop condition prevented completion of the audit and fixes. P2/P3 totals and post-change test counts are pending.
+- Files modified by this run: `docs/session_state.md`. Files created in the repository: none. Source and test changes: zero.
+- Mypy and post-change regressions: not run.
+
+## CDK-C23: EX-5 Fixed Operations Fan-Out
+
+- Date: 2026-12-08
+- Status: PASS for EX-5. All root cases passed across the regression and its targeted retry.
+- Root baseline: 527 passed, 18 deselected using `-k "not test_s28 and not test_roles_by_payer_access_matrix"`. The two patterns excluded 6 S28 cases and 12 role-by-payer cases. The earlier failed baseline is recorded above.
+- Root regression: 552 collected without exclusions (527 baseline passes + 18 restored cases + 7 new tests). The full invocation had 542 passed and 10 database setup errors while PostgreSQL reported shutdown. All 10 affected prelaunch/preprocessor tests passed on a targeted retry after hosted completed.
+- CDK tests: 15 baseline -> 22 passed, including all 7 EX-5 tests. Hosted regression: 405 passed, 4 skipped, matching baseline. Mypy: clean across 5 CDK source files.
+- Seed 21 per-space accuracy for both schedules: upsell 389/700 (55.57%), dispatch 537/700 (76.71%), parts 99/700 (14.14%). Weighted aggregate 1,025/2,100 (48.81%). Fan-out minus sequential: 0.00 percentage points. All 6,300 paired actions agreed across seeds 21, 22 and 23.
+- Evidence routing: on the chronological held-out 20% of seed 21 repair orders, connected minus upsell-only match rates were 0.00 pp for upsell, -6.43 pp for dispatch and +1.43 pp for parts. The connected arm did not improve all three KPIs. Measurements concern decision quality on fictional data.
+- Files created: `experiments/cdk/fan_out.py`, `tests/cdk/test_fan_out.py`. Modified: `experiments/cdk/run.py` for authorized EX-5 dispatch and this session state.
+- Artifacts in `artifacts/cdk/seed-21/EX-5/`: `upsell_series.json`, `dispatch_series.json`, `parts_series.json`, `aggregate_chart.png`, `manifest.json`. Verified all four output hashes and inspected the rendered chart.
+- Review: traced each function, the per-space clocks and scorer allocation, the barrier after scoring a linked order, receipt-specific verification and retry, gate snapshots, and held-out centroid immutability. Executed `python -m experiments.cdk.run --experiments 5 --seed 21`.
+
+## DLJ-FIX-3: Webhook Dispatch & Maintenance (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: PASS
+- DLJ root baseline: 538 passed -> 559 passed, 7 deselected, 0 failed. The Playwright filter `not test_s28` deselected six cases. The known asyncpg SSL setup timeout described as `test_webhook_recovery` is collected as `tests/harness/test_prompt_e_webhooks.py::test_worker_crash_after_fourth_attempt_never_sends_a_fifth`. The baseline and final root runs kept the requested `-k` expression and explicitly deselected that node. This work added 14 webhook tests. Seven additional tests in `tests/cdk/test_fan_out.py` appeared independently between baseline and final collection.
+- Hosted regression: 405 passed, 4 skipped at baseline -> 405 passed, 4 skipped, 0 failed. This change is confined to DLJ root.
+- P1 fix: 16 PASS. Four continuously replenished send slots share a database lease budget across workers, with one send in flight per endpoint. The 200-delivery/10-endpoint test verified FIFO and continued fast-endpoint progress with both a stalled receiver and blocked maintenance.
+- P2 fixes: 17, 18, 19 PASS. Claims serve the least-recently-served eligible endpoint. Retries use bounded jitter, capped Retry-After and durable cooldown. Each endpoint earns two send permits per second with burst capacity four. Terminal history and orphan events are pruned outside the claim transaction in separately committed pages (30 days and 256 rows per table per page by default). The 10,000-delivery test verified bounded deletes and continued claims.
+- P2 fixes: 20, 21 PASS. Identical configuration updates preserve work. Destination changes fence old leases. Health uses an indexed latest-attempt lookup on the requested endpoint page. The mounted test endpoint commits the event and delivery and returns HTTP 202 with both IDs. All six previous 201 expectations now assert 202. Production registration and sending require a public HTTPS destination on port 443, including a fresh address check at send time.
+- P2 fixes: 59, 66 PASS. Individual maintenance jobs acquire renewable database leases and resume when due after restarts. Versioned per-project wrapping keys support legacy Fernet ciphertext and in-place rewrapping. A missing wrapping key leaves a queued delivery pending without spending a receiver attempt. HMAC-SHA256 still signs the exact stored body. The rotation procedure is in the product design.
+- Backpressure policy: while a failing endpoint has 1,000 open deliveries, further business events remain in the event ledger. The endpoint skips those deliveries and exposes the count in `skipped_while_backlogged`. Other subscribers continue normally.
+- Additional scheduler audit coverage: trial email is claimed per key, sent outside the database transaction, and retried with the same provider idempotency key. Added indexes for the cancellation watermark and subscription lookup.
+- Files modified: `scheduler.py`, `db/migrate.py`, `db/models.py`, `db/repository.py`, `email_service.py`, `webhook_router.py`, `webhook_security.py`, `test_scheduler.py`, `tests/harness/test_prompt_e_webhooks.py`, `tests/test_prompt_f.py`, `docs/design/dlj_product_design_v1.md`, `docs/session_state.md`.
+- Files created: `db/webhook_store.py`, `tests/test_webhook_dispatch.py`, `tests/test_webhook_lifecycle.py`.
+- mypy: clean after individual Python edits and in the combined 13-file check. The mounted router is `webhook_router.py` and the transactional event producer is `db/repository.py`. Those are the implementation paths checked for the two `routers/` paths named in the prompt.
+- Verification: 15 selected dispatch, migration, retry and lifecycle checks also passed on SQLite. Reviewed the final Python files against the audit and the endpoint contract. Commits `6b402d0` (P1) and `317a53e` (remaining implementation, tests and operating contract).
+
+## JM-FIX-3: P2 Batch — Storage, Safety & Middleware (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: PASS
+- Findings: 30 addressed (24 P2, 6 P3). The [hosted findings report](../hosted/docs/jm_fix_3_findings.md) records the original file, line, evidence, impact, fix and regression coverage. JM-09 was already fixed by migration 016. JM-33 is confirmed policy and is excluded from the defect count.
+- Hosted baseline: 405 passed, 4 skipped, 0 reruns. Final: 444 passed, 4 skipped, 0 reruns. Net change: +39 passing tests. The PII workload ran in both suites.
+- Root regression: 566 passed at baseline (0 reruns) → 566 passed, 0 failures, 0 reruns.
+- Contract: Free/Pro/Scale share 60/600/3,000 authenticated requests per UTC minute across all keys of a tenant. The load test alternates two keys and checks both the common ceiling and a separate tenant’s independent allowance.
+- Late outcomes: a final outside the latest 100 category issuances is persisted and counted exactly once, including replay. With an open gate, that final leaves the scorer checkpoint and revision unchanged. The test exercises the HTTP verification path. Scoring, training eligibility and conservation formulas are preserved.
+- Existing contracts: set-tier validates and audits in one transaction. Paid tenants retain read-only JEV access while past due. Direct ledger callers resolve current entitlement from the database when there is no middleware snapshot. These last two cases surfaced in the first post-change hosted run (438 passed, 2 failed, 4 skipped, 2 reruns) and were fixed before final verification.
+- Migration: 018 is required to preserve outstanding per-key usage when switching to a shared tenant primary key, index case-folded email and cleanup, and retain checkout operation and historical subscription identities. A canonical email collision stops the upgrade for explicit resolution. Local PostgreSQL and SQLite regression fixtures exercised the migration. Deployment was outside this run.
+- Files modified: `hosted/migrations/versions/001_spaces.py`, `hosted/migrations/versions/004_usage.py`, `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/billing/metering.py`, `hosted/jm_hosted/common/pii_validator.py`, `hosted/jm_hosted/safety/audit.py`, `hosted/jm_hosted/scoring/gate.py`, `hosted/jm_hosted/models.py`, `hosted/jm_hosted/storage/purge.py`, `hosted/jm_hosted/storage/postgres.py`, `hosted/jm_hosted/routers/register.py`, `hosted/jm_hosted/billing/paddle.py`, `hosted/jm_hosted/middleware/auth.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/routers/usage.py`, `hosted/jm_hosted/routers/jev.py`, `hosted/jm_hosted/routers/ledger.py`, `hosted/jm_hosted/routers/webhooks.py`, `hosted/jm_hosted/routers/spaces.py`, `hosted/jm_hosted/routers/verify.py`, `hosted/jm_hosted/routers/compat.py`, `hosted/jm_hosted/routers/score.py`, `hosted/jm_hosted/routers/admin.py`, `hosted/jm_hosted/worker.py`, `hosted/jm_hosted/routers/health.py`, `hosted/tests/test_auth.py`, `hosted/tests/test_security.py`, `hosted/tests/test_recovery.py`, `hosted/tests/test_billing.py`, `hosted/tests/test_checkout_validation.py`, `hosted/tests/test_billing_layer4_a.py`, `hosted/tests/test_tenant_purge.py`, `hosted/tests/test_operations.py`, `hosted/tests/test_space_lifecycle.py`, `hosted/docs/api.md`, `docs/session_state.md`.
+- Files created: `hosted/migrations/versions/018_tenant_admission.py`, `hosted/tests/test_admission_and_usage.py`, `hosted/tests/test_admission_postgres.py`, `hosted/tests/test_checkout_reconciliation.py`, `hosted/docs/jm_fix_3_findings.md`.
+- Review: reread the final modified functions and checked the 100-issuance gate, checkpoint, billing reconciliation, tenant lock order, shared rate windows, pagination and disclosure boundaries.
+- mypy: clean across 53 hosted source files. Ran `python -m mypy hosted/jm_hosted/ --config-file pyproject.toml` after each file change.
+
+## CDK-C24: EX-6 Fleet Transfer
+
+- Date: 2026-12-08
+- Status: PASS for implementation and regression verification. The prespecified hypotheses of higher initial action accuracy and earlier local gate opening were not supported by the dealer fixtures.
+- Root: 566 passed at baseline -> 571 passed (0 reruns in either suite). Five new EX-6 tests passed.
+- Hosted: 444 passed, 4 skipped at baseline -> 459 passed, 4 skipped (0 reruns in either suite). The shared hosted suite grew between collections. C24 changed no hosted files. All four baseline/regression invocations used the unfiltered §2 command.
+- Findings: tested manual equal-rooftop aggregation with permuted named axes, supported and unsupported coordinates, fresh warm/cold initialization, source and target isolation, and gate-opening measurement on a controlled stream. Only each executed action's mature, supported outcome within the conservation window can update the scorer. A frozen snapshot scores the same panel at every checkpoint without issuing local receipts.
+- Decisions: four AIVA source scorers complete their simulated historical streams before Toyota onboarding. Each contributes one quarter to the prior, substituting 0.5 for unsupported coordinates. The JSON records source tensors, update counts and coordinate coverage. Use the first 400 chronological Toyota cases per seed for local learning and the final 100 for evaluation. The mismatch sensitivity substitutes the 45 designated Rural Chevy cases for its 135 matched cases while retaining the other three dealers.
+- Results: first category gate opened at 73, 79 and 76 local decisions for seeds 21, 22 and 23 respectively, identical across matched-transfer, cold and mismatch arms. Mean panel accuracy before target feedback was 57.67% matched transfer, 84.33% cold and 53.67% mismatch. After 400 local decisions it was 52.33%, 50.67% and 48.67% respectively. The absolute matched-versus-cold gap narrowed on every seed. Final paired mean difference +1.67 percentage points, descriptive 95% t interval [-20.87, +24.21]. The positive-control gate test uses a deliberately helpful prior and is separate from these measured results.
+- Files modified: experiments/cdk/run.py and docs/session_state.md.
+- Files created: experiments/cdk/fleet_transfer.py, tests/cdk/test_fleet_transfer.py, artifacts/cdk/seed-21/EX-6/series.json, chart.png and manifest.json (all three artifacts in EX-6).
+- Verification: ran the requested EX-6 CLI, verified output SHA-256 hashes, inspected the chart and reviewed every function in the changed Python files. Confirmed disjoint local and panel IDs, 100 panel scores per checkpoint, and empty/closed initial gates.
+- Migrations: none.
+- mypy: clean for all three changed Python files.
+
+## DLJ-FIX-4: Analytics, Queues, Billing & Lifecycle (find-all-fix-all)
+
+- Date: 2026-12-08
+- Status: PASS
+- Root: 597 passed (reruns: 0). Baseline 566 passed, 0 reruns. Added 26 regression cases. Five CDK fleet-transfer cases appeared independently between runs.
+- Hosted: 459 passed, 4 skipped (reruns: 0). Baseline 444 passed, 4 skipped, 0 reruns. Fifteen additional hosted tests appeared independently. This work changed DLJ root only.
+- Findings 22 and 23: PASS. Confusion groups the original/current category pairs in SQL and preserves human and prediction attribution. Both agreement endpoints select a bounded set of annotators before grouping shared ratings.
+- Findings 24–31: PASS. Daily and lifetime throughput use indexed projections of original scoring events, with interval corrections for out-of-order writes and date boundaries. Compounding preserves the final accuracy within a point budget. Sampling persists deterministic ranks by project and engine geometry. Pending supports indexed keyset reads and optional totals. Prediction summaries project consent-checked previews in SQL. Non-overlap is nullable. The project list uses scoped indexed existence checks.
+- Findings 32–34 and 65: PASS. POST reserves one purchase before calling Paddle. GET retrieves it. Signed transaction creation reconciles a lost response. Expiry alone cannot release a payable operation. A signed cancellation or an applied purchase closes it. Subscription occurrence time determines purchase eligibility and a freshly signed redelivery can apply a delayed event. The signing tolerance defaults to 300 seconds. Unique configured price IDs take precedence across line items, with single-product-name compatibility for historical payloads without price IDs.
+- Findings 35 and 36: PASS. Verified the notice claim, idempotent email and short transactions from FIX-3. Retained its subscription and cancellation indexes. At 100K subscriptions and audit rows, each indexed lookup touched four shared blocks. An applied duplicate made two primary-key queries and zero historical key lookups.
+- Findings 63 and 70: PASS. Degenerate kappa is null and the pair reports raw agreement and overlap. Missing or unreadable engine snapshots pause SLA availability and set a repair flag. Restoring a qualifying snapshot re-enables an eligible project. Scoring, learning and conservation thresholds are unchanged.
+- Scale verification: In a disposable PostgreSQL schema, an indexed 50-row keyset page visited 52, 53 and 53 shared blocks at 10K, 100K and 1M pending labels. Three concurrent confusion requests over 1M verified observations returned 73 bytes each. The application process used 18.53 MiB above its starting RSS during those requests. A window of one returned 255 points with final count 1,000,000 and accuracy 0.5. In sparse and dense 512-annotator projects the 32-name page was 15,727 and 13,327 bytes respectively. The first warmup rank build took 61.05 s for 1M pending labels. The cursor page containing ranks 999,951–1,000,000 took 0.453 s. Cache construction still scales with backlog when the engine geometry changes. The seven-day throughput read took one shared block at 10K, 100K and 1M historical scores, with an unchanged two-event window and exact lifetime totals. The final project-list query used the existing unique domain/label index and read 5, 7 and 7 label blocks for an empty and populated project at the same sizes. The initial unordered existence probe reached 11,369 blocks at 1M.
+- Decisions made: Preserve existing offsets and default pending count headers. The default agreement page has 24 annotators and up to eight category matrices. Named filters expose additional detail. The POST operation key is optional for existing callers. A new checkout with an uncertain provider result stays reserved until reconciliation. Paddle destinations must subscribe to transaction.created and transaction.canceled alongside the subscription events. Validation used local provider fixtures.
+- Migrations: Revision 4. Ran the upgrade entry point against disposable SQLite. Tested downgrade and re-upgrade with existing scores, and the two-process PostgreSQL S25 scenario. The new index expressions and rollup triggers have PostgreSQL and SQLite implementations.
+- Additional verification: The frontend production build passed. All 32 standalone billing/account checks passed after moving two synthetic purchase timestamps inside their actual checkout intervals. Both database dialects exercised the new analytics and billing cases. An intermediate root run caught a disconnected-mode caller of the checkout getter. Response-header injection now preserves that caller's signature and its regression passes.
+- Files modified: `analytics_router.py`, `billing.py`, `dashboard_router.py`, `db/migrate.py`, `db/models.py`, `docs/design/dlj_annotation_ui_design_v2.md`, `docs/design/dlj_product_design_v1.md`, `docs/session_state.md`, `frontend/dist/index.html`, `frontend/src/api.ts`, `frontend/src/pages/AnalyticsPage.tsx`, `frontend/src/pages/PredictionReviewPage.tsx`, `labeling_router.py`, `projects_router.py`, `test_account.py`, `test_billing.py`, `test_billing_fixes.py`, `test_ops_e2e.py`, `tests/harness/contracts/test_billing.py`, `tests/harness/fixtures/factory.py`, `tests/harness/scenarios/test_s01_s06.py`, `tests/harness/scenarios/test_s07_s14.py`, `tests/harness/test_r2_fixes.py`, `tests/test_prediction_withdrawal.py`, `tests/test_prelaunch.py`, `tests/test_release_gate.py`.
+- Files created: `db/agreement.py`, `db/analytics_schema.py`, `tests/test_analytics_queue_scale.py`, `tests/test_checkout_lifecycle.py`.
+- mypy: clean across all 23 changed Python files. Checked each Python edit individually and ran the combined check.
+
+## JM-FIX-4: Remaining hosted audit findings
+
+- Date: 2026-12-08
+- Status: PASS (local implementation and regression).
+- Root: 566 passed at baseline (0 reruns). Final unfiltered run: 597 passed, 0 reruns. Other work added 31 root cases. The first full root regression had 596 passed, 1 failed and 2 reruns on an intermediate root checkout signature. The affected disconnected-checkout case passed directly after the concurrent signature change. S25 also passed independently. The standalone integration suite passed all 31 cases with an isolated, migrated SQLite labeling database and configured withdrawal journal. Earlier standalone setup attempts lacked the journal and then the migrated schema.
+- Hosted: 444 passed, 4 skipped at baseline (0 reruns). First full regression: 459 passed, 4 skipped, 0 reruns. Final full regression: 461 passed, 2 skipped, 0 reruns, including 15 new cases and two existing PostgreSQL erasure races enabled against the local test database. The remaining skips were the separately configured PostgreSQL migration fixture and a DLJ-only restore scenario.
+- Scope: Compared all 59 numbered audit entries with FIX-1, FIX-2 and the FIX-3 findings ledger. FIX-3 included 29 numbered defects and one additional snapshot issue. Its ledger separately verified JM-09 and the JM-33 learning policy. Twenty numbered entries remained.
+- JM-17: API, worker and independent journal PostgreSQL pools have separate size, overflow and acquisition time limits. The runbook accounts for concurrent replicas, the single log writer and dedicated replay connections.
+- JM-23, JM-24: Revision 019 backfills event-to-binding hashes in keyset pages and indexes them. Intake records bindings in the event transaction. Erasure preserves the independent binding journal, removes legacy cancellation FK holders before matching events, and serializes startup replays. The operator queue reads 256 ordered tombstones per page.
+- JM-27, JM-37, JM-50, JM-51: Billing polls independently of four bounded delivery loops. The shared HTTP client preserves pinned-IP and TLS host validation with a total send deadline. Worker startup validates dispatch keys. New hook envelopes use tenant-derived wrapping keys and a key identifier. Legacy tokens remain readable and the rotation command rewraps stored secrets. Separate indexed pages handle pending cancellation and expired leases. The worker prunes 30-day log history without new writes. Terminal webhook records retain the existing investigation policy.
+- JM-32, JM-42, JM-43, JM-47, JM-48: Revision 012 restores persisted JSON provenance and rejects rollback that loses an attested-only policy. Revision 019 repairs earlier mismatches. Historical table definitions are frozen. The PostgreSQL namespace and journal provisioning locks precede first DDL. Readiness checks the hosted head, and the runbook stages a drained single-version cutover. Autogeneration includes the tenant and operational metadata collections and limits reflection to owned tables.
+- JM-40, JM-45, JM-46: Cache the evidence registry by configuration and decoded public keys with bounded capacity. The log handler exposes its last committed flush alongside the existing drop count and shutdown deadline. Checkpoints carry the master-key version and score/verify retries use the version recorded at issuance. The rotation command verifies existing MACs and re-signs checkpoints without modifying the scorer revision or decision commitments.
+- JM-52, JM-53, JM-55, JM-59: Signup reserves an inactive key and activates the newest reservation once, within 15 minutes, following successful delivery. Retries recover from an interrupted send. Production journal enrollment is explicit, records a deployment identity, rejects product/journal aliases, and validates before replay. Paddle intake limits the exact signed byte stream to 1 MiB and validates nested fields before catalog filtering.
+- Decisions: JM-44 deferred under §3 because enterprise entitlements and dealer topology require a product decision. Retail plan limits and scorer/gate rules were preserved. Kept the existing emailed-key contract and the tested empty, unadmitted SQLite development bootstrap. Production restore of a pre-enrollment backup uses the independently recorded journal UUID. Month rollover paths still resolve entitlement through the shared initializer.
+- Migration: 019_hosted_operations, implemented in hosted/jm_hosted/db/migrate.py and registered in the existing hosted Alembic chain after 018. The root db/migrate.py belongs to DLJ. Both migration directions were exercised locally. Deployment and fleet capacity measurements remain outside this run.
+- Verification: A populated SQLite 018→019→018→019 round trip retained 520 indexed event bindings. On a 20,000-row delivery history, SQLite used the hook/state index for pending cancellation and the partial lease-expiry index for expired work. Two simultaneous PostgreSQL first migrations and two independent journal enrollments converged. Two replays completed, a second hostname for the product database was refused, and PostgreSQL autogeneration reported no new upgrade operations at head. A worker lifecycle check ran billing with four blocked delivery slots sharing one client and verified cleanup on cancellation.
+- Review: Checked the final hosted implementation and migration paths against the audit, including legacy data, tenant isolation, provider-event ownership, retry and commit ordering, key selection and restore admission. The first focused rollback fixture encountered revision 018's existing guard for an unbound historical subscription. The fixture now binds the subscription before exercising revision 012.
+- mypy: Clean across all 28 changed Python files after individual and combined checks.
+- Files modified: `docs/session_state.md`, `hosted/docs/runbook.md`, `hosted/docs/tenant-erasure.md`, `hosted/jm_hosted/config.py`, `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/logging_handler.py`, `hosted/jm_hosted/purge.py`, `hosted/jm_hosted/routers/auth.py`, `hosted/jm_hosted/routers/billing.py`, `hosted/jm_hosted/routers/health.py`, `hosted/jm_hosted/routers/webhooks.py`, `hosted/jm_hosted/scoring/evidence.py`, `hosted/jm_hosted/storage/database_url.py`, `hosted/jm_hosted/storage/erasure.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/jm_hosted/storage/postgres.py`, `hosted/jm_hosted/storage/purge.py`, `hosted/jm_hosted/worker.py`, `hosted/migrations/env.py`, `hosted/migrations/schema.py`, `hosted/migrations/versions/007_ledger_snapshot.py`, `hosted/migrations/versions/012_evidence_policy.py`, `hosted/tests/test_operations.py`, `hosted/tests/test_space_lifecycle.py`, `hosted/tests/test_tenant_purge.py`.
+- Files created: `hosted/jm_hosted/db/migrate.py`, `hosted/jm_hosted/rotate_keys.py`, `hosted/jm_hosted/safety/hook_keys.py`, `hosted/migrations/historical_tables.py`, `hosted/migrations/versions/019_hosted_operations.py`, `hosted/tests/test_hosted_operations.py`.
+
+## CDK-C25: Parts inventory, pricing and recall outreach
+
+- Date: 2026-12-09
+- Status: PASS for implementation, regressions and reproducibility. The fixtures did not demonstrate strict dead-stock or appraisal-dispersion reduction.
+- Root: 597 passed (4 reruns) at baseline → 604 passed (2 reruns), zero failures. CDK: 27 → 34 passed, including all seven new focused tests.
+- Hosted: 459 passed, 4 skipped in the default baseline. With the local PostgreSQL purge concurrency fixture enabled, baseline and final were each 461 passed, 2 skipped, zero reruns.
+- EX-2: Mean group fill was 42.05% learning versus 39.87% control, with 275.3 versus 286.3 stockout dealer-days per seed. Fill improved on all three seeds. Both policies finished with $0 dead stock. C21 supplies four parts categories and no SKU catalog or costs. Each category is one stocked item at a synthetic $1/unit, and all four had demand within the trailing 90 days. The ledger uses shared C21 demand and 1–7 day supplier leads, 275 warm-up days, and a final 90-day measurement window. Control replenishes inventory position to a fixed par of 12. Learning uses targets of 6, 12 or 18.
+- EX-3: The agreed protocol uses C21 appraisal band midpoints in USD, observed net proceeds for sold-case error and 90 days for unsold time to sale. Across 858 complete matched triples, mean within-vehicle SD was $21.52 learning versus $0 control. The three learning seed values were $0, $17.92 and $46.64. The frozen middle band has an identical midpoint for every appraiser of a matched vehicle. Six incomplete vehicle groups were omitted only from dispersion. Mean sold-case absolute error was $1,022.76 versus $1,839.98, below twice control on every seed. Mean time to sale was 29.43 versus 56.94 days, counting all 2,580 appraisals per arm, including 233 versus 563 unsold.
+- EX-7: Each seed replayed 1,200 eligible vehicles with the same remedy availability and required-notice assumption. Across 3,600 contacts per arm, learning produced 1,358 bookings (37.72%) and 923 completions (25.64%). Round-robin control produced 1,266 bookings (35.17%) and 865 completions (24.03%). Seed 23 completion was 0.50 percentage points lower with learning. The series retains every seed and separate dealer/channel numerators, denominators, rates and paired uncertainty.
+- Evidence: Both arms select before outcome disclosure. Learning uses SDK CompoundingScorer with C22's recent-category gate on schema-ordered factors. Successful executed actions train only on supported, mature receipts. Parts uses the first realized same-item demand after lead time. Pricing uses an observed sale within 10% of net proceeds. Recall uses a booked and completed remedy. Each series records gate snapshots, abstentions, unsupported and unresolved evidence. Mean action accuracy (learning/control) was 38.05%/40.68% for EX-2, 70.93%/27.98% for EX-3 and 59.83%/42.78% for EX-7.
+- Files modified: `experiments/cdk/run.py`, `docs/session_state.md`.
+- Files created: `experiments/cdk/inventory.py`, `experiments/cdk/business.py`, `experiments/cdk/business_export.py`, `tests/cdk/test_parts_pricing_recall.py`.
+- Artifacts: `artifacts/cdk/seed-21/EX-2/`, `artifacts/cdk/seed-21/EX-3/` and `artifacts/cdk/seed-21/EX-7/` each contain `series.json`, `chart.png` and `manifest.json`. The CLI seed selects the panel 21, 22 and 23. Manifests record fixture and output hashes, generator version, Git revision, source hashes and dependency versions.
+- Verification: Read the five changed Python files, inspected all three charts and checked accounting, denominators and completion bounds across all 45 dealer/seed/experiment combinations. An independent replay reproduced all nine output files byte-for-byte.
+- Migrations: none.
+- mypy: clean on all five changed Python files, both with the project configuration and with the requested skipped-import flags.
+
+## DLJ-FIX-5 — Auth, reports, legacy, rate limiting and client fixes
+
+- Date: 2026-12-09
+- Status: PASS. The request enumerated 27 distinct findings. All 27 are addressed. Deferred items: none.
+- Root: 604 passed at baseline (2 reruns). The initial invocation timed out before producing a count. The repeated unfiltered baseline completed. Final unfiltered run: 624 passed, 0 failed, 0 reruns. Added 20 regression cases.
+- Hosted: 461 passed, 2 skipped, 0 reruns at baseline and final verification. Both runs included the PostgreSQL erasure tests.
+- DLJ-37, 38, 39, 64, 71, 73: PASS. Startup warns about per-worker counters and restart resets. Anonymous budgets use route templates. Auth and rate admission share a request-scoped key identity and tier. Locked billing operations reread current database state. Enterprise has a 600 RPM budget. Access logging reuses the matched route and omits health probes.
+- DLJ-40, 41, 42, 43: PASS. Media model validation follows authentication. Project-management writes check membership before payer resolution and recheck under lock. Invitation acceptance enforces the issuer's current authority, including the owner-only admin rule. Consent enablement rechecks the locked actor and credential.
+- DLJ-44, 45, 46, 47, 48: PASS. The CSV parser enforces 10,000 rows and 64 factor columns before pandas allocation. JSON checks record counts before expansion. Invalid nested input returns 422 and malformed multipart returns 400. The 60-second timeout kills and reaps the report subprocess before releasing its slot. The report's reverification count uses a top-two probability gap below 0.1. Learning, scoring and conservation gate decisions retain their existing semantics.
+- DLJ-49, 50, 51, 52, 53: PASS. The client honors Retry-After up to 60 seconds with exponential fallback. Fingerprinted bundles have one-year immutable caching and the index revalidates. The legacy SQLite single-writer limitation is documented. Legacy domain pages default to 50 and allow up to 200. PostgreSQL pool size is configurable with DLJ_DB_POOL_SIZE, default 5 per process.
+- DLJ-54: PASS. Five concurrent customers exercise the HTTP path. Overall successful-batch p95 must be below 500 ms and last-batch p95 below twice first-batch p95. Trial quota responses are recorded separately. A standalone run measured 425.3 ms with all 1,065 journey assertions passing. An intermediate full run measured 615.7 ms and 512.2 ms while other verification was running. Both latency assertions passed on the first attempt in the final suite. PostgreSQL batches coalesce label and snapshot writes under the existing project lock. The batch regression compares scores, counters and versions against single-item requests and checks rollback on conflict.
+- DLJ-56, 60, 62, 67, 69, 72: PASS. Factor names use the PII validator. Prediction keys include project ID, canonical import hash and UTC epoch minute. A caller can supply the original minute when retrying across a minute boundary. Legacy scoring logs and rejects non-finite factors with 422. Invalid legacy connector configuration produces DEGRADED health and can be repaired before import. The compatibility test explicitly opts in to retained text. Streaming upload summaries return chunk_count and release acknowledged receipts. UploadError retains the uncertain chunk and its key.
+- Verification: Root and hosted suites passed without exclusions. Targeted checks covered cancellation and child reaping, malformed multipart, PDF output, actor cleanup races, report metadata projection, PostgreSQL batch rollback and the advisory SQLite path. Static asset headers and an overridden PostgreSQL pool size were checked locally.
+- Files modified: `auth.py`, `rate_limit.py`, `combined_app.py`, `projects_router.py`, `label_health/api.py`, `label_health/analyze.py`, `safety/preprocessor.py`, `backend/static/dlj_client.py`, `jm_service.py`, `db/connection.py`, `label_studio.py`, `labeling_router.py`, `db/repository.py`, `test_tasks.py`, `tests/test_full_cycle_load.py`, `tests/test_dlj_rate_limit.py`, `tests/test_combined_app.py`, `tests/harness/scenarios/test_s01_s06.py`, `tests/test_preprocessor.py`, `tests/test_prompt_f.py`, `docs/codex_prompt_guidelines.md`, `docs/session_state.md`.
+- Files created: `tests/test_dlj_fix_5.py`.
+- Migrations: none. Frontend source files changed: none.
+- mypy: clean on all 21 changed Python files using both the project configuration and `--follow-imports=skip --no-error-summary`.
+
+
+## Entity Memory Design Review + Execution Plan (Astra)
+
+- Date: 2026-12-10
+- Input: `docs/design/jm_entity_memory_design_v2.md`
+- Output: `docs/design/jm_entity_memory_design_v3.md`
+- Output: `docs/design/entity_memory_execution_plan_v1.md`
+- GBrain research: entity pages separate the current synthesis from dated evidence, expose typed links through scoped MCP tools, and support scheduled enrichment. JM applies ordered factor extraction, receipt-bound scoring, centroid learning and its conservation gate. Sources are linked in v3 §1.
+- Blockers found: 16. All have design resolutions and implementation acceptance tests in v3. All 15 Fable findings remain incorporated.
+- Warnings found: 4. Pilot latency/cache benefit, interpretation of sparse or imputed evidence, deployed process/pool capacity, and residual privacy obligations require deployment evidence.
+- Execution plan: 13 prompts across 4 phases, including the five-day MVP target, SDK work and coordination with the CDK and DLJ lanes.
+- Root tests: 624 collected, unchanged. The requested unfiltered run had 623 passed and 1 failed. `tests/test_full_cycle_load.py::test_full_cycle_load` measured scoring-batch p95 of 1,021.9 ms against a 500 ms limit. It passed on the first isolated retry with the same assertions. All 624 distinct tests passed across the two runs.
+- Hosted tests: 461 passed, 2 skipped, unchanged. Included the PostgreSQL erasure tests.
+- CDK tests: 34 passed, unchanged.
+- Design verification: PostgreSQL 17.11 executed the three SQL blocks in a rolled-back temporary schema. Three invalid writes failed their guards. A 10,000-event timestamp-tie fixture produced an index scan of 51 rows for a 50-item timeline page. SQLite 3.42 accepted the translated table/index changes after the real 019 migration with all three prior triggers intact and a clean foreign-key check. The proposed request union passed six input cases and eight sample Pydantic schema exports.
+- Files created: the two design documents above. File modified: `docs/session_state.md`. No Python changes or applied product migrations. mypy skipped as requested.
+
+## CDK-C26 — Static Demo Screens
+
+Date: 2026-12-10. Status: PASS locally. The copy to rgi-site and the Pages deployment are manual.
+
+### What was built
+
+- React 18, TypeScript and Vite app in `experiments/cdk/frontend/`, with a production base of `/cdk/`. Hash routes support reload and browser history.
+- Screen 1 shows five fictional rooftops, service mix, attendance numerators and denominators, per-experiment volumes and business metrics with sample SD across seeds. Gate counts summarize final learning checkpoints across categories, appraisers and seeds. Available service-category gates can be inspected individually.
+- Screen 3 overlays the EX-6 transfer, cold-start and mismatched-source curves on the same evaluation panel. Gate opening occurred at 73, 79 and 76 local decisions for all three arms on seeds 21, 22 and 23. The result is labeled inconclusive.
+- Screen 4 provides eight experiment questions with seed-averaged metrics, comparison policies, evidence windows, caveats, charts, source manifests and downloadable series. EX-8 explicitly reports that none of 30 paired breaks yielded a recovery-time ratio.
+- `experiments/cdk/build_static_data.py` packages static data before each production build. The artifacts in `seed-21/` already contain observations from seeds 21, 22 and 23. EX-1, EX-4 and EX-8 use the shared run manifest. EX-5 combines the three surface series for a single download and preserves the original files. The builder warns on hash drift, reports missing evidence and retires stale generated copies when sources disappear.
+- Added five Python tests in `tests/cdk/test_static_screens.py` and nine browser tests across six Playwright spec files. The deployed app reads bundled data and same-origin assets.
+
+### Verification
+
+| Suite | Baseline | Final |
+| --- | --- | --- |
+| Root | 624 passed, 1 rerun | 629 passed, 0 reruns |
+| Hosted | 461 passed, 2 skipped | 461 passed, 2 skipped |
+| CDK | 34 passed | 39 passed, including all 5 new pipeline tests |
+| Frontend | New package | TypeScript clean, Vite production build clean, Playwright 9 passed |
+| mypy | New files | Clean on the pipeline and its Python tests |
+
+- The first final root invocation recorded 628 passes and one latency failure. The existing five-customer test measured 2,464.9 ms p95 against its 500 ms limit, with all 1,065 functional assertions passing. The isolated full rerun passed on its first attempt at every test with the same benchmark and threshold.
+- Verified all 18 original chart and series file hashes through the six source manifests in the final distribution. The eight canonical chart URLs, versioned evidence downloads, hashed CSS and JS, and index are present.
+- Reviewed the pipeline, React components, TypeScript contracts, Playwright selectors and tests against the published artifacts. Inspected all three desktop screens and the 400px dark fleet screen. Browser checks exercised blocked external requests, deep-link reloads, history, a single-column mobile grid, dark first paint and text contrast. Playwright uses two workers after the initial six-worker run hit navigation timeouts.
+- Verified `npm install`, clean-lockfile installation with `npm ci`, Chromium installation, standalone type checking and production preview. The build and browser cache checks used the approved Windows permissions after sandbox access errors.
+- Migrations: none.
+
+### Deploy instructions
+
+From jm-service, copy the verified production files to the rgi-site checkout, then deploy from that checkout:
+
+```sh
+cp -r experiments/cdk/frontend/dist/* <rgi-site>/src/cdk/
+cd <rgi-site> && npx wrangler pages deploy src --project-name rgi
+```
+
+After publication, open `/cdk/#screen1`, reload `/cdk/#screen3`, and verify a fingerprinted asset and an evidence download under `/cdk/`.
+
+## JM v2 Reframe (Astra follow-up)
+
+- Date: 2026-12-10
+- Input: `jm_entity_memory_design_v3.md` + `entity_memory_execution_plan_v1.md`
+- Output: `docs/design/jm_v2_design_v1.md`
+- Output: `docs/design/jm_v2_execution_plan_v1.md`
+- Reframe: Entity Memory → JM v2 product upgrade. The native API remains `/v1/`, with the mounted equivalent `/jm/v1/`.
+- Prompt count: JM-V2-00 through JM-V2-14, 15 prompts including the announcement and paired NHAMCS evaluation.
+- Phases: v2.0 (5-day MVP) → v2.1 → v2.2 → v2.3. Sections 12–19 separately specify JM v3, with four post-v2.3 prompts and approximately 45 tests.
+- Design decisions: v2 records optional agent attribution. V3 introduces registered learning partitions, durable bounded propagation, and a tenant evidence floor separate from its hard ACT authorization-rate ceiling. The v3 schema includes the three required domain tables and the supporting transactional state.
+- Evaluation: historical NHAMCS accuracy was 48.1% across five seeds. The v2 result is pending JM-V2-14. The checked-in evals source is `../rgi-site/src/evals/index.html`; the requested `rgi_evals_v15.html` was not found in the searched locations. The plan provides for generating that versioned copy from the reviewed source.
+- Validation: read back both documents, checked headings, IDs, prerequisites, local links, 125 planned v2 proof cases/groups and the prior findings. Eight Pydantic payload checks passed, including legacy raw serialization. The example tenant query returned 2% for 2/100 and null for an empty denominator.
+- Root/Hosted/CDK tests: unchanged, design-only prompt. Suites were not rerun. Prior review recorded 624 distinct root tests passing across the suite and an isolated load-test retry, 461 hosted passed with 2 skipped, and 34 CDK passed. mypy skipped because no Python files were created or modified.
+
+## JM v3 enterprise-agent market review
+
+- Date: 2026-12-10
+- Compared primary product documentation for Aera, Palantir, Hexagon/Milo, Glean, Microsoft Agent 365 and OpenAI Frontier. Added findings, source links and pilot acceptance examples to §20 of `docs/design/jm_v2_design_v1.md` and recorded the estimate boundary in `docs/design/jm_v2_execution_plan_v1.md`.
+- Recommend execution/outcome records, read-only policy previews and a freshness precondition for ACT on critical inputs. Prioritize searchable verified precedents after the pilot. Vendor claims were reviewed from documentation; products were not benchmarked. No application code changed.
+
+## JM v3 design review — five gaps closed
+
+- Date: 2026-12-10
+- Updated `docs/design/jm_v2_design_v1.md` in place. Consolidated the vendor comparison, three pilot additions and post-pilot precedent search in §20, with their storage, admission, API and qualification implications. Retired market exclusivity as external positioning.
+- §6.5 defines Dream scheduling, per-tenant leases, bounded pages, jittered retries, alerting, erasure and shutdown. §14.1 models sync/deferred costs and the shared chain caps. The 0.150 ms timeline seek is a prior measurement; propagation latency and lock times are estimates pending qualification.
+- §15.1 specifies independent agent/global centroids. Agents share authorized committed facts and pooled gate evidence. §18.1 specifies aggregate-only raw scoring, caller-side verified windows, conservative admission, data exclusions and prospective migration/backfill. Current hosted factor-redacted ZDR still persists receipt metadata.
+- Corrected the §20 anchor and prompt pre-reads in `docs/design/jm_v2_execution_plan_v1.md`. The existing prompt count is unchanged. Strict aggregate-only ZDR and the three pilot extensions require separate sizing.
+- Verification: read both documents end to end, checked numbered section targets, local links and anchors, all requested vendor rows and the v3 prompt mappings. Enumerated the effect-page bound across three hops (9 pages, at most 85 modeled healthy-path DB trips). No new files or runtime changes. Application tests and mypy were not run for this documentation-only revision.
+
+## JM v2/v3 execution plan consolidation
+
+- Date: 2026-12-10
+- Updated `docs/design/jm_v2_execution_plan_v1.md` in place and synchronized ticket references, release allocations and the v3 schedule in `docs/design/jm_v2_design_v1.md`.
+- Five consolidations reduce 19 prompts to 14 across ten slots. Final IDs are JM-V2-00 through JM-V2-10 and JM-V3-01 through JM-V3-03. Slots 1, 4, 6 and 9 each run two sessions with separate file ownership and a serial integration check.
+- The previous 28–32 day range becomes a 23-working-day itemized schedule (17 for v2 and 6 for v3). The roughly 22-day target requires saving one working day. Estimated coverage is 125 v2 and 45 v3 proof groups, 170 total.
+- Verification: reread the updated plan, checked sequential IDs, dependencies, parallel joins, section targets, schedule arithmetic and coverage totals. This revision changed Markdown only. Application tests and mypy were not run.
+
+## CDK-C27 — CDK-Specific Sales Demo + Live Scoring
+
+Date: 2026-12-10. Local release verification: PASS. Production publication and the Railway rehearsal are pending.
+
+### What was built
+
+- Five hash routes in `experiments/cdk/frontend/`. The landing page opens at `#gap`. Existing C26 deep links resolve to their corresponding screens.
+- The Gap links CDK’s measurement question and scheduling figure to their original publications. Solera’s no-show estimate, the Piazza case study and NADA’s repair-order revenue benchmark have separate attributions.
+- Five Rooftops compares actual EX-1 attendance counts, policy accuracy and gates by service type. The factor ranking uses the mean final spread between slot centroids across observed service types and seeds. It is a descriptive measure of model separation. Each rooftop shows its own simulated attendance difference at an illustrative $200 contribution per incremental job, plus the Phase 1 annual assumptions of $48K scheduling and $20K CRM.
+- Live Scoring supports six editable factors, five fictional dealers and four service types. Explicit live selection sends score and verify requests to the adapter. Receipt-bound Ed25519 evidence, stable retry keys, one concurrent operation, Retry-After handling and revision-matched centroid reads protect the demonstration. Twenty bundled synthetic replay cases cover every selector combination. Each displays its fixed inputs and distinguishes partial live results from the replay.
+- Transfer shows New Toyota’s first open category gate at 73, 79 and 76 decisions across seeds. Cold start reached the gate at those same counts. Evidence connects eight CDK questions to the C26 comparisons, windows, charts, manifests and series downloads. EX-5 shows how a repair-order event reaches upsell, dispatch and parts, including the limits of a decline as evidence.
+- Added 10 browser tests and 11 Python tests to the C26 counts. The adapter rehearsal in `experiments/cdk/live_adapter_test.py` also runs independently.
+
+### Strategic positioning
+
+The demo answers “How will we measure success?” with incremental attended appointments, cost per no-show avoided, local service-type accuracy and a visible gate. CDK’s published 25% figure measures appointment scheduling in Modern Retail. The $1M+ annual missed-revenue estimate comes from Solera via Car Dealership Guy. Vendor product pages establish what each source reports about outcomes. Honda’s morning-fleet ratio and BMW’s Saturday/weekday split are pilot hypotheses. Rural Chevy actually closed two of four category gates on all three seeds. [CDK’s published question](https://www.cdkglobal.com/insights/evaluate-ai-dealerships-focus-outcomes-not-features) · [CDK scheduling figure](https://www.cdkglobal.com/media-center/cdk-showcases-automotive-retail-leadership-nada-2026) · [Solera and Piazza reporting](https://news.dealershipguy.com/p/broken-service-scheduling-is-costing-dealers-big-time-here-s-how-some-are-closing-the-gaps)
+
+A local rehearsal ran 24 synthetic appointments against the hosted in-memory routes through the adapter. Median score time was 15.5 ms. The complete score, verify and gate loop measured 40.3 ms median and 63.1 ms p95. The twentieth confirmed appointment opened its gate and changed the prior-attendance coordinate from 0.50000 to 0.50500. The no-show returned NO_LABEL and left the centroid unchanged. Railway latency, the dedicated tenant’s remaining quota and the production evidence-key registration still need a deployed rehearsal.
+
+### Verification
+
+| Suite | C26 / pre-check | C27 final |
+| --- | --- | --- |
+| Root | 629 passed, 1 rerun | 640 passed, zero reruns |
+| Hosted | 461 passed, 2 skipped | 461 passed, 2 skipped, zero reruns |
+| CDK | 39 passed | 50 passed |
+| Playwright | 9 passed | 19 passed |
+| Frontend | — | npm install, Chromium install, TypeScript and Vite build passed |
+| mypy | — | Clean on all seven changed Python files |
+
+The initial concurrent hosted baseline timed out before pytest printed a summary. Its isolated full retry passed. Browser coverage includes all five routes at 400px, dark first paint and contrast, history, offline replay and adapter failures. Reviewed the source, distribution and five rendered screens. The built app contains local synthetic data and chart assets. Live Scoring is the sole application fetch site. The bundle scan found no server credentials. Verified all 18 original output hashes and all 33 packaged evidence assets. Final SHA-256 values were `07ce7e6a449e67381c31055166169e53fc3a8c91eb43a4e9aa7d80965ddc5567` for the JS bundle and `7732edd1a4c880da1c91a845f34fa5e2667280c3bb4baa06a0afb7b88d63a98b` for the stylesheet. No migrations.
+
+### Deploy
+
+1. Use a dedicated synthetic JM tenant and space. Give the space the 20 category names formed as `{dealer}__{service}` using the IDs in `experiments/cdk/live_adapter.py`. Set actions to `morning, afternoon, next_day` and use the six named factors in `FACTORS`. Configure the `cdk-attendance` oracle policy and `attested_only` evidence policy. Register the Ed25519 public key under this tenant, policy and key ID in `JM_EVIDENCE_PUBLIC_KEYS`.
+2. On Railway set `CDK_DEMO_SPACE_ID`, `CDK_DEMO_TENANT_ID`, `CDK_DEMO_API_KEY` (dedicated tenant with score, verify and gate access), and `CDK_DEMO_EVIDENCE_PRIVATE_KEY` (32-byte Ed25519 private seed in hex). `CDK_DEMO_KEY_ID` defaults to `demo`. `CDK_DEMO_POLICY` defaults to `cdk-attendance`. `CDK_DEMO_FRONTEND_ORIGIN` defaults to `https://rgi.dakshineshwari.net`. The adapter uses the co-hosted `/jm` API by default. `CDK_DEMO_JM_URL` can override its base URL.
+3. Build the normal JM image from this revision. Build the CDK overlay from the repository root using `docker build -f experiments/cdk/Dockerfile --build-arg JM_BASE_IMAGE=<jm-image-reference> -t jm-cdk .`. Deploy that image to the same Railway service with `JM_HOSTED_ENABLED=true`, one process and one replica. It retains the JM migration entrypoint and adds the two demo routes through `experiments.cdk.serve:app`. The 512-receipt adapter cache is process-local. After restart or eviction an unavailable receipt falls back to replay. The co-hosted ASGI routes and CORS preflight were checked locally. The overlay image was not built here because Docker was unavailable.
+4. Set the public `VITE_CDK_ADAPTER_ORIGIN` to the Railway HTTPS origin before `npm run build` in `experiments/cdk/frontend/`, or route `/cdk/live/*` to the adapter on the site’s own origin. Copy `experiments/cdk/frontend/dist/` into `rgi-site/src/cdk/`, then run `npx wrangler pages deploy src --project-name rgi` in rgi-site. Rehearse one scored appointment and signed verification against the dedicated space before the meeting. One loop normally consumes three hosted API calls and one scored decision.
+
+## CDK-C28 — Technology evaluator review
+
+2026-12-10 · **STOPPED at the root baseline.** C27 recorded 640 root, 50 CDK, 461 hosted (2 skipped), and 19 Playwright passes. The fresh C27 browser baseline passed all 19 tests. The fresh root baseline finished with 639 passed, 1 failed and 1 rerun. In `tests/test_full_cycle_load.py::test_full_cycle_load`, scoring-batch p95 measured 614.7 ms and 600.9 ms against the 500 ms limit. Section 2 of `docs/codex_prompt_guidelines.md` requires a stop after both attempts fail. C28 hosted and final root verification are outstanding.
+
+**Prepared in isolation.** The following changes exist in the draft. The jm-service implementation and its fixtures remain at their pre-check versions.
+
+| Gap | Draft resolution |
+| --- | --- |
+| 1. DMS integration | An inline SVG follows the scheduler webhook, scoring adapter, signed repair-order outcome, and gated centroid update. It stacks vertically at phone width. |
+| 2. Factor names | Six pilot field names are shared by fixture generation, replay and the adapter. A read-only lookup binds them to the configured space’s existing axes for score and verify. |
+| 3. Verification | A timeline traces a 10:14 repair-order opening or the proposed 10:30 no-show flag. The demo keeps both attendance controls. |
+| 4. Rooftop groups | A local Shared/Independent switch persists during navigation. The pooled final EX-1 windows are OPEN on all three seeds. Independent mode shows Rural Chevy CLOSED and the other four stores OPEN. Only shared mode shows the transfer comparison. |
+| 5. Transfer positioning | The three-arm chart and seed table explain a group-informed recommendation on day one. New Toyota and cold start both reached their first open gate after 73 decisions on seed 21. |
+| 6. Pricing | An illustrative $149/month pilot card covers included volume, overage, term and the requested email inquiry. |
+| 7. Predictive Service | A sourced comparison distinguishes component-failure prediction from slot selection, attendance and follow-up. |
+| 8. AIVA call flow | The same diagram shows JM returning its recommendation to AIVA and the customer confirming before the DMS event. |
+| 9. Service categories | Seven repair-order categories appear in the selector, generated fixtures and 35 recorded rooftop/service combinations. Receipts disclose a shared service bucket when a legacy space needs one. |
+
+The isolated rehearsal passed 54 CDK tests and 23 Playwright tests. TypeScript, Vite and mypy also passed in staging. A final CSS adjustment and its accent-border assertion were prepared after the browser run. The full repository verification and deployment remain pending. The historical evidence downloads retain their published schemas and hashes. No migrations.
+
+The staged source, fixtures and replay are in `%TEMP%/cdk-c28-stage-kngo7g89/`. Its `c28-source.patch` contains the 32 source and test files and passed `git apply --check --ignore-space-change` against the pre-check tree. Generated data can be reproduced from that source with `python -m experiments.cdk.generate --seed 21 --out fixtures/cdk`, `python -m experiments.cdk.capture_live_replay`, and the frontend build.
+
+## JM v2/v3 impact review against the JM and GAE working checkouts
+
+- Date: 2026-12-10
+- Reviewed JM main at `317a53e` plus local hosted and CDK changes, and the sibling `graph-attention-engine-v50` checkout at `a81782c` plus its local public SDK and LangChain changes. Updated the master design and execution plan in place. No runtime files edited.
+- Slot 1 requires a reproducible shared checkout. JM HEAD contains migrations through 016. The working tree provides 017–019 and reports a single `019_hosted_operations` Alembic head. The design still allocates 020 after 019.
+- Slot 5 now covers both clients. A hosted attested Gate payload produced three extra-field validation errors in standalone `jm_sdk` and parsed in GAE’s public client. A callback probe deliberately opposed local and hosted choices. Hosted recommended `skip` and the callback sent `use` as executed. The plan requires authoritative execution and stable receipt-bound evidence. The server engine pin (0.8.0) and public client distribution (0.9.2) have independent qualification.
+- A deterministic 40-update replay including restoration at revision 20 produced the same ranked history and final checkpoint digest under both installed GAE distributions (`bc323a8a3f960608c93780790c7c4e558b5dc1c9cecc45e1d95575d8441a1991`). Three sample admission checks also agreed. This is fixture-specific evidence.
+- Added C27 raw scoring and signed-retry compatibility, scoped tensor reads for agent partitions, the distinction between spread and displacement, and EX-5/EX-6 evidence limits. The NHAMCS plan now audits category routing as well as feature timestamps and keeps the 48.1% historical result separate from the consolidated comparator.
+- Verification: root 640 passed; CDK 50 passed (included in root); JM SDK 47 passed; GAE 1,462 passed, 1 skipped. Full hosted on the shared 0.9.2 interpreter: 459 passed, 4 skipped. Both optional PostgreSQL purge races passed in a separate run. Hosted score and signed-evidence tests with the 0.8.0 scorer: 16 passed using the shared environment’s test dependencies; the standalone pinned venv lacks SQLAlchemy. Full production-pinned regression remains a release qualification step.
+- Confirmed both saved documents match the reviewed edits. The schedule retains 14 prompts in 10 slots. Slot 5 may require re-estimation for a separate client release.
+
+## JM-V2 Slot 1 baseline preparation
+
+- 2026-12-10. The shared JM snapshot includes the complete hosted 017–019 migration chain and runtime, JM design and plan, and the C21–C27 CDK fixtures, sources, tests and published experiment artifacts. It was assembled in a separate worktree to preserve the staged C28 draft and unrelated DLJ edits.
+- The standalone SDK now accepts the typed gate evidence fields and the verification envelope that contains them. The sibling GAE checkout binds default hosted verification to the action issued on the same receipt and preserves an explicit action override. The verification entry records the exact JM commit and suite results.

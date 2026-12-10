@@ -167,9 +167,12 @@ class FakePaddle:
         self.calls.append(("customer", email))
         return "ctm_fixture"
 
-    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str) -> tuple[str, str]:
+    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str, operation_id=None) -> tuple[str, str]:
         self.calls.append(("checkout", customer_id, tenant_id, plan))
         return "txn_checkout", "https://checkout.paddle.test/fixture"
+
+    async def cancel_subscription(self, subscription_id: str) -> None:
+        self.calls.append(("cancel", subscription_id))
 
     async def portal(self, customer_id: str, subscription_id: str) -> str:
         self.calls.append(("portal", customer_id, subscription_id))

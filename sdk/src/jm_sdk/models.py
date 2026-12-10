@@ -60,6 +60,9 @@ class Gate(Wire):
     signal: float
     theta: float | None
     status: Literal["OPEN", "CLOSED"]
+    evidence_basis: Literal["reported", "attested", "mixed"] | None = None
+    reported_count: int = Field(default=0, ge=0)
+    attested_count: int = Field(default=0, ge=0)
 
 
 class GateView(Wire):
@@ -75,6 +78,7 @@ class Verification(Wire):
     gate: Gate
     learned: bool
     revision: int
+    evidence_source: Literal["reported", "attested"] | None = None
 
 
 class Jev(Wire):

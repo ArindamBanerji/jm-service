@@ -61,9 +61,10 @@ async def register(payload: EmailIn, request: Request, response: Response) -> di
         response.status_code = 200
         return {"tenant_id": tenant_id, "message": "Account already exists; use recovery if needed"}
     if not await send_registration_key(payload.email, key):
-        await store.revoke_key(tenant_id, key_id)
         _log.warning("Registration email delivery failed")
         raise HTTPException(503, "Email delivery unavailable")
+    if not await store.activate_registration(tenant_id, key_id):
+        raise HTTPException(409, "Registration superseded or expired")
     if not created:
         response.status_code = 200
     return {"tenant_id": tenant_id, "message": "API key sent to email"}

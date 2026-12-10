@@ -40,9 +40,16 @@ def upgrade() -> None:
                    "'evidence_basis', 'attested', 'reported_count', 0, "
                    "'attested_count', (response->'gate'->>'verified')::integer)) "
                    "WHERE NOT response ? 'evidence_source'")
+    source = ("json_extract(response, '$.evidence_source')" if op.get_bind().dialect.name == "sqlite"
+              else "response->>'evidence_source'")
+    op.execute(f"UPDATE observations SET evidence_source = {source} WHERE {source} IS NOT NULL")
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("LOCK TABLE spaces IN ACCESS EXCLUSIVE MODE")
+    if op.get_bind().scalar(sa.text("SELECT 1 FROM spaces WHERE evidence_policy='attested_only' LIMIT 1")):
+        raise RuntimeError("Cannot downgrade with attested-only spaces")
     # Keep provenance in response JSON across a schema rollback so a later
     # upgrade does not relabel reported evidence as attested.
     if op.get_bind().dialect.name != "sqlite":

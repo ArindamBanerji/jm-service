@@ -81,7 +81,7 @@ def test_checkout_returns_502_with_paddle_fields(db_client, monkeypatch: pytest.
             assert email.endswith("@example.test")
             return "ctm_test"
 
-        async def create_checkout(self, customer_id: str, tenant: str, plan: str):
+        async def create_checkout(self, customer_id: str, tenant: str, plan: str, operation_id=None):
             assert (customer_id, tenant, plan) == ("ctm_test", tenant_id, "pro")
             raise error
 

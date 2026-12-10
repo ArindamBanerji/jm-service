@@ -1,6 +1,7 @@
 """Resolve receipt-bound outcomes from a customer adapter or a sandbox fixture."""
 from __future__ import annotations
 
+from functools import lru_cache
 import json
 import os
 from datetime import timedelta, timezone, datetime
@@ -55,9 +56,22 @@ def _file_evidence(path: str, decision: Decision, policy: str, payload: VerifyIn
                            record.observed_at, record.state, record.successful_action)
 
 
+@lru_cache(maxsize=1)
+def _registry(raw: str) -> dict[str, dict[str, dict[str, str]]]:
+    registry = json.loads(raw)
+    if not isinstance(registry, dict):
+        raise ValueError("Invalid evidence registry")
+    return registry
+
+
+@lru_cache(maxsize=256)
+def _decode_key(encoded: str) -> Ed25519PublicKey:
+    return Ed25519PublicKey.from_public_bytes(bytes.fromhex(encoded))
+
+
 def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
     try:
-        registry = json.loads(os.environ.get("JM_EVIDENCE_PUBLIC_KEYS", ""))
+        registry = _registry(os.environ.get("JM_EVIDENCE_PUBLIC_KEYS", ""))
         policy_keys = registry[tenant][policy]
     except (ValueError, TypeError, KeyError):
         raise HTTPException(503, "Evidence verification keys unavailable") from None
@@ -66,7 +80,7 @@ def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
     if key_id not in policy_keys:
         raise HTTPException(422, "Unrecognized evidence key")
     try:
-        return Ed25519PublicKey.from_public_bytes(bytes.fromhex(policy_keys[key_id]))
+        return _decode_key(policy_keys[key_id])
     except (ValueError, TypeError):
         raise HTTPException(503, "Evidence verification key invalid") from None
 

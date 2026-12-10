@@ -1,14 +1,12 @@
 """Lifetime paired JEV analytics."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import and_, case, func, select
 
 from jm_hosted.auth import require_role, tenant_id
-from jm_hosted.billing.tiers import tier
 from jm_hosted.db.models import decisions, observations, spaces
 from jm_hosted.models import Jev
 from jm_hosted.scoring.jev_measure import measure_jev
@@ -60,14 +58,8 @@ async def get_jev(space_id: UUID, request: Request,
                   tenant: str = Depends(tenant_id)) -> Jev:  # type: ignore[type-arg]
     if request.app.state.store is not None:
         require_role(request, {"owner"})
-        usage = await request.app.state.store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1))
-        if usage is not None:
-            plan = usage["plan"]
-        else:
-            from jm_hosted.billing.metering import current_plan
-            async with request.app.state.store.sessions() as session:
-                plan = await current_plan(session, tenant, datetime.now(timezone.utc))
-        if plan == "free":
+        # The paid plan retains read-only JEV access while payment is past due.
+        if request.state.plan == "free":
             raise HTTPException(403, "Full analytics requires an eligible plan")
     return await _jev(request, tenant, space_id)
 

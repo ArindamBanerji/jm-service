@@ -1,0 +1,25 @@
+{
+  "name": "cdk-dealer-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host localhost --port 4173 --strictPort",
+    "test:e2e": "playwright test",
+    "prebuild": "cd ../../.. && python -m experiments.cdk.build_static_data"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.4.0"
+  }
+}

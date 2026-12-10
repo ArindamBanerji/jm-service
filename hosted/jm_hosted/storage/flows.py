@@ -1,57 +1,83 @@
 """Database-backed score, verify and gate transactions."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from datetime import datetime, timezone
-from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID, uuid4
 
 import numpy as np
 from fastapi import HTTPException, Request
-from sqlalchemy import func, insert, null, select, update
+from sqlalchemy import func, insert, null, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from jm_hosted.db.models import (billing_accounts, decisions, deliveries, monthly_usage,
+from jm_hosted.config import Settings
+from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
                                  observations, spaces, tenants, webhook_configs)
-from jm_hosted.billing.tiers import tier as entitlement
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
 from jm_hosted.scoring.evidence import resolve_evidence
-from jm_hosted.scoring.gate import autonomy, category_gate
+from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
-from jm_hosted.billing.metering import ScoreLimitExceeded, at_limit, current_plan
+from jm_hosted.billing.metering import initialize_month, usage_snapshot
 
 ENGINE_VERSION = "gae-0.8.0"
 
 
 async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
-                       category: str) -> tuple[list[Any], dict[UUID, str], dict[UUID, Any]]:
-    """Read only the latest 100 issuances and their final evidence."""
-    window = (await session.execute(select(decisions).where(
-        decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
-        decisions.c.category == category).order_by(
-            decisions.c.scored_at.desc(), decisions.c.receipt_id.desc()).limit(100))).mappings().all()
-    receipts = [row["receipt_id"] for row in window]
-    if not receipts:
-        return [], {}, {}
-    final_rows = (await session.execute(select(
-        observations.c.receipt_id, observations.c.verdict, observations.c.evidence_source).where(
-            observations.c.receipt_id.in_(receipts), observations.c.verdict != "NO_LABEL"))).all()
-    return list(window), {UUID(r.receipt_id): r.verdict for r in final_rows}, {
-        UUID(r.receipt_id): r.evidence_source for r in final_rows}
+                       category: str) -> tuple[list[Issuance], dict[UUID, str], dict[UUID, Any]]:
+    """Resolve the 100 latest category receipts and their finals at one statement snapshot."""
+    c = decisions.c
+    window = select(c.receipt_id, c.scored_at).where(c.tenant_id == tenant, c.space_id == str(space_id),
+        c.category == category).order_by(c.scored_at.desc(), c.receipt_id.desc()).limit(100).cte("issued")
+    o = observations.c
+    final = select(o.receipt_id, o.verdict, o.evidence_source).where(
+        o.verdict != "NO_LABEL", o.receipt_id.in_(select(window.c.receipt_id))).subquery()
+    rows = await session.execute(select(window.c.receipt_id, window.c.scored_at, final.c.verdict,
+        final.c.evidence_source).select_from(window.outerjoin(final, final.c.receipt_id == window.c.receipt_id)))
+    issued = []
+    verdicts = {}
+    sources = {}
+    for receipt, stamp, verdict, source in rows:
+        key = UUID(receipt)
+        issued.append(Issuance(key, category, stamp))
+        if verdict is not None:
+            verdicts[key] = verdict
+            sources[key] = source
+    return issued, verdicts, sources
+
+
+def _secret(settings: Settings, version: int) -> bytes:
+    try:
+        return settings.master_secret(version)
+    except (KeyError, TypeError):
+        raise HTTPException(503, "Historical integrity key unavailable") from None
+
+
+def _checkpoint_secret(settings: Settings, row: Any) -> bytes:
+    state = row["scorer_runtime"]
+    if not isinstance(state, dict):
+        raise HTTPException(503, "Scorer checkpoint unavailable")
+    return _secret(settings, state.get("key_version", 1))
 
 
 def _scorer(row: Any, tenant: str, secret: bytes) -> Any:
     config = SpaceCreate.model_validate(row["config"])
     scorer = build_scorer(config)
+    _restore_scorer(scorer, row, tenant, secret)
+    return scorer
+
+
+def _restore_scorer(scorer: Any, row: Any, tenant: str, secret: bytes) -> None:
     expected_shape = list(scorer.mu.shape)
     if row["engine_version"] != ENGINE_VERSION or row["shape"] != expected_shape:
         raise HTTPException(503, "Scorer checkpoint shape or version invalid")
@@ -65,7 +91,15 @@ def _scorer(row: Any, tenant: str, secret: bytes) -> Any:
             raise ValueError("Tensor and checkpoint disagree")
     except (ValueError, KeyError, TypeError):
         raise HTTPException(503, "Scorer checkpoint invalid") from None
-    return scorer
+
+
+def _score_pair(row: Any, config: SpaceCreate, tenant: str, secret: bytes,
+                factors: Any, category_index: int) -> tuple[Any, str]:
+    """Compute both rankings off the event loop from an isolated scorer."""
+    scorer = build_scorer(config)
+    cold_action = score_factors(scorer, factors, category_index)[0].action
+    _restore_scorer(scorer, row, tenant, secret)
+    return score_factors(scorer, factors, category_index), cold_action
 
 
 def _decision(row: Any) -> OracleDecision:
@@ -77,14 +111,17 @@ def _decision(row: Any) -> OracleDecision:
                           confidence=row["score_response"]["confidence"])
 
 
-async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request) -> Space:  # type: ignore[type-arg]
-    scorer = build_scorer(payload)
+async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
+                       *, scorer: Any = None) -> Space:  # type: ignore[type-arg]
+    if scorer is None:
+        scorer = await asyncio.to_thread(build_scorer, payload)
     space_id = str(uuid4())
     initial = capture(scorer, 0)
-    async with store.space_write() as session:
+    initial["key_version"] = request.app.state.settings.zdr_key_version
+    async with store.space_write(tenant) as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
-        old = (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
-                                                         spaces.c.name == payload.name))).mappings().first()
+        old = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.evidence_policy, spaces.c.revision)
+            .where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None), spaces.c.name == payload.name))).mappings().first()
         if old is not None:
             if (SpaceCreate.model_validate(old["config"]).model_dump(mode="json") != payload.model_dump(mode="json")
                     or old["evidence_policy"] != payload.evidence_policy):
@@ -103,16 +140,20 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
                  evidence_policy=payload.evidence_policy)
 
 
-async def list_spaces(store: PostgresStore, tenant: str, limit: int) -> SpacePage:
-    rows = await store.list_spaces(tenant)
+async def list_spaces(store: PostgresStore, tenant: str, limit: int, cursor: UUID | None = None) -> SpacePage:
+    rows = await store.list_spaces(tenant, limit=limit + 1, after=cursor)
     return SpacePage(items=[Space(id=UUID(row["id"]), config=SpaceCreate.model_validate(row["config"]),
                                   revision=row["revision"], evidence_policy=row["evidence_policy"])
-                            for row in rows[:limit]], next_cursor=None)
+                            for row in rows[:limit]], next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
 
 async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
     async with store.sessions() as session:
-        space = (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
+        if session.get_bind().dialect.name == "postgresql":
+            await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        else:
+            await session.execute(text("BEGIN"))
+        space = (await session.execute(select(spaces.c.config, spaces.c.evidence_policy, spaces.c.revision).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                            spaces.c.id == str(space_id)))).mappings().first()
         if space is None:
             raise HTTPException(404, "Space not found")
@@ -120,7 +161,7 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
         windows = {name: await _gate_window(session, tenant, space_id, name)
                    for name in config.categories}
     return GateView(revision=space["revision"],
-                    categories=[category_gate(name, [_decision(row) for row in windows[name][0]],
+                    categories=[category_gate(name, windows[name][0],
                                               windows[name][1], windows[name][2],
                                               empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                               else "reported") for name in config.categories])
@@ -128,13 +169,14 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
                 request_key: UUID, request: Request) -> Score:  # type: ignore[type-arg]
-    secret = request.app.state.settings.zdr_master_key.encode()
-    async with store.space_write() as session:
+    settings: Settings = request.app.state.settings
+    version = settings.zdr_key_version
+    async with store.space_write(tenant) as session:
         tenant_row = (await session.execute(select(tenants.c.id, tenants.c.zdr)
             .where(tenants.c.id == tenant))).mappings().first()
         if tenant_row is None:
             raise HTTPException(404, "Tenant not found")
-        row = (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
+        row = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                         spaces.c.id == str(space_id)))).mappings().first()
         if row is None:
             raise HTTPException(404, "Space not found")
@@ -147,23 +189,25 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         except ValueError:
             raise HTTPException(422, "Invalid factors") from None
         zdr = bool(tenant_row["zdr"])
-        digest = (compute_commitment(tenant, space_id, request_key, payload, 1,
-                                     tenant_secret=secret, factor_order=config.factors) if zdr else
-                  hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True, allow_nan=False).encode()).hexdigest())
+        def request_digest(key_version: int) -> str:
+            if zdr:
+                return compute_commitment(tenant, space_id, request_key, payload, key_version,
+                                          tenant_secret=_secret(settings, key_version), factor_order=config.factors)
+            return hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True, allow_nan=False).encode()).hexdigest()
+
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
         if old is not None:
-            if old["request_hash"] != digest:
+            if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
-        scorer = _scorer(row, tenant, secret)
-        ranked = score_factors(scorer, factors, config.categories.index(payload.category))
-        cold = score_factors(build_scorer(config), factors, config.categories.index(payload.category))[0].action
+        ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
+                                              factors, config.categories.index(payload.category))
         window, finals, _ = await _gate_window(session, tenant, space_id, payload.category)
-        gate = category_gate(payload.category, [_decision(d) for d in window], finals)
-        confirmed = sum(finals.get(UUID(d["receipt_id"])) == "CONFIRM" for d in window)
+        gate = category_gate(payload.category, window, finals)
+        confirmed = sum(value == "CONFIRM" for value in finals.values())
         tier = autonomy(gate, confirmed, bool(row["config"].get("admin_act_enabled", False)))
         receipt = str(uuid4())
         result = Score(receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
@@ -176,28 +220,21 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))):
             raise HTTPException(404, "Space not found")
         now = datetime.now(timezone.utc)
-        month = now.date().replace(day=1)
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
             decisions.c.space_id == str(space_id), decisions.c.request_key == str(request_key)))).mappings().first()
         if old is not None:
-            if old["request_hash"] != digest:
+            if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
-        plan = await current_plan(session, tenant, now)
-        await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-            monthly_usage.c.month == month).values(plan=plan, unit_usd=Decimal("0")))
-        account_status = (await session.execute(select(billing_accounts.c.account_status).where(
-            billing_accounts.c.tenant_id == tenant))).scalar_one_or_none()
-        if account_status == "past_due":
+        snapshot = await usage_snapshot(session, tenant, now)
+        if snapshot.account_status == "past_due":
             raise HTTPException(402, "Account past due")
-        if await at_limit(session, tenant, plan, now=now):
-            raise ScoreLimitExceeded(tenant, plan, entitlement(plan).decision_limit)
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"
                                else sqlite_insert(decisions))
         inserted = (await session.execute(decision_insert.values(
             receipt_id=receipt, space_id=str(space_id), tenant_id=tenant,
-            request_key=str(request_key), request_hash=digest, mac_key_version=1,
+            request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),
@@ -206,32 +243,25 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if inserted is None:
             old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                 decisions.c.space_id == str(space_id), decisions.c.request_key == str(request_key)))).mappings().one()
-            if old["request_hash"] != digest:
+            if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
-        usage_insert = cast(Any, pg_insert(monthly_usage) if store.engine.dialect.name == "postgresql"
-                            else sqlite_insert(monthly_usage))
-        await session.execute(usage_insert.values(tenant_id=tenant, month=month, plan=plan,
-            scored=0, verified=0, unit_usd=Decimal("0")).on_conflict_do_nothing(
-                index_elements=["tenant_id", "month"]))
+        plan = await initialize_month(session, tenant, now, plan=snapshot.plan, scored=1)
         await session.execute(update(billing_accounts).where(
             billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
             billing_accounts.c.effective_at <= now,
             billing_accounts.c.account_status != "pending_checkout").values(pending_plan=None, effective_at=None))
-        usage = (await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-            monthly_usage.c.month == month).values(scored=monthly_usage.c.scored + 1)
-            .returning(*monthly_usage.c))).mappings().one()
-        plan = usage["plan"]
-        await audit_append(session, tenant, "SCORE", object_id=receipt)
+        await audit_append(session, tenant, "SCORE", object_id=receipt, tenant_locked=True)
         return result
 
 
 async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: VerifyIn,
                  request: Request) -> Verification:  # type: ignore[type-arg]
-    secret = request.app.state.settings.zdr_master_key.encode()
-    async with store.space_write() as session:
-        space = (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
+    settings: Settings = request.app.state.settings
+    version = settings.zdr_key_version
+    async with store.space_write(tenant) as session:
+        space = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                           spaces.c.id == str(space_id)).with_for_update(
                                                               key_share=True))).mappings().first()
         if space is None:
@@ -258,20 +288,26 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                    category=row["category"], factors=payload.factors)
                 request_fields["factors_commitment"] = compute_commitment(
                     tenant, space_id, row["request_key"], supplied, row["mac_key_version"],
-                    tenant_secret=secret, factor_order=config.factors)
+                    tenant_secret=_secret(settings, row["mac_key_version"]), factor_order=config.factors)
             except ValueError:
                 raise HTTPException(409, "Factor commitment mismatch") from None
-        evidence_dict = {"request": request_fields, "evidence_source": evidence_source,
-                         "evidence": {"tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
-                                      "reference_id": evidence.reference_id, "evidence_id": evidence.evidence_id,
-                                      "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
-                                      "successful_action": evidence.successful_action}}
+        evidence_fields = {"tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
+                           "reference_id": evidence.reference_id, "evidence_id": evidence.evidence_id,
+                           "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
+                           "successful_action": evidence.successful_action}
+        evidence_dict = {"request": request_fields, "evidence_source": evidence_source, "evidence": evidence_fields}
+        legacy_digest = hashlib.sha256(json.dumps(evidence_dict, sort_keys=True).encode()).hexdigest()
+        instant = payload.observed_at.astimezone(timezone.utc).isoformat()
+        request_fields["observed_at"] = instant.replace("+00:00", "Z")
+        evidence_fields["observed_at"] = instant
         digest = hashlib.sha256(json.dumps(evidence_dict, sort_keys=True).encode()).hexdigest()
         old = (await session.execute(select(observations).where(observations.c.receipt_id == str(payload.receipt_id),
                                                                 observations.c.evidence_id == payload.evidence_id))).mappings().first()
         if old is not None:
             if old["evidence_hash"] != digest:
-                raise HTTPException(409, "Conflicting evidence replay")
+                if old["evidence_hash"] != legacy_digest:
+                    raise HTTPException(409, "Conflicting evidence replay")
+                await session.execute(update(observations).where(observations.c.id == old["id"]).values(evidence_hash=digest))
             return Verification.model_validate(old["response"])
         prior = (await session.execute(select(observations.c.id).where(
             observations.c.receipt_id == str(payload.receipt_id), observations.c.verdict != "NO_LABEL"))).first()
@@ -285,10 +321,10 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
-        current_gate = category_gate(decision.category, [_decision(d) for d in window_rows], finals,
+        current_gate = category_gate(decision.category, window_rows, finals,
                                      sources, empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                      else "reported")
-        learned = verdict != "NO_LABEL" and row in window_rows and current_gate.status == "OPEN"
+        learned = verdict != "NO_LABEL" and any(issued.receipt_id == payload.receipt_id for issued in window_rows) and current_gate.status == "OPEN"
         revision = space["revision"]
         if learned:
             if row["tenant_zdr"]:
@@ -298,12 +334,12 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                        reference_tags=row["reference_tags"]),
                                    category=row["category"], factors=payload.factors)
                 if not verify_commitment(row["request_hash"], tenant, space_id, row["request_key"], original,
-                                         row["mac_key_version"], tenant_secret=secret, factor_order=config.factors):
+                                         row["mac_key_version"], tenant_secret=_secret(settings, row["mac_key_version"]), factor_order=config.factors):
                     raise HTTPException(409, "Factor commitment mismatch")
                 factors = vector(config, payload.factors)
             else:
                 factors = np.asarray(row["factors"], dtype=np.float64)
-            scorer = _scorer(space, tenant, secret)
+            scorer = _scorer(space, tenant, _checkpoint_secret(settings, space))
             scorer.update(factors, category_index=config.categories.index(decision.category),
                           action_index=config.actions.index(decision.recommended_action),
                           correct=verdict == "CONFIRM",
@@ -311,10 +347,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                           confidence=decision.confidence)
             revision += 1
             state = capture(scorer, revision)
+            state["key_version"] = version
             await session.execute(update(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                        spaces.c.id == str(space_id))
                                   .values(revision=revision, tensor=scorer.mu.flatten(order="C").tolist(),
-                                          scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), secret)))
+                                          scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)
@@ -322,11 +359,12 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         # Appending audit first keeps the observation's ledger trigger from
         # holding the space advisory fence while a verification is paused.
         # All writes still commit or roll back as one transaction.
-        await audit_append(session, tenant, "VERIFY", object_id=str(payload.receipt_id))
+        following = None
         if learned:
-            await audit_append(session, tenant, "CENTROID_UPDATE", object_id=str(space_id))
+            following = ("CENTROID_UPDATE", str(space_id))
         elif verdict != "NO_LABEL":
-            await audit_append(session, tenant, "GATE_HOLD", object_id=str(payload.receipt_id))
+            following = ("GATE_HOLD", str(payload.receipt_id))
+        await audit_append(session, tenant, "VERIFY", object_id=str(payload.receipt_id), following=following)
         await session.execute(insert(observations).values(id=observation_id, receipt_id=str(payload.receipt_id),
             evidence_id=payload.evidence_id, evidence_hash=digest, observed_at=payload.observed_at,
             verified_at=now, oracle_version=config.oracle_policy, verdict=verdict,
@@ -334,23 +372,27 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json")))
         if verdict != "NO_LABEL":
-            month = now.date().replace(day=1)
-            usage = (await session.execute(select(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-                                                                        monthly_usage.c.month == month).with_for_update())).mappings().first()
-            if usage is None:
-                await session.execute(insert(monthly_usage).values(tenant_id=tenant, month=month,
-                                                                   plan="free", scored=0, verified=1, unit_usd=0))
+            # audit_append has acquired the tenant lock. Choose the month under that fence.
+            billed_at = datetime.now(timezone.utc)
+            await initialize_month(session, tenant, billed_at, verified=1)
+            if session.get_bind().dialect.name == "postgresql":
+                matches: ColumnElement[bool] = webhook_configs.c.events.bool_op("?")(verdict)
             else:
-                await session.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tenant,
-                                                                 monthly_usage.c.month == month)
-                                      .values(verified=usage["verified"] + 1))
-        if verdict != "NO_LABEL":
-            hooks = (await session.execute(select(webhook_configs).where(
-                webhook_configs.c.space_id == str(space_id), webhook_configs.c.active.is_(True)))).mappings().all()
-            for hook in hooks:
-                if verdict in set(hook["events"]):
-                    await session.execute(insert(deliveries).values(
-                        id=str(uuid4()), hook_id=hook["id"], observation_id=observation_id,
-                        payload=response.model_dump(mode="json"), attempts=0, due_at=now,
-                        lease_until=None, state="pending"))
+                events = func.json_each(webhook_configs.c.events).table_valued("value")
+                matches = select(events.c.value).where(events.c.value == verdict).exists()
+            matching = select(webhook_configs.c.id).where(webhook_configs.c.space_id == str(space_id),
+                webhook_configs.c.active.is_(True), matches).order_by(webhook_configs.c.id)
+            after = None
+            body = response.model_dump(mode="json")
+            while True:
+                page = matching.where(webhook_configs.c.id > after) if after is not None else matching
+                hook_ids = list(await session.scalars(page.limit(100)))
+                if not hook_ids:
+                    break
+                await session.execute(insert(deliveries), [
+                    dict(id=str(uuid4()), hook_id=hook_id, observation_id=observation_id,
+                         payload=body, attempts=0, due_at=now, state="pending") for hook_id in hook_ids])
+                if len(hook_ids) < 100:
+                    break
+                after = hook_ids[-1]
         return response

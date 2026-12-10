@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+from math import ceil
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -15,34 +16,33 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-from jm_hosted.db.models import (api_keys, billing_accounts, billing_events, decisions, monthly_usage, observations,
+from jm_hosted.db.models import (api_keys, billing_accounts, billing_events, event_binding_index, decisions, monthly_usage, observations,
                                   public_rate_windows, rate_windows, spaces, tenants, webhook_configs)
 from jm_hosted.config import Settings
-from jm_hosted.storage.database_url import normalize_database_url
+from jm_hosted.storage.database_url import normalize_database_url, pool_options
 from jm_hosted.storage.erasure import ErasureJournal, async_url, event_bindings
-from jm_hosted.storage.purge import erase, lock_billing_intake
+from jm_hosted.storage.purge import erase, lock_billing_intake, lock_lifecycle
 from jm_hosted.storage.schema import jm_schema
+
+
+class InactiveKey(LookupError):
+    """The key was revoked or erased after principal lookup."""
 
 
 class PostgresStore:
     def __init__(self, url: str, *, engine: AsyncEngine | None = None,
-                 settings: Settings | None = None) -> None:
+                 settings: Settings | None = None, role: str = "api") -> None:
         normalized_url, ssl_connect_args = normalize_database_url(url)
         database_url = async_url(normalized_url)
         dialect = database_url.get_backend_name()
         schema = (settings.jm_db_schema if dialect == "postgresql" else None) if settings else jm_schema(dialect)
         self.version_table = "jm.jm_alembic_version" if schema else "alembic_version"
         if engine is None:
-            pool_options: dict[str, int] = {}
-            if database_url.get_backend_name() == "postgresql":
-                pool_size = int(os.environ.get("DATABASE_POOL_SIZE", "20"))
-                if pool_size < 1:
-                    raise ValueError("DATABASE_POOL_SIZE must be positive")
-                pool_options = {"pool_size": pool_size, "max_overflow": 5}
+            limits = pool_options(role) if dialect == "postgresql" else {}
             connect_args: dict[str, Any] = {"server_settings": {"search_path": schema}} if schema else {}
             connect_args.update(ssl_connect_args)
             engine = create_async_engine(database_url, hide_parameters=True,
-                                         connect_args=connect_args, **pool_options)
+                                         connect_args=connect_args, **limits)
             if engine.dialect.name == "sqlite":
                 @sa_event.listens_for(engine.sync_engine, "connect")
                 def enable_fks(connection: Any, _: Any) -> None:
@@ -106,20 +106,26 @@ class PostgresStore:
     async def insert_billing_event(self, event_id: str, event: dict[str, Any]) -> bool:
         statement = cast(Any, pg_insert(billing_events) if self.engine.dialect.name == "postgresql"
                          else sqlite_insert(billing_events))
+        now = datetime.now(timezone.utc)
         statement = statement.values(provider_event_id=event_id, payload=event,
-            received_at=datetime.now(timezone.utc)).on_conflict_do_nothing(index_elements=["provider_event_id"])
+            received_at=now, next_attempt_at=now).on_conflict_do_nothing(index_elements=["provider_event_id"])
         async with self.sessions.begin() as session:
             if self.journal is not None:
                 await lock_billing_intake(session, purge=False)
                 if await self.journal.matches(event_bindings(event)):
                     return False
-            result = await session.execute(statement)
-            return bool(cast(Any, result).rowcount)
+            inserted = await session.scalar(statement.returning(billing_events.c.provider_event_id))
+            if inserted is None:
+                return False
+            bindings = [{"event_id": event_id, "digest": key} for key in event_bindings(event)]
+            if bindings:
+                await session.execute(insert(event_binding_index), bindings)
+            return True
 
     async def create_tenant(self, email: str, zdr: bool) -> str:
         tenant = str(uuid4())
         async with self.sessions.begin() as session:
-            await session.execute(insert(tenants).values(id=tenant, email=email, zdr=zdr))
+            await session.execute(insert(tenants).values(id=tenant, email=email.strip().lower(), zdr=zdr))
         return tenant
 
     async def provision_tenant(self, email: str, zdr: bool, owner_key_hash: str) -> str:
@@ -129,7 +135,7 @@ class PostgresStore:
         key_id = str(uuid4())
         month = datetime.now(timezone.utc).date().replace(day=1)
         async with self.sessions.begin() as session:
-            await session.execute(insert(tenants).values(id=tenant_id, email=email, zdr=zdr))
+            await session.execute(insert(tenants).values(id=tenant_id, email=email.strip().lower(), zdr=zdr))
             await session.execute(insert(billing_accounts).values(tenant_id=tenant_id))
             await session.execute(insert(monthly_usage).values(tenant_id=tenant_id, month=month,
                                                                 plan="free", scored=0, verified=0,
@@ -141,13 +147,13 @@ class PostgresStore:
 
     async def register_free(self, email: str, owner_key_hash: str) -> tuple[str, str | None, bool]:
         """Create one Free account or issue a key after a failed first delivery."""
-        from jm_hosted.safety.audit import append
         now = datetime.now(timezone.utc)
         month = now.date().replace(day=1)
+        email = email.strip().lower()
         candidate = str(uuid4())
         statement = cast(Any, pg_insert(tenants) if self.engine.dialect.name == "postgresql"
                          else sqlite_insert(tenants))
-        async with self.sessions.begin() as session:
+        async with self.space_write() as session:
             existing = (await session.execute(select(tenants.c.id).where(
                 func.lower(tenants.c.email) == email).with_for_update())).scalar_one_or_none()
             created = False
@@ -172,9 +178,53 @@ class PostgresStore:
                 return tenant_id, None, created
             key_id = str(uuid4())
             await session.execute(insert(api_keys).values(id=key_id, tenant_id=tenant_id,
-                                                          key_hash=owner_key_hash, role="owner"))
-            await append(session, tenant_id, "KEY_CREATE", object_id=key_id)
+                                                          key_hash=owner_key_hash, role="owner", revoked_at=now))
+            await session.execute(update(tenants).where(tenants.c.id == tenant_id)
+                                  .values(pending_registration_key=key_id))
             return tenant_id, key_id, created
+
+    async def activate_registration(self, tenant_id: str, key_id: str) -> bool:
+        """Activate the most recently reserved key once, after the mailbox send succeeds."""
+        from jm_hosted.safety.audit import append
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)
+        async with self.space_write(tenant_id) as session:
+            reservation = await session.scalar(update(tenants).where(tenants.c.id == tenant_id,
+                tenants.c.pending_registration_key == key_id).values(pending_registration_key=None)
+                .returning(tenants.c.id))
+            if reservation is None or await session.scalar(select(api_keys.c.id).where(
+                    api_keys.c.tenant_id == tenant_id, api_keys.c.role == "owner",
+                    api_keys.c.revoked_at.is_(None)).limit(1)):
+                return False
+            activated = await session.scalar(update(api_keys).where(api_keys.c.id == key_id,
+                api_keys.c.tenant_id == tenant_id, api_keys.c.revoked_at >= cutoff)
+                .values(revoked_at=None).returning(api_keys.c.id))
+            if activated is None:
+                return False
+            await append(session, tenant_id, "KEY_CREATE", object_id=key_id)
+            return True
+
+    async def registration_retry_after(self, ip_hash: str, now: datetime) -> int:
+        """Count five attempts in a rolling hour across processes, including invalid requests."""
+        cutoff = now - timedelta(hours=1)
+        async with self.space_write() as session:
+            if self.engine.dialect.name == "postgresql":
+                await session.execute(select(func.pg_advisory_xact_lock(
+                    func.hashtextextended("jm/register/" + ip_hash, 0))))
+            c = public_rate_windows.c
+            rows = (await session.execute(select(c.minute, c.used).where(
+                c.route == "/register", c.ip_hash == ip_hash, c.minute > cutoff
+            ).order_by(c.minute).limit(5))).all()
+            if sum(row.used for row in rows) >= 5:
+                oldest = rows[0].minute
+                if oldest.tzinfo is None:
+                    oldest = oldest.replace(tzinfo=timezone.utc)
+                return max(1, ceil((oldest - cutoff).total_seconds()))
+            statement: Any = (pg_insert(public_rate_windows) if self.engine.dialect.name == "postgresql"
+                              else sqlite_insert(public_rate_windows))
+            await session.execute(statement.values(route="/register", ip_hash=ip_hash, minute=now, used=1)
+                                  .on_conflict_do_update(index_elements=["route", "ip_hash", "minute"],
+                                                         set_={"used": c.used + 1}))
+            return 0
 
     async def public_rate_limit(self, route: str, ip_hash: str, maximum: int, now: datetime) -> bool:
         minute = now.replace(second=0, microsecond=0)
@@ -183,10 +233,11 @@ class PostgresStore:
         statement = statement.values(route=route, ip_hash=ip_hash, minute=minute, used=1)
         statement = statement.on_conflict_do_update(
             index_elements=["route", "ip_hash", "minute"],
-            set_={"used": public_rate_windows.c.used + 1}).returning(public_rate_windows.c.used)
+            set_={"used": public_rate_windows.c.used + 1},
+            where=public_rate_windows.c.used < maximum).returning(public_rate_windows.c.used)
         async with self.sessions.begin() as session:
-            used = (await session.execute(statement)).scalar_one()
-        return bool(used <= maximum)
+            used = (await session.execute(statement)).scalar_one_or_none()
+        return used is not None
 
     async def tenant(self, tenant_id: str) -> Mapping[str, Any] | None:
         async with self.sessions() as session:
@@ -195,7 +246,8 @@ class PostgresStore:
     async def create_key(self, tenant_id: str, key_hash: str, role: str) -> str:
         from jm_hosted.safety.audit import append
         key_id = str(uuid4())
-        async with self.sessions.begin() as session:
+        async with self.space_write() as session:
+            await session.execute(select(tenants.c.id).where(tenants.c.id == tenant_id).with_for_update())
             await session.execute(insert(api_keys).values(id=key_id, tenant_id=tenant_id, key_hash=key_hash, role=role))
             await append(session, tenant_id, "KEY_CREATE", object_id=key_id)
         return key_id
@@ -204,13 +256,14 @@ class PostgresStore:
         async with self.sessions() as session:
             row = cast(Mapping[str, Any] | None, (await session.execute(select(api_keys).where(api_keys.c.key_hash == key_hash,
                                                                  api_keys.c.revoked_at.is_(None)))).mappings().first())
-            if row is not None and self.journal is not None and await self.journal.requested(str(row["tenant_id"])):
-                return None
-            return row
+        if row is not None and self.journal is not None and await self.journal.requested(str(row["tenant_id"])):
+            return None
+        return row
 
     async def revoke_key(self, tenant_id: str, key_id: str) -> bool:
         from jm_hosted.safety.audit import append
-        async with self.sessions.begin() as session:
+        async with self.space_write() as session:
+            await session.execute(select(tenants.c.id).where(tenants.c.id == tenant_id).with_for_update())
             result = await session.execute(update(api_keys).where(api_keys.c.tenant_id == tenant_id,
                                                                   api_keys.c.id == key_id,
                                                                   api_keys.c.revoked_at.is_(None))
@@ -222,29 +275,31 @@ class PostgresStore:
 
     async def rate_limit(self, key_id: str, maximum: int, now: datetime) -> bool:
         minute = now.replace(second=0, microsecond=0)
-        async with self.sessions.begin() as session:
-            # Serialize the first insert as well as updates for this key.
-            await session.execute(select(api_keys.c.id).where(api_keys.c.id == key_id).with_for_update())
-            row = (await session.execute(select(rate_windows).where(rate_windows.c.key_id == key_id,
-                                                                     rate_windows.c.minute == minute)
-                                         .with_for_update())).mappings().first()
-            if row is None:
-                await session.execute(insert(rate_windows).values(key_id=key_id, minute=minute, used=1))
-                return True
-            if row["used"] >= maximum:
-                return False
-            await session.execute(update(rate_windows).where(rate_windows.c.key_id == key_id,
-                                                             rate_windows.c.minute == minute)
-                                  .values(used=row["used"] + 1))
-            return True
+        async with self.space_write() as session:
+            # Take the tenant lock before the key lock, as recovery and revocation do.
+            # KEY SHARE permits other admissions while fencing physical erasure.
+            tenant_id = await session.scalar(select(tenants.c.id).join(api_keys).where(
+                api_keys.c.id == key_id).with_for_update(read=True, key_share=True, of=tenants))
+            if tenant_id is None or not await session.scalar(select(api_keys.c.id).where(
+                    api_keys.c.id == key_id, api_keys.c.revoked_at.is_(None)).with_for_update(read=True)):
+                raise InactiveKey
+            statement: Any = (pg_insert(rate_windows) if self.engine.dialect.name == "postgresql"
+                              else sqlite_insert(rate_windows))
+            admitted = await session.scalar(statement.values(tenant_id=tenant_id, minute=minute, used=1)
+                .on_conflict_do_update(index_elements=["tenant_id", "minute"],
+                    set_={"used": rate_windows.c.used + 1}, where=rate_windows.c.used < maximum)
+                .returning(rate_windows.c.used))
+            return admitted is not None
 
     @asynccontextmanager
-    async def space_write(self) -> AsyncIterator[AsyncSession]:
+    async def space_write(self, tenant_id: str | None = None) -> AsyncIterator[AsyncSession]:
         async with self.sessions.begin() as session:
             # SQLite ignores SELECT FOR UPDATE. Reserve its writer before reading
             # quota, checkpoint or ownership state used by this transaction.
             if self.engine.dialect.name == "sqlite":
                 await session.execute(text("BEGIN IMMEDIATE"))
+            elif tenant_id is not None:
+                await lock_lifecycle(session, tenant_id)
             yield session
 
     async def check_space_quota(self, session: AsyncSession, tenant_id: str) -> None:
@@ -266,7 +321,7 @@ class PostgresStore:
 
     async def delete_space(self, tenant_id: str, space_id: str) -> bool:
         from jm_hosted.safety.audit import append
-        async with self.space_write() as session:
+        async with self.space_write(tenant_id) as session:
             # Verification locks the space before appending to the tenant audit chain.
             row = await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id == tenant_id,
                 spaces.c.id == space_id, spaces.c.deleted_at.is_(None)).with_for_update(key_share=True))
@@ -286,10 +341,15 @@ class PostgresStore:
             return cast(Mapping[str, Any] | None, (await session.execute(select(spaces).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant_id,
                                                                 spaces.c.id == space_id))).mappings().first())
 
-    async def list_spaces(self, tenant_id: str) -> list[Mapping[str, Any]]:
+    async def list_spaces(self, tenant_id: str, *, limit: int = 101,
+                          after: UUID | None = None) -> list[Mapping[str, Any]]:
+        query = select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy).where(
+            spaces.c.tenant_id == tenant_id, spaces.c.deleted_at.is_(None))
+        if after is not None:
+            query = query.where(spaces.c.id > str(after))
         async with self.sessions() as session:
-            return cast(list[Mapping[str, Any]], (await session.execute(select(spaces).where(spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant_id)
-                                               .order_by(spaces.c.id))).mappings().all())
+            rows = (await session.execute(query.order_by(spaces.c.id).limit(limit))).mappings()
+            return [dict(row) for row in rows]
 
     async def save_decision(self, tenant_id: str, values: Mapping[str, Any]) -> None:
         async with self.sessions.begin() as session:

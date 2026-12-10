@@ -81,7 +81,7 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         "latency_ms": round((perf_counter() - started) * 1000, 2),
         "tier": getattr(request.state, "plan", "unknown"),
     }
-    if request.url.path != "/jm/v1/admin/log-drain":
+    if request.url.path not in {"/jm/health", "/jm/v1/admin/log-drain"}:
         logging.getLogger("jm_hosted.telemetry").info(
             json.dumps({"event": "request_complete", **fields}), extra=fields,
         )

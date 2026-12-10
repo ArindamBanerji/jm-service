@@ -7,7 +7,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
-from jm_hosted.db.models import metadata
+from jm_hosted.db.models import billing_watermarks, log_metadata, metadata, public_metadata
 from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.schema import jm_schema
 
@@ -16,11 +16,16 @@ if config.config_file_name and config.get_section("loggers"):
     fileConfig(config.config_file_name)
 url, connect_args = normalize_database_url(os.environ.get("DATABASE_URL", "sqlite:///./test.db"))
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-target_metadata = metadata
+target_metadata = [metadata, log_metadata, public_metadata, billing_watermarks.metadata]
+owned_tables = {name for collection in target_metadata for name in collection.tables}
+
+
+def include_name(name, type_, parent_names):
+    return type_ != "table" or name in owned_tables
 
 if context.is_offline_mode():
     schema = jm_schema("postgresql" if url.startswith("postgresql") else "sqlite")
-    context.configure(url=config.get_main_option("sqlalchemy.url"), target_metadata=target_metadata,
+    context.configure(url=config.get_main_option("sqlalchemy.url"), target_metadata=target_metadata, include_name=include_name,
                       literal_binds=True, version_table="jm_alembic_version" if schema else "alembic_version",
                       version_table_schema=schema)
     with context.begin_transaction():
@@ -32,18 +37,19 @@ else:
             # waits, then sees the revision committed by the first replica.
             with connection.begin():
                 schema = jm_schema(connection.dialect.name)
+                namespace = "'jm'" if schema else "current_schema()"
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock("
+                    f"hashtextextended(current_database() || ':' || {namespace}, 0))")
                 if schema:
                     connection.exec_driver_sql("CREATE SCHEMA IF NOT EXISTS jm")
                     connection.exec_driver_sql("SET LOCAL search_path TO jm")
-                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(" 
-                    "hashtextextended(current_database() || ':' || current_schema(), 0))")
-                context.configure(connection=connection, target_metadata=target_metadata,
+                context.configure(connection=connection, target_metadata=target_metadata, include_name=include_name,
                                   version_table="jm_alembic_version" if schema else "alembic_version",
                                   version_table_schema=schema)
                 with context.begin_transaction():
                     context.run_migrations()
         else:
-            context.configure(connection=connection, target_metadata=target_metadata)
+            context.configure(connection=connection, target_metadata=target_metadata, include_name=include_name)
             with context.begin_transaction():
                 context.run_migrations()
 

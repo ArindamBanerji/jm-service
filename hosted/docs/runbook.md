@@ -16,6 +16,8 @@ alembic -c alembic.ini upgrade head
 
 Set the single worker replica's start command to `python -m jm_hosted.purge start-worker`. Both launchers require the independent deletion journal and replay it before starting the service. The API launcher disables Uvicorn access logs and uses JM route-template telemetry. Set the deployment to restart on failure. Probe `/health` after the API starts and verify that the database is at migration head.
 
+Revision 019 requires a single-version cutover. Drain old API replicas, callbacks and workers, migrate to head, enroll the existing independent journal, then replay erasures with the new binary before opening traffic. Keep old writers stopped throughout. Older billing receivers cannot populate the new erasure index. Before rollback, drain the new binaries and preserve the journal identity separately. Revision 019 refuses downgrade while tenant-bound webhook envelopes, versioned integrity records or unfinished registrations still require the new runtime. Restore a verified pre-cutover backup or reconcile these records before rollback. Run the older binary only after its matching migration has completed.
+
 ## Configuration and rotation
 
 The hosted API refuses startup and reports every missing or invalid required setting together. Supply the following on every replica.
@@ -40,6 +42,10 @@ Use at least 32 bytes for the cursor signing key and distribute it consistently 
 
 Rotate API keys by issuing a replacement owner/scorer/verifier key, deploy it to consumers, verify traffic, then revoke the old key. Keep both evidence key IDs registered through the adapter retry window. Coordinate Paddle rotation with the provider. Drain webhook dispatch before re-encrypting stored secrets and installing the matching key on every replica. Re-encrypt checkpoint material during its key rotation and verify recovery before retiring the old key. Never log a key, factor vector, receipt payload, or webhook body.
 
+Choose PostgreSQL connection limits per replica using `JM_API_POOL_SIZE`, `JM_WORKER_POOL_SIZE` and `JM_JOURNAL_POOL_SIZE`. Each prefix accepts `OVERFLOW` and `TIMEOUT` (seconds) in place of `SIZE`. The API defaults to 20 pooled plus 5 overflow connections and honors the existing `DATABASE_POOL_SIZE` setting. Worker and journal defaults are 4 and 2 respectively, with zero overflow. Acquisition defaults to 10 seconds. For the product database, budget the sum of each role's size and overflow multiplied by its peak replica count. Add one connection per active log writer, plus headroom for concurrent launcher locks, migrations, DLJ and maintenance. Budget journal pools against the independent database for every process that accesses it.
+
+For master-secret rotation, drain old binaries, advance `ZDR_KEY_VERSION` from its initial value of 1, set `ZDR_MASTER_KEY` and supply retained versions in the JSON object `ZDR_PREVIOUS_KEYS`, keyed by previous version number. Run `python -m jm_hosted.rotate_keys checkpoints` with these settings. This authenticates and re-signs retained checkpoints in batches. Old decision and verification retries require their original secret for as long as those records remain eligible. For webhook rotation, set the new Fernet key in `HOOK_ENCRYPTION_KEY` and provide the previous Fernet keys in the comma-separated `JM_PREVIOUS_HOOK_KEYS`. Run `python -m jm_hosted.rotate_keys hooks` before retiring previous keys. Each command can resume after interruption. Keep the matching keys available for recoverable backups.
+
 ## Database and restore
 
 Take encrypted daily backups plus point-in-time WAL retention. Before migration, record the current revision and test a restore into an isolated database. Restore to a fresh database, run `alembic upgrade head`, then run the erasure replay before enabling API reads, worker jobs or external callbacks. Compare surviving tenant and space counts, checkpoint tensor digests, revisions, ledger totals and outbox states before cutover. [Restore and erasure procedure](tenant-erasure.md)
@@ -51,6 +57,8 @@ Collect the application’s route-template telemetry. Unmatched requests use the
 Probe `/health` every minute. Page on three failed one-minute probes, 5xx above 2% for five minutes with at least 100 requests, or the oldest due delivery exceeding 15 minutes. Notify a tenant when 429s exceed 5% for 10 minutes. Alert the oracle owner when every previously open category closes for 30 minutes with at least 20 new labels. Inspect structured request metrics by route, plan and status; telemetry excludes payloads and secrets.
 
 For an incident, keep the last committed scorer active, pause model updates if the gate or database is suspect, preserve receipts and outbox rows, capture request IDs, and do not replay external callbacks until delivery IDs and signatures are reconciled. Disabled hooks cancel pending sends; dead letters are retained for investigation.
+
+The worker prunes 30-day-old logs in bounded transactions even during idle ingestion. Monitor the oldest retained time with `SELECT min(received_at) FROM log_entries`. The application log handler exposes `dropped` and `last_successful_flush` for in-process monitoring. Await `aclose()` during graceful shutdown. Synchronous `close()` schedules a drain on the owning event loop.
 
 ## Billing reconciliation
 

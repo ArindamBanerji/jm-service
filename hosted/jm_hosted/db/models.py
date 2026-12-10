@@ -32,8 +32,10 @@ tenants = Table("tenants", metadata,
     Column("paddle_customer_id", Text, unique=True),
     Column("zdr", Boolean, nullable=False, server_default=text("false")),
     Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("pending_registration_key", uuid_type),
     Column("recovery_token_hash", String(64)), Column("recovery_token_expires", timestamp),
     UniqueConstraint("id", "zdr", name="uq_tenant_zdr"))
+Index("uq_tenant_email_folded", func.lower(tenants.c.email), unique=True)
 api_keys = Table("api_keys", metadata,
     Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
     Column("key_hash", Text, nullable=False, unique=True), Column("role", Text, nullable=False),
@@ -66,9 +68,11 @@ Index("uq_active_space_name", spaces.c.tenant_id, spaces.c.name, unique=True,
       sqlite_where=spaces.c.deleted_at.is_(None), postgresql_where=spaces.c.deleted_at.is_(None))
 Index("spaces_tenant_page", spaces.c.tenant_id, spaces.c.id)
 rate_windows = Table("rate_windows", metadata,
-    Column("key_id", uuid_type, ForeignKey("api_keys.id")), Column("minute", timestamp),
-    Column("used", Integer, nullable=False), PrimaryKeyConstraint("key_id", "minute"),
-    CheckConstraint("used>=0", name="ck_rate_used"))
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id")), Column("minute", timestamp),
+    Column("used", Integer, nullable=False), PrimaryKeyConstraint("tenant_id", "minute"),
+    CheckConstraint("used>=0", name="ck_tenant_minute_usage"))
+Index("rate_windows_minute", rate_windows.c.minute)
+Index("public_rate_windows_minute", public_rate_windows.c.minute)
 decisions = Table("decisions", metadata,
     Column("receipt_id", uuid_type, primary_key=True), Column("space_id", uuid_type, ForeignKey("spaces.id"), nullable=False),
     Column("tenant_id", uuid_type, nullable=False), Column("request_key", uuid_type, nullable=False),
@@ -127,9 +131,13 @@ deliveries = Table("deliveries", metadata,
     Column("due_at", timestamp, nullable=False), Column("lease_until", timestamp), Column("state", Text, nullable=False),
     UniqueConstraint("hook_id", "observation_id", name="uq_delivery"))
 Index("deliveries_due", deliveries.c.state, deliveries.c.due_at)
+Index("delivery_expired_lease", deliveries.c.lease_until, deliveries.c.id,
+      sqlite_where=deliveries.c.state == "sending", postgresql_where=deliveries.c.state == "sending")
+Index("delivery_hook_state", deliveries.c.hook_id, deliveries.c.state, deliveries.c.id)
 billing_accounts = Table("billing_accounts", metadata,
     Column("tenant_id", uuid_type, ForeignKey("tenants.id"), primary_key=True),
     Column("paddle_subscription_id", Text, unique=True), Column("account_status", Text, nullable=False, server_default=text("'active'")),
+    Column("checkout_operation_id", uuid_type), Column("checkout_url", Text), Column("checkout_transaction_id", Text),
     Column("writable_space", uuid_type), Column("pending_plan", Text), Column("effective_at", timestamp),
     Column("spend_cap_usd", Numeric(12, 2), server_default=text("50.00")),
     Column("spend_cap_alert_pct", Numeric(5, 4), nullable=False, server_default=text("0.80")),
@@ -138,6 +146,10 @@ billing_accounts = Table("billing_accounts", metadata,
     CheckConstraint("spend_cap_usd IS NULL OR spend_cap_usd >= 0", name="ck_spend_cap"),
     CheckConstraint("spend_cap_alert_pct > 0 AND spend_cap_alert_pct <= 1", name="ck_spend_cap_alert"),
     ForeignKeyConstraint(["tenant_id", "writable_space"], ["spaces.tenant_id", "spaces.id"], name="fk_billing_space"))
+retired_subscriptions = Table("retired_subscriptions", metadata,
+    Column("subscription_id", Text, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False))
+Index("retired_subscriptions_tenant", retired_subscriptions.c.tenant_id)
 checkout_intents = Table("checkout_intents", metadata,
     Column("transaction_id", Text, primary_key=True),
     Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
@@ -155,7 +167,25 @@ monthly_usage = Table("monthly_usage", metadata,
     CheckConstraint("strftime('%d',month)='01'", name="ck_usage_month_sqlite").ddl_if(dialect="sqlite"))
 billing_events = Table("billing_events", metadata,
     Column("provider_event_id", Text, primary_key=True), Column("payload", json_type, nullable=False),
-    Column("received_at", timestamp, nullable=False), Column("processed_at", timestamp))
+    Column("received_at", timestamp, nullable=False), Column("processed_at", timestamp),
+    Column("next_attempt_at", timestamp, nullable=False, server_default=text("'1970-01-01 00:00:00'")),
+    Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("review_required", Boolean, nullable=False, server_default=text("false")))
+pending_billing = billing_events.c.processed_at.is_(None) & billing_events.c.review_required.is_(False)
+Index("billing_events_due", billing_events.c.next_attempt_at, billing_events.c.provider_event_id,
+      postgresql_where=pending_billing, sqlite_where=pending_billing)
+# Each watermark is owned by its source journal event and erased with it.
+billing_watermarks = Table("billing_watermarks", MetaData(),
+    Column("object_type", Text, primary_key=True), Column("object_id", Text, primary_key=True),
+    Column("occurred_at", timestamp, nullable=False),
+    Column("event_id", Text, ForeignKey(billing_events.c.provider_event_id, ondelete="CASCADE"), nullable=False))
+Index("billing_watermarks_event", billing_watermarks.c.event_id)
+event_binding_index = Table("billing_event_bindings", billing_watermarks.metadata,
+    Column("digest", String(64), primary_key=True),
+    Column("event_id", Text, ForeignKey(billing_events.c.provider_event_id, ondelete="CASCADE"), primary_key=True))
+Index("billing_event_bindings_event", event_binding_index.c.event_id)
+journal_admission = Table("jm_journal_admission", billing_watermarks.metadata,
+    Column("id", Integer, primary_key=True), Column("identity", String(36), nullable=False))
 meter_outbox = Table("meter_outbox", metadata,
     Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), primary_key=True),
     Column("tenant_id", uuid_type, nullable=False), Column("month", Date, nullable=False),

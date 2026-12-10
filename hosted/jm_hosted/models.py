@@ -30,7 +30,7 @@ class SpaceCreate(Wire):
     categories: list[Name] = Field(min_length=1, max_length=32)
     actions: list[Name] = Field(min_length=2, max_length=32)
     factors: list[Name] = Field(min_length=1, max_length=64)
-    prior: list[Unit] | None = None
+    prior: list[Unit] | None = Field(default=None, max_length=32 * 32 * 64)
     oracle_policy: Name
     evidence_policy: EvidencePolicy = "reported"
 class Space(Wire):

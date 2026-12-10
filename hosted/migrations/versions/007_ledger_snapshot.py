@@ -1,7 +1,7 @@
 """Index immutable ledger events in the source transaction, including legacy writers."""
 from alembic import op
 
-from jm_hosted.db.models import ledger_events
+from migrations.historical_tables import ledger_events
 
 revision = "007_ledger_snapshot"
 down_revision = "006_checkout_intents"

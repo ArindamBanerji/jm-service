@@ -31,8 +31,8 @@ def test_deletion_frees_quota_and_name(db_client: TestClient, migrated_url: str)
     assert db_client.get(f"/v1/tenants/{tid}/usage", headers=owner).json()["spaces_used"] == 1
     engine = create_engine(migrated_url)
     with engine.connect() as conn:
-        rows = dict(conn.execute(select(spaces.c.id, spaces.c.deleted_at)
-                                 .where(spaces.c.tenant_id == tid)).all())
+        rows = {sid: deleted for sid, deleted in conn.execute(select(spaces.c.id, spaces.c.deleted_at)
+                                 .where(spaces.c.tenant_id == tid))}
     engine.dispose()
     assert rows[sid] is not None and rows[replacement] is None
     with pytest.raises(RuntimeError, match="deleted spaces"):
@@ -83,7 +83,7 @@ def test_railway_schema_upgrade_and_space_lifecycle(recovery_postgres_url, api_e
         db = create_engine(base.set(database=name))
         try:
             with db.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "016_gate_window_index"
+                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "019_hosted_operations"
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NULL")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NOT NULL")) == 1
         finally:

@@ -59,14 +59,13 @@ def test_verifier_cannot_score(db_client) -> None:
 def test_http_rate_limit(db_client) -> None:
     import asyncio
     from datetime import datetime, timezone
-    from sqlalchemy import insert, select
-    from jm_hosted.db.models import api_keys, rate_windows
+    from sqlalchemy import insert
+    from jm_hosted.db.models import rate_windows
     tid, headers = tenant(db_client)
     async def fill() -> None:
         store = db_client.app.state.store
         async with store.sessions.begin() as session:
-            key_id = (await session.execute(select(api_keys.c.id).where(api_keys.c.tenant_id == tid))).scalar_one()
-            await session.execute(insert(rate_windows).values(key_id=key_id,
+            await session.execute(insert(rate_windows).values(tenant_id=tid,
                 minute=datetime.now(timezone.utc).replace(second=0, microsecond=0), used=60))
     asyncio.run(fill())
     response = db_client.get("/v1/spaces", headers=headers)

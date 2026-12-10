@@ -2,7 +2,7 @@
 from alembic import op
 from sqlalchemy import CheckConstraint, MetaData, UniqueConstraint, text
 from sqlalchemy.schema import ColumnCollectionConstraint
-from jm_hosted.db.models import metadata
+from migrations.historical_tables import metadata
 
 def create(names: tuple[str, ...], *, excluded: dict[str, set[str]] | None = None,
            legacy_plans: bool = False) -> None:

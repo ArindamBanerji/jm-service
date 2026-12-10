@@ -28,3 +28,15 @@ def normalize_database_url(url: str) -> tuple[str, dict[str, bool]]:
     if os.getenv("RAILWAY_ENVIRONMENT"):
         return clean_url, {"ssl": True}
     return clean_url, {}
+
+
+def pool_options(role: str) -> dict[str, int]:
+    """Return a bounded per-process PostgreSQL connection budget."""
+    prefix = f"JM_{role.upper()}_POOL_"
+    default_size = os.environ.get("DATABASE_POOL_SIZE", "20") if role == "api" else "4" if role == "worker" else "2"
+    size = int(os.environ.get(prefix + "SIZE", default_size))
+    overflow = int(os.environ.get(prefix + "OVERFLOW", "5" if role == "api" else "0"))
+    timeout = int(os.environ.get(prefix + "TIMEOUT", "10"))
+    if size < 1 or overflow < 0 or timeout < 1:
+        raise ValueError(f"Invalid {prefix}SIZE, OVERFLOW or TIMEOUT (API size defaults to DATABASE_POOL_SIZE)")
+    return {"pool_size": size, "max_overflow": overflow, "pool_timeout": timeout}

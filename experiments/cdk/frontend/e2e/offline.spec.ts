@@ -1,0 +1,49 @@
+import { test, expect } from "@playwright/test";
+test("all screens work with external requests blocked", async ({
+  page,
+  baseURL,
+}) => {
+  const failures: string[] = [];
+  page.on("requestfailed", (r) => failures.push(r.url()));
+  page.on("console", (m) => {
+    if (m.type() === "error") failures.push(m.text());
+  });
+  await page.route("**/*", (route) => {
+    if (new URL(route.request().url()).origin === baseURL)
+      return route.continue();
+    failures.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/cdk/");
+  for (const label of [
+    "The Gap",
+    "Five Rooftops",
+    "Live Scoring",
+    "Transfer",
+    "Evidence",
+  ]) {
+    await page.getByRole("navigation").getByText(label).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    if (label === "Live Scoring") {
+      await page.getByRole("button", { name: "Score", exact: true }).click();
+      await page.getByRole("button", { name: "Customer showed up" }).click();
+      await expect(
+        page.getByText("REPLAY MODE", { exact: true })
+      ).toBeVisible();
+      await expect(page.locator(".live-output")).toContainText("CONFIRM");
+    } else if (["Five Rooftops", "Transfer", "Evidence"].includes(label)) {
+      await expect(page.getByRole("table").first()).toBeVisible();
+    }
+    if (label === "Evidence") {
+      for (const entry of await page.locator("details").all()) {
+        if ((await entry.getAttribute("open")) === null)
+          await entry.locator("summary").click();
+      }
+    }
+    for (const img of await page.getByRole("img").all())
+      await expect
+        .poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+  }
+  expect(failures).toEqual([]);
+});

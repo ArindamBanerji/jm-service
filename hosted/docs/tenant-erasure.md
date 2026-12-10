@@ -8,6 +8,8 @@ Set `DATABASE_URL` to the JM product database. Set `JM_PURGE_JOURNAL_URL` on **e
 python -m jm_hosted.purge init-journal
 ```
 
+Revision 019 records the journal identity in the product database. For the first upgrade, confirm the intended existing journal against the deployment’s independently retained erasure records before running `init-journal`. Save the printed UUID as `JM_ERASURE_JOURNAL_ID` in deployment configuration outside product backups. This lets replay authenticate a pre-enrollment restore against the expected identity. Production provisioning requires an explicit operator action. An empty, unadmitted SQLite development database retains its first-boot rehearsal behavior. An admitted database rejects a missing or mismatched journal.
+
 After running migrations, set the deployed API and worker start commands to `python -m jm_hosted.purge start-api` and `python -m jm_hosted.purge start-worker`, respectively. These commands replay all journal entries on each start and replace the launcher process only after success. A missing journal, unavailable database or failed purge prevents the service from starting. Apply these commands to every replica, including restore environments.
 
 Schedule the following command hourly using the production scheduler. For cron, from the installed hosted runtime with the two database URLs provided through the environment, the entry is

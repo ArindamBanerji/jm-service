@@ -3,6 +3,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from jm_hosted.db.migrate import HEAD
 from jm_hosted.models import Health, MisconfiguredHealth
 router = APIRouter()
 
@@ -24,8 +25,14 @@ async def health(request: Request) -> Health | JSONResponse:  # type: ignore[typ
         try:
             async with store.sessions() as session:
                 table = getattr(store, "version_table", "alembic_version")
-                revision = (await session.execute(text(f"SELECT version_num FROM {table}"))).scalar_one()
-            if revision != "016_gate_window_index":
+                if table == "jm.jm_alembic_version":
+                    query = text("SELECT version_num FROM jm.jm_alembic_version")
+                elif table == "alembic_version":
+                    query = text("SELECT version_num FROM alembic_version")
+                else:
+                    raise ValueError("Unknown revision table")
+                revision = (await session.execute(query)).scalar_one()
+            if revision != HEAD:
                 raise ValueError("Database revision mismatch")
         except (SQLAlchemyError, OSError, ValueError):
             return JSONResponse(status_code=503, content=Health(status="unavailable", version=request.app.state.settings.jm_version).model_dump())

@@ -1,0 +1,191 @@
+# Codex Prompt Guidelines — jm-service
+**Version:** 1 · **Date:** Dec 8, 2026
+
+This document governs all Codex prompts for jm-service. Every prompt
+MUST reference this file in STEP -1: "Read docs/codex_prompt_guidelines.md."
+
+---
+
+## 1. Prompt Structure
+
+Every prompt has exactly this shape:
+
+```
+/model <model>
+/reasoning <level>
+
+STEP -1: Read docs/session_state.md. Read docs/codex_prompt_guidelines.md.
+Run baselines per §2 below. If baselines fail after reruns, STOP.
+
+SCOPE: <what files to read and audit>
+
+TASK: <what to fix/build — findings, evidence, expected tests>
+
+FINAL STEP: Per §7 below.
+```
+
+Sections §2–§7 of THIS document supply the baselines, constraints,
+decisions, migration rules, verification, and session-state protocol.
+The prompt itself carries ONLY the scope and task. Do not duplicate
+these sections in the prompt.
+
+---
+
+## 2. Baselines
+
+Run before any changes. Use approximate thresholds, not exact counts:
+
+```
+python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+  (DLJ root: expect ≥550 passed)
+cd hosted && python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+  (hosted: expect ≥400 passed, ≤5 skipped)
+```
+
+Install pytest-rerunfailures if missing: `pip install pytest-rerunfailures`
+
+The --reruns flag handles transient asyncpg/WinError 10054 connection
+resets. If a test fails on BOTH the original run AND the rerun, it is
+a real failure — STOP and record in session_state.md.
+
+Do NOT use -k exclusion filters. Do NOT hardcode exact expected counts.
+Baselines grow as prompts ship — the thresholds above are floors.
+
+---
+
+## 3. Constraints (apply to ALL fix prompts)
+
+1. **No design changes.** P2/P3 fixes correct implementation bugs:
+   wrong types, missing bounds, stale reads, unsafe SQL, unvalidated
+   input, missing indexes, unbounded scans. They do NOT change what
+   the system decides, how it learns, or how the conservation gate
+   works. If a finding touches scorer behavior, learning rules, or
+   gate semantics, document it in session_state.md and move on.
+
+2. **No questions back.** Make the conservative call. If two
+   approaches are defensible, pick the one that changes less behavior.
+   Document the choice in the session_state.md entry.
+
+3. **DLJ root prompts do NOT modify hosted/ files.**
+   JM hosted prompts do NOT modify DLJ root files.
+   CDK prompts modify ONLY experiments/cdk/ and tests/cdk/.
+
+4. **mypy after every file change:**
+   `python -m mypy <changed_file> --config-file pyproject.toml`
+   Fix before proceeding.
+
+5. **Maintain all existing test assertions.** Do not weaken, skip,
+   or xfail existing tests to make new code pass.
+
+6. **Complete ALL checks even after finding blockers.** The findings
+   report needs the full picture. Do not stop early.
+
+---
+
+## 4. Schema Changes & Migrations
+
+If your fix adds columns, tables, or indexes to db/models.py:
+
+1. jm-service uses db/migrate.py, NOT alembic. Read the existing
+   revisions in db/migrate.py to understand the pattern.
+2. Add a new revision function at the end of db/migrate.py.
+3. Number it sequentially after the last existing revision.
+4. Include both upgrade AND downgrade logic.
+5. Run the migration: `python -c "from db.migrate import upgrade; import asyncio; asyncio.run(upgrade())"`
+6. Verify the S25 test passes (it spawns processes against real PostgreSQL):
+   `python -m pytest tests/harness/scenarios/test_s20_s27.py::test_s25 -v`
+
+If your fix does NOT change db/models.py, skip this section.
+
+---
+
+## 5. Standing Decisions (do not re-ask these)
+
+| Topic | Decision |
+|-------|----------|
+| Late outcomes (outside 100-decision window) | Record but do not train. Preserve current learning rule. |
+| Webhook test endpoint HTTP status | 202 Accepted. Update any 201 expectations. |
+| Rate limiting scope | Per-tenant, not per-key. 60/600/3,000 (Free/Pro/Scale). |
+| DLJ rate counter storage | The default in-memory counters are independent per worker. A restart or redeploy resets active windows. Startup logs a warning when the limiter uses local memory. |
+| DLJ PostgreSQL pool | Set `DLJ_DB_POOL_SIZE` to a positive integer per process (default 5). Allow 10 additional overflow connections per process in the deployment budget. |
+| set-tier validation | Already correct — validates tier and writes billing audit. |
+| Month-boundary tier resolution | Fixed in JM-FIX-2. Verify no residual paths; do not re-implement. |
+| Conservation gate semantics | Do not change. α·q·V ≥ θ_min is a standing architectural rule. |
+| SQLite vs PostgreSQL | Tests run on both. Use dialect-aware SQL. No PostgreSQL-only syntax without SQLite fallback. |
+| Encryption at rest | Use tenant data key (or derived key). Decrypt only at use time. |
+
+If you encounter a decision not listed here, make the conservative
+choice that changes the least behavior and document it in the
+session_state.md entry.
+
+---
+
+## 6. Verification
+
+Run after all changes are complete:
+
+```
+python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+cd hosted && python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+python -m mypy <all_changed_files> --config-file pyproject.toml
+```
+
+Both suites must pass (after reruns). mypy must be clean.
+
+---
+
+## 7. Session State Protocol
+
+FINAL STEP of every prompt:
+
+1. Read every function in every modified file line by line.
+   Verify correctness against the finding or spec.
+2. Append results to docs/session_state.md:
+
+```
+## <PROMPT-ID>: <Title>
+- Date: YYYY-MM-DD
+- Status: PASS/FAIL
+- Root: N passed (reruns: N)
+- Hosted: N passed, K skipped (reruns: N)
+- Findings fixed: list with status
+- Decisions made: any choices from §5 not already listed
+- Files modified: list
+- Files created: list
+- Migrations: revision number or "none"
+- mypy: clean/errors
+```
+
+---
+
+## 8. Model Routing
+
+| Task type | Model | Reasoning |
+|-----------|-------|-----------|
+| Grep, extraction, file moves | Spark | low |
+| Small fixes, extending harnesses | Spark | medium |
+| Multi-file fixes, experiments with hard gates | Spark | high |
+| Find-all-fix-all sweeps, architecture | Astra | high |
+| Design docs, final reviews | Sol/Astra | high |
+
+---
+
+## 9. Prompt Size Budget
+
+A prompt should be ≤40 lines of task-specific content (scope + findings).
+Everything else comes from this document. If the finding list exceeds
+40 lines, split into two prompts by file affinity.
+
+---
+
+## 10. CDK Experiment Prompts
+
+CDK prompts are independent of fix prompts and can always be sent in
+parallel. They follow the same baseline and verification rules but
+additionally:
+
+1. Score before revealing outcome — no data leakage.
+2. Frozen baseline must be truly immutable (no centroid updates).
+3. Use GAE ProfileScorer directly — do not call hosted JM endpoints.
+4. Derive tensor dimensions from fixtures/cdk/schema.json — do not hardcode.
+5. Charts render via matplotlib to artifacts/cdk/<run>/<experiment>/.

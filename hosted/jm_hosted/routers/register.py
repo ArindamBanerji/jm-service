@@ -32,7 +32,10 @@ class RegistrationOut(BaseModel):
 
 
 def enforce_rate_limit(request: Request) -> JSONResponse | None:
-    """Count all requests by socket peer IP for this app process."""
+    """A live store enforces the shared window in the async authentication middleware."""
+    from jm_hosted.storage.postgres import PostgresStore
+    if isinstance(request.app.state.store, PostgresStore):
+        return None
     address = request.client.host if request.client is not None else "unknown"
     now = monotonic()
     with request.app.state.registration_lock:

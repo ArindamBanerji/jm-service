@@ -6,7 +6,9 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from typing import Any, cast
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from jm_hosted.auth import tenant_id, require_role
+from jm_hosted.billing.metering import ScoreLimitExceeded
 from dakshineshwari_common.pii_validator import validate_no_pii
 from jm_hosted.models import Score, ScoreIn
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
@@ -16,12 +18,16 @@ from jm_hosted.storage import flows
 router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
-async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score:  # type: ignore[type-arg]
+async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:  # type: ignore[type-arg]
     if request.app.state.store is not None:
         require_role(request, {"owner", "scorer"})
         if validate_no_pii({"reference": payload.reference.model_dump()}):
             raise HTTPException(422, "Sensitive data is not allowed in reference")
-        return await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+        try:
+            return await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+        except ScoreLimitExceeded as exc:
+            prefix = request.url.path.partition("/v1/")[0]
+            return JSONResponse(status_code=429, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")

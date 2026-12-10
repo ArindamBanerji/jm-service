@@ -109,7 +109,7 @@ The verifier reads the file on each unsigned sandbox verification. Publish chang
 
 ### Scoring and pagination
 
-Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Monthly decision limits are 10,000 on Free, 50,000 on Pro ($19/month), and 250,000 on Scale ($49/month). Active space limits per tenant are 1, 5, and 25 respectively. At capacity a new space returns `409`. An exact replay of an active configuration returns the existing space. Deleting a space releases its name and slot immediately, disables its webhooks, and retains prior decisions, usage and audit history. Recreating the same name returns a new ID. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. Authenticated rate limits are 60/min Free, 600/min Pro, and 3,000/min Scale; rate-limit `429` responses include `Retry-After`.
+Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Monthly decision limits are 10,000 on Free, 50,000 on Pro ($19/month), and 250,000 on Scale ($49/month). Active space limits per tenant are 1, 5, and 25 respectively. At capacity a new space returns `409`. An exact replay of an active configuration returns the existing space. Deleting a space releases its name and slot immediately, disables its webhooks, and retains prior decisions, usage and audit history. Recreating the same name returns a new ID. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. All API keys for a tenant share one UTC minute budget. Free allows 60 requests per minute, Pro 600, and Scale 3,000. A rate-limit `429` includes `Retry-After`.
 
 Ledger cursors are opaque base64/HMAC tokens bound to tenant, space, filters, last sort key, and an upper watermark. Results sort ascending by `(at,event_id,kind)`. The default limit is 50 and the maximum is 100. For ZDR decisions, `factors` is omitted from ledger JSON rather than returned as `null`.
 
@@ -124,3 +124,12 @@ X-JM-Signature: sha256=<hex HMAC-SHA256(secret, timestamp + "." + raw-body)>
 Creation returns `signing_secret` once. Lists and updates never return it. Destinations must be HTTPS and resolve only to public addresses. Delivery retries are 1m, 5m, 30m, 2h and 12h, then dead-lettered.
 
 Errors use standard JSON `detail` except the decision-cap `429` body described above: `400` malformed cursor/request, `401` missing or invalid key, `402` past-due billing, `403` role/feature denied, `404` absent or foreign resource, `409` contradictory replay, `422` typed validation, `429` decision cap or rate limit, and `503` unavailable dependency or readiness failure.
+
+
+### Operational bounds
+
+Owners can deactivate webhooks after a downgrade or past-due notice. A space can have 100 active hooks. The space and webhook lists return a continuation in `next_cursor`. Pass it as `cursor` to read the next page.
+
+The log drain accepts up to 500 rows and 1 MiB per request. Messages accept up to 16,384 characters. The stored metadata retains the source timestamp, service and deployment ID. A deployment with private ingress can admit the drain at its network boundary. On a shared public listener configure `JM_LOG_DRAIN_TOKEN` and supply its value in `X-JM-Drain-Token`. The drain verifies that header before reading the body. Operator log queries default to the preceding 24 hours and accept a time range of up to seven days. Results include the first 4,096 message characters. To continue a page, pass the last row's ID as `before_id` with the same filters and time bounds.
+
+A paid checkout in progress returns `409` while its provider outcome is uncertain. After a confirmed checkout, a repeat request returns the existing link. Withdrawing a checkout cancels the issued transaction before clearing the local intent. For an active subscription, a Free request schedules cancellation with the provider. The signed cancellation event switches local entitlement to Free.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -17,14 +18,23 @@ from fastapi import HTTPException
 from paddle_billing.Entities.Shared.CustomData import CustomData
 from paddle_billing.Entities.Shared.CollectionMode import CollectionMode
 from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
+from paddle_billing.Entities.Shared.TransactionStatus import TransactionStatus
+from paddle_billing.Entities.Subscriptions.SubscriptionEffectiveFrom import SubscriptionEffectiveFrom
+from paddle_billing.Entities.Subscriptions.SubscriptionScheduledChangeAction import SubscriptionScheduledChangeAction
+from paddle_billing.Entities.Subscriptions.SubscriptionStatus import SubscriptionStatus
+from paddle_billing.Resources.Subscriptions.Operations.CancelSubscription import CancelSubscription
+from paddle_billing.Resources.Transactions.Operations.UpdateTransaction import UpdateTransaction
 from paddle_billing.Resources.Customers.Operations.CreateCustomer import CreateCustomer
 from paddle_billing.Resources.CustomerPortalSessions.Operations.CreateCustomerPortalSession import CreateCustomerPortalSession
 from paddle_billing.Resources.Transactions.Operations.CreateTransaction import CreateTransaction
 from paddle_billing.Resources.Transactions.Operations.Create.TransactionCreateItem import TransactionCreateItem
 from sqlalchemy import insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jm_hosted.db.models import billing_accounts, billing_events, checkout_intents, monthly_usage, tenants
+from jm_hosted.db.models import billing_accounts, billing_events, checkout_intents, billing_watermarks, retired_subscriptions, tenants
+from jm_hosted.billing.metering import initialize_month
 from jm_hosted.billing.tiers import TIERS, paddle_price_id
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.storage.postgres import PostgresStore
@@ -39,12 +49,18 @@ def paddle_error_details(exc: PaddleApiError) -> dict[str, Any]:
     except ValueError:
         body = {}
     meta = body.get("meta", {}) if isinstance(body, dict) else {}
-    return {"error_type": exc.error_type, "code": exc.error_code, "detail": exc.detail,
-            "field_errors": [{"field": error.field, "message": error.error}
-                             for error in exc.field_errors],
+    # Emit only catalogued diagnostics. Provider-controlled prose can echo customer input.
+    fields = {"address_id", "customer_id", "items", "status", "price_id", "collection_mode"}
+    request_id = meta.get("request_id") if isinstance(meta, dict) else None
+    return {"code": exc.error_code if exc.error_code in {"validation_error", "not_found",
+                "request_invalid", "forbidden", "too_many_requests"} else "provider_error",
             "status_code": exc.response.status_code,
-            "documentation_url": exc.docs_url,
-            "request_id": meta.get("request_id") if isinstance(meta, dict) else None}
+            "request_id": request_id if isinstance(request_id, str) and re.fullmatch(
+                r"(?:req_[A-Za-z0-9_-]{1,56}|[0-9a-fA-F-]{36})", request_id) else None,
+            "field_errors": [{"field": error.field if error.field in fields else "field",
+                "message": "address_id required" if error.error == "address_id required" else "Invalid field"}
+                for error in exc.field_errors[:16]]}
+
 
 
 def belongs_to_jm(event: dict[str, Any]) -> bool:
@@ -109,15 +125,19 @@ class PaddleGateway:
         customer = await asyncio.to_thread(self.client.customers.create, CreateCustomer(email=email))
         return str(customer.id)
 
-    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str) -> tuple[str, str]:
+    async def create_checkout(self, customer_id: str, tenant_id: str, plan: str,
+                              operation_id: str | None = None) -> tuple[str, str]:
         price_id = self._prices.get(plan)
         if not price_id:
             raise ValueError("Unknown or unconfigured Paddle plan")
+        claims = {"tenant_id": tenant_id, "plan": plan}
+        if operation_id is not None:
+            claims["checkout_operation_id"] = operation_id
         try:
             transaction = await asyncio.to_thread(self.client.transactions.create, CreateTransaction(
                 items=[TransactionCreateItem(price_id=price_id, quantity=1)], customer_id=customer_id,
                 collection_mode=CollectionMode.Automatic,
-                custom_data=CustomData({"tenant_id": tenant_id, "plan": plan})))
+                custom_data=CustomData(claims)))
         except PaddleApiError as exc:
             _log.error("Paddle transactions.create failed: %s", paddle_error_details(exc))
             raise
@@ -125,6 +145,31 @@ class PaddleGateway:
         if not url:
             raise ValueError("Paddle checkout URL missing")
         return str(transaction.id), url
+
+    async def cancel_checkout(self, transaction_id: str) -> None:
+        try:
+            await asyncio.to_thread(self.client.transactions.update, transaction_id,
+                                    UpdateTransaction(status=TransactionStatus.Canceled))
+        except PaddleApiError as exc:
+            if exc.response.status_code not in {400, 409, 422}:
+                raise
+            # A prior cancellation can succeed even if the client loses its reply.
+            current = await asyncio.to_thread(self.client.transactions.get, transaction_id)
+            if current.status != TransactionStatus.Canceled:
+                raise
+
+    async def cancel_subscription(self, subscription_id: str) -> None:
+        try:
+            await asyncio.to_thread(self.client.subscriptions.cancel, subscription_id,
+                                    CancelSubscription(effective_from=SubscriptionEffectiveFrom.NextBillingPeriod))
+        except PaddleApiError as exc:
+            if exc.response.status_code not in {400, 409, 422}:
+                raise
+            current = await asyncio.to_thread(self.client.subscriptions.get, subscription_id)
+            pending = current.scheduled_change
+            if current.status != SubscriptionStatus.Canceled and (
+                    pending is None or pending.action != SubscriptionScheduledChangeAction.Cancel):
+                raise
 
     async def portal(self, customer_id: str, subscription_id: str) -> str:
         session = await asyncio.to_thread(self.client.customer_portal_sessions.create, customer_id,
@@ -134,39 +179,54 @@ class PaddleGateway:
 
 
 async def _record_plan(session: AsyncSession, tenant_id: str, plan: str) -> None:
-    """Apply the entitlement even before the first score of the UTC month.
+    await initialize_month(session, tenant_id, datetime.now(timezone.utc), plan=plan)
 
-    The caller holds the tenant lock and has updated its billing account.
-    Updating only the plan and price preserves any current usage counters.
-    """
-    month = datetime.now(timezone.utc).date().replace(day=1)
-    existing = await session.scalar(update(monthly_usage).where(
-        monthly_usage.c.tenant_id == tenant_id, monthly_usage.c.month == month
-    ).values(plan=plan, unit_usd=0).returning(monthly_usage.c.tenant_id))
-    if existing is None:
-        await session.execute(insert(monthly_usage).values(tenant_id=tenant_id, month=month,
-                                                           plan=plan, unit_usd=0))
+
+def watermark_keys(event: dict[str, Any]) -> list[tuple[str, str]]:
+    family = str(event.get("event_type", "")).partition(".")[0]
+    data = event.get("data") or {}
+    keys = []
+    if data.get("id"):
+        keys.append((family, str(data["id"])))
+    if family == "transaction" and data.get("subscription_id"):
+        keys.append(("transaction.subscription", str(data["subscription_id"])))
+    return keys
+
+
+async def _advance_mark(session: AsyncSession, family: str, identifier: str,
+                        occurred: datetime, event_id: str) -> bool:
+    statement: Any = (pg_insert(billing_watermarks) if session.get_bind().dialect.name == "postgresql"
+                      else sqlite_insert(billing_watermarks))
+    values = dict(occurred_at=occurred, event_id=event_id)
+    advanced = await session.scalar(statement.values(object_type=family, object_id=identifier,
+        **values).on_conflict_do_update(index_elements=["object_type", "object_id"], set_=values,
+        where=billing_watermarks.c.occurred_at < occurred).returning(billing_watermarks.c.event_id))
+    return advanced is not None
+
+
+async def _advance_watermarks(session: AsyncSession, event: dict[str, Any], occurred: datetime,
+                              event_id: str) -> bool:
+    # Processed stale events still contribute their timestamp to other matching streams.
+    fresh = True
+    for family, identifier in watermark_keys(event):
+        if not await _advance_mark(session, family, identifier, occurred, event_id):
+            fresh = False
+    return fresh
 
 
 async def process_event(store: PostgresStore, event_id: str,
-                        gateway: PaddleGateway | None = None) -> None:
-    async with store.sessions() as session:
-        event_row = (await session.execute(select(billing_events).where(
-            billing_events.c.provider_event_id == event_id))).mappings().first()
-    if event_row is None or event_row["processed_at"] is not None:
-        return
-    if not belongs_to_jm(event_row["payload"]):
-        _log.debug("ignoring event for unknown product")
-        async with store.sessions.begin() as session:
-            await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                                  .values(processed_at=datetime.now(timezone.utc)))
-        return
-    async with store.sessions.begin() as session:
+                        gateway: PaddleGateway | None = None, *, attempt: int | None = None) -> None:
+    async with store.space_write() as session:
         row = (await session.execute(select(billing_events).where(
             billing_events.c.provider_event_id == event_id).with_for_update())).mappings().first()
-        if row is None or row["processed_at"] is not None:
+        if (row is None or row["processed_at"] is not None or row["review_required"]
+                or row["attempts"] != (attempt or 0)):
             return
         event = row["payload"]
+        if not belongs_to_jm(event):
+            await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
+                                  .values(processed_at=datetime.now(timezone.utc)))
+            return
         kind = event.get("event_type", "")
         data = event.get("data") or {}
         custom = data.get("custom_data") or {}
@@ -182,8 +242,11 @@ async def process_event(store: PostgresStore, event_id: str,
             tenant_id = (await session.execute(select(billing_accounts.c.tenant_id).where(
                 billing_accounts.c.paddle_subscription_id == subscription_id))).scalar_one_or_none()
         if tenant_id is None:
-            if kind in {"subscription.activated", "subscription.updated"}:
+            if kind in {"subscription.activated", "subscription.updated", "subscription.created"}:
                 return
+            if watermark_keys(event) and event.get("occurred_at"):
+                occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                await _advance_watermarks(session, event, occurred, event_id)
             await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
                                   .values(processed_at=datetime.now(timezone.utc)))
             return
@@ -192,23 +255,36 @@ async def process_event(store: PostgresStore, event_id: str,
                                          .with_for_update())).mappings().first()
         if tenant is None or account is None or (data.get("customer_id") and data["customer_id"] != tenant["paddle_customer_id"]):
             return
-        occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
-        previous = (await session.execute(select(billing_events.c.payload).where(
-            billing_events.c.processed_at.is_not(None), billing_events.c.provider_event_id != event_id))).scalars().all()
-        for older in previous:
-            old_data = older.get("data") or {}
-            if (old_data.get("id") == data.get("id") or (subscription_id is not None and old_data.get("subscription_id") == subscription_id)) and older.get("event_type", "").split(".")[0] == kind.split(".")[0]:
-                if datetime.fromisoformat(older["occurred_at"].replace("Z", "+00:00")) >= occurred:
-                    await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                                          .values(processed_at=datetime.now(timezone.utc)))
-                    return
+        occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
         plan = _event_plan(data)
+        # The provider transaction ID is immutable. Bind it even if a newer
+        # event on this stream has already advanced the status watermark.
+        if (kind.startswith("transaction.") and account["checkout_operation_id"]
+                and custom.get("checkout_operation_id") == account["checkout_operation_id"]
+                and plan is not None and plan in {"pro", "scale"}
+                and data.get("customer_id") and data.get("id") and account["checkout_transaction_id"] is None):
+            await session.execute(insert(checkout_intents).values(transaction_id=data["id"],
+                tenant_id=tenant_id, customer_id=data["customer_id"], price_id=paddle_price_id(plan),
+                created_at=occurred))
+            checkout = data.get("checkout") or {}
+            await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
+                                  .values(checkout_transaction_id=data["id"], checkout_url=(checkout.get("url")
+                                      if account["pending_plan"] == plan else None)))
+        reservation = await session.begin_nested()
+        if not await _advance_watermarks(session, event, occurred, event_id):
+            await reservation.commit()
+            await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
+                                  .values(processed_at=datetime.now(timezone.utc)))
+            return
         if kind == "subscription.created":
             prices = {item.get("price_id") or (item.get("price") or {}).get("id") for item in data.get("items", [])}
             intent = (await session.execute(select(checkout_intents).where(
                 checkout_intents.c.transaction_id == data.get("transaction_id"),
                 checkout_intents.c.tenant_id == tenant_id).with_for_update())).mappings().first()
-            if (intent is not None and intent["customer_id"] == data.get("customer_id")
+            if intent is None and plan and account["pending_plan"] == plan:
+                await reservation.rollback()
+                return
+            if (intent is not None and account["checkout_transaction_id"] == intent["transaction_id"] and intent["customer_id"] == data.get("customer_id")
                     and intent["price_id"] in prices and plan is not None and account["pending_plan"] == plan):
                 await session.execute(update(checkout_intents).where(
                     checkout_intents.c.transaction_id == intent["transaction_id"])
@@ -222,11 +298,13 @@ async def process_event(store: PostgresStore, event_id: str,
                     checkout_intents.c.subscription_id == data.get("id"),
                     checkout_intents.c.customer_id == data.get("customer_id"),
                     checkout_intents.c.price_id == base))).mappings().first()
-                if intent is None:
+                if intent is None or account["checkout_transaction_id"] != intent["transaction_id"]:
                     # A subscription.created callback may still be in flight.
+                    await reservation.rollback()
                     return
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
-                    .values(account_status="active", paddle_subscription_id=data["id"], pending_plan=None, effective_at=None))
+                    .values(account_status="active", paddle_subscription_id=data["id"], pending_plan=None, effective_at=None,
+                            checkout_operation_id=None, checkout_transaction_id=None, checkout_url=None))
                 await _record_plan(session, tenant_id, plan)
                 await audit_append(session, tenant_id, "SUBSCRIPTION_ACTIVATED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
@@ -239,17 +317,24 @@ async def process_event(store: PostgresStore, event_id: str,
                 await audit_append(session, tenant_id, "SUBSCRIPTION_REACTIVATED" if account["account_status"] == "past_due" else "SUBSCRIPTION_UPDATED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
         elif kind in {"subscription.past_due", "transaction.payment_failed", "transaction.past_due"}:
-            if subscription_id == account["paddle_subscription_id"]:
+            matched = subscription_id and subscription_id == account["paddle_subscription_id"]
+            if matched and subscription_id is not None and kind.startswith("transaction."):
+                # A late failed transaction cannot override a newer subscription lifecycle event.
+                matched = await _advance_mark(session, "subscription", subscription_id, occurred, event_id)
+            if matched:
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                                       .values(account_status="past_due"))
         elif kind == "subscription.canceled":
-            if data.get("id") == account["paddle_subscription_id"]:
+            if data.get("id") and data["id"] == account["paddle_subscription_id"]:
+                await session.execute(insert(retired_subscriptions).values(tenant_id=tenant_id, subscription_id=data["id"]))
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
-                                      .values(account_status="canceled", pending_plan="free",
+                                      .values(account_status="canceled", paddle_subscription_id=None, pending_plan="free",
+                                              checkout_operation_id=None, checkout_transaction_id=None, checkout_url=None,
                                               effective_at=datetime.now(timezone.utc)))
                 await _record_plan(session, tenant_id, "free")
                 await audit_append(session, tenant_id, "SUBSCRIPTION_CANCELED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
+        await reservation.commit()
         await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
                               .values(processed_at=datetime.now(timezone.utc)))
 

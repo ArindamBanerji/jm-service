@@ -133,6 +133,8 @@ def _restore(engine: Engine, snapshot: dict[str, list[dict[str, Any]]]) -> None:
 def test_r1_database_backup_restore(recovery_db: RecoveryDB) -> None:
     db = recovery_db
     tid, owner = tenant(db.client)
+    with db.engine.begin() as connection:
+        connection.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid).values(plan="pro"))
     sid = space(db.client, owner)
     scorers = _role_keys(db, tid, owner, "scorer", 4)
     verifiers = _role_keys(db, tid, owner, "verifier", 2)
@@ -162,6 +164,8 @@ def test_r2_dlj_withdrawal_covered_in_dlj_suite() -> None:
 def test_r3_zdr_checkpoint_restore(recovery_db: RecoveryDB) -> None:
     db = recovery_db
     tid, owner = tenant(db.client, zdr=True)
+    with db.engine.begin() as connection:
+        connection.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid).values(plan="pro"))
     sid = space(db.client, owner)
     scorers = _role_keys(db, tid, owner, "scorer", 3)
     verifiers = _role_keys(db, tid, owner, "verifier", 3)

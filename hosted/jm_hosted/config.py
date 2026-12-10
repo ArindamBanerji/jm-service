@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     database_url: str = Field(default="", repr=False)
     key_pepper: str = Field(default="", repr=False)
     zdr_master_key: str = Field(default="", repr=False)
+    zdr_key_version: int = Field(default=1, ge=1)
+    zdr_previous_keys: dict[int, str] = Field(default_factory=dict, repr=False)
     cursor_signing_key: str = Field(default="", repr=False)
     operator_token: str = Field(default="", repr=False)
     jm_db_schema: str = ""
@@ -35,6 +37,9 @@ class Settings(BaseSettings):
         ):
             if not value.strip() or len(value.encode()) < minimum:
                 errors[name] = f"requires at least {minimum} UTF-8 bytes"
+        if (self.zdr_key_version in self.zdr_previous_keys or
+                any(version < 1 or len(key.strip().encode()) < 32 for version, key in self.zdr_previous_keys.items())):
+            errors["ZDR_PREVIOUS_KEYS"] = "requires distinct positive versions and valid historical keys"
         if not self.operator_token.strip() or not self.operator_token.isascii():
             errors["OPERATOR_TOKEN"] = "requires a nonblank ASCII bearer token"
         if self.jm_db_schema != "jm":
@@ -52,6 +57,11 @@ class Settings(BaseSettings):
             except ValueError:
                 errors["JM_PURGE_JOURNAL_URL"] = "requires a separate durable database"
         return errors
+
+    def master_secret(self, version: int) -> bytes:
+        if version == self.zdr_key_version:
+            return self.zdr_master_key.encode()
+        return self.zdr_previous_keys[version].encode()
 
     def validate_startup(self, *, railway_cutover: bool = False) -> None:
         errors = dict(self.configuration_errors)

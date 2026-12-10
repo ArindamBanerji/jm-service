@@ -1,0 +1,202 @@
+"""Frozen table definitions used exclusively by revisions 001 through 007."""
+
+from __future__ import annotations
+
+from sqlalchemy import (JSON, BigInteger, Boolean, CheckConstraint, Column, Computed, Date, DateTime,
+                        ForeignKey, ForeignKeyConstraint, Index, Integer, LargeBinary,
+                        MetaData, Numeric, PrimaryKeyConstraint, String, Table, Text,
+                        UniqueConstraint, func, text)
+
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+
+metadata = MetaData()
+
+uuid_type = UUID(as_uuid=False).with_variant(String(36), "sqlite")
+
+json_type = JSONB().with_variant(JSON(), "sqlite")
+
+text_array = ARRAY(Text()).with_variant(JSON(), "sqlite")
+
+int_array = ARRAY(Integer()).with_variant(JSON(), "sqlite")
+
+timestamp = DateTime(timezone=True)
+
+tenants = Table("tenants", metadata,
+    Column("id", uuid_type, primary_key=True), Column("email", Text, nullable=False, unique=True),
+    Column("paddle_customer_id", Text, unique=True),
+    Column("zdr", Boolean, nullable=False, server_default=text("false")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("recovery_token_hash", String(64)), Column("recovery_token_expires", timestamp),
+    UniqueConstraint("id", "zdr", name="uq_tenant_zdr"))
+
+Index("uq_tenant_email_folded", func.lower(tenants.c.email), unique=True)
+
+api_keys = Table("api_keys", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
+    Column("key_hash", Text, nullable=False, unique=True), Column("role", Text, nullable=False),
+    Column("revoked_at", timestamp), CheckConstraint("role IN ('owner','scorer','verifier')", name="ck_key_role"))
+
+Index("api_keys_tenant", api_keys.c.tenant_id)
+
+spaces = Table("spaces", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
+    Column("name", Text, nullable=False), Column("config", json_type, nullable=False),
+    Column("deleted_at", timestamp),
+    Column("evidence_policy", Text, nullable=False, server_default=text("'reported'")),
+    Column("shape", int_array, nullable=False), Column("tensor_cold", json_type, nullable=False),
+    Column("tensor", json_type, nullable=False), Column("revision", BigInteger, nullable=False, server_default=text("0")),
+    Column("engine_version", Text, nullable=False), Column("scorer_runtime", json_type), Column("checkpoint_mac", Text),
+    UniqueConstraint("tenant_id", "id", name="uq_space_scope"),
+    CheckConstraint("revision>=0", name="ck_space_revision"),
+    CheckConstraint("evidence_policy IN ('reported','attested_only')", name="ck_space_evidence_policy"),
+    CheckConstraint("(scorer_runtime IS NULL) = (checkpoint_mac IS NULL)", name="ck_space_checkpoint"),
+    CheckConstraint("cardinality(shape)=3 AND 0<ALL(shape) AND array_position(shape,NULL) IS NULL", name="ck_space_shape").ddl_if(dialect="postgresql"),
+    CheckConstraint("jsonb_typeof(tensor)='array' AND jsonb_typeof(tensor_cold)='array'", name="ck_space_tensors").ddl_if(dialect="postgresql"),
+    CheckConstraint("jsonb_array_length(tensor)=shape[1]*shape[2]*shape[3] AND jsonb_array_length(tensor_cold)=jsonb_array_length(tensor)", name="ck_space_tensor_size").ddl_if(dialect="postgresql"),
+    CheckConstraint("json_array_length(shape)=3 AND json_extract(shape,'$[0]')>0 AND json_extract(shape,'$[1]')>0 AND json_extract(shape,'$[2]')>0", name="ck_space_shape_sqlite").ddl_if(dialect="sqlite"),
+    CheckConstraint("json_type(tensor)='array' AND json_type(tensor_cold)='array'", name="ck_space_tensors_sqlite").ddl_if(dialect="sqlite"),
+    CheckConstraint("json_array_length(tensor)=json_extract(shape,'$[0]')*json_extract(shape,'$[1]')*json_extract(shape,'$[2]') AND json_array_length(tensor_cold)=json_array_length(tensor)", name="ck_space_tensor_size_sqlite").ddl_if(dialect="sqlite"))
+
+Index("uq_active_space_name", spaces.c.tenant_id, spaces.c.name, unique=True,
+      sqlite_where=spaces.c.deleted_at.is_(None), postgresql_where=spaces.c.deleted_at.is_(None))
+
+Index("spaces_tenant_page", spaces.c.tenant_id, spaces.c.id)
+
+decisions = Table("decisions", metadata,
+    Column("receipt_id", uuid_type, primary_key=True), Column("space_id", uuid_type, ForeignKey("spaces.id"), nullable=False),
+    Column("tenant_id", uuid_type, nullable=False), Column("request_key", uuid_type, nullable=False),
+    Column("request_hash", Text, nullable=False), Column("mac_key_version", Integer, nullable=False),
+    Column("reference_id", String(64), nullable=False), Column("reference_tags", text_array, nullable=False),
+    Column("category", Text, nullable=False), Column("factors", json_type),
+    Column("tenant_zdr", Boolean, nullable=False), Column("action", Text, nullable=False),
+    Column("cold_action", Text, nullable=False), Column("score_response", json_type, nullable=False),
+    Column("revision", BigInteger, nullable=False), Column("scored_at", timestamp, nullable=False),
+    ForeignKeyConstraint(["tenant_id", "tenant_zdr"], ["tenants.id", "tenants.zdr"], name="fk_decision_zdr"),
+    ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], name="fk_decision_space"),
+    UniqueConstraint("space_id", "request_key", name="uq_decision_request"),
+    UniqueConstraint("tenant_id", "receipt_id", name="uq_decision_scope"),
+    CheckConstraint("length(reference_id)>0", name="ck_reference_nonempty"),
+    CheckConstraint("cardinality(reference_tags)<=5 AND coalesce(array_ndims(reference_tags),1)=1 AND array_position(reference_tags,NULL) IS NULL", name="ck_reference_tags").ddl_if(dialect="postgresql"),
+    CheckConstraint("json_type(reference_tags)='array' AND json_array_length(reference_tags)<=5", name="ck_reference_tags_sqlite").ddl_if(dialect="sqlite"),
+    CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL AND jsonb_typeof(factors)='array')", name="ck_decision_factors").ddl_if(dialect="postgresql"),
+    CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL)", name="ck_decision_factors_sqlite").ddl_if(dialect="sqlite"))
+
+Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
+
+observations = Table("observations", metadata,
+    Column("id", uuid_type, primary_key=True), Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), nullable=False),
+    Column("evidence_id", Text, nullable=False), Column("evidence_hash", Text, nullable=False),
+    Column("observed_at", timestamp, nullable=False), Column("verified_at", timestamp, nullable=False),
+    Column("oracle_version", Text, nullable=False), Column("verdict", Text, nullable=False),
+    Column("evidence_source", Text, nullable=False, server_default=text("'attested'")),
+    Column("executed_action", Text, nullable=False), Column("resolved_action", Text),
+    Column("response", json_type, nullable=False), UniqueConstraint("receipt_id", "evidence_id", name="uq_evidence"),
+    CheckConstraint("verdict IN ('CONFIRM','OVERRIDE','NO_LABEL')", name="ck_verdict"),
+    CheckConstraint("evidence_source IN ('reported','attested')", name="ck_observation_evidence_source"),
+    CheckConstraint("(verdict='NO_LABEL')=(resolved_action IS NULL)", name="ck_resolved_action"))
+
+Index("one_final_label", observations.c.receipt_id, unique=True, postgresql_where=observations.c.verdict != "NO_LABEL", sqlite_where=observations.c.verdict != "NO_LABEL")
+
+Index("observations_receipt", observations.c.receipt_id, observations.c.verified_at, observations.c.id)
+
+ledger_events = Table("ledger_events", metadata,
+    Column("seq", BigInteger().with_variant(Integer(), "sqlite"), primary_key=True),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("at", timestamp, nullable=False),
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="CASCADE"), nullable=False),
+    Column("observation_id", uuid_type, ForeignKey("observations.id", ondelete="CASCADE")),
+    Column("event_id", uuid_type, Computed("coalesce(observation_id, receipt_id)", persisted=True)),
+    Column("kind", Text, Computed("CASE WHEN observation_id IS NULL THEN 'score' ELSE 'verification' END", persisted=True)),
+    sqlite_autoincrement=True)
+
+Index("ledger_snapshot", ledger_events.c.space_id, ledger_events.c.seq)
+
+Index("ledger_page", ledger_events.c.space_id, ledger_events.c.at, ledger_events.c.event_id,
+      ledger_events.c.kind, ledger_events.c.seq)
+
+webhook_configs = Table("webhook_configs", metadata,
+    Column("id", uuid_type, primary_key=True), Column("space_id", uuid_type, ForeignKey("spaces.id"), nullable=False),
+    Column("url", Text, nullable=False), Column("secret_ciphertext", LargeBinary, nullable=False),
+    Column("events", json_type, nullable=False), Column("active", Boolean, nullable=False, server_default=text("true")))
+
+Index("webhook_space", webhook_configs.c.space_id, webhook_configs.c.id)
+
+deliveries = Table("deliveries", metadata,
+    Column("id", uuid_type, primary_key=True), Column("hook_id", uuid_type, ForeignKey("webhook_configs.id"), nullable=False),
+    Column("observation_id", uuid_type, ForeignKey("observations.id"), nullable=False),
+    Column("payload", json_type, nullable=False), Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("due_at", timestamp, nullable=False), Column("lease_until", timestamp), Column("state", Text, nullable=False),
+    UniqueConstraint("hook_id", "observation_id", name="uq_delivery"))
+
+Index("deliveries_due", deliveries.c.state, deliveries.c.due_at)
+
+billing_accounts = Table("billing_accounts", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id"), primary_key=True),
+    Column("paddle_subscription_id", Text, unique=True), Column("account_status", Text, nullable=False, server_default=text("'active'")),
+    Column("checkout_operation_id", uuid_type), Column("checkout_url", Text), Column("checkout_transaction_id", Text),
+    Column("writable_space", uuid_type), Column("pending_plan", Text), Column("effective_at", timestamp),
+    Column("spend_cap_usd", Numeric(12, 2), server_default=text("50.00")),
+    Column("spend_cap_alert_pct", Numeric(5, 4), nullable=False, server_default=text("0.80")),
+    Column("allowed_cidrs", text_array),
+    CheckConstraint("pending_plan IN ('free','pro','scale')", name="ck_pending_plan"),
+    CheckConstraint("spend_cap_usd IS NULL OR spend_cap_usd >= 0", name="ck_spend_cap"),
+    CheckConstraint("spend_cap_alert_pct > 0 AND spend_cap_alert_pct <= 1", name="ck_spend_cap_alert"),
+    ForeignKeyConstraint(["tenant_id", "writable_space"], ["spaces.tenant_id", "spaces.id"], name="fk_billing_space"))
+
+checkout_intents = Table("checkout_intents", metadata,
+    Column("transaction_id", Text, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
+    Column("customer_id", Text, nullable=False), Column("price_id", Text, nullable=False),
+    Column("subscription_id", Text, unique=True), Column("created_at", timestamp, nullable=False))
+
+Index("checkout_intents_tenant", checkout_intents.c.tenant_id)
+
+monthly_usage = Table("monthly_usage", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id")), Column("month", Date),
+    Column("plan", Text, nullable=False, server_default=text("'free'")), Column("scored", BigInteger, nullable=False, server_default=text("0")),
+    Column("verified", BigInteger, nullable=False, server_default=text("0")),
+    Column("unit_usd", Numeric(12, 8), nullable=False), PrimaryKeyConstraint("tenant_id", "month"),
+    CheckConstraint("plan IN ('free','pro','scale')", name="ck_usage_plan"),
+    CheckConstraint("unit_usd>=0", name="ck_usage_unit"),
+    CheckConstraint("extract(day from month)=1", name="ck_usage_month").ddl_if(dialect="postgresql"),
+    CheckConstraint("strftime('%d',month)='01'", name="ck_usage_month_sqlite").ddl_if(dialect="sqlite"))
+
+billing_events = Table("billing_events", metadata,
+    Column("provider_event_id", Text, primary_key=True), Column("payload", json_type, nullable=False),
+    Column("received_at", timestamp, nullable=False), Column("processed_at", timestamp),
+    Column("next_attempt_at", timestamp, nullable=False, server_default=text("'1970-01-01 00:00:00'")),
+    Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("review_required", Boolean, nullable=False, server_default=text("false")))
+
+meter_outbox = Table("meter_outbox", metadata,
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False), Column("month", Date, nullable=False),
+    Column("quantity", Integer, nullable=False), Column("plan", Text, nullable=False),
+    Column("unit_usd", Numeric(12, 8), nullable=False), Column("state", Text, nullable=False),
+    Column("due_at", timestamp, nullable=False), Column("lease_until", timestamp),
+    ForeignKeyConstraint(["tenant_id", "receipt_id"], ["decisions.tenant_id", "decisions.receipt_id"], name="fk_meter_decision"),
+    ForeignKeyConstraint(["tenant_id", "month"], ["monthly_usage.tenant_id", "monthly_usage.month"], name="fk_meter_usage"),
+    CheckConstraint("plan IN ('free','pro','scale')", name="ck_meter_plan"),
+    CheckConstraint("quantity=1", name="ck_meter_quantity"), CheckConstraint("unit_usd>=0", name="ck_meter_unit"))
+
+Index("meter_due", meter_outbox.c.state, meter_outbox.c.due_at)
+
+billing_batches = Table("billing_batches", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
+    Column("month", Date, nullable=False), Column("amount_cents", BigInteger, nullable=False),
+    Column("carry_out_usd", Numeric(12, 8), nullable=False), Column("state", Text, nullable=False),
+    Column("paddle_transaction_id", Text, unique=True), Column("writeoff_reason", Text),
+    Column("writeoff_usd", Numeric(12, 8)),
+    Column("cancellation_event_id", Text, ForeignKey("billing_events.provider_event_id")),
+    UniqueConstraint("tenant_id", "month", name="uq_batch_month"),
+    ForeignKeyConstraint(["tenant_id", "month"], ["monthly_usage.tenant_id", "monthly_usage.month"], name="fk_batch_usage"),
+    CheckConstraint("amount_cents>=0", name="ck_batch_amount"),
+    CheckConstraint("carry_out_usd>=0 AND carry_out_usd<0.01", name="ck_batch_carry"),
+    CheckConstraint("writeoff_usd IS NULL OR writeoff_usd>=0", name="ck_batch_writeoff"))
+
+audit_operations = Table("audit_operations", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
+    Column("seq", BigInteger, nullable=False), Column("occurred_at", timestamp, nullable=False),
+    Column("operation", Text, nullable=False), Column("object_id", uuid_type),
+    Column("previous_digest", String(64), nullable=False), Column("digest", String(64), nullable=False),
+    PrimaryKeyConstraint("tenant_id", "seq"), CheckConstraint("seq>0", name="ck_audit_seq"))

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import cast
 from uuid import UUID, uuid4
 
+from jm_hosted.common.pii_validator import valid_machine_id
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -23,6 +24,8 @@ router = APIRouter()
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
 async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:  # type: ignore[type-arg]
+    if not valid_machine_id(payload.evidence_id):
+        raise HTTPException(422, "Sensitive data is not allowed in evidence identifiers")
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
         return await flows.verify(request.app.state.store, tenant, space_id, payload, request)
@@ -42,11 +45,12 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             raise HTTPException(422, "Observation time does not match trusted evidence")
         if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
             raise HTTPException(422, "Observation time is invalid")
-        digest = hashlib.sha256(json.dumps({"request": payload.model_dump(mode="json", exclude={"signed_evidence"}),
+        digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"}),
+            "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},
             "evidence_source": evidence_source, "evidence": {
             "tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
             "reference_id": evidence.reference_id, "evidence_id": evidence.evidence_id,
-            "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
+            "observed_at": evidence.observed_at.astimezone(timezone.utc).isoformat(), "state": evidence.state,
             "successful_action": evidence.successful_action}}, sort_keys=True).encode()).hexdigest()
         observation_key = (payload.receipt_id, payload.evidence_id)
         saved = request.app.state.observations.get(observation_key)

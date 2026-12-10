@@ -22,7 +22,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from jm_hosted.db.models import decisions, observations
+from jm_hosted.db.models import decisions, monthly_usage, observations
 from tests.p3_helpers import isolated_app
 from jm_hosted.middleware import auth as auth_middleware
 from jm_hosted.scoring.oracle import TrustedEvidence
@@ -178,7 +178,7 @@ async def test_sec2_revoked_key_stops_mid_stream(security_db: tuple[str, str, st
 
 
 @pytest.mark.asyncio
-async def test_sec3_per_key_rate_limit_and_next_window(security_db: tuple[str, str, str],
+async def test_sec3_shared_tenant_rate_limit_and_next_window(security_db: tuple[str, str, str],
                                                        monkeypatch: pytest.MonkeyPatch) -> None:
     async with _service(security_db) as (client, store, _):
         _, _, pepper = security_db
@@ -194,13 +194,15 @@ async def test_sec3_per_key_rate_limit_and_next_window(security_db: tuple[str, s
                 return current[0] if tz is not None else current[0].replace(tzinfo=None)
 
         monkeypatch.setattr(auth_middleware, "datetime", Clock)
-        responses = [await client.get("/v1/spaces", headers={"Authorization": "Bearer " + key})
-                     for _ in range(100)]
+        keys = (key, other_key)
+        responses = [await client.get("/v1/spaces", headers={"Authorization": "Bearer " + keys[i % 2]})
+                     for i in range(100)]
         assert all(response.status_code == 200 for response in responses[:60])
         assert all(response.status_code == 429 for response in responses[60:])
         retry = [int(response.headers["Retry-After"]) for response in responses[60:]]
         assert all(seconds > 0 for seconds in retry)
-        independent = await client.get("/v1/spaces", headers={"Authorization": "Bearer " + other_key})
+        _, independent_key = await _tenant(store, pepper)
+        independent = await client.get("/v1/spaces", headers={"Authorization": "Bearer " + independent_key})
         assert independent.status_code == 200
         current[0] += timedelta(seconds=max(retry))
         reset = await client.get("/v1/spaces", headers={"Authorization": "Bearer " + key})
@@ -219,8 +221,10 @@ async def test_sec4_pii_requests_leave_no_logs_responses_or_rows(
         _, _, pepper = security_db
         tenant_id, owner = await _tenant(store, pepper)
         space_id = await _space(client, owner)
-        # Distinct generated keys keep every accepted request below the 60/min
-        # per-key cap while exercising one tenant's real receipt transaction.
+        # The privacy workload needs capacity for 1,000 requests across one tenant's keys.
+        async with store.sessions.begin() as session:
+            await session.execute(monthly_usage.update().where(monthly_usage.c.tenant_id == tenant_id)
+                                  .values(plan="scale"))
         scorer_keys: list[str] = []
         for _ in range(20):
             raw = secrets.token_urlsafe(32)

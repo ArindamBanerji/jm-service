@@ -152,6 +152,8 @@ def test_dlj_structured_access_log_is_safe_and_jm_is_not_duplicated(monkeypatch,
             caplog.clear()
             await client.get("/jm/health")
             assert not [record for record in caplog.records if record.name == "dlj.telemetry"]
+            assert not [record for record in caplog.records if record.name == "jm_hosted.telemetry"]
+            await client.get("/jm/v1/spaces")
             assert len([record for record in caplog.records if record.name == "jm_hosted.telemetry"]) == 1
 
             caplog.clear()
