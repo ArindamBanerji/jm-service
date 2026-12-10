@@ -58,7 +58,7 @@ def test_effective_policy_across_all_views(db_client, past_due, monkeypatch):
     store = db_client.app.state.store
     async def change():
         async with store.sessions.begin() as session:
-            values = (dict(account_status="past_due") if past_due else
+            values: dict[str, object] = (dict(account_status="past_due") if past_due else
                       dict(pending_plan="free", effective_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
             await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tid).values(**values))
     db_client.portal.call(change)

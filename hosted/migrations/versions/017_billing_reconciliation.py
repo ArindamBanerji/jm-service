@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import Insert as PgInsert, insert as pg_insert
+from sqlalchemy.dialects.sqlite import Insert as SQLiteInsert, insert as sqlite_insert
 
 revision = "017_billing_reconciliation"
 down_revision = "016_gate_window_index"
@@ -31,7 +31,7 @@ def upgrade():
     op.create_index("billing_watermarks_event", "billing_watermarks", ["event_id"])
     events = sa.table("billing_events", sa.column("payload", sa.JSON),
                       sa.column("provider_event_id"), sa.column("processed_at"))
-    insert = pg_insert if bind.dialect.name == "postgresql" else sqlite_insert
+    insert: PgInsert | SQLiteInsert = pg_insert(marks) if bind.dialect.name == "postgresql" else sqlite_insert(marks)
     after = None
     while True:
         query = sa.select(events.c.provider_event_id, events.c.payload).where(events.c.processed_at.is_not(None))
@@ -50,7 +50,7 @@ def upgrade():
                 if identifier and payload.get("occurred_at"):
                     stamp = datetime.fromisoformat(payload["occurred_at"].replace("Z", "+00:00"))
                     values = dict(occurred_at=stamp.astimezone(timezone.utc), event_id=event_id)
-                    bind.execute(insert(marks).values(object_type=family, object_id=identifier,
+                    bind.execute(insert.values(object_type=family, object_id=identifier,
                         **values).on_conflict_do_update(index_elements=["object_type", "object_id"],
                         set_=values, where=marks.c.occurred_at < values["occurred_at"]))
         after = page[-1].provider_event_id

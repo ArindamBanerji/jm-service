@@ -20,6 +20,8 @@ Proof counts are estimated cases or parameterized groups. Consolidation assigns 
 
 ## Common dispatch and verification instructions
 
+On a fresh checkout, build the DLJ browser bundle before the root baseline. From `frontend/` run `npm ci` and `npm run build`, then return to the JM root. The browser tests serve the generated assets from `frontend/dist/assets/`. Each worktree needs its own build.
+
 Send this section with each ticket. `/model` and `/reasoning` use its tier and level. Start in `jm-service`. Read `docs/session_state.md`, `docs/codex_prompt_guidelines.md` and `docs/design/jm_v2_design_v1.md` first. Check dependencies, inspect current code and tests named by the ticket, and run the baseline before editing. Run each targeted check plus the three common suites after changes. Per guidelines, record persistent failures after the allowed rerun. Keep current assertions and raw API compatibility.
 
 ```powershell

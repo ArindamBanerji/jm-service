@@ -374,14 +374,14 @@ def test_free_downgrade_is_scheduled(db_client, monkeypatch) -> None:
     assert asyncio.run(account())["pending_plan"] == "free"
 
 
-def test_failed_paddle_event_is_logged_without_payload(monkeypatch, caplog) -> None:
+def test_failed_paddle_event_is_logged_without_payload(db_client, monkeypatch, caplog) -> None:
     import jm_hosted.billing.paddle as paddle
 
     async def fail_processing(*args, **kwargs) -> None:
         raise RuntimeError("secret-event-payload")
 
     monkeypatch.setattr(paddle, "process_event", fail_processing)
-    asyncio.run(paddle.process_event_safely(None, "evt_log_check"))
+    asyncio.run(paddle.process_event_safely(db_client.app.state.store, "evt_log_check"))
     assert "event_id=evt_log_check" in caplog.text
     assert "error_type=RuntimeError" in caplog.text
     assert "secret-event-payload" not in caplog.text

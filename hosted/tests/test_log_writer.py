@@ -59,6 +59,7 @@ async def test_postgres_writer_uses_separate_pool(pg_schema):
     store = pg_schema.store()
     handler = PostgresLogHandler(store)
     try:
+        assert handler._engine is not None
         assert handler._engine.pool is not store.engine.pool
         checkouts = []
         def request_checkout(*args):

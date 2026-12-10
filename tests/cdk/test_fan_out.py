@@ -13,7 +13,7 @@ from experiments.cdk.fan_out import (
     summary,
     replay_arm,
 )
-from experiments.cdk.replay import Arm
+from experiments.cdk.replay import Arm, Row
 
 
 @pytest.fixture(scope="module")
@@ -118,7 +118,7 @@ def test_score_before_learn(inputs, monkeypatch):
                 assert {self["case_id"], *self["cross_space_case_ids"]} <= scored
             return super().__getitem__(key)
 
-    guarded = [{s: Guard(c) for s, c in order.items()} for order in orders[:25]]
+    guarded: list[dict[str, Row]] = [{s: Guard(c) for s, c in order.items()} for order in orders[:25]]
     for group in guarded:
         for c in group.values():
             c["maturity_time"] = "2028-01-01T00:00:00Z"
