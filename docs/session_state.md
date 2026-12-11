@@ -3355,3 +3355,21 @@ The C28 commit updates the demo source, regenerated fixtures, browser bundle and
 - Feature flag: `entity_features_enabled` defaults OFF; per-tenant fixture enablement is supported
 - CAS, atomic batch rollback, sealed state/metadata, signed cursors, bounded timeline paging, and `/batch` route ordering: confirmed by proof tests
 - Merge readiness: clean after committing this branch; no credentials, `.env` files, or secrets staged
+
+## JM-V2-03 — Entity Scoring + Verification
+
+- Date: 2026-12-11
+- Status: PASS
+- Branch: `jm-v2-03-scoring`
+- Implementation commit: `ac97838`
+- Baseline before edits: Hosted 488 passed, 4 skipped; CDK 54 passed. The initial root run reported 575 passed, 23 failed and 21 errors because the fresh checkout's frontend bundle was stale; after the documented `npm ci`/`npm run build` prerequisite, the root suite was rerun successfully.
+- Final tests: Root 598 passed; Hosted 497 passed, 4 skipped; CDK 54 passed. New entity-scoring proof suite: 9 passed. Focused replay/compatibility suite: 78 passed.
+- Files created: `hosted/migrations/versions/022_entity_scoring.py`, `hosted/jm_hosted/storage/entity_snapshot.py`, `hosted/tests/test_entity_scoring.py`
+- Files modified: `hosted/jm_hosted/db/migrate.py`, `hosted/jm_hosted/db/models.py`, `hosted/jm_hosted/models.py`, `hosted/jm_hosted/routers/score.py`, `hosted/jm_hosted/scoring/oracle.py`, `hosted/jm_hosted/storage/flows.py`, `hosted/tests/test_operations.py`, `hosted/tests/test_space_lifecycle.py`
+- Migration: `022_entity_scoring`, reversible; Alembic reports it as the sole head.
+- Raw compatibility: confirmed. Requests without `entity_id` retain the raw vector path; missing factors are rejected explicitly while existing valid responses remain unchanged.
+- Entity replay: confirmed for current-map, historical immutable snapshot, and raw paths. Verification opens the sealed issuance vector rather than mutable entity state. Snapshot, timeline, audit and metering writes share the DB transaction; the in-memory path rolls back receipt, usage and timeline state on failure.
+- ZDR: entity-backed scoring is denied for ZDR tenants; raw/ZDR commitment behavior remains available.
+- Slot 4 contract: published in `hosted/jm_hosted/storage/entity_snapshot.py`: revision-keyed authoritative snapshots, cache-off baseline, post-commit invalidation/erasure-fence requirement, and scoped read semantics.
+- Mypy: clean on all 11 changed Python modules/test files.
+- Merge readiness: clean for Slot 4; frontend `dist/index.html` remains an untracked-by-this-change generated build side effect and was intentionally not staged.
