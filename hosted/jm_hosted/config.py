@@ -8,11 +8,12 @@ from sqlalchemy.exc import ArgumentError
 from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.erasure import async_url, validate_journal_url
 
+APP_VERSION = "2.0.0"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", extra="ignore", frozen=True)
     jm_env: str = "development"
-    jm_version: str = "0.1.0"
+    jm_version: str = APP_VERSION
     database_url: str = Field(default="", repr=False)
     key_pepper: str = Field(default="", repr=False)
     zdr_master_key: str = Field(default="", repr=False)
