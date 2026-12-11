@@ -29,6 +29,7 @@ from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
+from jm_hosted.storage.entity_snapshot import load_db_snapshot, open_snapshot, seal_snapshot
 
 ENGINE_VERSION = "gae-0.8.0"
 
@@ -102,14 +103,17 @@ def _score_pair(row: Any, config: SpaceCreate, tenant: str, secret: bytes,
     return score_factors(scorer, factors, category_index), cold_action
 
 
-def _decision(row: Any) -> OracleDecision:
+def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
+    snapshot = open_snapshot(row.get("entity_snapshot"), tenant) if tenant is not None else None
+    factors = tuple(snapshot.get("factor_vector", ())) if snapshot is not None else tuple(row["factors"] or ())
     return OracleDecision(tenant=row["tenant_id"], space_id=UUID(row["space_id"]),
                           receipt_id=UUID(row["receipt_id"]), reference_id=row["reference_id"],
                           scored_at=row["scored_at"].replace(tzinfo=timezone.utc) if row["scored_at"].tzinfo is None else row["scored_at"],
-                          category=row["category"], factors=tuple(row["factors"] or ()),
+                          category=row["category"], factors=factors,
                           recommended_action=row["action"], cold_action=row["cold_action"],
                           confidence=row["score_response"]["confidence"],
-                          entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None)
+                          entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None,
+                          snapshot_factors=factors if snapshot is not None else None)
 
 
 async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
@@ -185,15 +189,21 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         config = SpaceCreate.model_validate(row["config"])
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
+        entity_snapshot = None
         if payload.entity_id is not None:
-            entity_exists = await session.scalar(select(entities.c.id).where(
-                entities.c.id == str(payload.entity_id), entities.c.tenant_id == tenant))
-            if entity_exists is None:
-                raise HTTPException(404, "Entity not found")
-        try:
-            factors = vector(config, payload.factors)
-        except ValueError:
-            raise HTTPException(422, "Invalid factors") from None
+            if bool(tenant_row["zdr"]):
+                raise HTTPException(403, "Persistent entities are unavailable for this tenant")
+            entity_snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id,
+                                                     entity_id=payload.entity_id, category=payload.category,
+                                                     config=config, provided_factors=payload.factors)
+            factors = np.asarray(entity_snapshot.factor_vector, dtype=np.float64)
+        else:
+            if payload.factors is None:
+                raise HTTPException(422, "Factors are required without an entity")
+            try:
+                factors = vector(config, payload.factors)
+            except (TypeError, ValueError):
+                raise HTTPException(422, "Invalid factors") from None
         zdr = bool(tenant_row["zdr"])
         def request_digest(key_version: int) -> str:
             if zdr:
@@ -244,6 +254,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
             entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
+            entity_snapshot=seal_snapshot(entity_snapshot, tenant) if entity_snapshot is not None else None,
+            entity_map_revision=entity_snapshot.map_revision if entity_snapshot is not None else None,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),
             revision=row["revision"], scored_at=now).on_conflict_do_nothing(
                 index_elements=["space_id", "request_key"]).returning(decisions.c.receipt_id))).scalar_one_or_none()
@@ -285,7 +297,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                           decisions.c.receipt_id == str(payload.receipt_id)))).mappings().first()
         if row is None:
             raise HTTPException(404, "Receipt not found")
-        decision = _decision(row)
+        decision = _decision(row, tenant)
         evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
                                                      space["evidence_policy"])
         if evidence.observed_at != payload.observed_at or not decision.scored_at <= payload.observed_at <= now:

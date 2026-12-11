@@ -41,7 +41,7 @@ class Space(Wire):
 class ScoreIn(Wire):
     reference: Reference
     category: Name
-    factors: dict[Name, Unit]
+    factors: dict[Name, Unit] | None = None
     entity_id: UUID | None = None
 class Ranked(Wire):
     action: Name

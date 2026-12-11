@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import numpy as np
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from typing import Any, cast
@@ -15,7 +16,8 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.gate import autonomy, category_gate
 from jm_hosted.storage import flows
-from jm_hosted.routers.entities import _append_memory_event
+from jm_hosted.routers.entities import _append_memory_event, _memory_entity
+from jm_hosted.storage.entity_snapshot import build_snapshot
 router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
@@ -32,16 +34,32 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")
-    if payload.entity_id is not None and request.app.state.entities.get((tenant, payload.entity_id)) is None:
-        raise HTTPException(404, "Entity not found")
+    snapshot = None
+    if payload.entity_id is not None:
+        if tenant in request.app.state.zdr_tenants:
+            raise HTTPException(403, "Persistent entities are unavailable for this tenant")
+        entity = _memory_entity(request, tenant, payload.entity_id)
+        if entity is None:
+            raise HTTPException(404, "Entity not found")
+        map_row = request.app.state.entity_maps.get((tenant, space_id))
+        snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=payload.entity_id,
+                                  category=payload.category, config=space.config, row=entity,
+                                  provided_factors=payload.factors,
+                                  map_definition=map_row.get("definition") if map_row else None,
+                                  map_revision=map_row.get("revision") if map_row else None)
     if validate_no_pii({"reference": payload.reference.model_dump()}):
         raise HTTPException(422, "Sensitive data is not allowed in reference")
     if payload.category not in space.config.categories:
         raise HTTPException(422, "Unknown category")
-    try:
-        factors = vector(space.config, payload.factors)
-    except ValueError:
-        raise HTTPException(422, "Invalid factor values") from None
+    if snapshot is not None:
+        factors = np.asarray(snapshot.factor_vector, dtype=np.float64)
+    else:
+        if payload.factors is None:
+            raise HTTPException(422, "Factors are required without an entity")
+        try:
+            factors = vector(space.config, payload.factors)
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Invalid factor values") from None
     digest = hashlib.sha256(json.dumps(payload.model_dump(mode="json", exclude_none=True),
                                        sort_keys=True, allow_nan=False).encode()).hexdigest()
     key = (tenant, space_id, idempotency_key)
@@ -65,15 +83,35 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
         receipt_id = uuid4()
         result = Score(receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
                        category=payload.category, tier=tier, revision=space.revision)
-        request.app.state.decisions[receipt_id] = Decision(tenant=tenant, space_id=space_id, receipt_id=receipt_id,
-            reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),
-            category=payload.category, factors=tuple(float(x) for x in factors),
-            recommended_action=result.action, cold_action=cold, confidence=result.confidence,
-            entity_id=payload.entity_id)
-        request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
-            "cold_action": cold, "reference": payload.reference.model_dump()}
-        request.app.state.usage_counts[tenant] = request.app.state.usage_counts.get(tenant, 0) + 1
-        if payload.entity_id is not None:
-            _append_memory_event(request, tenant, payload.entity_id, "scored",
-                                 {"receipt_id": str(receipt_id), "category": payload.category}, "api")
+        timeline_key = (tenant, payload.entity_id) if payload.entity_id is not None else None
+        previous_events = list(request.app.state.entity_timeline.get(timeline_key, [])) if timeline_key else None
+        previous_usage = request.app.state.usage_counts.get(tenant)
+        try:
+            request.app.state.decisions[receipt_id] = Decision(tenant=tenant, space_id=space_id, receipt_id=receipt_id,
+                reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),
+                category=payload.category, factors=tuple(float(x) for x in factors),
+                recommended_action=result.action, cold_action=cold, confidence=result.confidence,
+                entity_id=payload.entity_id,
+                snapshot_factors=snapshot.factor_vector if snapshot is not None else None)
+            request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
+                "cold_action": cold, "reference": payload.reference.model_dump()}
+            if snapshot is not None:
+                request.app.state.scores[key]["entity_snapshot"] = snapshot.as_payload()
+            request.app.state.usage_counts[tenant] = (previous_usage or 0) + 1
+            if payload.entity_id is not None:
+                _append_memory_event(request, tenant, payload.entity_id, "scored",
+                                     {"receipt_id": str(receipt_id), "category": payload.category}, "api")
+        except Exception:
+            request.app.state.decisions.pop(receipt_id, None)
+            request.app.state.scores.pop(key, None)
+            if previous_usage is None:
+                request.app.state.usage_counts.pop(tenant, None)
+            else:
+                request.app.state.usage_counts[tenant] = previous_usage
+            if timeline_key is not None:
+                if previous_events:
+                    request.app.state.entity_timeline[timeline_key] = previous_events
+                else:
+                    request.app.state.entity_timeline.pop(timeline_key, None)
+            raise
         return result
