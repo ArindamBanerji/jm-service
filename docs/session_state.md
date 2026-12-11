@@ -3276,6 +3276,25 @@ The isolated rehearsal passed 54 CDK tests and 23 Playwright tests. TypeScript, 
 
 The staged source, fixtures and replay are in `%TEMP%/cdk-c28-stage-kngo7g89/`. Its `c28-source.patch` contains the 32 source and test files and passed `git apply --check --ignore-space-change` against the pre-check tree. Generated data can be reproduced from that source with `python -m experiments.cdk.generate --seed 21 --out fixtures/cdk`, `python -m experiments.cdk.capture_live_replay`, and the frontend build.
 
+## JM-V2-01 — Entity tables, DTOs, admission and migration 020
+
+- Date: 2026-12-10
+- Status: PASS
+- Branch: `jm-v2-01-entities`
+- JM-V2-00 merge base: `c386903` (V2-00 announcement merge into `main`)
+- Implementation commit: `94a95b7`
+- Files created: `hosted/migrations/versions/020_entities.py`, `hosted/jm_hosted/entities/__init__.py`, `hosted/jm_hosted/entities/contracts.py`, `hosted/jm_hosted/routers/entities.py`, `hosted/tests/test_entities.py`
+- Files modified: `combined_app.py`, hosted entity models/main/score/verify/ZDR/oracle/flows, purge integration, migration readiness, and migration lifecycle tests
+- Migration: `020_entities`, reversible and reported as the sole Alembic head
+- Entity proof tests: 14 passed (migration up/down/idempotency/preservation, CRUD/cascade, links, config, and score/verify admission)
+- Admission compatibility: confirmed; raw score/verify calls without `entity_id` retain their existing behavior and entity-backed receipts append scored/verified timeline events
+- Erasure compatibility: entity timeline/config/link rows are tenant-scoped in purge and cascade-safe
+- Root final: 598 passed
+- Hosted final: 475 passed, 4 skipped
+- CDK coverage included in root: 54 passed
+- Mypy: clean on all 16 changed Python modules/test files
+- Merge readiness: clean for Slot 2; no credentials, `.env` files, or secrets staged
+
 ## JM v2/v3 impact review against the JM and GAE working checkouts
 
 - Date: 2026-12-10
