@@ -3372,4 +3372,4 @@ The C28 commit updates the demo source, regenerated fixtures, browser bundle and
 - ZDR: entity-backed scoring is denied for ZDR tenants; raw/ZDR commitment behavior remains available.
 - Slot 4 contract: published in `hosted/jm_hosted/storage/entity_snapshot.py`: revision-keyed authoritative snapshots, cache-off baseline, post-commit invalidation/erasure-fence requirement, and scoped read semantics.
 - Mypy: clean on all 11 changed Python modules/test files.
-- Merge readiness: clean for Slot 4; frontend `dist/index.html` remains an untracked-by-this-change generated build side effect and was intentionally not staged.
+- Merge readiness: clean for Slot 4; the frontend build used for baseline diagnosis was restored to the committed bytes and was not staged.
