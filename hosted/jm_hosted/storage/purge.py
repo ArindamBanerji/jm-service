@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, delete, func, or_, select, text
+from sqlalchemy import CursorResult, delete, func, inspect, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
@@ -83,4 +83,10 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
             predicate = table.c.tenant_id == tenant_id if "tenant_id" in table.c else indirect[table]
             removed = await session.execute(delete(table).where(predicate))
             counts[table.name] = cast(CursorResult[Any], removed).rowcount
+    # The barrier is intentionally created by the erasure lane on old 020
+    # databases, so it is not part of the static metadata graph.
+    if await session.run_sync(lambda sync: inspect(sync.get_bind()).has_table("entity_erasure_barriers")):
+        removed = await session.execute(text("DELETE FROM entity_erasure_barriers WHERE space_id IN (SELECT id FROM spaces WHERE tenant_id=:tenant)"),
+                                        {"tenant": tenant_id})
+        counts["entity_erasure_barriers"] = cast(CursorResult[Any], removed).rowcount
     return counts

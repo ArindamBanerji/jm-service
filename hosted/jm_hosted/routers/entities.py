@@ -19,6 +19,7 @@ from jm_hosted.entities.contracts import (
 from jm_hosted.entities.entity_models import canonical_state, merge_patch
 from jm_hosted.safety.entity_keys import open_sealed, read_cursor, seal, sign_cursor
 from jm_hosted.scoring.entity_factors import compile_map
+from jm_hosted.storage.entity_erasure import erase_db, erase_memory
 
 router = APIRouter()
 PAGE_MAX = 100
@@ -339,19 +340,15 @@ async def delete_entity(entity_id: UUID, request: Request, tenant: str = Depends
     require_role(request, {"owner"}); _allow_persistent(request, tenant)
     if request.app.state.store is None:
         with request.app.state.write_lock:
-            if _memory_entity(request, tenant, entity_id) is None: raise HTTPException(404, "Entity not found")
-            request.app.state.entities.pop((tenant, entity_id), None); request.app.state.entity_timeline.pop((tenant, entity_id), None)
-            for key, link in list(request.app.state.entity_links.items()):
-                if link["tenant_id"] == tenant and (link["source_entity_id"] == entity_id or link["target_entity_id"] == entity_id): request.app.state.entity_links.pop(key)
-            for key in list(request.app.state.entity_configs):
-                if key[0] == entity_id: request.app.state.entity_configs.pop(key)
+            erased = erase_memory(request, tenant, entity_id)
+            if not erased:
+                return Response(status_code=204)
         return Response(status_code=204)
-    async with request.app.state.store.space_write(tenant) as session:
-        if await _db_entity(session, tenant, entity_id, lock=True) is None: raise HTTPException(404, "Entity not found")
-        await session.execute(delete(entity_config).where(entity_config.c.entity_id == str(entity_id)))
-        await session.execute(delete(entity_links).where((entity_links.c.source_entity_id == str(entity_id)) | (entity_links.c.target_entity_id == str(entity_id))))
-        await session.execute(delete(entity_timeline).where(entity_timeline.c.entity_id == str(entity_id)))
-        await session.execute(delete(entities).where(entities.c.id == str(entity_id)))
+    journal = request.app.state.store.deletion_journal()
+    prior = await journal.entity_status_any(tenant, str(entity_id))
+    if prior is not None and prior[1] == "completed":
+        return Response(status_code=204)
+    await erase_db(request.app.state.store, tenant, entity_id)
     return Response(status_code=204)
 
 

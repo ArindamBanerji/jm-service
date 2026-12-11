@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Integer, Index, Insert, MetaData, String, Table, inspect, select, text, update
+from sqlalchemy import BigInteger, Column, DateTime, Integer, Index, Insert, MetaData, String, Table, inspect, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import URL, make_url
@@ -29,6 +29,23 @@ queue_order = Index("jm_erasure_queue_order", requests.c.requested_at, requests.
 bindings = Table("jm_erasure_bindings", schema,
     Column("tenant_id", String(36), primary_key=True),
     Column("digest", String(64), primary_key=True, index=True))
+
+# Subject requests are deliberately separate from the legacy tenant queue.  A
+# scoped tombstone must never be representable as a tenant-only request.
+entity_requests = Table("jm_entity_erasure_requests", schema,
+    Column("tenant_id", String(36), primary_key=True),
+    Column("space_id", String(36), primary_key=True),
+    Column("entity_id", String(36), primary_key=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("live_completed_at", DateTime(timezone=True)),
+    Column("seq", BigInteger, nullable=False, unique=True),
+    Column("chain_hash", String(64), nullable=False))
+entity_queue_order = Index("jm_entity_erasure_order", entity_requests.c.requested_at,
+                           entity_requests.c.tenant_id, entity_requests.c.space_id,
+                           entity_requests.c.entity_id)
+entity_head = Table("jm_entity_erasure_head", schema,
+    Column("singleton", Integer, primary_key=True), Column("seq", BigInteger, nullable=False),
+    Column("chain_hash", String(64), nullable=False))
 
 
 def async_url(url: str) -> URL:
@@ -125,7 +142,9 @@ class ErasureJournal:
                 raise ValueError("Journal database contains product tables")
             existing = set(await conn.run_sync(lambda sync: inspect(sync).get_table_names()))
             expected = set(schema.tables)
-            if existing not in (set(), expected, expected - {identity.name}):
+            legacy_expected = expected - {entity_requests.name, entity_head.name}
+            if existing not in (set(), expected, expected - {identity.name},
+                                legacy_expected, legacy_expected - {identity.name}):
                 raise ValueError("Erasure journal schema is invalid")
             if existing != expected:
                 if not provision:
@@ -133,6 +152,7 @@ class ErasureJournal:
                 await conn.run_sync(schema.create_all)
                 # create_all skips indexes on an existing legacy requests table.
                 await conn.run_sync(lambda sync: queue_order.create(sync, checkfirst=True))
+                await conn.run_sync(lambda sync: entity_queue_order.create(sync, checkfirst=True))
             journal_id = await conn.scalar(select(identity.c.identity).where(identity.c.id == 1))
             if journal_id is None:
                 if not provision:
@@ -187,3 +207,64 @@ class ErasureJournal:
         async with self.engine.begin() as conn:
             await conn.execute(update(requests).where(requests.c.tenant_id == tenant_id,
                 requests.c.live_completed_at.is_(None)).values(live_completed_at=datetime.now(timezone.utc)))
+
+    async def request_entity(self, tenant_id: str, space_id: str, entity_id: str) -> tuple[datetime, int, str]:
+        """Append a scoped tombstone to the independent journal idempotently."""
+        stamp = datetime.now(timezone.utc)
+        intent = f"{tenant_id}/{space_id}/{entity_id}"
+        async with self.engine.begin() as conn:
+            row = (await conn.execute(select(entity_requests).where(
+                entity_requests.c.tenant_id == tenant_id, entity_requests.c.space_id == space_id,
+                entity_requests.c.entity_id == entity_id))).mappings().first()
+            if row is not None:
+                return row["requested_at"], int(row["seq"]), str(row["chain_hash"])
+            head = (await conn.execute(select(entity_head).where(entity_head.c.singleton == 1))).mappings().first()
+            seq = int(head["seq"] if head else 0) + 1
+            previous = str(head["chain_hash"] if head else "0" * 64)
+            chain_hash = hashlib.sha256(f"{previous}|{seq}|{intent}".encode()).hexdigest()
+            await conn.execute(entity_requests.insert().values(tenant_id=tenant_id, space_id=space_id,
+                entity_id=entity_id, requested_at=stamp, seq=seq, chain_hash=chain_hash))
+            if head is None:
+                await conn.execute(entity_head.insert().values(singleton=1, seq=seq, chain_hash=chain_hash))
+            else:
+                await conn.execute(update(entity_head).where(entity_head.c.singleton == 1).values(
+                    seq=seq, chain_hash=chain_hash))
+            return stamp, seq, chain_hash
+
+    async def entity_status(self, tenant_id: str, space_id: str, entity_id: str) -> str | None:
+        async with self.engine.connect() as conn:
+            row = (await conn.execute(select(entity_requests.c.live_completed_at).where(
+                entity_requests.c.tenant_id == tenant_id, entity_requests.c.space_id == space_id,
+                entity_requests.c.entity_id == entity_id))).first()
+        if row is None:
+            return None
+        return "completed" if row[0] is not None else "pending"
+
+    async def entity_status_any(self, tenant_id: str, entity_id: str) -> tuple[str, str] | None:
+        async with self.engine.connect() as conn:
+            row = (await conn.execute(select(entity_requests.c.space_id, entity_requests.c.live_completed_at).where(
+                entity_requests.c.tenant_id == tenant_id, entity_requests.c.entity_id == entity_id))).first()
+        if row is None:
+            return None
+        return str(row[0]), ("completed" if row[1] is not None else "pending")
+
+    async def complete_entity(self, tenant_id: str, space_id: str, entity_id: str) -> None:
+        async with self.engine.begin() as conn:
+            await conn.execute(update(entity_requests).where(
+                entity_requests.c.tenant_id == tenant_id, entity_requests.c.space_id == space_id,
+                entity_requests.c.entity_id == entity_id, entity_requests.c.live_completed_at.is_(None)
+            ).values(live_completed_at=datetime.now(timezone.utc)))
+
+    async def entity_page(self, *, replay: bool, after: tuple[datetime, str, str, str] | None = None) -> list[tuple[datetime, str, str, str]]:
+        c = entity_requests.c
+        query = select(c.requested_at, c.tenant_id, c.space_id, c.entity_id).order_by(
+            c.requested_at, c.tenant_id, c.space_id, c.entity_id).limit(256)
+        if not replay:
+            query = query.where(c.live_completed_at.is_(None))
+        if after is not None:
+            stamp, tenant, space, entity = after
+            query = query.where((c.requested_at > stamp) | ((c.requested_at == stamp) &
+                ((c.tenant_id > tenant) | ((c.tenant_id == tenant) & (c.space_id > space)) |
+                 ((c.tenant_id == tenant) & (c.space_id == space) & (c.entity_id > entity)))))
+        async with self.engine.connect() as conn:
+            return [(r.requested_at, r.tenant_id, r.space_id, r.entity_id) for r in await conn.execute(query)]
