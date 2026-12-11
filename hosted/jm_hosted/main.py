@@ -44,7 +44,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
                 app.state.store = None
 
     offline = no_egress()
-    app = FastAPI(title="jm-service", version="0.1.0", lifespan=lifespan,
+    app = FastAPI(title="jm-service", version=initial_settings.jm_version, lifespan=lifespan,
                   docs_url=None if offline else "/docs", redoc_url=None if offline else "/redoc")
     app.state.settings = initial_settings
     app.state.in_memory = in_memory

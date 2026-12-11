@@ -16,6 +16,7 @@ def configuration_response(request: Request) -> JSONResponse:  # type: ignore[ty
     return JSONResponse(status_code=503, content={"status": "unavailable", "version": settings.jm_version})
 
 
+@router.get("/v1/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})
 @router.get("/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})
 async def health(request: Request) -> Health | JSONResponse:  # type: ignore[type-arg]
     if not request.app.state.in_memory and request.app.state.settings.configuration_errors:
