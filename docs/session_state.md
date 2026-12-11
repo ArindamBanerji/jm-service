@@ -3343,7 +3343,7 @@ The C28 commit updates the demo source, regenerated fixtures, browser bundle and
 - Date: 2026-12-10
 - Status: PASS
 - Branch: `jm-v2-02-crud`
-- Implementation commit: `c01b4f9`
+- Implementation commit: `33fdc0b`
 - Base: JM-V2-01 merge at `900a67e`
 - Files created: `hosted/migrations/versions/021_entity_crud.py`, `hosted/jm_hosted/entities/entity_models.py`, `hosted/jm_hosted/safety/entity_keys.py`, `hosted/jm_hosted/scoring/entity_factors.py`, `hosted/tests/test_entity_api.py`, `hosted/tests/test_entity_factors.py`
 - Files modified: hosted entity router/contracts/models, config/main, migration HEAD/purge integration, migration lifecycle/purge tests
