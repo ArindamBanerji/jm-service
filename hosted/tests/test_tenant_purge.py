@@ -20,7 +20,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
-    event_binding_index, metadata, meter_outbox, retired_subscriptions, tenants, webhook_configs)
+    entity_maps, entity_write_windows, event_binding_index, metadata, meter_outbox,
+    retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 
@@ -51,6 +52,10 @@ async def populate(store: PostgresStore) -> str:
         await session.execute(insert(entity_config).values(
             id=str(uuid4()), entity_id=entity, space_id=sid, factor_map={},
             extractor_version=1, created_at=now, updated_at=now))
+        await session.execute(insert(entity_maps).values(
+            space_id=sid, revision=1, definition={}, created_at=now))
+        await session.execute(insert(entity_write_windows).values(
+            tenant_id=tenant_id, minute=now.replace(second=0, microsecond=0), used=1))
     await store.save_decision(tenant_id, dict(receipt_id=receipt, space_id=sid, request_key=str(uuid4()),
         request_hash="hash", mac_key_version=1, reference_id="ref", reference_tags=[], category="routine",
         factors=[1], tenant_zdr=False, action="do", cold_action="do", score_response={},

@@ -62,6 +62,10 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_timeline = {}
     app.state.entity_links = {}
     app.state.entity_configs = {}
+    app.state.entity_maps = {}
+    app.state.entity_write_windows = {}
+    app.state.entity_feature_tenants = set()
+    app.state.zdr_tenants = set()
     app.state.usage_counts = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()

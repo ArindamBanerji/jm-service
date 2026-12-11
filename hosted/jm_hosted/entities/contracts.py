@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, model_validator
 from jm_hosted.models import Name, Wire
 
 EntityType = Literal["person", "project", "initiative", "system", "customer"]
@@ -19,14 +19,24 @@ class ImmutableWire(Wire):
 
 class EntityCreate(ImmutableWire):
     entity_type: EntityType
-    display_name: str = Field(min_length=1, max_length=256)
+    display_name: str | None = Field(default=None, min_length=1, max_length=256)
     external_key: str | None = Field(default=None, min_length=1, max_length=256)
+    space_id: UUID | None = None
+    external_id: UUID | None = None
+    state: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def require_legacy_or_state(self) -> "EntityCreate":
+        if self.display_name is None and self.state is None:
+            raise ValueError("display_name or state is required")
+        return self
 
 
 class EntityUpdate(ImmutableWire):
     display_name: str | None = Field(default=None, min_length=1, max_length=256)
     metadata: dict[str, Any] | None = None
+    state: dict[str, Any] | None = None
 
 
 class EntityResponse(ImmutableWire):
@@ -37,6 +47,11 @@ class EntityResponse(ImmutableWire):
     metadata: dict[str, Any]
     created_at: datetime
     updated_at: datetime
+    space_id: UUID | None = None
+    external_id: UUID | None = None
+    state: dict[str, Any] = Field(default_factory=dict)
+    revision: int = 1
+    last_seq: int = 0
 
 
 class EntityListResponse(ImmutableWire):
@@ -88,3 +103,44 @@ class EntityConfigResponse(ImmutableWire):
     extractor_version: int
     created_at: datetime
     updated_at: datetime
+
+
+class UpsertRow(ImmutableWire):
+    entity_type: EntityType
+    external_id: UUID
+    if_revision: int = Field(strict=True, ge=0)
+    state: dict[str, Any]
+    space_id: UUID | None = None
+
+
+class BatchIn(ImmutableWire):
+    items: list[UpsertRow] = Field(min_length=1, max_length=500)
+
+
+class BatchOut(ImmutableWire):
+    created: int
+    updated: int
+    unchanged: int
+
+
+class FieldSpec(ImmutableWire):
+    path: str
+    kind: Literal["number", "boolean", "enum", "number_list"]
+    minimum: float | None = None
+    maximum: float | None = None
+    choices: list[str] = Field(default_factory=list, max_length=64)
+
+
+class SimpleMap(ImmutableWire):
+    entity_type: str = Field(min_length=1, max_length=64)
+    category: str = Field(min_length=1, max_length=128)
+    factors: dict[str, str]
+
+
+class MapIn(ImmutableWire):
+    fields: dict[str, list[FieldSpec]] = Field(default_factory=dict)
+    mappings: list[SimpleMap] = Field(default_factory=list, max_length=256)
+
+
+class MapView(MapIn):
+    revision: int = Field(strict=True, ge=0)

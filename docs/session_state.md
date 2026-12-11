@@ -3337,3 +3337,21 @@ The staged source, fixtures and replay are in `%TEMP%/cdk-c28-stage-kngo7g89/`. 
 The root rerun used `--deselect=tests/test_full_cycle_load.py::test_full_cycle_load`. The 500 ms assertion remains in the suite. Pricing is illustrative and dealer-dollar figures are modeled. The group view pools synthetic evidence for display. Actual gates remain local to the configured service bucket. The DMS timeline describes the proposed pilot integration.
 
 The C28 commit updates the demo source, regenerated fixtures, browser bundle and tests. The CDK JSON fixtures and archived evidence use explicit LF checkout rules to preserve their hashes. All 66 source evidence/fixture files were checked against Git’s checkout filters, including all 41 data hashes in the generated fixture manifest. No migrations. The deployable output is in `experiments/cdk/frontend/dist/`.
+
+## JM-V2-02 — Entity CRUD + Factor Maps
+
+- Date: 2026-12-10
+- Status: PASS
+- Branch: `jm-v2-02-crud`
+- Implementation commit: `c01b4f9`
+- Base: JM-V2-01 merge at `900a67e`
+- Files created: `hosted/migrations/versions/021_entity_crud.py`, `hosted/jm_hosted/entities/entity_models.py`, `hosted/jm_hosted/safety/entity_keys.py`, `hosted/jm_hosted/scoring/entity_factors.py`, `hosted/tests/test_entity_api.py`, `hosted/tests/test_entity_factors.py`
+- Files modified: hosted entity router/contracts/models, config/main, migration HEAD/purge integration, migration lifecycle/purge tests
+- Migration: 021_entity_crud, additive and reversible; Alembic reports it as the sole head
+- Proof tests: 13 new entity API/factor tests passed; legacy entity suite 14 passed; impacted hosted migration/purge suite 47 passed, 2 skipped; combined app 6 passed; CDK 54 passed
+- Hosted full run: 488 passed, 4 skipped, 0 failed after the new-table purge fixture was seeded
+- Factor map compilation: confirmed exact category/type axes, explicit normalization, clipping/defaults, boolean mapping, and immutable first revision
+- ZDR denial: confirmed at the router for persistent entity writes
+- Feature flag: `entity_features_enabled` defaults OFF; per-tenant fixture enablement is supported
+- CAS, atomic batch rollback, sealed state/metadata, signed cursors, bounded timeline paging, and `/batch` route ordering: confirmed by proof tests
+- Merge readiness: clean after committing this branch; no credentials, `.env` files, or secrets staged

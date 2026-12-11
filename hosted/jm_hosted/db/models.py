@@ -99,10 +99,15 @@ Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
 entities = Table("entities", metadata,
     Column("id", uuid_type, primary_key=True),
     Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE")),
     Column("entity_type", String(64), nullable=False),
     Column("display_name", String(256), nullable=False),
     Column("external_key", String(256)),
+    Column("external_id", uuid_type),
     Column("metadata", json_type, nullable=False, server_default=text("'{}'")),
+    Column("state", json_type, nullable=False, server_default=text("'{}'")),
+    Column("revision", BigInteger, nullable=False, server_default=text("1")),
+    Column("last_seq", BigInteger, nullable=False, server_default=text("0")),
     Column("created_at", timestamp, nullable=False, server_default=func.now()),
     Column("updated_at", timestamp, nullable=False, server_default=func.now()),
     UniqueConstraint("tenant_id", "entity_type", "external_key", name="uq_entity_tenant_type_key"),
@@ -110,18 +115,30 @@ entities = Table("entities", metadata,
                     name="ck_entity_type"))
 Index("entities_tenant_page", entities.c.tenant_id, entities.c.id)
 Index("entities_tenant_type_page", entities.c.tenant_id, entities.c.entity_type, entities.c.id)
+Index("entities_space_type_external", entities.c.space_id, entities.c.entity_type, entities.c.external_id,
+      unique=True, sqlite_where=entities.c.space_id.is_not(None),
+      postgresql_where=entities.c.space_id.is_not(None))
+Index("entities_space_page", entities.c.space_id, entities.c.id)
 
 entity_timeline = Table("entity_timeline", metadata,
     Column("id", uuid_type, primary_key=True),
     Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
     Column("event_type", String(32), nullable=False),
+    Column("event_seq", BigInteger),
+    Column("source_id", uuid_type),
     Column("event_data", json_type, nullable=False, server_default=text("'{}'")),
     Column("source", String(32), nullable=False),
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="CASCADE")),
+    Column("peer_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE")),
+    Column("agent_id", uuid_type),
     Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("archived_at", timestamp),
     CheckConstraint("event_type IN ('created','updated','scored','verified','linked','unlinked')",
                     name="ck_entity_timeline_event_type"))
 Index("entity_timeline_recent", entity_timeline.c.entity_id,
       entity_timeline.c.created_at.desc(), entity_timeline.c.id.desc())
+Index("timeline_event_seq", entity_timeline.c.entity_id, entity_timeline.c.event_seq)
+Index("timeline_source", entity_timeline.c.entity_id, entity_timeline.c.source_id)
 
 entity_links = Table("entity_links", metadata,
     Column("id", uuid_type, primary_key=True),
@@ -151,6 +168,15 @@ entity_config = Table("entity_config", metadata,
     Column("updated_at", timestamp, nullable=False, server_default=func.now()),
     UniqueConstraint("entity_id", "space_id", name="uq_entity_config"))
 Index("entity_config_space_page", entity_config.c.space_id, entity_config.c.entity_id)
+entity_maps = Table("entity_maps", metadata,
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), primary_key=True),
+    Column("revision", BigInteger, primary_key=True), Column("definition", json_type, nullable=False),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()))
+entity_write_windows = Table("entity_write_windows", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True),
+    Column("minute", timestamp, primary_key=True), Column("used", Integer, nullable=False, server_default=text("0")),
+    CheckConstraint("used>=0", name="ck_entity_window_used"))
+Index("entity_windows_prune", entity_write_windows.c.minute, entity_write_windows.c.tenant_id)
 observations = Table("observations", metadata,
     Column("id", uuid_type, primary_key=True), Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), nullable=False),
     Column("evidence_id", Text, nullable=False), Column("evidence_hash", Text, nullable=False),
