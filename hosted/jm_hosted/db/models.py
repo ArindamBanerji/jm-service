@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from sqlalchemy import (JSON, BigInteger, Boolean, CheckConstraint, Column, Computed, Date, DateTime,
-                        ForeignKey, ForeignKeyConstraint, Index, Integer, LargeBinary,
+                        ForeignKey, ForeignKeyConstraint, Index, Integer, LargeBinary, Float,
                         MetaData, Numeric, PrimaryKeyConstraint, String, Table, Text,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -79,6 +79,7 @@ decisions = Table("decisions", metadata,
     Column("request_hash", Text, nullable=False), Column("mac_key_version", Integer, nullable=False),
     Column("reference_id", String(64), nullable=False), Column("reference_tags", text_array, nullable=False),
     Column("category", Text, nullable=False), Column("factors", json_type),
+    Column("entity_id", uuid_type),
     Column("tenant_zdr", Boolean, nullable=False), Column("action", Text, nullable=False),
     Column("cold_action", Text, nullable=False), Column("score_response", json_type, nullable=False),
     Column("revision", BigInteger, nullable=False), Column("scored_at", timestamp, nullable=False),
@@ -94,6 +95,62 @@ decisions = Table("decisions", metadata,
 Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
 Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
+
+entities = Table("entities", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("entity_type", String(64), nullable=False),
+    Column("display_name", String(256), nullable=False),
+    Column("external_key", String(256)),
+    Column("metadata", json_type, nullable=False, server_default=text("'{}'")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("tenant_id", "entity_type", "external_key", name="uq_entity_tenant_type_key"),
+    CheckConstraint("entity_type IN ('person','project','initiative','system','customer')",
+                    name="ck_entity_type"))
+Index("entities_tenant_page", entities.c.tenant_id, entities.c.id)
+Index("entities_tenant_type_page", entities.c.tenant_id, entities.c.entity_type, entities.c.id)
+
+entity_timeline = Table("entity_timeline", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("event_type", String(32), nullable=False),
+    Column("event_data", json_type, nullable=False, server_default=text("'{}'")),
+    Column("source", String(32), nullable=False),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    CheckConstraint("event_type IN ('created','updated','scored','verified','linked','unlinked')",
+                    name="ck_entity_timeline_event_type"))
+Index("entity_timeline_recent", entity_timeline.c.entity_id,
+      entity_timeline.c.created_at.desc(), entity_timeline.c.id.desc())
+
+entity_links = Table("entity_links", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("source_entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("target_entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("link_type", String(64), nullable=False),
+    Column("confidence", Float),
+    Column("metadata", json_type, nullable=False, server_default=text("'{}'")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("tenant_id", "source_entity_id", "target_entity_id", "link_type",
+                     name="uq_entity_link"),
+    CheckConstraint("confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
+                    name="ck_entity_link_confidence"),
+    CheckConstraint("source_entity_id <> target_entity_id", name="ck_entity_link_distinct"))
+Index("entity_links_source_page", entity_links.c.source_entity_id, entity_links.c.id)
+Index("entity_links_target_page", entity_links.c.target_entity_id, entity_links.c.id)
+Index("entity_links_tenant_page", entity_links.c.tenant_id, entity_links.c.id)
+
+entity_config = Table("entity_config", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("factor_map", json_type, nullable=False),
+    Column("extractor_version", Integer, nullable=False, server_default=text("1")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("entity_id", "space_id", name="uq_entity_config"))
+Index("entity_config_space_page", entity_config.c.space_id, entity_config.c.entity_id)
 observations = Table("observations", metadata,
     Column("id", uuid_type, primary_key=True), Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id"), nullable=False),
     Column("evidence_id", Text, nullable=False), Column("evidence_hash", Text, nullable=False),

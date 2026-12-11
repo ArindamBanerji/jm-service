@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, event_binding_index, decisions, deliveries, ledger_events, metadata, observations, retired_subscriptions, spaces,
-    tenants, webhook_configs)
+    tenants, webhook_configs, entities, entity_timeline, entity_links, entity_config)
 from jm_hosted.storage.erasure import ErasureJournal, binding
 
 
@@ -61,6 +61,7 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
 
     receipt_ids = select(decisions.c.receipt_id).where(decisions.c.tenant_id == tenant_id)
     space_ids = select(spaces.c.id).where(spaces.c.tenant_id == tenant_id)
+    entity_ids = select(entities.c.id).where(entities.c.tenant_id == tenant_id)
     hook_ids = select(webhook_configs.c.id).where(webhook_configs.c.space_id.in_(space_ids))
     obs_ids = select(observations.c.id).where(observations.c.receipt_id.in_(receipt_ids))
     indirect = {
@@ -69,6 +70,9 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
         ledger_events: ledger_events.c.space_id.in_(space_ids),
         observations: observations.c.receipt_id.in_(receipt_ids),
         deliveries: or_(deliveries.c.hook_id.in_(hook_ids), deliveries.c.observation_id.in_(obs_ids)),
+        entity_timeline: entity_timeline.c.entity_id.in_(entity_ids),
+        entity_config: or_(entity_config.c.entity_id.in_(entity_ids),
+                           entity_config.c.space_id.in_(space_ids)),
     }
     # Reverse FK order keeps ownership joins available until the children are gone.
     for table in reversed(metadata.sorted_tables):

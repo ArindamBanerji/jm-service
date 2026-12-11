@@ -24,6 +24,8 @@ def canonical_score(score_in: ScoreIn, factor_order: Sequence[str]) -> bytes:
     prefix = [_pack_string(score_in.reference.reference_id),
               _pack_string(json.dumps(score_in.reference.reference_tags, separators=(",", ":"))),
               _pack_string(score_in.category)]
+    if score_in.entity_id is not None:
+        prefix.append(_pack_string(str(score_in.entity_id)))
     for name in factor_order:
         value = score_in.factors[name]
         if isinstance(value, bool) or not math.isfinite(value) or not 0 <= value <= 1:

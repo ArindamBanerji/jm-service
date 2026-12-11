@@ -1,11 +1,11 @@
-"""Hosted revision 019, invoked by the deployment's Alembic chain."""
+"""Hosted revision 020, invoked by the deployment's Alembic chain."""
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
 from jm_hosted.storage.erasure import event_bindings
 
-HEAD = "019_hosted_operations"
+HEAD = "020_entities"
 
 
 def upgrade_019() -> None:

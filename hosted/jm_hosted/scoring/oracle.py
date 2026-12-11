@@ -34,6 +34,7 @@ class Decision:
     recommended_action: str
     cold_action: str
     confidence: float
+    entity_id: UUID | None = None
 
 
 def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: str, now: datetime) -> tuple[Verdict, str | None]:

@@ -14,7 +14,7 @@ from jm_hosted.main import app as jm_app
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
-    spaces, usage, verify, webhooks, register,
+    spaces, usage, verify, webhooks, register, entities,
 )
 from jm_service import app as dlj_app
 
@@ -127,6 +127,7 @@ async def dlj_access_logging(request: Request, call_next: Any) -> Any:
 app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
+app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(score.router, prefix="/jm/v1")
 app.include_router(verify.router, prefix="/jm/v1")
 app.include_router(gate.router, prefix="/jm/v1")

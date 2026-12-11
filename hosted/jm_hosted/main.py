@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.storage.postgres import PostgresStore
 
@@ -58,6 +58,10 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.deliveries = {}
     app.state.finals = {}
     app.state.evidence = {}
+    app.state.entities = {}
+    app.state.entity_timeline = {}
+    app.state.entity_links = {}
+    app.state.entity_configs = {}
     app.state.usage_counts = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()
@@ -105,6 +109,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(health.router)
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
+    app.include_router(entities.router, prefix="/v1")
     app.include_router(score.router, prefix="/v1")
     app.include_router(verify.router, prefix="/v1")
     app.include_router(gate.router, prefix="/v1")

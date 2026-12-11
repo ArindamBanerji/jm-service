@@ -18,7 +18,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
-                                 observations, spaces, tenants, webhook_configs)
+                                entities, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
@@ -108,7 +108,8 @@ def _decision(row: Any) -> OracleDecision:
                           scored_at=row["scored_at"].replace(tzinfo=timezone.utc) if row["scored_at"].tzinfo is None else row["scored_at"],
                           category=row["category"], factors=tuple(row["factors"] or ()),
                           recommended_action=row["action"], cold_action=row["cold_action"],
-                          confidence=row["score_response"]["confidence"])
+                          confidence=row["score_response"]["confidence"],
+                          entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None)
 
 
 async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
@@ -184,6 +185,11 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         config = SpaceCreate.model_validate(row["config"])
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
+        if payload.entity_id is not None:
+            entity_exists = await session.scalar(select(entities.c.id).where(
+                entities.c.id == str(payload.entity_id), entities.c.tenant_id == tenant))
+            if entity_exists is None:
+                raise HTTPException(404, "Entity not found")
         try:
             factors = vector(config, payload.factors)
         except ValueError:
@@ -193,7 +199,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             if zdr:
                 return compute_commitment(tenant, space_id, request_key, payload, key_version,
                                           tenant_secret=_secret(settings, key_version), factor_order=config.factors)
-            return hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True, allow_nan=False).encode()).hexdigest()
+            return hashlib.sha256(json.dumps(payload.model_dump(mode="json", exclude_none=True), sort_keys=True, allow_nan=False).encode()).hexdigest()
 
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
@@ -237,6 +243,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
+            entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),
             revision=row["revision"], scored_at=now).on_conflict_do_nothing(
                 index_elements=["space_id", "request_key"]).returning(decisions.c.receipt_id))).scalar_one_or_none()
@@ -247,6 +254,11 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        if payload.entity_id is not None:
+            await session.execute(insert(entity_timeline).values(
+                id=str(uuid4()), entity_id=str(payload.entity_id), event_type="scored",
+                event_data={"receipt_id": receipt, "category": payload.category},
+                source="api", created_at=now))
         plan = await initialize_month(session, tenant, now, plan=snapshot.plan, scored=1)
         await session.execute(update(billing_accounts).where(
             billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
@@ -332,7 +344,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                     raise HTTPException(400, "Original factors required")
                 original = ScoreIn(reference=Reference(reference_id=row["reference_id"],
                                                        reference_tags=row["reference_tags"]),
-                                   category=row["category"], factors=payload.factors)
+                                   category=row["category"], factors=payload.factors,
+                                   entity_id=UUID(row["entity_id"]) if row["entity_id"] else None)
                 if not verify_commitment(row["request_hash"], tenant, space_id, row["request_key"], original,
                                          row["mac_key_version"], tenant_secret=_secret(settings, row["mac_key_version"]), factor_order=config.factors):
                     raise HTTPException(409, "Factor commitment mismatch")
@@ -371,6 +384,12 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             evidence_source=evidence_source,
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json")))
+        if row["entity_id"]:
+            await session.execute(insert(entity_timeline).values(
+                id=str(uuid4()), entity_id=str(row["entity_id"]), event_type="verified",
+                event_data={"receipt_id": str(payload.receipt_id), "verdict": verdict,
+                            "evidence_id": payload.evidence_id},
+                source="api", created_at=now))
         if verdict != "NO_LABEL":
             # audit_append has acquired the tenant lock. Choose the month under that fence.
             billed_at = datetime.now(timezone.utc)

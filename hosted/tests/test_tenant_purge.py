@@ -19,7 +19,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
-    checkout_intents, deliveries, event_binding_index, metadata, meter_outbox, retired_subscriptions, tenants, webhook_configs)
+    checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
+    event_binding_index, metadata, meter_outbox, retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 
@@ -27,13 +28,29 @@ from jm_hosted.storage.erasure import async_url
 async def populate(store: PostgresStore) -> str:
     tenant_id = await store.provision_tenant(f"{uuid4()}@example.test", False, str(uuid4()))
     key_id = await store.create_key(tenant_id, tenant_id, "scorer")
-    sid, receipt, obs, hook = (str(uuid4()) for _ in range(4))
+    sid, receipt, obs, hook, entity, target_entity = (str(uuid4()) for _ in range(6))
     now = datetime.now(timezone.utc)
     month = now.date().replace(day=1)
     batch_id = str(uuid4())
     await store.rate_limit(key_id, 5, now)
     await store.create_space(tenant_id, dict(id=sid, name="s", config={}, shape=[1, 1, 1],
         tensor_cold=[0], tensor=[1], engine_version="test"))
+    async with store.sessions.begin() as session:
+        await session.execute(insert(entities).values(
+            id=entity, tenant_id=tenant_id, entity_type="customer", display_name="fixture",
+            metadata={}, created_at=now, updated_at=now))
+        await session.execute(insert(entities).values(
+            id=target_entity, tenant_id=tenant_id, entity_type="project", display_name="target",
+            metadata={}, created_at=now, updated_at=now))
+        await session.execute(insert(entity_timeline).values(
+            id=str(uuid4()), entity_id=entity, event_type="created", event_data={}, source="api", created_at=now))
+        await session.execute(insert(entity_links).values(
+            id=str(uuid4()), tenant_id=tenant_id, source_entity_id=entity,
+            target_entity_id=target_entity, link_type="related_to", confidence=1.0,
+            metadata={}, created_at=now))
+        await session.execute(insert(entity_config).values(
+            id=str(uuid4()), entity_id=entity, space_id=sid, factor_map={},
+            extractor_version=1, created_at=now, updated_at=now))
     await store.save_decision(tenant_id, dict(receipt_id=receipt, space_id=sid, request_key=str(uuid4()),
         request_hash="hash", mac_key_version=1, reference_id="ref", reference_tags=[], category="routine",
         factors=[1], tenant_zdr=False, action="do", cold_action="do", score_response={},

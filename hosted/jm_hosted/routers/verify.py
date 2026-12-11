@@ -18,6 +18,7 @@ from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.oracle import Decision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.storage import flows
+from jm_hosted.routers.entities import _append_memory_event
 
 router = APIRouter()
 
@@ -93,6 +94,10 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
+        if decision.entity_id is not None:
+            _append_memory_event(request, tenant, decision.entity_id, "verified",
+                                 {"receipt_id": str(payload.receipt_id), "verdict": verdict,
+                                  "evidence_id": payload.evidence_id}, "api")
         if verdict != "NO_LABEL":
             for (hook_tenant, hook_space, hook_id), hook in request.app.state.webhooks.items():
                 if hook_tenant == tenant and hook_space == space_id and hook["active"] and verdict in hook["events"]:
