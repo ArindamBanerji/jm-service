@@ -18,7 +18,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
-                                entities, entity_timeline, observations, spaces, tenants, webhook_configs)
+                                entities, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
@@ -29,7 +29,8 @@ from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
-from jm_hosted.storage.entity_snapshot import load_db_snapshot, open_snapshot, seal_snapshot
+from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
+from jm_hosted.storage.entity_snapshot import EntitySnapshot, load_db_snapshot, open_snapshot, seal_snapshot
 
 ENGINE_VERSION = "gae-0.8.0"
 
@@ -116,6 +117,55 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
                           snapshot_factors=factors if snapshot is not None else None)
 
 
+def _entity_cache(request: Request) -> EntityCache:
+    cache = getattr(request.app.state, "entity_cache", None)
+    if cache is None:
+        cache = EntityCache(enabled=bool(request.app.state.settings.entity_cache_enabled))
+        request.app.state.entity_cache = cache
+    return cache
+
+
+async def _authoritative_entity_revisions(session: AsyncSession, tenant: str, space_id: UUID,
+                                          entity_id: UUID) -> tuple[int, int | None]:
+    row = (await session.execute(select(entities.c.revision, entities.c.space_id).where(
+        entities.c.id == str(entity_id), entities.c.tenant_id == tenant))).mappings().first()
+    if row is None or (row["space_id"] is not None and str(row["space_id"]) != str(space_id)):
+        raise HTTPException(404, "Entity not found")
+    map_revision = await session.scalar(select(entity_maps.c.revision).where(
+        entity_maps.c.space_id == str(space_id)).order_by(entity_maps.c.revision.desc()).limit(1))
+    return int(row["revision"] or 1), int(map_revision) if map_revision is not None else None
+
+
+async def _cached_entity_snapshot(session: AsyncSession, request: Request, tenant: str,
+                                  space_id: UUID, entity_id: UUID, category: str, config: SpaceCreate,
+                                  provided_factors: dict[str, Any] | None
+                                  ) -> tuple[EntitySnapshot, tuple[EntityCache, EntityCacheKey, int] | None]:
+    cache = _entity_cache(request)
+    if not cache.enabled:
+        return (await load_db_snapshot(session, tenant=tenant, space_id=space_id, entity_id=entity_id,
+                                       category=category, config=config, provided_factors=provided_factors), None)
+    revision, map_revision = await _authoritative_entity_revisions(session, tenant, space_id, entity_id)
+    epoch = cache.epoch(tenant, space_id, entity_id)
+    key = EntityCacheKey(tenant, space_id, entity_id, revision, map_revision)
+    snapshot = cache.get(key, scope_epoch=epoch)
+    if snapshot is None:
+        snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id, entity_id=entity_id,
+                                          category=category, config=config, provided_factors=provided_factors)
+        key = EntityCacheKey(tenant, space_id, entity_id, snapshot.entity_revision, snapshot.map_revision)
+        cache.put(key, snapshot, scope_epoch=epoch)
+    return snapshot, (cache, key, epoch)
+
+
+async def _revalidate_entity_snapshot(session: AsyncSession, snapshot: EntitySnapshot,
+                                      context: tuple[EntityCache, EntityCacheKey, int], tenant: str,
+                                      space_id: UUID) -> None:
+    cache, key, epoch = context
+    revision, map_revision = await _authoritative_entity_revisions(session, tenant, space_id, snapshot.entity_id)
+    if revision != snapshot.entity_revision or map_revision != snapshot.map_revision or cache.epoch(*key.scope) != epoch:
+        cache.invalidate(tenant, space_id, snapshot.entity_id)
+        raise HTTPException(409, "Entity changed during scoring")
+
+
 async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
                        *, scorer: Any = None) -> Space:  # type: ignore[type-arg]
     if scorer is None:
@@ -190,12 +240,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
         entity_snapshot = None
+        cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
         if payload.entity_id is not None:
             if bool(tenant_row["zdr"]):
                 raise HTTPException(403, "Persistent entities are unavailable for this tenant")
-            entity_snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id,
-                                                     entity_id=payload.entity_id, category=payload.category,
-                                                     config=config, provided_factors=payload.factors)
+            entity_snapshot, cache_context = await _cached_entity_snapshot(
+                session, request, tenant, space_id, payload.entity_id, payload.category,
+                config, payload.factors)
             factors = np.asarray(entity_snapshot.factor_vector, dtype=np.float64)
         else:
             if payload.factors is None:
@@ -243,6 +294,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        if entity_snapshot is not None and cache_context is not None:
+            await _revalidate_entity_snapshot(session, entity_snapshot, cache_context, tenant, space_id)
         snapshot = await usage_snapshot(session, tenant, now)
         if snapshot.account_status == "past_due":
             raise HTTPException(402, "Account past due")

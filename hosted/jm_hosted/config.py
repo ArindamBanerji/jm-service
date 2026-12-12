@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     jm_hosted_enabled: bool = False
     entity_features_enabled: bool = False
+    entity_cache_enabled: bool = False
     entity_mutation_limit: int = Field(default=1000, ge=1)
 
     @cached_property
