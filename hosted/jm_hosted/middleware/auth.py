@@ -12,6 +12,7 @@ from dakshineshwari_common.auth import hash_key, resolve_principal
 
 from jm_hosted.storage.postgres import InactiveKey, PostgresStore
 from jm_hosted.billing.metering import usage_snapshot
+from jm_hosted.middleware.fence import check as check_erasure_fence
 
 
 async def authenticate(request: Request, store: PostgresStore) -> Response | None:
@@ -77,5 +78,8 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     request.state.tenant_id = principal.tenant_id
     request.state.key_role = principal.role
     request.state.key_id = principal.key_id
+    fenced = await check_erasure_fence(request)
+    if fenced is not None:
+        return fenced
     return None
 

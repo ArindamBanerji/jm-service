@@ -70,6 +70,17 @@ class PostgresStore:
             raise RuntimeError("Configure an independent JM_PURGE_JOURNAL_URL")
         return self.journal
 
+    async def entity_barrier_active(self, space_id: str, entity_id: str | None = None) -> bool:
+        """Authoritative scoped fence check for API and worker admission."""
+        from jm_hosted.storage.entity_erasure import barrier, ensure_barrier_table
+        async with self.sessions() as session:
+            await ensure_barrier_table(session)
+            return await barrier(session, space_id, entity_id)
+
+    async def erase_entity(self, tenant_id: str, entity_id: str, *, replay: bool = False) -> dict[str, int]:
+        from jm_hosted.storage.entity_erasure import erase_db
+        return await erase_db(self, tenant_id, UUID(entity_id), replay=replay)
+
     async def close(self) -> None:
         await self.engine.dispose()
         if self.journal is not None:

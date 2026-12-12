@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.exc import DataError, IntegrityError
 
 from jm_hosted.billing.paddle import PaddleGateway, process_event
-from jm_hosted.db.models import billing_events, deliveries, log_entries, pending_billing, spaces, public_rate_windows, rate_windows, webhook_configs
+from jm_hosted.db.models import billing_events, deliveries, decisions, observations, log_entries, pending_billing, spaces, public_rate_windows, rate_windows, webhook_configs
 from jm_hosted.safety.hook_keys import configured_keys, unwrap
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.webhook_destination import public_destination
@@ -134,14 +134,21 @@ async def deliver_due(store: PostgresStore, *, now: datetime | None = None,
         due = (((deliveries.c.state == "pending") & (deliveries.c.due_at <= current)) |
                ((deliveries.c.state == "sending") & (deliveries.c.lease_until <= current)))
         async with store.sessions.begin() as session:
-            row = (await session.execute(select(deliveries, spaces.c.tenant_id, webhook_configs.c.url,
-                webhook_configs.c.secret_ciphertext).join(webhook_configs, webhook_configs.c.id == deliveries.c.hook_id)
+            row = (await session.execute(select(deliveries, spaces.c.tenant_id, spaces.c.id.label("space_id"), decisions.c.entity_id,
+                webhook_configs.c.url, webhook_configs.c.secret_ciphertext).join(webhook_configs, webhook_configs.c.id == deliveries.c.hook_id)
                 .join(spaces, spaces.c.id == webhook_configs.c.space_id)
+                .join(observations, observations.c.id == deliveries.c.observation_id)
+                .join(decisions, decisions.c.receipt_id == observations.c.receipt_id)
                 .where(webhook_configs.c.active.is_(True), due, deliveries.c.attempts <= len(RETRY_DELAYS))
                 .order_by(deliveries.c.due_at, deliveries.c.id)
                 .with_for_update(of=deliveries, skip_locked=True).limit(1))).mappings().first()
             if row is None:
                 break
+            if row["entity_id"] is not None and await store.entity_barrier_active(str(row["space_id"]), str(row["entity_id"])):
+                async with store.sessions.begin() as session:
+                    await session.execute(update(deliveries).where(deliveries.c.id == row["id"])
+                                          .values(state="cancelled", lease_until=None))
+                continue
             attempt = int(row["attempts"]) + 1
             lease = current + timedelta(seconds=30)
             owned = (await session.execute(update(deliveries).where(deliveries.c.id == row["id"],

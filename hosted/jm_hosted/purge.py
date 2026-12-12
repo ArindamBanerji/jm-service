@@ -20,6 +20,7 @@ from jm_hosted.config import Settings
 from jm_hosted.db.models import journal_admission, tenants
 from jm_hosted.storage.database_url import normalize_database_url
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.storage.entity_erasure import erase_db
 
 
 async def run_queue(store: PostgresStore, *, replay: bool) -> int:
@@ -41,6 +42,15 @@ async def run_queue(store: PostgresStore, *, replay: bool) -> int:
                 print(f"Erasure failed for {tenant_id} ({type(exc).__name__})", file=sys.stderr)
                 failures += 1
         after = page[-1]
+    entity_after = None
+    while entity_page := await journal.entity_page(replay=replay, after=entity_after):
+        for _, tenant_id, space_id, entity_id in entity_page:
+            try:
+                await erase_db(store, tenant_id, UUID(entity_id), replay=replay)
+            except Exception as exc:
+                print(f"Entity erasure failed for {entity_id} ({type(exc).__name__})", file=sys.stderr)
+                failures += 1
+        entity_after = entity_page[-1]
     print(f"Processed {seen - failures} erasure requests, {failures} failed")
     return int(bool(failures))
 

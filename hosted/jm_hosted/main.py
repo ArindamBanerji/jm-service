@@ -15,6 +15,7 @@ from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities
 from jm_hosted.middleware.auth import authenticate
+from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.storage.postgres import PostgresStore
 
 telemetry_log = logging.getLogger("jm_hosted.telemetry")
@@ -89,6 +90,12 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             denial = await authenticate(request, app.state.store)
             if denial is not None:
                 return denial
+        elif in_memory:
+            fixtures = {"demo-owner-a": "tenant-a", "demo-owner-b": "tenant-b"}
+            request.state.tenant_id = fixtures.get(request.headers.get("x-api-key", ""))
+            fenced = await check_erasure_fence(request)
+            if fenced is not None:
+                return fenced
         return await call_next(request)
     @app.middleware("http")
     async def request_telemetry(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
