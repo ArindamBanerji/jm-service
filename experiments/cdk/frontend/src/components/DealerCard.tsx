@@ -1,4 +1,4 @@
-import { number, value } from "../data";
+import { evidence, number, value } from "../data";
 import type { Dealer } from "../types";
 import { GateStatus } from "./GateStatus";
 import { ResultTable } from "./ResultTable";
@@ -10,11 +10,11 @@ const stories: Record<string, string> = {
   bmw_scottsdale:
     "Does a Saturday appointment for warranty repair outperform a weekday slot? A 95% Saturday versus 71% weekday split is a pilot hypothesis. BMW’s experiment reports attendance by service type.",
   rural_chevy:
-    "The service director keeps manual control for thin categories. The archived diagnostic and major-service cohorts finished CLOSED in all three seeds. A transmission service pilot would track its own evidence.",
+    "The service director keeps manual control for thin categories. A transmission service pilot would track its own evidence.",
   ford_midsize:
     "Brake service accepted, flush declined. In the repair-order simulation, upsell, dispatch and parts receive evidence from the same visit. Each surface still needs a supported outcome.",
   new_toyota:
-    "Four source rooftops seed this new store ahead of its first appointment. The first category gate opened after 73 local decisions on seed 21. The pilot can track recall campaign and body estimate bookings separately.",
+    "Four source rooftops seed this new store ahead of its first appointment. The pilot can track recall campaign and body estimate bookings separately.",
 };
 export function DealerCard({
   dealer,
@@ -24,6 +24,8 @@ export function DealerCard({
   shared: boolean;
 }) {
   const service = dealer.experiments["EX-1"];
+  const firstRun = evidence["EX-6"].transfer[0];
+  const closed = Object.entries(service.categoryGates).filter(([, counts]) => counts.closed && counts.closed === service.volume.n && !counts.open);
   const mix = Object.entries(service.mix).sort(([a], [b]) =>
     a.localeCompare(b)
   );
@@ -57,6 +59,10 @@ export function DealerCard({
         {dealer.target && !shared
           ? "New Toyota builds its own booking history for recall campaigns and body estimates."
           : stories[dealer.id]}
+        {dealer.target && shared && firstRun?.arms.transferred.opening != null &&
+          ` The first category gate opened after ${firstRun.arms.transferred.opening} local decisions on seed ${firstRun.seed}.`}
+        {dealer.id === "rural_chevy" && closed.length > 0 &&
+          ` Closed across ${service.volume.n} seeds: ${closed.map(([name]) => name.replaceAll("_", " ")).join(", ")}.`}
       </p>
       <p className="factor">
         <b>Top discriminating factor</b> ·{" "}

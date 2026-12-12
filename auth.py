@@ -24,9 +24,7 @@ from db.entitlement import entitlement_decision, resolve_entitlement
 from db.tenant_lock import lock_tenant
 from trial_guard import begin_scoring
 from email_service import send_recovery_email, send_signup_challenge_email
-from rate_limit import limiter
-from rate_limit import TIER_RPM
-from limits import parse
+from rate_limit import charge_request, limiter, request_actor
 from media_intake import is_media_route
 
 Session = Annotated[AsyncSession, Depends(get_db)]
@@ -256,32 +254,12 @@ async def require_tenant(request: Request, session: Session,
         identifier = request.path_params.get(name)
         if identifier is not None and not 0 < len(identifier) <= 200:
             raise HTTPException(422, f"{name} must be 1 to 200 characters")
-    # FastAPI resolves dependencies before body DTOs. Validate the declared
-    # model here as well so malformed writes cannot acquire resource locks.
-    body_field = getattr(request.scope.get("route"), "body_field", None)
-    model = getattr(getattr(body_field, "field_info", None), "annotation", None)
-    if isinstance(model, type) and issubclass(model, BaseModel):
-        try:
-            model.model_validate(await request.json())
-        except (ValueError, UnicodeError):
-            raise HTTPException(422, "Invalid request body") from None
     digest = hashlib.sha256((x_api_key or "").encode()).hexdigest()
-    actor = await session.scalar(select(ApiKey).where(
-        ApiKey.key_hash == digest, ApiKey.is_active.is_(True)))
-    if actor is None:
-        if limiter.enabled and is_media_route(request.url.path, request.method):
-            budget = parse("60/minute")
-            identity: tuple[str, ...] = ("dlj-ip", request.client.host if request.client else "unknown", request.url.path)
-            request.state.view_rate_limit = (budget, identity)
-            if not limiter.limiter.hit(budget, *identity):
-                raise HTTPException(429, "Rate limit exceeded")
-        raise HTTPException(status_code=401, detail="Invalid API key")
+    actor = await request_actor(request, session, digest) if x_api_key else None
     if limiter.enabled and is_media_route(request.url.path, request.method):
-        budget = parse(f"{TIER_RPM.get(actor.tier, 60)}/minute")
-        identity = ("dlj-key", digest)
-        request.state.view_rate_limit = (budget, identity)
-        if not limiter.limiter.hit(budget, *identity):
-            raise HTTPException(429, "Rate limit exceeded")
+        charge_request(request, actor.tenant_id if actor else None, getattr(request.state, "rate_tier", None))
+    if actor is None:
+        raise HTTPException(status_code=401, detail="Invalid API key")
     session.info["tenant_id"] = actor.tenant_id
     session.info["api_key_hash"] = digest
     session.info["actor_key_id"] = actor.id

@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Boolean, CHAR, CheckConstraint, DateTime, Enum, Float, ForeignKey, ForeignKeyConstraint, Index, Integer, BigInteger, JSON, LargeBinary, SmallInteger, String, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import Connection, MetaData, event
-from db import evidence_schema
+from db import evidence_schema, analytics_schema
 
 
 class Base(DeclarativeBase):
@@ -17,6 +17,7 @@ class Base(DeclarativeBase):
 @event.listens_for(Base.metadata, "after_create")
 def _install_evidence(metadata: MetaData, connection: Connection, **kwargs: object) -> None:
     evidence_schema.install(connection)
+    analytics_schema.install(connection)
 
 
 class Domain(Base):
@@ -83,6 +84,12 @@ class Engine(Base):
 class LabelLog(Base):
     __tablename__ = "label_log"
     __table_args__ = (
+        Index("ix_pending_page", "tenant_id", "domain_id", text("(confidence IS NULL)"),
+              text("coalesce(confidence, 0)"), "scored_at", "id",
+              postgresql_where=text("verified_at IS NULL AND scored_at IS NOT NULL AND superseded_by IS NULL"),
+              sqlite_where=text("verified_at IS NULL AND scored_at IS NOT NULL AND superseded_by IS NULL")),
+        Index("ix_analytics_reviews", "tenant_id", "domain_id", "verified_at"),
+        Index("ix_agreement_task", "tenant_id", "domain_id", "source_task_id", "annotator_id"),
         Index("ix_label_log_domain_category_verified", "domain_id", "category", "verified_at"),
         Index("uq_revision_predecessor", "domain_id", "prior_revision_id", unique=True,
               postgresql_where=text("prior_revision_id IS NOT NULL"),
@@ -127,8 +134,34 @@ class LabelLog(Base):
 
 @event.listens_for(LabelLog.__table__, "after_drop")
 def _drop_evidence(table: object, connection: Connection, **kwargs: object) -> None:
+    analytics_schema.remove(connection)
     connection.exec_driver_sql("DROP TABLE IF EXISTS dlj_evidence")
     connection.exec_driver_sql("DROP TABLE IF EXISTS dlj_evidence_total")
+
+
+class SampleState(Base):
+    __tablename__ = "dlj_sample_state"
+    domain_id: Mapped[str] = mapped_column(ForeignKey("domains.domain_id", ondelete="CASCADE"), primary_key=True)
+    generation: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    ready: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    geometry: Mapped[str | None] = mapped_column(String(64))
+    pending_count: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+
+
+class SampleDirty(Base):
+    __tablename__ = "dlj_sample_dirty"
+    label_id: Mapped[UUID] = mapped_column(ForeignKey("label_log.id", ondelete="CASCADE"), primary_key=True)
+    domain_id: Mapped[str] = mapped_column(ForeignKey("domains.domain_id", ondelete="CASCADE"))
+    __table_args__ = (Index("ix_sample_dirty", "domain_id", "label_id"),)
+
+
+class SampleRank(Base):
+    __tablename__ = "dlj_sample_rank"
+    __table_args__ = (Index("ix_sample_order", "domain_id", "distance", "tie", "label_id"),)
+    label_id: Mapped[UUID] = mapped_column(ForeignKey("label_log.id", ondelete="CASCADE"), primary_key=True)
+    domain_id: Mapped[str] = mapped_column(ForeignKey("domains.domain_id", ondelete="CASCADE"))
+    distance: Mapped[float] = mapped_column(Float)
+    tie: Mapped[str] = mapped_column(String(64))
 
 
 class LabelContent(Base):
@@ -461,9 +494,18 @@ class CheckoutIntent(Base):
     purchaser: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     payer: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     tier: Mapped[str] = mapped_column(String(20), nullable=False)
+    operation_key: Mapped[str | None] = mapped_column(String(200))
+    provider_canceled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    checkout_url: Mapped[str | None] = mapped_column(Text)
     transaction_id: Mapped[str | None] = mapped_column(String(200), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+Index("uq_checkout_operation", CheckoutIntent.tenant_id, CheckoutIntent.purchaser,
+      CheckoutIntent.operation_key, unique=True)
+Index("ix_checkout_open", CheckoutIntent.tenant_id, CheckoutIntent.payer, CheckoutIntent.expires_at)
 
 
 class SubscriptionBinding(Base):

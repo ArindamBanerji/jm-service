@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { asset } from "../data";
 export function ChartImage({
   path,
@@ -6,7 +7,8 @@ export function ChartImage({
   path: string | null;
   alt: string;
 }) {
-  return path ? (
+  const [failed, setFailed] = useState<string | null>(null);
+  return path && path !== failed ? (
     <a
       className="chart"
       href={asset(path)}
@@ -14,7 +16,7 @@ export function ChartImage({
       rel="noreferrer"
       title="View full-size chart"
     >
-      <img src={asset(path)} alt={alt} />
+      <img src={asset(path)} alt={alt} onError={() => setFailed(path)} />
     </a>
   ) : (
     <p>Chart unavailable for this experiment.</p>

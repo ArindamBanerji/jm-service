@@ -114,7 +114,8 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
                           recommended_action=row["action"], cold_action=row["cold_action"],
                           confidence=row["score_response"]["confidence"],
                           entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None,
-                          snapshot_factors=factors if snapshot is not None else None)
+                          snapshot_factors=factors if snapshot is not None else None,
+                          agent_id=UUID(row["agent_id"]) if row.get("agent_id") else None)
 
 
 def _entity_cache(request: Request) -> EntityCache:
@@ -307,6 +308,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
             entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
+            agent_id=str(payload.agent_id) if payload.agent_id is not None else None,
             entity_snapshot=seal_snapshot(entity_snapshot, tenant) if entity_snapshot is not None else None,
             entity_map_revision=entity_snapshot.map_revision if entity_snapshot is not None else None,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),

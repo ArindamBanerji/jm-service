@@ -1,4 +1,5 @@
 """Exercise Paddle delivery, ordering, and entitlements against the selected database."""
+from time import time
 import asyncio
 import hashlib
 import hmac
@@ -83,7 +84,7 @@ def deliver(client, payload):
     payload = bind_intent(client, payload)
     body = json.dumps(payload).encode()
     secret = os.environ.get("PADDLE_WEBHOOK_SECRET", "")
-    stamp = "1767268800"
+    stamp = str(int(time()))
     digest = hmac.new(secret.encode(), stamp.encode() + b":" + body,
                       hashlib.sha256).hexdigest()
     return client.post("/v1/billing/webhook", content=body, headers={
@@ -133,7 +134,7 @@ def test_valid_signature_live(client, monkeypatch):
     payload = bind_intent(client, event())
     assert client.post("/v1/billing/webhook", json=payload).status_code == 401
     body = json.dumps(payload).encode()
-    ts = "1767268800"
+    ts = str(int(time()))
     digest = hmac.new(b"test-signing-secret", ts.encode() + b":" + body, hashlib.sha256).hexdigest()
     response = client.post("/v1/billing/webhook", content=body, headers={
         "Paddle-Signature": f"ts={ts};h1={digest}", "Content-Type": "application/json"})
@@ -149,7 +150,7 @@ def test_checkout_upgrades_specific_key(client, monkeypatch):
                            json={"data": {"id": "txn_test123", "checkout": {"url": "https://example.test/checkout?_ptxn=txn_test123"}}})
     post = AsyncMock(return_value=reply)
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
-    checkout = client.get("/v1/billing/checkout-url?tier=professional", headers={"X-Api-Key": purchaser})
+    checkout = client.post("/v1/billing/checkout-url?tier=professional", headers={"X-Api-Key": purchaser})
     assert checkout.status_code == 200
     assert checkout.json()["checkout_url"] == "https://example.test/checkout?_ptxn=txn_test123"
     assert post.await_args is not None
@@ -158,12 +159,16 @@ def test_checkout_upgrades_specific_key(client, monkeypatch):
     assert custom["key_id"] == str(key(client, purchaser).id)
     assert custom["checkout_intent_id"]
     other_key = add_key(client, "tasks-tenant")
-    assert deliver(client, event(custom_data=custom)).status_code == 200
+    purchase = event(custom_data=custom)
+    purchase["occurred_at"] = datetime.now(timezone.utc).isoformat()
+    assert deliver(client, purchase).status_code == 200
     assert key(client, purchaser).tier == "professional"
     assert key(client, other_key).tier == "trial"
     # A new purchase without the recorded transaction cannot reuse the customer link.
     other = {"tenant_id": "tasks-tenant", "key_id": str(key(client, other_key).id)}
-    assert deliver(client, event(sequence=2, product="DLJ Business", custom_data=other)).status_code == 409
+    second_purchase = event(sequence=2, product="DLJ Business", custom_data=other)
+    second_purchase["occurred_at"] = datetime.now(timezone.utc).isoformat()
+    assert deliver(client, second_purchase).status_code == 409
     assert key(client, purchaser).tier == "professional"
     assert key(client, other_key).paddle_customer_id is None
 

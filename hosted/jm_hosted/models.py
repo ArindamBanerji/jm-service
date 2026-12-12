@@ -43,6 +43,7 @@ class ScoreIn(Wire):
     category: Name
     factors: dict[Name, Unit] | None = None
     entity_id: UUID | None = None
+    agent_id: UUID | None = None
 class Ranked(Wire):
     action: Name
     probability: Unit

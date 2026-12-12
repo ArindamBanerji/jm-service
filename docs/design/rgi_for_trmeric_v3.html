@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGI for Trmeric</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root {
+ --bg: #FAFBFC; --card: #FFFFFF; --fg: #1A1D23; --muted: #5A6270; --subtle: #8B95A5;
+ --navy: #0B2545; --navy-light: #EDF1F7;
+ --teal: #0D9488; --teal-light: #F0FDFA;
+ --blue: #2563EB; --blue-light: #EEF4FF;
+ --green: #059669; --green-light: #ECFDF5;
+ --amber: #B45309; --amber-light: #FFFBEB;
+ --purple: #7C3AED; --purple-light: #F5F3FF;
+ --question: #94330E; --question-bg: #FFF7ED;
+ --border: #E5E8ED; --neutral: #F4F5F7;
+ --shadow: 0 1px 3px rgba(0,0,0,0.06);
+ --radius: 12px; --radius-sm: 8px;
+ --head: 'Space Grotesk', system-ui, sans-serif;
+ --body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+ --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+ --navy: #93B5E1; --navy-light: #111A2E;
+ --teal: #5EEAD4; --teal-light: #0A1F1D;
+ --blue: #60A5FA; --blue-light: #111A2E;
+ --green: #34D399; --green-light: #0A1F17;
+ --amber: #FBBF24; --amber-light: #1A1708;
+ --purple: #A78BFA; --purple-light: #1A152E;
+ --question: #FB923C; --question-bg: #1E1710;
+ --border: #2A2E38; --neutral: #1E2129;
+ --shadow: 0 1px 3px rgba(0,0,0,0.3);
+ color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+ --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+ --navy: #93B5E1; --navy-light: #111A2E;
+ --teal: #5EEAD4; --teal-light: #0A1F1D;
+ --blue: #60A5FA; --blue-light: #111A2E;
+ --green: #34D399; --green-light: #0A1F17;
+ --amber: #FBBF24; --amber-light: #1A1708;
+ --purple: #A78BFA; --purple-light: #1A152E;
+ --question: #FB923C; --question-bg: #1E1710;
+ --border: #2A2E38; --neutral: #1E2129;
+ --shadow: 0 1px 3px rgba(0,0,0,0.3);
+ color-scheme: dark;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.65; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+.hero { text-align: center; padding: 1.5rem 0 2.5rem; }
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px;
+ background: var(--teal-light); border: 1px solid var(--teal); border-radius: 20px;
+ font-size: 11px; font-weight: 600; color: var(--teal); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1.25rem; }
+.hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+.hero h1 { font-family: var(--head); font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 700;
+ line-height: 1.15; margin: 0 0 0.75rem; text-wrap: balance; }
+.hero .sub { font-size: 1rem; color: var(--muted); max-width: 580px; margin: 0 auto; }
+
+.sec { margin-bottom: 2.75rem; }
+.sec-label { font-family: var(--head); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+ text-transform: uppercase; color: var(--teal); margin-bottom: 0.4rem; }
+.sec h2 { font-family: var(--head); font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem; }
+.sec .lead { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem; max-width: 640px; }
+
+.aq { background: var(--question-bg); border-left: 3px solid var(--question); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+ padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+.aq p { font-size: 0.88rem; font-style: italic; color: var(--fg); line-height: 1.5; }
+.aq .attr { font-size: 0.72rem; color: var(--question); font-style: normal; font-weight: 600; margin-top: 0.4rem; }
+
+.answer { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+.answer h3 { font-family: var(--head); font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.answer p, .answer li { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.answer ul { list-style: none; padding: 0; margin-top: 0.5rem; }
+.answer ul li { padding: 0.2rem 0 0.2rem 0.85rem; position: relative; }
+.answer ul li::before { content: ""; position: absolute; left: 0; top: 0.6rem; width: 4px; height: 4px; border-radius: 50%; background: var(--teal); }
+.answer.ex-p1 { border-left: 3px solid var(--teal); }
+.answer.ex-p2 { border-left: 3px solid var(--amber); }
+.answer.ex-p3 { border-left: 3px solid var(--purple); }
+.answer-row { display: flex; gap: 1rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.answer-chip { font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 5px; }
+.chip-teal { background: var(--teal-light); color: var(--teal); }
+.chip-blue { background: var(--blue-light); color: var(--blue); }
+.chip-amber { background: var(--amber-light); color: var(--amber); }
+.chip-green { background: var(--green-light); color: var(--green); }
+
+.pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
+@media (max-width: 700px) { .pattern { grid-template-columns: 1fr 1fr; } }
+.pstep { background: var(--neutral); border-radius: var(--radius-sm); padding: 1rem 0.75rem; text-align: center; }
+.pstep-n { font-family: var(--head); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+ text-transform: uppercase; color: var(--subtle); margin-bottom: 0.3rem; }
+.pstep h4 { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; }
+.pstep p { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+
+.phase-group { margin-bottom: 2.5rem; }
+.phase-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+.phase-badge { font-family: var(--head); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em;
+ text-transform: uppercase; padding: 4px 10px; border-radius: 5px; }
+.p1 .phase-badge { background: var(--teal-light); color: var(--teal); }
+.p2 .phase-badge { background: var(--amber-light); color: var(--amber); }
+.p3 .phase-badge { background: var(--purple-light); color: var(--purple); }
+.phase-title { font-family: var(--head); font-size: 1rem; font-weight: 600; }
+.phase-meta { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
+
+.surfaces { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 600px) { .surfaces { grid-template-columns: 1fr; } }
+.surface { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.1rem; }
+.surface-name { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.2rem; }
+.surface-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.4; margin-bottom: 0.4rem; }
+.surface-impact { font-family: var(--head); font-size: 0.76rem; font-weight: 600; }
+.p1 .surface-impact { color: var(--teal); }
+.p2 .surface-impact { color: var(--amber); }
+.p3 .surface-impact { color: var(--purple); }
+
+.cross { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+@media (max-width: 700px) { .cross { grid-template-columns: 1fr; } }
+.cross-card { background: var(--amber-light); border-radius: var(--radius-sm); padding: 0.85rem; }
+.cross-card h4 { font-family: var(--head); font-size: 0.75rem; font-weight: 600; color: var(--amber); margin-bottom: 0.25rem; }
+.cross-card p { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+
+.phase-bar { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; align-items: center;
+ background: var(--neutral); border-radius: var(--radius-sm); padding: 0.85rem 1rem; }
+.pb-stat { text-align: center; }
+.pb-stat .v { font-family: var(--head); font-size: 1rem; font-weight: 700; }
+.p1 .pb-stat .v { color: var(--teal); }
+.p2 .pb-stat .v { color: var(--amber); }
+.p3 .pb-stat .v { color: var(--purple); }
+.pb-stat .l { font-size: 0.65rem; color: var(--muted); }
+.pb-effort { font-size: 0.75rem; color: var(--muted); margin-left: auto; max-width: 260px; text-align: right; }
+
+.creds { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 600px) { .creds { grid-template-columns: 1fr; } }
+.cred { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.1rem; }
+.cred h4 { font-family: var(--head); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.4rem; }
+.cred ul { list-style: none; padding: 0; }
+.cred li { font-size: 0.75rem; color: var(--muted); padding: 0.15rem 0 0.15rem 0.85rem; position: relative; }
+.cred li::before { content: ""; position: absolute; left: 0; top: 0.5rem; width: 4px; height: 4px; border-radius: 50%; }
+.cred-ship li::before { background: var(--teal); }
+.cred-sec li::before { background: var(--blue); }
+
+.callout { text-align: center; padding: 1.25rem; margin: 2rem 0; }
+.callout p { font-family: var(--head); font-size: 1.05rem; font-weight: 600; max-width: 560px; margin: 0 auto; text-wrap: balance; line-height: 1.4; }
+
+.footer { margin-top: 2.5rem; text-align: center; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.footer p { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.2rem; }
+.footer a { color: var(--teal); text-decoration: none; }
+
+.comp-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.78rem; }
+.comp-table th { font-family: var(--head); font-weight: 600; text-align: left; padding: 0.5rem 0.75rem;
+ background: var(--neutral); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.comp-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: top; }
+.comp-table tr:last-child td { border-bottom: none; }
+.comp-table .yes { color: var(--teal); font-weight: 600; }
+.comp-table .no { color: var(--question); font-weight: 600; }
+.comp-table .partial { color: var(--amber); font-weight: 600; }
+
+/* Demo screen cards */
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 600px) { .demo-grid { grid-template-columns: 1fr; } }
+.demo-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+.demo-card .screen-num { font-family: var(--head); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+ text-transform: uppercase; color: var(--teal); margin-bottom: 0.3rem; }
+.demo-card h3 { font-family: var(--head); font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.demo-card p { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+.demo-card .data-src { font-size: 0.7rem; color: var(--subtle); margin-top: 0.5rem; font-style: italic; }
+
+/* Experiment cards */
+.exp-grid { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+
+/* Build plan */
+.build-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.78rem; }
+.build-table th { font-family: var(--head); font-weight: 600; text-align: left; padding: 0.5rem 0.75rem;
+ background: var(--neutral); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.build-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: top; }
+.build-table tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+ <div class="hero-badge"><span class="dot"></span> Design Document</div>
+ <h1>RGI for Trmeric</h1>
+ <p class="sub">A decision-learning substrate for Tango's agent fleet &mdash; verified outcomes, conservation-bounded automation, cross-initiative intelligence.</p>
+ <div style="background:var(--teal-light); border:1px solid var(--teal); border-radius:var(--radius-sm); padding:1rem 1.25rem; margin-top:1.5rem; text-align:left; max-width:580px; display:inline-block;">
+ <p style="font-size:0.85rem; color:var(--fg); margin:0; line-height:1.5;"><strong>Proposed integration</strong> &middot; Joint pilot with one Trmeric customer. Build a working demo with synthetic transformation data, 5 experiments, and live JM scoring before the first conversation with Siddharth.</p>
+ </div>
+</div>
+
+<!-- ============ THE GAP ============ -->
+<div class="sec">
+ <div class="sec-label">Three Questions</div>
+ <h2>What would make Tango's 201st recommendation better than its 1st?</h2>
+
+ <div class="aq">
+ <p>Trmeric's Enterprise Digital Brain stores strategy, initiatives, resources, decisions, and outcomes. Tango coordinates agents across the transformation lifecycle. But does Tango's portfolio agent recommend differently after 200 verified initiative outcomes than it did after 20? <a href="https://trmeric.com/platform/">Trmeric platform</a></p>
+ </div>
+
+ <div class="aq">
+ <p>The $6.5M seed announcement describes "redirecting tens of millions of dollars away from low-return projects." How is a low-return project identified &mdash; from the priority score at planning time, or from verified outcomes at the 90-day mark? Which signal updates the next recommendation? <a href="https://trmeric.com/2026/10/07/trmeric-raises-6-5-million-led-by-hitachi-ventures-as-agentic-platform-powers-1-billion-in-enterprise-transformation/">Trmeric announcement</a></p>
+ </div>
+
+ <div class="aq">
+ <p>Aera Technology already describes enterprise decision memory that captures recommendations, human overrides, expected impact, actual impact, and outcomes used in later decisions. Can Trmeric's agents show which specific verified outcome changed a later recommendation, and mathematically bound how far they generalize from thin evidence? <a href="https://www.aeratechnology.com/decision-data-model/">Aera Decision Data Model</a></p>
+ </div>
+
+ <p class="lead" style="margin-top:1.25rem;">Trmeric's Knowledge Fabric captures the landscape. Tango's agents act on it. The missing piece: a closed loop where verified outcomes &mdash; not just stored records &mdash; reshape the next recommendation, bounded by evidence quality.</p>
+</div>
+
+<!-- ============ TRMERIC TODAY vs TRMERIC + JM ============ -->
+<div class="sec">
+ <div class="sec-label">Architecture Gap</div>
+ <h2>Trmeric today vs Trmeric + JM</h2>
+
+ <table class="comp-table">
+ <thead>
+ <tr><th>Capability</th><th>Trmeric today</th><th>Trmeric + JM</th></tr>
+ </thead>
+ <tbody>
+ <tr><td>Initiative storage</td><td class="yes">Knowledge Fabric</td><td class="yes">Knowledge Fabric</td></tr>
+ <tr><td>Agent coordination</td><td class="yes">Tango orchestrator</td><td class="yes">Tango orchestrator</td></tr>
+ <tr><td>Portfolio scoring</td><td class="partial">Static weights (alignment &times; ROI &divide; risk)</td><td class="yes">Learned weights &mdash; JM discovers which factors predict ROI for THAT enterprise</td></tr>
+ <tr><td>Outcome-conditioned learning</td><td class="no">Stores outcomes, doesn't reshape recommendations</td><td class="yes">Every verified outcome updates centroid geometry</td></tr>
+ <tr><td>Conservation gate</td><td class="no">No bound on automation confidence</td><td class="yes">&alpha;&middot;q&middot;V &ge; &theta;<sub>min</sub> &mdash; refuses to over-automate from thin evidence</td></tr>
+ <tr><td>Cross-initiative intelligence</td><td class="partial">Knowledge graph links</td><td class="yes">Propagation engine: a verified SAP migration outcome updates the risk profile of dependent cloud initiatives</td></tr>
+ <tr><td>Agent fleet evolution</td><td class="no">Static agent definitions</td><td class="yes">AgentEvolver: shadow-test variants, promote winners, roll back drifters</td></tr>
+ <tr><td>Factor importance</td><td class="no">Undisclosed priority weights</td><td class="yes">JM surfaces which factors actually predict outcomes after N decisions</td></tr>
+ </tbody>
+ </table>
+</div>
+
+<!-- ============ THE PATTERN ============ -->
+<div class="sec">
+ <div class="sec-label">The Pattern</div>
+ <h2>Score. Verify. Reshape. &mdash; Applied to Transformation Decisions.</h2>
+ <p class="lead">Start with a portfolio prioritization decision. Extend the same receipt-and-outcome pattern to resource allocation, risk flagging, and vendor selection only when Trmeric can identify an owner, a permissible action, and a reliable outcome.</p>
+
+ <div class="aq">
+ <p>After 200 verified initiative outcomes at Veolia, which factor changed rank? Can we replay the recommendation with the old and new model state?</p>
+ <div class="attr">Pilot acceptance question for the CIO</div>
+ </div>
+
+ <div class="pattern">
+ <div class="pstep">
+ <div class="pstep-n">Step 1</div>
+ <h4>Score</h4>
+ <p>Tango's portfolio agent recommends: prioritize, defer, escalate, or kill. JM scores using 6 factors: strategic_alignment, projected_roi, resource_availability, technical_risk, dependency_complexity, sponsor_engagement.</p>
+ </div>
+ <div class="pstep">
+ <div class="pstep-n">Step 2</div>
+ <h4>Verify</h4>
+ <p>At the 90-day checkpoint, match the initiative's actual status: on-track, delayed, redirected, or cancelled. Each is a verified outcome.</p>
+ </div>
+ <div class="pstep">
+ <div class="pstep-n">Step 3</div>
+ <h4>Reshape</h4>
+ <p>Eligible outcomes update that enterprise's category and action centroids when the conservation gate opens.</p>
+ </div>
+ <div class="pstep">
+ <div class="pstep-n">Step 4</div>
+ <h4>Compound</h4>
+ <p>Replay a held-out initiative against both checkpoints. Show the change in rank beside the observed outcome.</p>
+ </div>
+ </div>
+</div>
+
+<!-- ============ ARCHITECTURE NOTE ============ -->
+<div class="sec">
+ <div class="sec-label">Architecture Note</div>
+ <h2>Where JM fits in the Tango workflow</h2>
+ <p class="lead">Trmeric owns the Knowledge Fabric and agent coordination. JM adds decision geometry beneath Tango &mdash; it doesn't replace any existing component.</p>
+
+ <div class="answer">
+ <h3>Integration flow</h3>
+ <p>Tango's agent scores an initiative &rarr; JM returns a ranked action with confidence &rarr; Tango displays the recommendation &rarr; at the 90-day checkpoint, the outcome feeds back to JM &rarr; centroids update &rarr; next recommendation improves. One webhook in (initiative event from Knowledge Fabric), one webhook out (JM score). No Knowledge Fabric schema migration.</p>
+ <div class="answer-row">
+ <span class="answer-chip chip-teal">JM API is live today</span>
+ <span class="answer-chip chip-blue">Tenant-scoped credentials</span>
+ <span class="answer-chip chip-amber">AWS Marketplace co-deployment</span>
+ </div>
+ </div>
+</div>
+
+<!-- ============ THREE CUSTOMERS ============ -->
+<div class="sec">
+ <div class="sec-label">Customer Scenarios</div>
+ <h2>Three Trmeric customers, three decision surfaces</h2>
+ <p class="lead">Veolia, Seagate, and ServiceTitan use Trmeric for different transformation programs. Each maps to a JM decision surface in the demo.</p>
+
+ <div class="surfaces" style="margin-bottom:1rem;">
+ <div class="surface">
+ <div class="surface-name">Veolia &mdash; Environmental Compliance</div>
+ <div class="surface-desc">Multi-country regulatory initiatives. JM scores: prioritize compliance projects by jurisdiction risk, resource availability, and deadline proximity. Verification: regulatory audit passed/failed at the 90-day mark. Factor importance discovers that jurisdiction_risk and sponsor_engagement predict outcomes &mdash; not projected_roi.</div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Category: compliance &middot; Actions: prioritize, defer, escalate, restructure</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Seagate &mdash; Technology Portfolio (350 initiatives ranked)</div>
+ <div class="surface-desc">Trmeric's published Seagate case: 350 transformation requests ranked, 100+ stakeholders governed, 50 PMs coordinated. JM scores the same portfolio shape: approve, defer, or redirect technology investments. Verification: initiative on-track/delayed/cancelled at quarterly review. After 100 verified decisions on a 350-initiative portfolio, JM discovers which Seagate-specific factors predict on-time delivery &mdash; not generic industry weights. <a href="https://trmeric.com/customers/" style="color:var(--teal);">Trmeric customers</a></div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Category: tech_modernization &middot; Actions: approve, defer, redirect, kill &middot; Baseline: 350 initiatives</div>
+ </div>
+ </div>
+ <div class="surfaces">
+ <div class="surface">
+ <div class="surface-name">ServiceTitan &mdash; Field Service Ops</div>
+ <div class="surface-desc">Operational transformation for field service teams. JM scores dispatch priority and resource allocation. Verification: job completion rate and technician utilization at the 30-day mark. Connected learning: a dispatching decision that overloads one team affects the next resource allocation.</div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Category: field_ops &middot; Actions: dispatch, reassign, escalate, defer</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Any Enterprise &mdash; Vendor Selection</div>
+ <div class="surface-desc">Tango evaluates technology vendors. JM scores vendor suitability using: implementation_track_record, cost_alignment, integration_complexity, support_quality, reference_strength, contract_flexibility. Verification: vendor delivery vs. proposal at the 6-month mark.</div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Category: vendor_eval &middot; Actions: select, shortlist, reject, renegotiate</div>
+ </div>
+ </div>
+</div>
+
+<!-- ============ DEMO APP ============ -->
+<div class="sec">
+ <div class="sec-label">Demo Application</div>
+ <h2>RGI Transformation Intelligence Demo</h2>
+ <p class="lead">A 5-screen React app built before the first Trmeric conversation. Synthetic transformation data for 3 fictional enterprises (mapped to Veolia/Seagate/ServiceTitan profiles), live JM scoring, and experiment results. Deployed at rgi.dakshineshwari.net/trmeric/.</p>
+
+ <div class="demo-grid">
+ <div class="demo-card">
+ <div class="screen-num">Screen 1</div>
+ <h3>Portfolio Dashboard</h3>
+ <p>Three enterprises, each with 25-30 synthetic initiatives across 4 categories (compliance, tech_modernization, field_ops, vendor_eval). Per-enterprise cards show: initiative count, gate status per category, top discriminating factor, accuracy trend. Gate status is color-coded: green (OPEN), amber (APPROACHING), red (CLOSED &mdash; human review required).</p>
+ <p style="margin-top:0.5rem; font-size:0.78rem; color:var(--fg);"><strong>Tango Integration Mockup:</strong> each initiative card includes a panel showing how JM scores would appear inside Tango's portfolio agent view &mdash; "JM Confidence: 87% &middot; Gate: OPEN &middot; Top Factor: sponsor_engagement" badge. This makes the integration tangible: Siddharth sees his product with the learning layer visible.</p>
+ <div class="data-src">Data: synthetic_initiatives_300.json &middot; JM-scored with GAE ProfileScorer &middot; Seagate baseline: 350 initiatives</div>
+ </div>
+ <div class="demo-card">
+ <div class="screen-num">Screen 2</div>
+ <h3>Live Scoring</h3>
+ <p>Select an enterprise and initiative type. See 6 factors as adjustable sliders (strategic_alignment, projected_roi, resource_availability, technical_risk, dependency_complexity, sponsor_engagement). Click "Score" &rarr; JM hosted API returns: recommended action (prioritize/defer/escalate/kill), confidence, receipt_id. Click "On-track" or "Delayed" to verify &rarr; centroid shift visualization (before/after bar), gate status update. Replay fallback with visible "REPLAY MODE" badge when API unavailable.</p>
+ <div class="data-src">Data: live JM API (dlj.dakshineshwari.net/jm) &middot; replay fallback from precomputed fixtures</div>
+ </div>
+ <div class="demo-card">
+ <div class="screen-num">Screen 3</div>
+ <h3>Factor Discovery</h3>
+ <p>After 100 scored initiatives per enterprise, show ranked factor importance. The reveal: at "Veolia," sponsor_engagement is the top predictor &mdash; not projected_roi. At "Seagate," technical_risk dominates. At "ServiceTitan," resource_availability matters most. Each enterprise learns its own factor hierarchy from verified outcomes, not from generic weights. Side-by-side comparison of learned vs. initial (uniform) rankings.</p>
+ <div class="data-src">Data: computed from JM space state after EX-1 &middot; factor importance endpoint</div>
+ </div>
+ <div class="demo-card" style="border-left: 3px solid var(--amber);">
+ <div class="screen-num">Screen 4 <span style="background:var(--question-bg); color:var(--question); padding:2px 8px; border-radius:4px; font-size:0.6rem; margin-left:0.5rem;">JM v3 &mdash; SIMULATED</span></div>
+ <h3>Cross-Initiative Propagation</h3>
+ <p>Visual dependency graph: an SAP S/4HANA migration stalls &rarr; 3 dependent cloud initiatives automatically get risk factor updates. Animation shows the propagation: source initiative verified as "delayed" &rarr; linked initiatives' technical_risk and dependency_complexity factors shift &rarr; one downstream initiative's recommended action changes from "approve" to "defer." Conservation gate closes on the category with thin evidence.</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:500;">This screen runs as a local simulation using JM v3's designed propagation rules (§14: 10-target budget, 3-hop depth, 100-effect cap). Cross-entity propagation is designed and specified but not yet shipped in the hosted API. The simulation uses the exact rule contract from the v3 design doc.</p>
+ <div class="data-src">Data: synthetic dependency graph (15 initiatives, 8 edges) &middot; local propagation simulation</div>
+ </div>
+ </div>
+
+ <div class="demo-card" style="margin-top:1rem;">
+ <div class="screen-num">Screen 5</div>
+ <h3>Evidence &amp; FAQ</h3>
+ <p>Five questions mapped to experiment results, framed for a CIO audience:</p>
+ <ul style="list-style:none; padding:0; margin-top:0.5rem;">
+ <li style="padding:0.3rem 0; font-size:0.78rem; color:var(--muted);">Q1: "Does it improve portfolio accuracy?" &rarr; EX-1 learning curve (accuracy by decision count)</li>
+ <li style="padding:0.3rem 0; font-size:0.78rem; color:var(--muted);">Q2: "How does it discover which factors matter?" &rarr; EX-2 factor rank shift visualization</li>
+ <li style="padding:0.3rem 0; font-size:0.78rem; color:var(--muted);">Q3: "What happens during a thin quarter?" &rarr; EX-3 conservation gate behavior under regime break</li>
+ <li style="padding:0.3rem 0; font-size:0.78rem; color:var(--muted);">Q4: "How do dependent initiatives learn from each other?" &rarr; EX-4 propagation results</li>
+ <li style="padding:0.3rem 0; font-size:0.78rem; color:var(--muted);">Q5: "Can one enterprise's patterns seed another?" &rarr; EX-5 cross-enterprise transfer</li>
+ </ul>
+ <p style="margin-top:0.5rem;">Each answer includes: the experiment result with enterprise names, a caveat (synthetic data), and a download link for the underlying series.</p>
+ <div class="data-src">Data: experiment results from EX-1 through EX-5 &middot; precomputed charts and series JSON</div>
+ </div>
+
+ <div class="demo-card" style="margin-top:1rem; border-left: 3px solid var(--teal);">
+ <div class="screen-num">Pricing</div>
+ <h3>Pilot Pricing (on Evidence screen)</h3>
+ <p>Per scored decision: $0.02. Trmeric marks it up inside the seat subscription &mdash; JM is invisible to the end customer. Pilot: 1 customer, 90 days, 500 scored decisions included ($10 JM cost for the pilot). No per-seat fee, no monthly platform charge. Scale pricing: volume tiers at 10K, 100K, 1M decisions/month.</p>
+ <div class="data-src">Small text: "Pricing is illustrative. Pilot terms negotiated per engagement."</div>
+ </div>
+
+ <div class="answer" style="margin-top:1rem;">
+ <h3>Navigation &amp; deployment</h3>
+ <ul>
+ <li>Tab bar: Dashboard, Live Scoring, Factor Discovery, Propagation, Evidence</li>
+ <li>Hash routing (#dashboard, #live, #factors, #propagation, #evidence)</li>
+ <li>Dark mode + responsive (400px)</li>
+ <li>Deployed at rgi.dakshineshwari.net/trmeric/ via Cloudflare Pages</li>
+ <li>Live adapter on Railway alongside JM hosted</li>
+ </ul>
+ </div>
+</div>
+
+<!-- ============ EXPERIMENTS ============ -->
+<div class="sec">
+ <div class="sec-label">Experiment Protocols</div>
+ <h2>Five experiments on transformation-shaped data</h2>
+ <p class="lead">Synthetic initiatives across 3 fictional enterprises, 4 categories, 4 actions, 6 factors. The same GAE ProfileScorer + JM hosted API pattern used in the clinical triage evaluation (rgi.dakshineshwari.net/evals/).</p>
+
+ <div class="exp-grid">
+
+ <div class="answer ex-p1">
+ <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+ <span class="answer-chip chip-teal">EX-1</span>
+ <span class="answer-chip chip-blue">Phase 1</span>
+ </div>
+ <h3>Portfolio Accuracy by Category (Seagate-shaped baseline)</h3>
+ <p>Generate 350 synthetic initiatives matching Seagate's published portfolio shape (350 requests ranked, 100+ stakeholders, 4 categories) with 6 factors. Train on 70%, test on 30%. Measure accuracy at 7 checkpoints (20, 40, 60, 80, 100, 120, 140 decisions). Compare learning vs. frozen static-weight policy. After 100 verified outcomes on the 350-initiative portfolio, report how many initiatives JM re-ranked differently from the static policy. Plot learning curve with Wilson CIs. Run across 5 seeds.</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--teal); font-weight:600;">Deliverable: learning curve chart + per-category accuracy table + re-ranking count + 5-seed mean &plusmn; std</p>
+ </div>
+
+ <div class="answer ex-p1">
+ <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+ <span class="answer-chip chip-teal">EX-2</span>
+ <span class="answer-chip chip-blue">Phase 1</span>
+ </div>
+ <h3>Factor Importance Discovery</h3>
+ <p>After training on 100 initiatives per enterprise, extract factor importance from centroid geometry. Compare with initial (uniform) rankings. The discovery: "Veolia" learns that sponsor_engagement is 2.3&times; more important than projected_roi. "Seagate" learns that technical_risk dominates. Plot ranked importance per enterprise with before/after comparison.</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--teal); font-weight:600;">Deliverable: factor importance bar chart per enterprise + rank shift table</p>
+ </div>
+
+ <div class="answer ex-p2">
+ <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+ <span class="answer-chip chip-amber">EX-3</span>
+ <span class="answer-chip chip-blue">Phase 2</span>
+ </div>
+ <h3>Conservation Gate Under Regime Break</h3>
+ <p>Inject a known distribution shift at decision 80 (simulating a reorg, M&amp;A, or new technology stack). The first 80 decisions train normally. Decisions 81-140 have shifted factor distributions. Measure: does the conservation gate close when accuracy drops? How many post-shift decisions to recover? Compare continuing scorer vs. reset policy.</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Deliverable: accuracy timeline with regime break annotation + gate status timeline + recovery count</p>
+ </div>
+
+ <div class="answer ex-p2">
+ <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+ <span class="answer-chip chip-amber">EX-4</span>
+ <span class="answer-chip chip-blue">Phase 2</span>
+ <span class="answer-chip" style="background:var(--question-bg); color:var(--question);">JM v3 &mdash; Simulated</span>
+ </div>
+ <h3>Cross-Initiative Propagation</h3>
+ <p>Build a synthetic dependency graph: 15 initiatives with 8 dependency edges. Stall one SAP migration initiative. Measure: do downstream initiatives' risk factors update? Does the recommended action change for dependent initiatives? Compare propagation-enabled vs. independent scoring on the same held-out set. <strong>Note:</strong> cross-entity propagation is designed in JM v3 (jm_v2_design_v1.md §14) but not yet shipped. This experiment runs as a local simulation using the designed propagation rules, not the live JM API.</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--amber); font-weight:600;">Deliverable: dependency graph visualization + propagation effect table + accuracy comparison &middot; Labeled "Simulated &mdash; JM v3 Roadmap"</p>
+ </div>
+
+ <div class="answer ex-p3">
+ <div class="answer-row" style="margin-top:0; margin-bottom:0.5rem;">
+ <span class="answer-chip chip-green">EX-5</span>
+ <span class="answer-chip chip-blue">Phase 3</span>
+ </div>
+ <h3>Cross-Enterprise Transfer</h3>
+ <p>Train on "Veolia" and "Seagate" (200 initiatives). Average aligned centroids into a prior for "ServiceTitan." Compare against cold start on identical target cases. Measure: Day 1 accuracy, decisions to gate opening, and whether negative transfer occurs on any category. Report transfer result with caveat if inconclusive (as with CDK EX-6).</p>
+ <p style="margin-top:0.5rem; font-size:0.75rem; color:var(--green); font-weight:600;">Deliverable: held-out accuracy vs. local decisions + gate opening time + negative transfer check</p>
+ </div>
+
+ </div>
+</div>
+
+<!-- ============ BUILD PLAN ============ -->
+<div class="sec">
+ <div class="sec-label">Build Plan</div>
+ <h2>Codex prompts to produce the demo</h2>
+ <p class="lead">Following the CDK pattern: synthetic data generator &rarr; experiments &rarr; React app &rarr; live adapter. All code in jm-service/experiments/trmeric/.</p>
+
+ <table class="build-table">
+ <thead>
+ <tr><th>Prompt</th><th>What it builds</th><th>Model</th><th>Tests</th></tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td><strong>TRM-01</strong></td>
+ <td>Synthetic data generator: 350 initiatives matching Seagate's published portfolio shape (3 enterprises &times; 4 categories, ~30 each, Seagate-weighted), 6 factors, deterministic seed. Dependency graph (15 initiatives, 8 edges). Outputs: synthetic_initiatives_350.json, dependency_graph.json.</td>
+ <td>Sol / high</td>
+ <td>+8</td>
+ </tr>
+ <tr>
+ <td><strong>TRM-02</strong></td>
+ <td>EX-1 through EX-3: portfolio accuracy, factor discovery, conservation under regime break. Outputs: charts (PNG), series (JSON), manifests.</td>
+ <td>Sol / high</td>
+ <td>+10</td>
+ </tr>
+ <tr>
+ <td><strong>TRM-03</strong></td>
+ <td>EX-4 and EX-5: cross-initiative propagation + cross-enterprise transfer. Outputs: dependency viz, propagation effects, transfer curves.</td>
+ <td>Sol / high</td>
+ <td>+8</td>
+ </tr>
+ <tr>
+ <td><strong>TRM-04</strong></td>
+ <td>React/Vite app: 5 screens + static data pipeline + live adapter (FastAPI). Reuses CDK-C26/C27 patterns (tab nav, dark mode, responsive, replay fallback).</td>
+ <td>Astra / high</td>
+ <td>+12 PW, +6 Py</td>
+ </tr>
+ </tbody>
+ </table>
+
+ <div class="phase-bar" style="margin-top:0.5rem;">
+ <div class="pb-stat"><div class="v">4</div><div class="l">prompts</div></div>
+ <div class="pb-stat"><div class="v">~44</div><div class="l">new tests</div></div>
+ <div class="pb-stat"><div class="v">~5 days</div><div class="l">estimated</div></div>
+ <div class="pb-effort">Same jm-service repo. Same session state protocol. Same verification ladder.</div>
+ </div>
+</div>
+
+<!-- ============ PHASED INTEGRATION ============ -->
+<div class="sec">
+ <div class="sec-label">Phased Integration</div>
+ <h2>Three phases, each self-contained</h2>
+ <p class="lead">Advance after the customer validates outcome coverage, comparison quality, and incremental contribution.</p>
+</div>
+
+<div class="phase-group p1">
+ <div class="phase-head">
+ <span class="phase-badge">Phase 1</span>
+ <span class="phase-title">Prove the Loop</span>
+ <span class="phase-meta">90 days &middot; 1 customer</span>
+ </div>
+
+ <div class="surfaces" style="margin-bottom:1rem;">
+ <div class="surface">
+ <div class="surface-name">Portfolio Prioritization</div>
+ <div class="surface-desc">Score initiative priority and compare against the current static-weight policy. After 100 verified outcomes, JM identifies which factors actually predict on-time, on-budget delivery for THIS customer.</div>
+ <div class="surface-impact">Measured: factor importance shift &middot; recommendation accuracy</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Risk Flagging</div>
+ <div class="surface-desc">Tango's risk agent flags initiatives. JM verifies which flags were real vs. false alarms. The conservation gate opens or stays closed per risk category &mdash; visible evidence for the CIO.</div>
+ <div class="surface-impact">Measured: flag accuracy &middot; false alarm rate &middot; gate status</div>
+ </div>
+ </div>
+
+ <div class="phase-bar">
+ <div class="pb-stat"><div class="v">2</div><div class="l">decision surfaces</div></div>
+ <div class="pb-stat"><div class="v">API only</div><div class="l">integration</div></div>
+ <div class="pb-stat"><div class="v">90 days</div><div class="l">pilot</div></div>
+ <div class="pb-effort">Shadow mode first. Trmeric supplies initiative events and outcome feeds from the Knowledge Fabric.</div>
+ </div>
+</div>
+
+<div class="phase-group p2">
+ <div class="phase-head">
+ <span class="phase-badge">Phase 2</span>
+ <span class="phase-title">Expand + Connect</span>
+ <span class="phase-meta">6 months &middot; 3 customers</span>
+ </div>
+
+ <div class="surfaces" style="margin-bottom:0.75rem;">
+ <div class="surface">
+ <div class="surface-name">Resource Allocation</div>
+ <div class="surface-desc">Score team assignments. Verify against completion and utilization. Connected: a resource decision on one initiative affects availability for the next.</div>
+ <div class="surface-impact">Measured: utilization lift &middot; delivery rate</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Vendor Selection</div>
+ <div class="surface-desc">Score vendor shortlists. Verify at the 6-month delivery mark. JM surfaces which vendor attributes predict successful delivery.</div>
+ <div class="surface-impact">Measured: vendor delivery accuracy &middot; cost variance</div>
+ </div>
+ </div>
+ <div class="surfaces" style="margin-bottom:1rem;">
+ <div class="surface">
+ <div class="surface-name">Governance Escalation</div>
+ <div class="surface-desc">Score when to escalate vs. handle at project level. Conservation gate prevents over-escalation from thin evidence.</div>
+ <div class="surface-impact">Measured: escalation accuracy &middot; resolution time</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Budget Reallocation</div>
+ <div class="surface-desc">Score mid-cycle budget shifts. A reallocation from one initiative updates the priority score of both. Cross-initiative propagation.</div>
+ <div class="surface-impact">Measured: ROI of redirected spend (modeled)</div>
+ </div>
+ </div>
+
+ <div class="cross">
+ <div class="cross-card">
+ <h4>Initiative &rarr; Dependencies</h4>
+ <p>A verified stall propagates risk to downstream initiatives through the dependency graph.</p>
+ </div>
+ <div class="cross-card">
+ <h4>Resource &rarr; Portfolio</h4>
+ <p>A team reassignment updates capacity factors for all initiatives sharing resources.</p>
+ </div>
+ <div class="cross-card">
+ <h4>Vendor &rarr; Risk</h4>
+ <p>A verified vendor failure updates risk scores for all initiatives using that vendor.</p>
+ </div>
+ </div>
+
+ <div class="phase-bar">
+ <div class="pb-stat"><div class="v">6</div><div class="l">decision surfaces</div></div>
+ <div class="pb-stat"><div class="v">3</div><div class="l">cross-initiative loops</div></div>
+ <div class="pb-stat"><div class="v">3</div><div class="l">customers</div></div>
+ <div class="pb-effort">Agree on initiative dependency graphs and event delivery with each customer.</div>
+ </div>
+</div>
+
+<div class="phase-group p3">
+ <div class="phase-head">
+ <span class="phase-badge">Phase 3</span>
+ <span class="phase-title">Platform + Enterprise Brain</span>
+ <span class="phase-meta">12 months</span>
+ </div>
+
+ <div class="surfaces" style="margin-bottom:0.75rem;">
+ <div class="surface">
+ <div class="surface-name">Cross-Customer Transfer</div>
+ <div class="surface-desc">Seed a new customer's scorer with learned centroids from existing customers. Conservation gate validates local evidence before automation.</div>
+ <div class="surface-impact">Measured: Day 1 accuracy vs. cold start</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">AgentEvolver for Tango</div>
+ <div class="surface-desc">Shadow-test variant agents. Promote winners. Roll back drifters. The fleet improves from verified outcomes.</div>
+ <div class="surface-impact">Measured: agent variant accuracy &middot; fleet improvement rate</div>
+ </div>
+ </div>
+ <div class="surfaces">
+ <div class="surface">
+ <div class="surface-name">Firm-Level Conservation</div>
+ <div class="surface-desc">Tenant-wide automation ceiling. The CIO sets a max automation rate. JM enforces it across all decision surfaces.</div>
+ <div class="surface-impact">JM v3 &middot; designed, not yet built</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">Transformation Playbook</div>
+ <div class="surface-desc">After 500 verified decisions across 3 customers: "What worked for SAP migrations at mid-cap manufacturers?" Searchable, permission-scoped precedents.</div>
+ <div class="surface-impact">Post-pilot &middot; requires cross-customer consent</div>
+ </div>
+ </div>
+
+ <div class="phase-bar" style="margin-top:1rem;">
+ <div class="pb-stat"><div class="v">10</div><div class="l">total surfaces</div></div>
+ <div class="pb-stat"><div class="v">3+</div><div class="l">customers</div></div>
+ <div class="pb-stat"><div class="v">AWS</div><div class="l">shared deployment</div></div>
+ <div class="pb-effort">Trmeric is on AWS Marketplace. JM deploys alongside. Shared infra, separate tenant isolation.</div>
+ </div>
+</div>
+
+<!-- ============ COMPETITIVE ============ -->
+<div class="sec">
+ <div class="sec-label">Competitive Context</div>
+ <h2>Why not just build it?</h2>
+
+ <div class="answer">
+ <h3>What looks simple isn't</h3>
+ <p>Storing outcomes is easy. Learning from them safely is not. The specification decisions alone take months to get right: the conservation law's &alpha;&middot;q&middot;V threshold calibration required 194 controlled experiments. The propagation engine's budget caps (10 targets, 32 rules per hop, 3 hops, 100 effects per chain) are design choices validated against silent-failure modes. Factor importance computation from centroid geometry uses per-factor &sigma; learned from verified outcomes &mdash; not static weights, not batch retraining, not an LLM. Getting any of these wrong fails silently: the system appears to work but makes worse decisions. 9,826 invariant checks, 0 violations.</p>
+ <div class="answer-row">
+ <span class="answer-chip chip-teal">~844 params, O(1) per decision</span>
+ <span class="answer-chip chip-blue">No GPU, no LLM at inference</span>
+ <span class="answer-chip chip-amber">Apache 2.0, pip install</span>
+ </div>
+ </div>
+
+ <div class="answer">
+ <h3>Aera is the closest competitor</h3>
+ <p>Aera shipped "agentic reasoning" in May 2026 with seven capabilities including "continuous learning" that "records decision context, actions, and outcomes." But Aera's public documentation describes no mechanism for how outcomes reshape recommendations and no conservation gate equivalent. JM adds three things: receipt-by-receipt centroid updates (not batch retraining), a conservation gate (mathematical automation bound), and cross-entity propagation (cascading learning through dependency graphs). <a href="https://www.aeratechnology.com/blogs/introducing-agentic-reasoning-for-enterprise-decisions-making-a-landmark-in-the-evolution-of-decision-intelligence/" style="color:var(--teal);">Aera Agentic Reasoning</a> &middot; <a href="https://www.aeratechnology.com/decision-data-model/" style="color:var(--teal);">Decision Data Model</a></p>
+ </div>
+
+ <div class="answer">
+ <h3>Planview maps dependencies &mdash; JM learns from them</h3>
+ <p>Planview launched "Connected Work Graph" with real-time cross-team dependency intelligence. This directly overlaps our cross-initiative propagation claim. The difference: Planview maps which initiatives depend on which. JM learns from verified outcomes flowing through those dependencies. Mapping without learning is a dashboard. Learning without mapping is blind. Together they compound. <a href="https://newsroom.planview.com/planview-reinvents-how-enterprises-make-critical-decisions-with-connected-work-graph-ai-powered-dependency-intelligence/" style="color:var(--teal);">Planview Connected Work Graph</a></p>
+ </div>
+</div>
+
+<!-- ============ PARTNERSHIP ============ -->
+<div class="sec">
+ <div class="sec-label">Partnership</div>
+ <h2>Integration model &mdash; not a replacement</h2>
+
+ <div class="surfaces">
+ <div class="surface">
+ <div class="surface-name">For Trmeric</div>
+ <div class="surface-desc">Differentiation from Aera and consulting firms. "Tango learns from your verified outcomes" becomes a provable claim. The conservation gate is a safety story no competitor offers. Factor importance is a transparency story for CIOs.</div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Shipping differentiator, not R&amp;D project</div>
+ </div>
+ <div class="surface">
+ <div class="surface-name">For RGI</div>
+ <div class="surface-desc">Distribution through Trmeric's customer base. Each customer is a JM tenant. AWS Marketplace co-listing. Joint case studies after the pilot.</div>
+ <div style="font-family:var(--head); font-size:0.76rem; font-weight:600; color:var(--teal);">Distribution + enterprise credibility</div>
+ </div>
+ </div>
+</div>
+
+<!-- ============ WHAT'S SHIPPED ============ -->
+<div class="sec">
+ <div class="sec-label">What's Shipped</div>
+ <h2>Implementation available for pilot review</h2>
+ <div class="creds">
+ <div class="cred cred-ship">
+ <h4>RGI implementation</h4>
+ <ul>
+ <li>JM hosted API &mdash; live and billing, self-serve signup</li>
+ <li>GAE v0.9.2, 1,462 engine tests, Apache 2.0</li>
+ <li>7 copilots built on the same substrate</li>
+ <li>LangChain callback, MCP server, AWS-ready</li>
+ <li>JM v2 (entity-aware scoring) &mdash; designed, 14 prompts planned</li>
+ <li>JM v3 (cross-entity propagation, firm conservation) &mdash; designed</li>
+ </ul>
+ </div>
+ <div class="cred cred-sec">
+ <h4>Enterprise readiness</h4>
+ <ul>
+ <li>Bearer auth &middot; tenant isolation &middot; PII rejection gate</li>
+ <li>Per-tenant IP allowlists &middot; per-tier rate limits</li>
+ <li>Structured audit records and tenant erasure workflow</li>
+ <li>Recovery suite exercises backup restoration</li>
+ <li>640+ root tests, 461 hosted tests, 50 CDK tests</li>
+ <li>Published: rgi.dakshineshwari.net/security/</li>
+ </ul>
+ </div>
+ </div>
+</div>
+
+<!-- ============ CLOSE ============ -->
+<div class="callout">
+ <p>Build the demo. Run the experiments.<br>
+ Show Siddharth what Tango looks like when it learns.<br>
+ Let the results earn the conversation.<br>
+ <span style="font-size:0.85rem; color:var(--muted); font-weight:400; font-family:var(--body);">Expand only when the pilot demonstrates incremental value.</span></p>
+</div>
+
+<div style="text-align:center; margin-bottom:1.5rem;">
+ <p style="font-size:0.78rem; color:var(--subtle);">All improvement scenarios are illustrative and depend on the customer's actual initiative mix, outcome data quality, and verification coverage. These are proposals for pilot validation.</p>
+</div>
+
+<div class="footer">
+ <p><strong>Arindam Banerji, PhD</strong> &middot; Dakshineshwari LLC</p>
+ <p><a href="https://rgi.dakshineshwari.net">rgi.dakshineshwari.net</a> &middot; <a href="https://rgi.dakshineshwari.net/security/">security</a> &middot; <a href="https://github.com/ArindamBanerji/graph-attention-engine">github</a></p>
+ <p style="font-size:0.78rem;">banerji.arindam@gmail.com</p>
+</div>
+
+</div>
+</body>
+</html>

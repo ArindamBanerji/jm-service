@@ -1,0 +1,26 @@
+{
+  "LDA (uniform priors)": {
+    "mean": 0.42466666666666664,
+    "std": 0.022764494771951846
+  },
+  "LDA (empirical priors)": {
+    "mean": 0.4413333333333333,
+    "std": 0.02093375795747677
+  },
+  "LDA (sqrt priors)": {
+    "mean": 0.43266666666666664,
+    "std": 0.010198039027185562
+  },
+  "LDA native predict": {
+    "mean": 0.446,
+    "std": 0.011813363431112896
+  },
+  "LDA predict (uniform)": {
+    "mean": 0.446,
+    "std": 0.011813363431112896
+  },
+  "LDA predict (empirical)": {
+    "mean": 0.754,
+    "std": 0.014204850501775014
+  }
+}

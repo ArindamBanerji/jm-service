@@ -1,0 +1,42 @@
+{
+  "Raw (baseline)": {
+    "centroid_mean": 0.36933333333333335,
+    "centroid_std": 0.02143724692108471,
+    "profiler_mean": 0.4766666666666667
+  },
+  "NCA \u2192 6D": {
+    "centroid_mean": 0.32733333333333337,
+    "centroid_std": 0.026449112566503168,
+    "profiler_mean": 0.44066666666666665
+  },
+  "NCA \u2192 2D": {
+    "centroid_mean": 0.33133333333333337,
+    "centroid_std": 0.03052139504602559,
+    "profiler_mean": 0.45533333333333326
+  },
+  "Poly(2) + LDA": {
+    "centroid_mean": 0.37133333333333335,
+    "centroid_std": 0.09205312475835775,
+    "profiler_mean": 0.42799999999999994
+  },
+  "Poly(2) + LDA (empirical)": {
+    "centroid_mean": 0.41533333333333333,
+    "centroid_std": 0.06039131652076407,
+    "profiler_mean": 0.4486666666666667
+  },
+  "KernelPCA(rbf) + LDA": {
+    "centroid_mean": 0.3473333333333333,
+    "centroid_std": 0.03382306905057552,
+    "profiler_mean": 0.37066666666666664
+  },
+  "RF-proximity embedding": {
+    "centroid_mean": 0.3426666666666667,
+    "centroid_std": 0.031012542265634692,
+    "profiler_mean": 0.4626666666666666
+  },
+  "Multi-centroid (ESI subdivide)": {
+    "centroid_mean": 0.5533333333333333,
+    "centroid_std": 0.03620926830400072,
+    "profiler_mean": 0.5533333333333333
+  }
+}

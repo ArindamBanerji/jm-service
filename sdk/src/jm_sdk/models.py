@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Generic, Literal, TypeVar
+from typing import Annotated, Any, Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -34,6 +34,96 @@ class Space(Wire):
     id: UUID
     config: SpaceConfig
     revision: int
+
+
+EntityType = Literal["person", "project", "initiative", "system", "customer"]
+EventType = Literal["created", "updated", "scored", "verified", "linked", "unlinked"]
+EventSource = Literal["api", "connector", "resolution"]
+
+
+class Entity(Wire):
+    id: UUID
+    entity_type: EntityType
+    display_name: str
+    external_key: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    space_id: UUID | None = None
+    external_id: UUID | None = None
+    state: dict[str, Any] = Field(default_factory=dict)
+    revision: int = Field(default=1, ge=1)
+    last_seq: int = Field(default=0, ge=0)
+
+
+class EntityPatch(Wire):
+    display_name: str | None = Field(default=None, min_length=1, max_length=256)
+    metadata: dict[str, Any] | None = None
+    state: dict[str, Any] | None = None
+
+
+class EntityPage(Wire):
+    items: list[Entity]
+    next_cursor: str | None = None
+
+
+class TimelineEvent(Wire):
+    id: UUID | None = None
+    event_type: EventType
+    event_data: dict[str, Any] = Field(default_factory=dict)
+    source: EventSource
+    created_at: AwareDatetime | None = None
+
+
+class TimelinePage(Wire):
+    events: list[TimelineEvent]
+    next_cursor: str | None = None
+
+
+class EntityConfig(Wire):
+    id: UUID
+    entity_id: UUID
+    space_id: UUID
+    factor_map: dict[str, str]
+    extractor_version: int = Field(ge=1)
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+
+class FieldSpec(Wire):
+    path: str
+    kind: Literal["number", "boolean", "enum", "number_list"]
+    minimum: float | None = None
+    maximum: float | None = None
+    choices: list[str] = Field(default_factory=list, max_length=64)
+
+
+class SimpleMap(Wire):
+    entity_type: str = Field(min_length=1, max_length=64)
+    category: str = Field(min_length=1, max_length=128)
+    factors: dict[str, str]
+
+
+class EntityMap(Wire):
+    fields: dict[str, list[FieldSpec]] = Field(default_factory=dict)
+    mappings: list[SimpleMap] = Field(default_factory=list, max_length=256)
+    revision: int = Field(ge=0)
+
+
+class EntityLink(Wire):
+    id: UUID
+    source_entity_id: UUID
+    target_entity_id: UUID
+    link_type: str
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: AwareDatetime
+
+
+class EntityBatchResult(Wire):
+    created: int = Field(ge=0)
+    updated: int = Field(ge=0)
+    unchanged: int = Field(ge=0)
 
 
 class Ranked(Wire):

@@ -30,8 +30,9 @@ async def test_fast_endpoints_progress_during_slow_send_and_maintenance(factory,
                                      transition_key=str(i), schema_version=1, canonical_body=str(i), created_at=at)
                 session.add(event)
                 await session.flush()
+                # The enqueue path copies the event timestamp into the delivery FIFO key.
                 session.add_all([WebhookDelivery(endpoint_id=e.id, event_id=event.id, destination_version=1,
-                                 state="pending", attempts=0, next_attempt_at=at) for e in endpoints])
+                                 state="pending", attempts=0, created_at=at, next_attempt_at=at) for e in endpoints])
     monkeypatch.setattr(scheduler, "AsyncSessionLocal", factory.sessions)
     release, maintenance, fast, slow = (asyncio.Event() for _ in range(4))
     sequences: dict[str, list[int]] = {}
@@ -77,4 +78,5 @@ async def test_fast_endpoints_progress_during_slow_send_and_maintenance(factory,
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
     assert len(sequences) == 10
-    assert all(items == list(range(20)) for items in sequences.values())
+    for endpoint_url, items in sequences.items():
+        assert items == list(range(20)), endpoint_url

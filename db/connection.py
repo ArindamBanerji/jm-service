@@ -110,10 +110,19 @@ except Exception:
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 logging.getLogger("aiosqlite").setLevel(logging.WARNING)
 logging.getLogger("asyncpg").setLevel(logging.WARNING)
+pool_options: dict[str, int] = {}
+if DATABASE_URL.startswith("postgresql"):
+    try:
+        pool_size = int(os.getenv("DLJ_DB_POOL_SIZE", "5"))
+        if pool_size < 1:
+            raise ValueError
+    except ValueError:
+        raise RuntimeError("DLJ_DB_POOL_SIZE must be a positive integer") from None
+    pool_options = {"pool_size": pool_size, "max_overflow": 10}
 try:
     engine = create_async_engine(DATABASE_URL, connect_args=CONNECT_ARGS,
                                  echo=False, hide_parameters=True,
-                                 **({"pool_size": 5, "max_overflow": 10} if DATABASE_URL.startswith("postgresql") else {}))
+                                 **pool_options)
 except Exception as exc:
     raise RuntimeError(f"Database engine setup failed: {sanitize_database_error(exc)}") from None
 

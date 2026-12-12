@@ -43,6 +43,11 @@ _OPAQUE_ID = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{64}|[0-9a-f]{8}(?:-[0-9a-f]{4
 _UUID_TOKEN = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 
 
+def validate_factor_names(names: Iterable[str]) -> None:
+    if validate_no_pii({"field": list(names)}):
+        raise HTTPException(422, detail={"invalid_fields": ["factors.field"]})
+
+
 def strip_content(record: Mapping[str, Any]) -> dict[str, Any]:
     """Copy only approved metadata, recursively dropping unknown fields."""
     def project(value: Mapping[str, Any]) -> dict[str, Any]:
@@ -71,6 +76,7 @@ def strip_content(record: Mapping[str, Any]) -> dict[str, Any]:
                        or not isinstance(number, (int, float)) or not math.isfinite(number)
                        for name, number in child.items()):
                     raise HTTPException(422, detail="Invalid factor values")
+                validate_factor_names(child)
                 clean[key] = dict(child)
             elif key in SCALAR_FIELDS:
                 if isinstance(child, (Mapping, list, tuple)):
@@ -205,13 +211,16 @@ async def aliases_for_session(session: AsyncSession, tenant: str,
     master = os.getenv("DLJ_ANNOTATOR_SALT_KEY") or os.getenv("WEBHOOK_ENCRYPTION_KEY")
     keyed_salt = hmac.digest(master.encode(), tenant.encode(), "sha256") if master else None
     reference = "key:" + hashlib.sha256(keyed_salt).hexdigest() if keyed_salt else None
+    created_here = False
     if scoring and registry is None:
-        created = await session.scalar(pg_insert(AnnotatorAliasRegistry).values(
+        registry = await session.scalar(pg_insert(AnnotatorAliasRegistry).values(
             tenant_id=tenant, next_code=1, salt_reference=reference or "local:" + secrets.token_hex(32)
-        ).on_conflict_do_nothing().returning(AnnotatorAliasRegistry.tenant_id))
-        registry = await session.get(AnnotatorAliasRegistry, tenant)
-        assert registry is not None
-        if created is not None:
+        ).on_conflict_do_nothing().returning(AnnotatorAliasRegistry))
+        if registry is None:
+            registry = await session.get(AnnotatorAliasRegistry, tenant)
+            assert registry is not None
+        else:
+            created_here = True
             await _reserve_legacy_codes(session, tenant)
     if registry is None:
         registry = AnnotatorAliasRegistry(tenant_id=tenant, next_code=1,
@@ -223,13 +232,14 @@ async def aliases_for_session(session: AsyncSession, tenant: str,
 
     digests = {name: hashlib.sha256(name.encode() + salt).hexdigest() for name in names}
     codes: dict[str, int] = {}
-    values = list(digests.values())
+    # The inserting transaction exclusively owns a fresh registry until commit.
+    values = [] if created_here else list(digests.values())
     for start in range(0, len(values), 500):
         rows = await session.execute(select(AnnotatorAlias.digest, AnnotatorAlias.code).where(
             AnnotatorAlias.tenant_id == tenant, AnnotatorAlias.digest.in_(values[start:start + 500])))
         codes.update((digest, code) for digest, code in rows if digest is not None)
-    missing = [digest for digest in values if digest not in codes]
-    if scoring and missing:
+    missing = [digest for digest in digests.values() if digest not in codes]
+    if scoring and missing and not created_here:
         # Known aliases are immutable. Only allocation requires the registry row.
         registry = await session.get(AnnotatorAliasRegistry, tenant, with_for_update=True, populate_existing=True)
         assert registry is not None
@@ -337,6 +347,26 @@ def _validate_aliases(clean: dict[str, Any], aliases: AliasLookup | None) -> dic
 
 def parse_annotation_json(payload: Any, max_records: int = 10_000) -> list[dict[str, Any]]:
     """Flatten bounded COCO, Label Studio, or row JSON into annotation records."""
+    if isinstance(payload, dict):
+        source = payload.get("annotations")
+        if not isinstance(source, list):
+            source = payload.get("records")
+        if isinstance(source, list) and len(source) > max_records:
+            raise HTTPException(422, detail="Invalid annotation JSON")
+    elif isinstance(payload, list):
+        count = 0
+        for task in payload:
+            annotations = task.get("annotations") if isinstance(task, dict) else None
+            count += len(annotations) if isinstance(annotations, list) else 1
+            if count > max_records:
+                raise HTTPException(422, detail="Invalid annotation JSON")
+    try:
+        return _flatten_annotations(payload)
+    except TypeError as exc:
+        raise HTTPException(422, detail="Invalid annotation JSON") from exc
+
+
+def _flatten_annotations(payload: Any) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     if isinstance(payload, dict) and isinstance(payload.get("annotations"), list):
         categories = payload.get("categories", [])
@@ -363,7 +393,10 @@ def parse_annotation_json(payload: Any, max_records: int = 10_000) -> list[dict[
                     if not isinstance(annotation, dict):
                         raise HTTPException(422, detail="Invalid annotation JSON")
                     category = annotation.get("category")
-                    for result in annotation.get("result", []):
+                    results = annotation.get("result", [])
+                    if not isinstance(results, list):
+                        raise HTTPException(422, detail="Invalid annotation JSON")
+                    for result in results:
                         if isinstance(result, dict) and isinstance(result.get("value"), dict):
                             value = result["value"]
                             for field in ("choices", "labels", "rectanglelabels"):
@@ -379,6 +412,6 @@ def parse_annotation_json(payload: Any, max_records: int = 10_000) -> list[dict[
                 records.append(task)
     else:
         raise HTTPException(422, detail="Invalid annotation JSON")
-    if len(records) > max_records or any(not isinstance(record, dict) for record in records):
+    if any(not isinstance(record, dict) for record in records):
         raise HTTPException(422, detail="Invalid annotation JSON")
     return records

@@ -3,6 +3,7 @@ import re
 import logging
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 import pandas as pd
@@ -270,6 +271,7 @@ def test_report_http_upload_keeps_only_metadata(monkeypatch: pytest.MonkeyPatch,
         return {"warnings": []}
 
     monkeypatch.setattr(api, "run_analysis", capture)
+    monkeypatch.setattr(api, "_run_report", AsyncMock(side_effect=_run_sync))
     response = client().post("/v1/label-health/analyze", files=upload(
         sample().assign(text="private-source-marker", image_data="hidden-bytes",
                         unknown_numeric=123)))
@@ -311,6 +313,7 @@ def test_json_http_report_accepts_coco_metadata(monkeypatch: pytest.MonkeyPatch)
         return {"warnings": []}
 
     monkeypatch.setattr(api, "run_analysis", capture)
+    monkeypatch.setattr(api, "_run_report", AsyncMock(side_effect=_run_sync))
     payload = {"categories": [{"id": 1, "name": "A"}],
                "annotations": [{"id": index, "image_id": index, "category_id": 1,
                                 "bbox": [1, 2, 3, 4], "image_data": "raw-bytes",

@@ -1,6 +1,8 @@
 """Settings account, domain recovery, and checkout integration."""
 from __future__ import annotations
 
+from time import time
+
 import asyncio
 import hashlib
 import hmac
@@ -162,16 +164,16 @@ def test_checkout_webhook_refreshes_tier(tmp_path, monkeypatch):
         monkeypatch.setenv("PADDLE_PRICE_MAP", "starter=pri_starter")
         monkeypatch.setenv("PADDLE_WEBHOOK_SECRET", "secret")
         assert http.get("/v1/account", headers=auth()).json()["tier"] == "trial"
-        checkout = http.get("/v1/billing/checkout-url?tier=starter", headers=auth())
+        checkout = http.post("/v1/billing/checkout-url?tier=starter", headers=auth())
         assert checkout.status_code == 200 and checkout.json()["checkout_url"].startswith("https://")
         custom = calls[0][1]["json"]["custom_data"]
         assert custom["tenant_id"] == "tenant-a" and custom["key_id"]
         payload = {"event_type": "subscription.created", "event_id": "evt-account",
-                   "occurred_at": "2026-01-01T00:00:00Z", "data": {
+                   "occurred_at": datetime.now(timezone.utc).isoformat(), "data": {
             "id": "sub-1", "customer_id": "customer-1", "transaction_id": "txn_accounttest", "custom_data": custom,
             "items": [{"product": {"name": "DLJ Starter"}}]}}
         body = json.dumps(payload).encode()
-        ts = "1234567890"
+        ts = str(int(time()))
         signature = hmac.new(b"secret", ts.encode() + b":" + body, hashlib.sha256).hexdigest()
         response = http.post("/v1/billing/webhook", content=body, headers={
             "Paddle-Signature": f"ts={ts};h1={signature}", "Content-Type": "application/json"})

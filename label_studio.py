@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -33,7 +33,7 @@ from labeling_router import (EditableNerSpan, IngestItem, LabelContentRequest, _
 import modality
 from modality import validate_layout
 from policy_engine import AutonomyTier, evaluate_domain
-from safety.preprocessor import aliases_for_session, preprocess
+from safety.preprocessor import aliases_for_session, preprocess, validate_factor_names
 
 router = APIRouter(prefix="/v1/label-studio", tags=["Label Studio"])
 logger = logging.getLogger(__name__)
@@ -109,6 +109,7 @@ def _config_path() -> Path:
 
 
 def _validate_config(config: ConnectorConfig) -> ConnectorConfig:
+    validate_factor_names(config.factor_map)
     try:
         public_alias(config.domain_id)
     except ValueError as exc:
@@ -129,9 +130,30 @@ def _validate_config(config: ConnectorConfig) -> ConnectorConfig:
     return config
 
 
-def _saved_configs() -> dict[str, dict[str, Any]]:
+def _saved_configs() -> dict[tuple[str, str], dict[str, Any]]:
     path = _config_path()
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(saved, dict):
+            raise ValueError("Expected connector mappings")
+        scoped: dict[tuple[str, str], dict[str, Any]] = {}
+        for key, value in saved.items():
+            config = ConnectorConfig.model_validate(value)
+            if "\0" in key:
+                tenant, project = key.split("\0", 1)
+            else:
+                tenant = config.tenant_id or os.getenv("LABEL_STUDIO_TENANT_ID", "")
+                project = key
+            if (len(tenant) > 200 or len(project) > 200 or "\0" in tenant or "\0" in project
+                    or (tenant, project) == ("__legacy_import__", "__fence__")):
+                raise ValueError("Invalid connector identity")
+            if tenant and project:
+                scoped.setdefault((tenant, project), value)
+        return scoped
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError, HTTPException):
+        raise HTTPException(503, "Legacy connector configuration is unreadable or invalid") from None
 
 
 def _external_id(value: Any, label: str) -> str:
@@ -155,14 +177,7 @@ async def _import_saved_configs(session: AsyncSession) -> None:
         return
     saved = _saved_configs()
     dialect = session.get_bind().dialect.name
-    for key, value in saved.items():
-        if "\0" in key:
-            tenant_id, project_id = key.split("\0", 1)
-        else:
-            tenant_id = str(value.get("tenant_id") or os.getenv("LABEL_STUDIO_TENANT_ID", ""))
-            project_id = key
-        if not tenant_id or not project_id:
-            continue
+    for (tenant_id, project_id), value in saved.items():
         fields = dict(tenant_id=tenant_id, project_id=project_id, config_json=value, version=1)
         if dialect == "postgresql":
             pg_statement = pg_insert(ConnectorConfigRow).values(**fields).on_conflict_do_nothing(
@@ -381,7 +396,9 @@ def _source_timestamp(annotation: dict[str, Any]) -> datetime | None:
         raise HTTPException(422, detail="Invalid annotation timestamp") from None
 
 
-class WebhookEnvelope(BaseModel, extra="allow"):
+class WebhookEnvelope(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     @model_validator(mode="before")
     @classmethod
     def validate_dispatch(cls, payload: Any) -> Any:
@@ -839,5 +856,10 @@ async def webhook(envelope: WebhookEnvelope, session: Session, _: AdmittedMedia,
 
 
 @router.get("/health")
-async def health(request: Request) -> dict[str, str]:
+async def health(request: Request, session: Session) -> dict[str, str]:
+    if await session.get(ConnectorConfigRow, ("__legacy_import__", "__fence__")) is None:
+        try:
+            _saved_configs()
+        except HTTPException as exc:
+            return {"status": "DEGRADED", "model_version": "jm-v1", "detail": str(exc.detail)}
     return {"status": "UP", "model_version": "jm-v1"}

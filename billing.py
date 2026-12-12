@@ -10,13 +10,14 @@ import asyncio
 import re
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from typing import Annotated
 from datetime import datetime, timezone, timedelta
 from uuid import UUID, uuid4
 
 import httpx
 from dakshineshwari_common.egress import no_egress
-from fastapi import APIRouter, HTTPException, Request, Response
-from sqlalchemy import or_, select
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,7 +93,7 @@ def _next_state(event_type: str, payload: dict, old: str) -> str:
     raise HTTPException(422, "Unsupported subscription status")
 
 
-def verify_paddle_signature(raw_body: bytes, header: str, secret: str) -> bool:
+def verify_paddle_signature(raw_body: bytes, header: str, secret: str, *, now: float | None = None) -> bool:
     """Verify Paddle-Signature using HMAC-SHA256(secret, timestamp:raw_body)."""
     if not header or not secret:
         return False
@@ -108,6 +109,15 @@ def verify_paddle_signature(raw_body: bytes, header: str, secret: str) -> bool:
             elif key.strip() == "h1" and re.fullmatch(r"[0-9a-fA-F]{64}", value.strip()):
                 signatures.append(value.strip().lower())
     if not re.fullmatch(r"[0-9]+", timestamp) or not signatures:
+        return False
+    clock = datetime.now(timezone.utc).timestamp() if now is None else now
+    try:
+        tolerance = int(os.getenv("PADDLE_SIGNATURE_TOLERANCE_SECONDS", "300"))
+    except ValueError:
+        raise HTTPException(503, "Invalid webhook signing tolerance") from None
+    if not 1 <= tolerance <= 3600:
+        raise HTTPException(503, "Invalid webhook signing tolerance")
+    if len(timestamp) > 12 or abs(clock - int(timestamp)) > tolerance:
         return False
     signed_payload = timestamp.encode() + b":" + raw_body
     expected = hmac.new(secret.encode(), signed_payload, hashlib.sha256).hexdigest()
@@ -129,7 +139,7 @@ def paddle_prices() -> dict[str, str]:
         tier, separator, price = pair.strip().partition("=")
         tier, price = tier.strip(), price.strip()
         if (not separator or not tier or not price.startswith("pri_") or len(price) <= 4
-                or not price[4:].isascii() or not price[4:].isalnum() or tier in prices):
+                or not price[4:].isascii() or not price[4:].isalnum() or tier in prices or price in prices.values()):
             raise ValueError("Invalid PADDLE_PRICE_MAP")
         prices[tier] = price
     return prices
@@ -141,8 +151,48 @@ def checkout_config(response: Response) -> dict[str, bool]:
     return {"enabled": not no_egress()}
 
 
-@router.get("/checkout-url")
-async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starter") -> dict[str, str]:
+def _checkout_result(intent: CheckoutIntent) -> dict[str, str]:
+    if intent.consumed_at is not None or intent.provider_canceled_at is not None or _utc(intent.expires_at) <= datetime.now(timezone.utc):
+        raise HTTPException(409, "Checkout operation is closed")
+    if not intent.checkout_url:
+        raise HTTPException(409, "Checkout is awaiting provider confirmation", headers={"Retry-After": "2"})
+    return {"checkout_url": intent.checkout_url, "tier": intent.tier}
+
+
+def _utc(stamp: datetime) -> datetime:
+    return stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
+
+
+def _private_checkout_response(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+
+
+@router.get("/checkout-url", dependencies=[Depends(_private_checkout_response)])
+async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starter",
+                           operation_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=200)] = None
+                           ) -> dict[str, str]:
+    if no_egress():
+        raise HTTPException(503, "Paddle checkout disabled")
+    query = select(CheckoutIntent).join(ApiKey, CheckoutIntent.purchaser == ApiKey.id).where(
+        ApiKey.key_hash == session.info["api_key_hash"], ApiKey.is_active.is_(True), ApiKey.tenant_id == tenant,
+        CheckoutIntent.tenant_id == tenant, CheckoutIntent.tier == tier)
+    if operation_key is not None:
+        query = query.where(CheckoutIntent.operation_key == operation_key)
+    intent = await session.scalar(query.order_by(CheckoutIntent.expires_at.desc()).limit(1))
+    if intent is None:
+        raise HTTPException(404, "Checkout operation not found")
+    payer = await session.get(ApiKey, intent.payer)
+    owner = await session.get(ProjectBillingOwner, tenant)
+    if payer is None or owner is None or owner.billing_key_id != payer.id:
+        raise HTTPException(409, "Billing identities changed")
+    require_payer_eligibility(payer, "purchase")
+    return _checkout_result(intent)
+
+
+@router.post("/checkout-url", dependencies=[Depends(_private_checkout_response)])
+async def create_checkout_url(tenant: Tenant, session: Session, tier: str = "starter",
+                              operation_key: Annotated[str | None, Header(alias="Idempotency-Key", min_length=1, max_length=200)] = None
+                              ) -> dict[str, str]:
     """Bind the Paddle transaction to the purchasing key."""
     if no_egress():
         raise HTTPException(503, "Paddle checkout disabled")
@@ -190,9 +240,31 @@ async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starte
         raise HTTPException(409, "Billing identities changed; retry checkout")
     require_payer_eligibility(payer, "purchase")
     session.info["payer_key_id"] = payer.id
+    now = datetime.now(timezone.utc)
+    if operation_key is not None:
+        previous = await session.scalar(select(CheckoutIntent).where(CheckoutIntent.tenant_id == tenant,
+            CheckoutIntent.purchaser == key_id, CheckoutIntent.operation_key == operation_key))
+        if previous is not None:
+            if previous.tier != tier or previous.payer != payer_id:
+                raise HTTPException(409, "Checkout key already used for a different purchase")
+            return _checkout_result(previous)
+    # Reserve the provider call before releasing the tenant lock. Never issue
+    # another create while its outcome is unknown, even after the local TTL.
+    previous = await session.scalar(select(CheckoutIntent).where(CheckoutIntent.tenant_id == tenant,
+        CheckoutIntent.payer == payer_id, CheckoutIntent.consumed_at.is_(None),
+        CheckoutIntent.provider_canceled_at.is_(None),
+        or_(CheckoutIntent.expires_at > now, CheckoutIntent.created_at.is_not(None)))
+        .order_by(CheckoutIntent.expires_at.desc()).limit(1))
+    if previous is not None:
+        if previous.purchaser != key_id or previous.tier != tier or (
+                operation_key is not None and previous.operation_key != operation_key):
+            raise HTTPException(409, "A checkout operation is already open")
+        return _checkout_result(previous)
+    if payer.subscription_state == "active" and payer.tier == tier and payer.paddle_subscription_id:
+        raise HTTPException(409, "Subscription already active")
     intent = CheckoutIntent(id=uuid4(), tenant_id=tenant, purchaser=key_id,
-                            payer=payer_id, tier=tier,
-                            expires_at=datetime.now(timezone.utc) + timedelta(minutes=30))
+                            payer=payer_id, tier=tier, created_at=now, operation_key=operation_key,
+                            expires_at=now + timedelta(minutes=30))
     session.add(intent)
     await commit_write(session)
     try:
@@ -209,6 +281,13 @@ async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starte
             transaction_id = response.json().get("data", {}).get("id")
             checkout_url = response.json().get("data", {}).get("checkout", {}).get("url")
     except (httpx.HTTPError, ValueError, TypeError, AttributeError) as exc:
+        rejected = getattr(getattr(exc, "response", None), "status_code", None)
+        if rejected in {400, 401, 403, 404, 422}:
+            # The provider definitively rejected creation. A corrected request
+            # can reserve this operation again. Unknown outcomes stay fenced.
+            await session.execute(delete(CheckoutIntent).where(CheckoutIntent.id == intent.id,
+                CheckoutIntent.transaction_id.is_(None), CheckoutIntent.consumed_at.is_(None)))
+            await commit_write(session)
         logger.error("Paddle checkout failed: %s", sanitize_database_error(exc))
         raise HTTPException(502, "Could not create Paddle checkout") from None
     if not isinstance(checkout_url, str) or not checkout_url.startswith("https://"):
@@ -216,7 +295,11 @@ async def get_checkout_url(tenant: Tenant, session: Session, tier: str = "starte
     if (not isinstance(transaction_id, str) or len(transaction_id) > 200
             or PADDLE_TRANSACTION_RE.fullmatch(transaction_id) is None):
         raise HTTPException(502, "Paddle did not return a transaction ID")
+    await session.refresh(intent, with_for_update=True)
+    if intent.provider_canceled_at is not None or (intent.transaction_id is not None and intent.transaction_id != transaction_id):
+        raise HTTPException(409, "Provider transaction requires reconciliation")
     intent.transaction_id = transaction_id
+    intent.checkout_url = checkout_url
     await commit_write(session)
     return {"checkout_url": checkout_url, "tier": tier}
 
@@ -225,13 +308,63 @@ def _product_tier(payload: dict, event_type: str) -> str | None:
     items = payload.get("items", [])
     if items == [] and event_type != "subscription.created":
         return None  # Status-only notifications can omit the line items.
-    first = items[0] if isinstance(items, list) and items else None
-    product = first.get("product") if isinstance(first, dict) else None
+    if not isinstance(items, list) or not items or any(not isinstance(item, dict) for item in items):
+        raise HTTPException(400, "Unknown product")
+    ids: list[str] = []
+    for item in items:
+        price = item.get("price")
+        ids.extend(value for value in (item.get("price_id"), price.get("id") if isinstance(price, dict) else None)
+                   if isinstance(value, str))
+    if ids:
+        try:
+            by_price = {price: tier for tier, price in paddle_prices().items()}
+        except ValueError:
+            raise HTTPException(503, "Checkout configuration is unavailable") from None
+        plans = {by_price[value] for value in ids if value in by_price}
+        if len(plans) != 1:
+            raise HTTPException(400, "Unknown or ambiguous plan price")
+        return plans.pop()
+    # Historical notifications used one product object and contained no price IDs.
+    product = items[0].get("product") if len(items) == 1 else None
     name = product.get("name") if isinstance(product, dict) else None
     if not isinstance(name, str) or name not in PADDLE_TIER_MAP:
-        logger.warning("Unrecognized Paddle product type: %s", type(name).__name__)
         raise HTTPException(400, "Unknown product")
     return PADDLE_TIER_MAP[name]
+
+
+async def _reconcile_checkout(payload: dict, occurred_at: datetime, *, canceled: bool = False) -> None:
+    """Recover the provider ID after a lost create response. This grants no entitlement."""
+    claims = payload.get("custom_data")
+    if not isinstance(claims, dict) or "checkout_intent_id" not in claims or payload.get("origin") != "api":
+        return
+    txn = payload.get("id")
+    checkout = payload.get("checkout")
+    url = checkout.get("url") if isinstance(checkout, dict) else None
+    if (not isinstance(txn, str) or len(txn) > 200 or not PADDLE_TRANSACTION_RE.fullmatch(txn)
+            or (not canceled and (not isinstance(url, str) or len(url) > 2048 or not url.startswith("https://")))):
+        return
+    try:
+        intent_id = UUID(str(claims["checkout_intent_id"]))
+    except ValueError:
+        return
+    async with _billing_session() as session:
+        intent = await session.get(CheckoutIntent, intent_id, with_for_update=True)
+        if intent is None or intent.created_at is None or intent.consumed_at is not None:
+            return
+        if (claims.get("tenant_id") != intent.tenant_id or claims.get("key_id") != str(intent.purchaser)
+                or occurred_at < _utc(intent.created_at)
+                or (not canceled and (occurred_at > _utc(intent.expires_at)
+                                      or intent.tier != _product_tier(payload, "transaction.created")))
+                or intent.transaction_id not in (None, txn)):
+            raise HTTPException(409, "Provider transaction does not match checkout")
+        intent.transaction_id = txn
+        if canceled:
+            if payload.get("status") != "canceled":
+                raise HTTPException(409, "Provider transaction has not been canceled")
+            intent.provider_canceled_at = occurred_at
+            intent.checkout_url = None
+        elif intent.provider_canceled_at is None:
+            intent.checkout_url = url
 
 
 def _occurred_at(value: object) -> datetime:
@@ -247,7 +380,7 @@ def _occurred_at(value: object) -> datetime:
 
 async def _checkout_key(session: AsyncSession, customer_id: str, custom: dict,
                         tier: str | None, transaction_id: object,
-                        subscription_id: str) -> ApiKey:
+                        subscription_id: str, occurred_at: datetime) -> ApiKey:
     locked = select(ApiKey).with_for_update()
     intent_id = custom.get("checkout_intent_id")
     if intent_id is not None:
@@ -255,7 +388,8 @@ async def _checkout_key(session: AsyncSession, customer_id: str, custom: dict,
             intent = await session.get(CheckoutIntent, UUID(str(intent_id)), with_for_update=True)
         except (TypeError, ValueError):
             raise HTTPException(409, "Invalid checkout intent") from None
-        if intent is None or intent.consumed_at is not None or intent.tenant_id != custom.get("tenant_id"):
+        if (intent is None or intent.consumed_at is not None or intent.provider_canceled_at is not None
+                or intent.tenant_id != custom.get("tenant_id")):
             raise HTTPException(409, "Checkout intent is unavailable")
         if (str(intent.purchaser) != custom.get("key_id") or tier != intent.tier
                 or not isinstance(transaction_id, str)
@@ -269,7 +403,9 @@ async def _checkout_key(session: AsyncSession, customer_id: str, custom: dict,
         if record.subscription_state == "cleaned_up":
             raise HTTPException(409, "Purchase requires reconciliation after retention")
         require_payer_eligibility(record, "purchase")
-        if expires <= datetime.now(timezone.utc):
+        created = _utc(intent.created_at) if intent.created_at is not None else None
+        if (occurred_at > expires or (created is not None and occurred_at < created) or
+                (created is None and expires <= datetime.now(timezone.utc) and occurred_at < expires - timedelta(minutes=30))):
             raise HTTPException(409, "Checkout intent expired")
         if record.paddle_customer_id is not None and record.paddle_customer_id != customer_id:
             raise HTTPException(409, "Checkout customer does not match payer")
@@ -346,9 +482,11 @@ async def _receipt_was_applied(session: AsyncSession, event_id: str, *, repair: 
     applied = await session.scalar(select(TransitionLog.event_id).where(
         TransitionLog.event_id == event_id,
         TransitionLog.disposition == "applied").limit(1))
+    if applied is not None:
+        return True
     legacy_applied = await session.scalar(select(ApiKey.id).where(
         ApiKey.paddle_event_id == event_id).limit(1))
-    if applied is not None or legacy_applied is not None:
+    if legacy_applied is not None:
         return True
     # Older builds inserted a receipt for stale/rejected attempts.  Removing
     # that non-terminal marker makes the next delivery a genuine retry.
@@ -420,7 +558,7 @@ async def _process_paddle_webhook(request: Request) -> dict[str, str]:
     if not secret.strip():
         raise HTTPException(503, "Webhook secret not configured")
     signature = request.headers.get("Paddle-Signature", "")
-    if not verify_paddle_signature(body, signature, secret):
+    if not verify_paddle_signature(body, signature, secret, now=datetime.now(timezone.utc).timestamp()):
         raise HTTPException(401, "Invalid webhook signature")
 
     try:
@@ -440,6 +578,9 @@ async def _process_paddle_webhook(request: Request) -> dict[str, str]:
     request.state.billing_event = {
         "event_id": event_id, "occurred_at": occurred_at,
         "subscription_id": subscription_id if isinstance(subscription_id, str) and len(subscription_id) <= 200 else None}
+    if event_type in {"transaction.created", "transaction.canceled"}:
+        await _reconcile_checkout(payload, occurred_at, canceled=event_type == "transaction.canceled")
+        return {"status": "ok"}
     if event_type not in {"subscription.created", "subscription.updated", "subscription.canceled"}:
         async with _billing_session() as session:
             disposition, reason = "rejected", "unknown_event"
@@ -519,7 +660,7 @@ async def _process_paddle_webhook(request: Request) -> dict[str, str]:
         record: ApiKey | None
         if event_type == "subscription.created":
             assert isinstance(customer_id, str)
-            record = await _checkout_key(session, customer_id, custom, tier, transaction_id, subscription_id)
+            record = await _checkout_key(session, customer_id, custom, tier, transaction_id, subscription_id, occurred_at)
         else:
             record = await session.scalar(select(ApiKey).where(
                 ApiKey.tenant_id == tenant_id,

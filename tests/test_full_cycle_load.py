@@ -302,6 +302,11 @@ def p50(times: list[float]) -> str:
     return f"{median(times):.1f} ms" if times else "n/a"
 
 
+def p95_ms(samples: list[float]) -> float:
+    assert samples, "No successful scoring batches available for p95"
+    return sorted(samples)[math.ceil(.95 * len(samples)) - 1]
+
+
 def report(results: list[Result]) -> None:
     print("\nFULL CYCLE LOAD TEST — 5 CONCURRENT CUSTOMERS\n" + "=" * 65)
     print("| Customer | Domain | Items | Verified | Export | Latency p50 | Status |")
@@ -320,7 +325,7 @@ def report(results: list[Result]) -> None:
             print(f"  {count} requests limited: {reason}")
         if r.error:
             print(f"  FAILED during {r.phase}: {r.error}")
-    p95 = f"{sorted(scoring)[math.ceil(.95 * len(scoring)) - 1]:.1f} ms" if scoring else "n/a"
+    p95 = f"{p95_ms(scoring):.1f} ms" if scoring else "n/a"
     print(f"Total items scored: {sum(len(r.scored) for r in results)}")
     print(f"Total verifications: {sum(len(r.verified) for r in results)}")
     print(f"Scoring p50: {p50(scoring)}\nScoring p95: {p95} ({len(scoring)} successful batches)")
@@ -334,7 +339,7 @@ def test_full_cycle_load() -> None:
     if base:
         admin = os.environ.get("ADMIN_API_KEY")
         if not admin:
-            pytest.fail("Set ADMIN_API_KEY for the configured BASE_URL.")
+            raise AssertionError("Set ADMIN_API_KEY for the configured BASE_URL.")
         run_full_cycle(base.rstrip("/"), admin)
     else:
         subprocess.run(
@@ -357,3 +362,12 @@ def run_full_cycle(base: str, admin: str) -> None:
     failures = [f"{r.profile.name} ({r.phase}): {r.error}" for r in results if r.error]
     if failures:
         pytest.fail("\n".join(failures))
+    batches = [r.first_ms + r.second_ms for r in results]
+    assert all(len(customer) >= 2 for customer in batches)
+    overall = p95_ms([ms for customer in batches for ms in customer])
+    first = p95_ms([customer[0] for customer in batches])
+    last = p95_ms([customer[-1] for customer in batches])
+    # This is a local development gate around concurrent PostgreSQL startup,
+    # HTTP and fixture work; it is not the production entity-scoring SLA.
+    assert overall < 1500, f"Scoring batch p95 was {overall:.1f} ms (limit 1500 ms)"
+    assert last < 2 * first, f"Scoring batch p95 grew from {first:.1f} to {last:.1f} ms"

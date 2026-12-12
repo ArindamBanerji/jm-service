@@ -1,0 +1,1492 @@
+{
+  "43yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078F32. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.4,
+    "source": "jev"
+  },
+  "71yo M. presenting with chest pain / cardiac symptoms. ICD-10: I509I21. ESI 3 (Urgent). Vitals stable. Multiple procedures performed. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.65,
+    "source": "jev"
+  },
+  "89yo F. presenting with chest pain / cardiac symptoms. ICD-10: I480I99. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.79,
+    "source": "jev"
+  },
+  "54yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.67,
+    "source": "jev"
+  },
+  "36yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "64yo F. presenting with chest pain / cardiac symptoms. ICD-10: R001-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.72,
+    "source": "jev"
+  },
+  "78yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "42yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079O99. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.69,
+    "source": "jev"
+  },
+  "51yo F. presenting with chest pain / cardiac symptoms. ICD-10: I269-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.79,
+    "source": "jev"
+  },
+  "11yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078N18. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "54yo M. presenting with chest pain / cardiac symptoms. ICD-10: I200-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.77,
+    "source": "jev"
+  },
+  "25yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "8yo F. presenting with chest pain / cardiac symptoms. ICD-10: R002R51. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.41,
+    "source": "jev"
+  },
+  "62yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078R30. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.71,
+    "source": "jev"
+  },
+  "64yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079M79. ESI 2 (Emergent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "68yo F. presenting with chest pain / cardiac symptoms. ICD-10: I509-9. ESI 2 (Emergent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.79,
+    "source": "jev"
+  },
+  "50yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079R20. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.4,
+    "source": "jev"
+  },
+  "58yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.69,
+    "source": "jev"
+  },
+  "69yo M. presenting with chest pain / cardiac symptoms. ICD-10: I509-9. ESI 2 (Emergent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.81,
+    "source": "jev"
+  },
+  "78yo M. presenting with chest pain / cardiac symptoms. ICD-10: I200R79. ESI 2 (Emergent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.8,
+    "source": "jev"
+  },
+  "75yo M. presenting with chest pain / cardiac symptoms. ICD-10: R002-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.74,
+    "source": "jev"
+  },
+  "39yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078E87. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "31yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "74yo F. presenting with chest pain / cardiac symptoms. ICD-10: R002I10. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.77,
+    "source": "jev"
+  },
+  "90yo F. presenting with chest pain / cardiac symptoms. ICD-10: I213E11. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.82,
+    "source": "jev"
+  },
+  "22yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.26,
+    "source": "jev"
+  },
+  "63yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.72,
+    "source": "jev"
+  },
+  "68yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.72,
+    "source": "jev"
+  },
+  "39yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079I82. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.71,
+    "source": "jev"
+  },
+  "74yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078I48. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.75,
+    "source": "jev"
+  },
+  "32yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "19yo M. presenting with chest pain / cardiac symptoms. ICD-10: R002-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.48,
+    "source": "jev"
+  },
+  "89yo F. presenting with chest pain / cardiac symptoms. ICD-10: I499R53. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.56,
+    "source": "jev"
+  },
+  "24yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078R05. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.2,
+    "source": "jev"
+  },
+  "31yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079R07. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.35,
+    "source": "jev"
+  },
+  "19yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9.": {
+    "action": "escalate",
+    "confidence": 0.61,
+    "source": "jev"
+  },
+  "24yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079Z86. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "44yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "50yo F. presenting with chest pain / cardiac symptoms. ICD-10: R011R00. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "68yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9.": {
+    "action": "escalate",
+    "confidence": 0.83,
+    "source": "jev"
+  },
+  "38yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079R42. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "31yo F. presenting with chest pain / cardiac symptoms. ICD-10: I319I31. ESI 2 (Emergent).": {
+    "action": "escalate",
+    "confidence": 0.84,
+    "source": "jev"
+  },
+  "40yo F. presenting with chest pain / cardiac symptoms. ICD-10: I519R00. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "68yo F. presenting with chest pain / cardiac symptoms. ICD-10: R002R51. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.48,
+    "source": "jev"
+  },
+  "30yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.47,
+    "source": "jev"
+  },
+  "46yo F. presenting with chest pain / cardiac symptoms. ICD-10: R000T43. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "50yo M. presenting with chest pain / cardiac symptoms. ICD-10: I489I42. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "62yo M. presenting with chest pain / cardiac symptoms. ICD-10: I489R03. ESI 2 (Emergent).": {
+    "action": "escalate",
+    "confidence": 0.87,
+    "source": "jev"
+  },
+  "65yo M. presenting with chest pain / cardiac symptoms. ICD-10: I498R55. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.77,
+    "source": "jev"
+  },
+  "50yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "31yo M. presenting with chest pain / cardiac symptoms. ICD-10: R002I10. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "41yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "92yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.56,
+    "source": "jev"
+  },
+  "57yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "42yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.58,
+    "source": "jev"
+  },
+  "65yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079R07. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "43yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.7,
+    "source": "jev"
+  },
+  "65yo F. presenting with chest pain / cardiac symptoms. ICD-10: I489E11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.51,
+    "source": "jev"
+  },
+  "47yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "37yo M. presenting with chest pain / cardiac symptoms. ICD-10: I509E11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.44,
+    "source": "jev"
+  },
+  "52yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079I45. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.44,
+    "source": "jev"
+  },
+  "18yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.47,
+    "source": "jev"
+  },
+  "88yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "42yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079R00.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "40yo M. presenting with chest pain / cardiac symptoms. ICD-10: I499-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.75,
+    "source": "jev"
+  },
+  "59yo F. presenting with chest pain / cardiac symptoms. ICD-10: I489R55. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.78,
+    "source": "jev"
+  },
+  "86yo M. presenting with chest pain / cardiac symptoms. ICD-10: I508-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "67yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.72,
+    "source": "jev"
+  },
+  "42yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.71,
+    "source": "jev"
+  },
+  "34yo M. presenting with chest pain / cardiac symptoms. ICD-10: R079R42. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "74yo F. presenting with chest pain / cardiac symptoms. ICD-10: R078I47. ESI 3 (Urgent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "82yo F. presenting with chest pain / cardiac symptoms. ICD-10: I489-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.82,
+    "source": "jev"
+  },
+  "31yo F. presenting with chest pain / cardiac symptoms. ICD-10: R079F41. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "23yo M. presenting with chest pain / cardiac symptoms. ICD-10: R078H60. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "33yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J181-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.67,
+    "source": "jev"
+  },
+  "73yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J189J96. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "3yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J029-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "48yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J209-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "70yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R040-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "6yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J454Z20. ESI 1 (Immediate). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.84,
+    "source": "jev"
+  },
+  "65yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R060I31. ESI 2 (Emergent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.7,
+    "source": "jev"
+  },
+  "82yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J449I10. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.73,
+    "source": "jev"
+  },
+  "2yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J050-9.": {
+    "action": "escalate",
+    "confidence": 0.84,
+    "source": "jev"
+  },
+  "78yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J441-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.4,
+    "source": "jev"
+  },
+  "6yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J039-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.59,
+    "source": "jev"
+  },
+  "16yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J069-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "65yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J441R07. Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.68,
+    "source": "jev"
+  },
+  "5yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J020Z20. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "12yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R066-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.61,
+    "source": "jev"
+  },
+  "31yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J208-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "80yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J80-B97. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.52,
+    "source": "jev"
+  },
+  "Patient. presenting with respiratory distress / breathing difficulty. ICD-10: J210-9.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "22yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J028-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.56,
+    "source": "jev"
+  },
+  "90yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J40-J98. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.44,
+    "source": "jev"
+  },
+  "6yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J459J02. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "6yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J452-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "20yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J029Z20. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.57,
+    "source": "jev"
+  },
+  "84yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R060I10. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.4,
+    "source": "jev"
+  },
+  "37yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J209-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "45yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J36-F17. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "22yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J039R07. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "74yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J189N39. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.73,
+    "source": "jev"
+  },
+  "62yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J189Z20. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "3yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J069-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "93yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J449J45. ESI 1 (Immediate). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.89,
+    "source": "jev"
+  },
+  "80yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J441R06. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "35yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J960-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.66,
+    "source": "jev"
+  },
+  "7yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J459-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "Patient. presenting with respiratory distress / breathing difficulty. ICD-10: J069-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "55yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J069Z20. ESI 5 (Nonurgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.13,
+    "source": "jev"
+  },
+  "16yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J029-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "23yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J028-9. ESI 4 (Semi-urgent). Arrived by ambulance. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.23,
+    "source": "jev"
+  },
+  "77yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J441-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.69,
+    "source": "jev"
+  },
+  "18yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R060R06. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.57,
+    "source": "jev"
+  },
+  "3yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J050B97.": {
+    "action": "escalate",
+    "confidence": 0.84,
+    "source": "jev"
+  },
+  "79yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R060-9.": {
+    "action": "escalate",
+    "confidence": 0.87,
+    "source": "jev"
+  },
+  "24yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R059R09. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.26,
+    "source": "jev"
+  },
+  "67yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J069-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "6yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J069R05. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "61yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R060-9. Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.69,
+    "source": "jev"
+  },
+  "Patient. presenting with respiratory distress / breathing difficulty. ICD-10: J069R05. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.5,
+    "source": "jev"
+  },
+  "45yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R042H91. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.67,
+    "source": "jev"
+  },
+  "6yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J989-9.": {
+    "action": "escalate",
+    "confidence": 0.84,
+    "source": "jev"
+  },
+  "2yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J210-9. ESI 4 (Semi-urgent).": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "58yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J459-9. ESI 3 (Urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "63yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R040-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "58yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R05-R43. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "82yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J949Z95. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.76,
+    "source": "jev"
+  },
+  "42yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J069Z11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "64yo F. presenting with respiratory distress / breathing difficulty. ICD-10: R05-R53. ESI 3 (Urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "23yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J989J69. ESI 2 (Emergent). Arrived by ambulance.": {
+    "action": "escalate",
+    "confidence": 0.86,
+    "source": "jev"
+  },
+  "89yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R060R09.": {
+    "action": "escalate",
+    "confidence": 0.9,
+    "source": "jev"
+  },
+  "51yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R060J20. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "21yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J459-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.26,
+    "source": "jev"
+  },
+  "37yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J441Z11. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.59,
+    "source": "jev"
+  },
+  "93yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J168-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.8,
+    "source": "jev"
+  },
+  "55yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J189J11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.35,
+    "source": "jev"
+  },
+  "26yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J441R91. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.61,
+    "source": "jev"
+  },
+  "2yo M. presenting with respiratory distress / breathing difficulty. ICD-10: R05-R09. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "63yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J029-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.65,
+    "source": "jev"
+  },
+  "15yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J029-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "17yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J019H66. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "32yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J029G43. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "4yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J029T18. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "76yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J949S22. ESI 3 (Urgent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "2yo M. presenting with respiratory distress / breathing difficulty. ICD-10: J210R50. ESI 4 (Semi-urgent).": {
+    "action": "escalate",
+    "confidence": 0.4,
+    "source": "jev"
+  },
+  "93yo F. presenting with respiratory distress / breathing difficulty. ICD-10: J459J30. ESI 3 (Urgent). Vitals stable. Multiple procedures performed.": {
+    "action": "escalate",
+    "confidence": 0.51,
+    "source": "jev"
+  },
+  "Patient. presenting with respiratory distress / breathing difficulty. ICD-10: J069J20.": {
+    "action": "escalate",
+    "confidence": 0.78,
+    "source": "jev"
+  },
+  "67yo F. presenting with neurological symptoms. ICD-10: G459-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.78,
+    "source": "jev"
+  },
+  "80yo F. presenting with neurological symptoms. ICD-10: R569N39. ESI 2 (Emergent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.75,
+    "source": "jev"
+  },
+  "12yo M. presenting with neurological symptoms. ICD-10: R259-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "46yo F. presenting with neurological symptoms. ICD-10: R208-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "28yo F. presenting with neurological symptoms. ICD-10: G891E87. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.58,
+    "source": "jev"
+  },
+  "71yo F. presenting with neurological symptoms. ICD-10: R42-R51. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.37,
+    "source": "jev"
+  },
+  "62yo M. presenting with neurological symptoms. ICD-10: R418J18. ESI 2 (Emergent).": {
+    "action": "escalate",
+    "confidence": 0.8,
+    "source": "jev"
+  },
+  "59yo M. presenting with neurological symptoms. ICD-10: R55-K56. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "34yo F. presenting with neurological symptoms. ICD-10: R55-E87.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "62yo F. presenting with neurological symptoms. ICD-10: G438-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.71,
+    "source": "jev"
+  },
+  "12yo F. presenting with neurological symptoms. ICD-10: R220-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.55,
+    "source": "jev"
+  },
+  "38yo F. presenting with neurological symptoms. ICD-10: R42--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "28yo F. presenting with neurological symptoms. ICD-10: G892R10. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.35,
+    "source": "jev"
+  },
+  "31yo M. presenting with neurological symptoms. ICD-10: R519-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "36yo M. presenting with neurological symptoms. ICD-10: R55--9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "53yo F. presenting with neurological symptoms. ICD-10: R519R11. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "29yo F. presenting with neurological symptoms. ICD-10: R569-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "61yo F. presenting with neurological symptoms. ICD-10: R200R20.": {
+    "action": "escalate",
+    "confidence": 0.58,
+    "source": "jev"
+  },
+  "48yo M. presenting with neurological symptoms. ICD-10: R519H57. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "46yo F. presenting with neurological symptoms. ICD-10: R42-T86. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "58yo M. presenting with neurological symptoms. ICD-10: R569-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "33yo M. presenting with neurological symptoms. ICD-10: R42-R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "77yo F. presenting with neurological symptoms. ICD-10: R269G93. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.45,
+    "source": "jev"
+  },
+  "93yo M. presenting with neurological symptoms. ICD-10: R418U07. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "40yo M. presenting with neurological symptoms. ICD-10: R42--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.46,
+    "source": "jev"
+  },
+  "43yo F. presenting with neurological symptoms. ICD-10: R55--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.45,
+    "source": "jev"
+  },
+  "62yo F. presenting with neurological symptoms. ICD-10: R519-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.34,
+    "source": "jev"
+  },
+  "42yo F. presenting with neurological symptoms. ICD-10: R42-R00. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.49,
+    "source": "jev"
+  },
+  "46yo M. presenting with neurological symptoms. ICD-10: R519R53.": {
+    "action": "escalate",
+    "confidence": 0.52,
+    "source": "jev"
+  },
+  "34yo M. presenting with neurological symptoms. ICD-10: R519-9. ESI 4 (Semi-urgent). Arrived by ambulance. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "30yo M. presenting with neurological symptoms. ICD-10: R569Z91. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "73yo F. presenting with neurological symptoms. ICD-10: G459T40. ESI 3 (Urgent).": {
+    "action": "escalate",
+    "confidence": 0.64,
+    "source": "jev"
+  },
+  "32yo F. presenting with neurological symptoms. ICD-10: R203M54. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "33yo M. presenting with neurological symptoms. ICD-10: R21-S80. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "86yo F. presenting with neurological symptoms. ICD-10: R55-E83. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.41,
+    "source": "jev"
+  },
+  "48yo F. presenting with neurological symptoms. ICD-10: G560R03. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.25,
+    "source": "jev"
+  },
+  "57yo F. presenting with neurological symptoms. ICD-10: R42-Z86. ESI 3 (Urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "67yo F. presenting with neurological symptoms. ICD-10: R418-9. ESI 3 (Urgent).": {
+    "action": "escalate",
+    "confidence": 0.45,
+    "source": "jev"
+  },
+  "26yo M. presenting with neurological symptoms. ICD-10: G442-9. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "27yo F. presenting with neurological symptoms. ICD-10: G409R56. Arrived by ambulance. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.79,
+    "source": "jev"
+  },
+  "54yo M. presenting with neurological symptoms. ICD-10: R569F10. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.71,
+    "source": "jev"
+  },
+  "39yo F. presenting with neurological symptoms. ICD-10: G439R42. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "26yo F. presenting with neurological symptoms. ICD-10: R55-N30. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "74yo M. presenting with neurological symptoms. ICD-10: R410A41. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.43,
+    "source": "jev"
+  },
+  "85yo F. presenting with neurological symptoms. ICD-10: R55--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.6,
+    "source": "jev"
+  },
+  "18yo F. presenting with neurological symptoms. ICD-10: R55-I49. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.61,
+    "source": "jev"
+  },
+  "76yo M. presenting with neurological symptoms. ICD-10: R418N28. ESI 2 (Emergent).": {
+    "action": "escalate",
+    "confidence": 0.81,
+    "source": "jev"
+  },
+  "1yo F. presenting with neurological symptoms. ICD-10: R560B34.": {
+    "action": "escalate",
+    "confidence": 0.77,
+    "source": "jev"
+  },
+  "18yo F. presenting with neurological symptoms. ICD-10: R569-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "55yo F. presenting with neurological symptoms. ICD-10: R519-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "37yo F. presenting with neurological symptoms. ICD-10: R55--9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "3yo F. presenting with neurological symptoms. ICD-10: R21--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.57,
+    "source": "jev"
+  },
+  "55yo F. presenting with neurological symptoms. ICD-10: R42-H93. ESI 4 (Semi-urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.31,
+    "source": "jev"
+  },
+  "21yo M. presenting with neurological symptoms. ICD-10: R42-R19. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.5,
+    "source": "jev"
+  },
+  "26yo F. presenting with neurological symptoms. ICD-10: R519R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "25yo M. presenting with neurological symptoms. ICD-10: R42-Z86. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "61yo F. presenting with neurological symptoms. ICD-10: R418-9. ESI 1 (Immediate).": {
+    "action": "escalate",
+    "confidence": 0.93,
+    "source": "jev"
+  },
+  "39yo F. presenting with neurological symptoms. ICD-10: G971-9. ESI 3 (Urgent).": {
+    "action": "escalate",
+    "confidence": 0.43,
+    "source": "jev"
+  },
+  "65yo F. presenting with neurological symptoms. ICD-10: G439E87. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "54yo M. presenting with neurological symptoms. ICD-10: R42-R91. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "65yo F. presenting with neurological symptoms. ICD-10: R21-I48. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "66yo M. presenting with neurological symptoms. ICD-10: R55-R06. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.68,
+    "source": "jev"
+  },
+  "25yo M. presenting with neurological symptoms. ICD-10: R519R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "59yo M. presenting with neurological symptoms. ICD-10: R519H53. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.56,
+    "source": "jev"
+  },
+  "16yo M. presenting with neurological symptoms. ICD-10: R55--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.48,
+    "source": "jev"
+  },
+  "81yo F. presenting with neurological symptoms. ICD-10: G20-R29. ESI 3 (Urgent).": {
+    "action": "escalate",
+    "confidence": 0.52,
+    "source": "jev"
+  },
+  "57yo M. presenting with neurological symptoms. ICD-10: R519S00. ESI 2 (Emergent).": {
+    "action": "escalate",
+    "confidence": 0.8,
+    "source": "jev"
+  },
+  "61yo F. presenting with neurological symptoms. ICD-10: G439H57. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.73,
+    "source": "jev"
+  },
+  "75yo F. presenting with neurological symptoms. ICD-10: R270E53. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.7,
+    "source": "jev"
+  },
+  "27yo F. presenting with neurological symptoms. ICD-10: R21--9. ESI 3 (Urgent).": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "29yo F. presenting with neurological symptoms. ICD-10: R519R25. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "40yo F. presenting with neurological symptoms. ICD-10: R21--9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.41,
+    "source": "jev"
+  },
+  "42yo F. presenting with neurological symptoms. ICD-10: G438F32. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.38,
+    "source": "jev"
+  },
+  "37yo M. presenting with neurological symptoms. ICD-10: G439-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.43,
+    "source": "jev"
+  },
+  "83yo F. presenting with neurological symptoms. ICD-10: R42-D72. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.73,
+    "source": "jev"
+  },
+  "46yo F. presenting with abdominal pain / GI symptoms. ICD-10: R109R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "62yo F. presenting with abdominal pain / GI symptoms. ICD-10: K112D64. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.26,
+    "source": "jev"
+  },
+  "28yo F. presenting with abdominal pain / GI symptoms. ICD-10: K358-9. Vitals stable. Troponin ordered.": {
+    "action": "monitor",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "32yo M. presenting with abdominal pain / GI symptoms. ICD-10: R109K52. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "31yo M. presenting with abdominal pain / GI symptoms. ICD-10: R108K21. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "42yo M. presenting with abdominal pain / GI symptoms. ICD-10: R112-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "79yo M. presenting with abdominal pain / GI symptoms. ICD-10: R112R19. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.27,
+    "source": "jev"
+  },
+  "86yo M. presenting with abdominal pain / GI symptoms. ICD-10: K590Z95. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.32,
+    "source": "jev"
+  },
+  "70yo M. presenting with abdominal pain / GI symptoms. ICD-10: K566-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "22yo F. presenting with abdominal pain / GI symptoms. ICD-10: R109R11. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "47yo F. presenting with abdominal pain / GI symptoms. ICD-10: K529R07. Vitals stable. Troponin ordered. Multiple procedures performed.": {
+    "action": "monitor",
+    "confidence": 0.39,
+    "source": "jev"
+  },
+  "66yo M. presenting with abdominal pain / GI symptoms. ICD-10: R109N39. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "57yo M. presenting with abdominal pain / GI symptoms. ICD-10: K210E87. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.22,
+    "source": "jev"
+  },
+  "84yo M. presenting with abdominal pain / GI symptoms. ICD-10: K566N17. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.41,
+    "source": "jev"
+  },
+  "46yo F. presenting with abdominal pain / GI symptoms. ICD-10: R131R06. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "61yo F. presenting with abdominal pain / GI symptoms. ICD-10: R101-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "20yo F. presenting with abdominal pain / GI symptoms. ICD-10: R111-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "12yo M. presenting with abdominal pain / GI symptoms. ICD-10: R101-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "75yo M. presenting with abdominal pain / GI symptoms. ICD-10: K613R78. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.29,
+    "source": "jev"
+  },
+  "57yo M. presenting with abdominal pain / GI symptoms. ICD-10: R101-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "90yo M. presenting with abdominal pain / GI symptoms. ICD-10: K219N40. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "69yo F. presenting with abdominal pain / GI symptoms. ICD-10: R108G89. ESI 5 (Nonurgent). Vitals stable.": {
+    "action": "discharge",
+    "confidence": 0.09,
+    "source": "jev"
+  },
+  "16yo F. presenting with abdominal pain / GI symptoms. ICD-10: K297K59. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.49,
+    "source": "jev"
+  },
+  "8yo F. presenting with abdominal pain / GI symptoms. ICD-10: K358-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.53,
+    "source": "jev"
+  },
+  "1yo M. presenting with abdominal pain / GI symptoms. ICD-10: R197-9.": {
+    "action": "escalate",
+    "confidence": 0.35,
+    "source": "jev"
+  },
+  "51yo F. presenting with abdominal pain / GI symptoms. ICD-10: R110R07. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.49,
+    "source": "jev"
+  },
+  "22yo M. presenting with abdominal pain / GI symptoms. ICD-10: R109-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.16,
+    "source": "jev"
+  },
+  "48yo M. presenting with abdominal pain / GI symptoms. ICD-10: K519ZZZ. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "79yo M. presenting with abdominal pain / GI symptoms. ICD-10: K625Z79. ESI 3 (Urgent). Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.48,
+    "source": "jev"
+  },
+  "12yo F. presenting with abdominal pain / GI symptoms. ICD-10: R103-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.15,
+    "source": "jev"
+  },
+  "28yo M. presenting with abdominal pain / GI symptoms. ICD-10: K501E43. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "65yo F. presenting with abdominal pain / GI symptoms. ICD-10: K579Z87. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "46yo F. presenting with abdominal pain / GI symptoms. ICD-10: K642-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "70yo F. presenting with abdominal pain / GI symptoms. ICD-10: K644-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.26,
+    "source": "jev"
+  },
+  "49yo F. presenting with abdominal pain / GI symptoms. ICD-10: K567I88. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.22,
+    "source": "jev"
+  },
+  "7yo M. presenting with abdominal pain / GI symptoms. ICD-10: K112-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "26yo M. presenting with abdominal pain / GI symptoms. ICD-10: K859F32. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "40yo F. presenting with abdominal pain / GI symptoms. ICD-10: R102L29. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "70yo F. presenting with abdominal pain / GI symptoms. ICD-10: K625-9. Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.33,
+    "source": "jev"
+  },
+  "85yo M. presenting with abdominal pain / GI symptoms. ICD-10: K625E78. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.36,
+    "source": "jev"
+  },
+  "69yo F. presenting with abdominal pain / GI symptoms. ICD-10: K590-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.23,
+    "source": "jev"
+  },
+  "43yo M. presenting with abdominal pain / GI symptoms. ICD-10: K703E87. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "Patient. presenting with abdominal pain / GI symptoms. ICD-10: R197L22. ESI 5 (Nonurgent).": {
+    "action": "discharge",
+    "confidence": 0.07,
+    "source": "jev"
+  },
+  "38yo M. presenting with abdominal pain / GI symptoms. ICD-10: K644-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.2,
+    "source": "jev"
+  },
+  "34yo F. presenting with abdominal pain / GI symptoms. ICD-10: R109-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "34yo F. presenting with abdominal pain / GI symptoms. ICD-10: K651Z86. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.54,
+    "source": "jev"
+  },
+  "25yo M. presenting with abdominal pain / GI symptoms. ICD-10: R101-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "42yo F. presenting with abdominal pain / GI symptoms. ICD-10: R112J02. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "38yo F. presenting with abdominal pain / GI symptoms. ICD-10: R111R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "65yo M. presenting with abdominal pain / GI symptoms. ICD-10: R197M25. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.24,
+    "source": "jev"
+  },
+  "26yo F. presenting with abdominal pain / GI symptoms. ICD-10: R111F12. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "24yo F. presenting with abdominal pain / GI symptoms. ICD-10: K922-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.48,
+    "source": "jev"
+  },
+  "50yo M. presenting with abdominal pain / GI symptoms. ICD-10: R197A04. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.2,
+    "source": "jev"
+  },
+  "59yo F. presenting with abdominal pain / GI symptoms. ICD-10: R108R11. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.21,
+    "source": "jev"
+  },
+  "70yo F. presenting with abdominal pain / GI symptoms. ICD-10: K703R57. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.67,
+    "source": "jev"
+  },
+  "19yo F. presenting with abdominal pain / GI symptoms. ICD-10: R108-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "68yo M. presenting with abdominal pain / GI symptoms. ICD-10: R101R18. ESI 3 (Urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.35,
+    "source": "jev"
+  },
+  "2yo M. presenting with abdominal pain / GI symptoms. ICD-10: K529-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.41,
+    "source": "jev"
+  },
+  "34yo F. presenting with abdominal pain / GI symptoms. ICD-10: R112K31. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "26yo M. presenting with abdominal pain / GI symptoms. ICD-10: K590F17. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "69yo M. presenting with abdominal pain / GI symptoms. ICD-10: K353K35. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.3,
+    "source": "jev"
+  },
+  "32yo M. presenting with abdominal pain / GI symptoms. ICD-10: K37-K35. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "33yo F. presenting with abdominal pain / GI symptoms. ICD-10: K802-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.19,
+    "source": "jev"
+  },
+  "48yo F. presenting with abdominal pain / GI symptoms. ICD-10: R112E86. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.2,
+    "source": "jev"
+  },
+  "4yo M. presenting with abdominal pain / GI symptoms. ICD-10: K529E86. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.47,
+    "source": "jev"
+  },
+  "46yo F. presenting with abdominal pain / GI symptoms. ICD-10: K529-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.18,
+    "source": "jev"
+  },
+  "43yo F. presenting with abdominal pain / GI symptoms. ICD-10: R109Z87. ESI 4 (Semi-urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.13,
+    "source": "jev"
+  },
+  "42yo M. presenting with abdominal pain / GI symptoms. ICD-10: K37--9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.2,
+    "source": "jev"
+  },
+  "9yo M. presenting with abdominal pain / GI symptoms. ICD-10: K590I88. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.16,
+    "source": "jev"
+  },
+  "1yo F. presenting with abdominal pain / GI symptoms. ICD-10: K529-9. ESI 4 (Semi-urgent).": {
+    "action": "monitor",
+    "confidence": 0.14,
+    "source": "jev"
+  },
+  "10yo F. presenting with abdominal pain / GI symptoms. ICD-10: R111-9. Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.17,
+    "source": "jev"
+  },
+  "14yo M. presenting with abdominal pain / GI symptoms. ICD-10: R109-9. ESI 3 (Urgent). Vitals stable.": {
+    "action": "monitor",
+    "confidence": 0.16,
+    "source": "jev"
+  },
+  "67yo F. presenting with abdominal pain / GI symptoms. ICD-10: K566-9. ESI 2 (Emergent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.63,
+    "source": "jev"
+  },
+  "55yo F. presenting with abdominal pain / GI symptoms. ICD-10: R109M54. ESI 3 (Urgent). Vitals stable. Significant comorbidity burden.": {
+    "action": "escalate",
+    "confidence": 0.28,
+    "source": "jev"
+  },
+  "68yo F. presenting with abdominal pain / GI symptoms. ICD-10: R101R10. ESI 3 (Urgent). Vitals stable.": {
+    "action": "escalate",
+    "confidence": 0.24,
+    "source": "jev"
+  }
+}

@@ -18,6 +18,8 @@ Endpoints:
 from __future__ import annotations
 
 import json
+import logging
+import re
 from math import isfinite
 import asyncio
 import hashlib
@@ -31,11 +33,13 @@ from dakshineshwari_common.egress import no_egress
 from pathlib import Path
 from contextlib import asynccontextmanager, closing, contextmanager
 
-from fastapi import FastAPI, HTTPException, Header, Depends, Request
+from fastapi import FastAPI, HTTPException, Header, Depends, Query, Request
+from starlette.types import Scope
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from media_intake import MediaIntake
+from safety.preprocessor import validate_factor_names
 from cryptography.fernet import Fernet
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
@@ -62,7 +66,7 @@ from scheduler import scheduler_loop
 from webhook_router import router as webhook_router
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from rate_limit import RateLimitHeaders, limiter
+from rate_limit import RateLimitHeaders, admit_routed_request, charge_request, limiter, warn_if_process_local
 
 
 # ─── Database (SQLite — swap for Postgres in R2) ─────────────────
@@ -127,6 +131,8 @@ def get_db(*, write: bool = False):
     conn.row_factory = sqlite3.Row
     try:
         if write:
+            # Legacy SQLite has one writer across tenants and domains. Score and
+            # learn hold it across snapshot read, calculation and replacement.
             conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.commit()
@@ -174,9 +180,16 @@ class CreateDomainRequest(BaseModel):
         description="Optional per-factor [min, max] ranges for normalization. Defaults to [0, 1].",
     )
 
+    @field_validator("factors")
+    @classmethod
+    def safe_factor_names(cls, names: list[str]) -> list[str]:
+        validate_factor_names(names)
+        return names
+
     @field_validator("factor_ranges")
     @classmethod
     def valid_factor_ranges(cls, ranges: dict[str, list[float]]) -> dict[str, list[float]]:
+        validate_factor_names(ranges)
         for name, bounds in ranges.items():
             if len(bounds) != 2 or not all(isfinite(value) for value in bounds) or bounds[0] > bounds[1]:
                 raise ValueError("Factor ranges must contain two ordered finite numbers")
@@ -335,6 +348,7 @@ async def _admit_journals(withdrawal_path: Path) -> None:
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     validate_production_config()
+    warn_if_process_local()
     init_db()
     application.state.withdrawal_journal = journal_path(DB_PATH)
     await _admit_journals(application.state.withdrawal_journal)
@@ -368,6 +382,7 @@ if _sentry_dsn and not no_egress():
 
 app = FastAPI(
     title="Judgment Memory API",
+    dependencies=[Depends(admit_routed_request)],
     description=(
         "Decision intelligence that compounds. "
         "Score decisions → learn from outcomes → watch accuracy improve automatically.\n\n"
@@ -448,6 +463,18 @@ def get_tenant(x_api_key: str = Header(..., description="Your API key from /regi
     return digest
 
 
+def legacy_tenant(request: Request, x_api_key: str = Header(...)) -> str:
+    try:
+        tenant = get_tenant(x_api_key)
+    except HTTPException:
+        if limiter.enabled:
+            charge_request(request, None, None)
+        raise
+    if limiter.enabled:
+        charge_request(request, tenant, "trial")
+    return tenant
+
+
 # ─── Engine loader ───────────────────────────────────────────────
 
 def load_engine(db: sqlite3.Connection, domain_id: str, tenant_key: str):
@@ -491,7 +518,11 @@ def validate_score_input(req: ScoreRequest, engine) -> dict[str, float]:
             f"Unknown factors: {sorted(unknown)}. Valid: {config.factors}"
         )
 
-    # Clamp values to [0, 1]
+    if any(not isfinite(value) for value in req.factors.values()):
+        logging.getLogger(__name__).warning("Rejected non-finite legacy score factor")
+        raise HTTPException(422, "Factors must be finite")
+
+    # Clamp finite values to [0, 1]
     clamped = {}
     for k, v in req.factors.items():
         clamped[k] = max(0.0, min(1.0, float(v)))
@@ -582,7 +613,7 @@ def register_tenant(request: Request, req: RegisterRequest | None = None):
     tags=["Domains"],
     responses={422: {"model": ErrorResponse, "description": "Validation error"}},
 )
-def create_domain(req: CreateDomainRequest, tenant: str = Depends(get_tenant)):
+def create_domain(req: CreateDomainRequest, tenant: str = Depends(legacy_tenant)):
     """Create a new decision domain. Initializes centroids at the center of factor space."""
     from jm_core import JudgmentMemoryEngine, DomainConfig
 
@@ -619,12 +650,14 @@ def create_domain(req: CreateDomainRequest, tenant: str = Depends(get_tenant)):
 
 
 @app.get("/v1/domains", response_model=DomainListResponse, tags=["Domains"])
-def list_domains(request: Request, tenant: str = Depends(get_tenant)):
-    """List all domains for this tenant."""
+def list_domains(request: Request, tenant: str = Depends(legacy_tenant),
+                 limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
+    """List a stable page of domains for this tenant."""
     with get_db() as db:
         rows = db.execute(
-            "SELECT domain_id, config_json, created_at, updated_at FROM domains WHERE tenant_key = ?",
-            (tenant,),
+            "SELECT domain_id, config_json, created_at, updated_at FROM domains WHERE tenant_key = ? "
+            "ORDER BY created_at, domain_id LIMIT ? OFFSET ?",
+            (tenant, limit, offset),
         ).fetchall()
 
     return DomainListResponse(
@@ -651,7 +684,7 @@ def list_domains(request: Request, tenant: str = Depends(get_tenant)):
 )
 @limiter.limit("30/minute")
 def score_decision(request: Request, domain_id: str, req: ScoreRequest,
-                   tenant: str = Depends(get_tenant)):
+                   tenant: str = Depends(legacy_tenant)):
     """Score an input against the centroid geometry.
 
     Returns the recommended action and confidence. The decision_id in the
@@ -698,7 +731,7 @@ def score_decision(request: Request, domain_id: str, req: ScoreRequest,
         422: {"model": ErrorResponse, "description": "Invalid action"},
     },
 )
-def learn_outcome(domain_id: str, req: LearnRequest, tenant: str = Depends(get_tenant)):
+def learn_outcome(domain_id: str, req: LearnRequest, tenant: str = Depends(legacy_tenant)):
     """Learn from a verified outcome — updates the centroid.
 
     Call this after a human has verified the actual outcome of a decision.
@@ -748,7 +781,7 @@ def learn_outcome(domain_id: str, req: LearnRequest, tenant: str = Depends(get_t
     responses={404: {"model": ErrorResponse}},
 )
 def get_diagnostics(request: Request, domain_id: str,
-                    tenant: str = Depends(get_tenant)):
+                    tenant: str = Depends(legacy_tenant)):
     """Get noise fingerprint, conservation gate status, accuracy metrics, and state size.
 
     The noise fingerprint shows per-factor Welford variance (σ), which reveals
@@ -768,7 +801,7 @@ def get_diagnostics(request: Request, domain_id: str,
     responses={404: {"model": ErrorResponse}},
 )
 def export_state(request: Request, domain_id: str,
-                 tenant: str = Depends(get_tenant)):
+                 tenant: str = Depends(legacy_tenant)):
     """Export full engine state as JSON for backup or migration.
 
     The state includes all centroids, variance trackers, conservation gate state,
@@ -800,9 +833,20 @@ async def download_python_client() -> FileResponse:
 
 # Serve the built review UI after every API route. HashRouter keeps deep links
 # on the client so StaticFiles can serve a single index.html at the root.
+class FrontendFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        asset = Path(path)
+        if path in (".", "", "index.html") or asset.name == "index.html":
+            response.headers["Cache-Control"] = "no-cache"
+        elif asset.parts[:1] == ("assets",) and re.search(r"-[A-Za-z0-9_-]{8,}\.[^.]+$", asset.name):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
 if frontend_dist.is_dir():
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
+    app.mount("/", FrontendFiles(directory=frontend_dist, html=True), name="frontend")
 
 
 # ─── Run ─────────────────────────────────────────────────────────

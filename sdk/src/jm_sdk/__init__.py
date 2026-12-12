@@ -8,9 +8,12 @@ from .errors import (
     JMForbiddenError, JMNotFoundError, JMQuotaError, JMRateLimitError,
     JMServerError, JMTimeoutError, JMValidationError,
 )
+from .local import EntityStore, LocalEntityStore
 from .models import (
-    Gate, GateView, Jev, LedgerEntry, Page, Ranked, Reference, Score,
-    Space, SpaceConfig, Usage, Verification,
+    Entity, EntityBatchResult, EntityConfig, EntityLink, EntityMap, EntityPage,
+    EntityPatch, EntityType, Gate, GateView, Jev, LedgerEntry, Page, Ranked,
+    Reference, Score, Space, SpaceConfig, TimelineEvent, TimelinePage, Usage,
+    Verification,
 )
 
 __all__ = [
@@ -18,5 +21,7 @@ __all__ = [
     "JMForbiddenError", "JMNotFoundError", "JMConflictError", "JMValidationError",
     "JMRateLimitError", "JMServerError", "JMConnectionError", "JMTimeoutError",
     "Reference", "SpaceConfig", "Space", "Ranked", "Score", "Gate", "GateView",
-    "Verification", "Jev", "Usage", "LedgerEntry", "Page",
+    "EntityType", "Entity", "EntityPatch", "EntityPage", "TimelineEvent", "TimelinePage",
+    "EntityConfig", "EntityMap", "EntityLink", "EntityBatchResult", "Verification",
+    "Jev", "Usage", "LedgerEntry", "Page", "LocalEntityStore", "EntityStore",
 ]

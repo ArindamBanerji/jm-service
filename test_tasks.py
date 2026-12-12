@@ -14,7 +14,8 @@ from starlette.testclient import TestClient
 
 from db.connection import enable_sqlite_foreign_keys, get_db
 from db.models import ApiKey, Base, Domain, Engine, LabelLog
-from labeling_router import autonomy_router, router
+from labeling_router import autonomy_router, project_labels_router, router
+from projects_router import router as projects_router
 
 
 @contextmanager
@@ -59,6 +60,8 @@ def open_tasks_client(tmp_path):
     app.state.session_factory = factory
     app.include_router(router)
     app.include_router(autonomy_router)
+    app.include_router(project_labels_router)
+    app.include_router(projects_router)
     app.dependency_overrides[get_db] = test_db
     try:
         with TestClient(app, headers={"X-Api-Key": "tasks-key"}) as client:
@@ -106,18 +109,38 @@ def add_schema_category(client, category="CONDITION"):
     asyncio.run(update())
 
 
+def consented_project(client):
+    project = client.post("/v1/projects", json={
+        "name": "Medical", "public_domain_id": "medical", "factors": ["quality", "difficulty"],
+        "categories": ["MEDICATION"], "actions": ["approve", "reject"]})
+    assert project.status_code == 201, project.text
+    project_id = project.json()["id"]
+    consent = client.patch(f"/v1/projects/{project_id}/consent", json={"content_consent": True})
+    assert consent.status_code == 200 and consent.json()["content_consent"] is True
+    return project_id
+
+
+def upload_retained(client, project_id, label_id):
+    return client.post(f"/v1/projects/{project_id}/labels/batch?include_text=true", json={
+        "request_key": "keep-" + label_id, "items": [{"label_id": label_id, "category": "MEDICATION",
+        "text": "Aspirin appears in the list.", "factors": {"quality": .8, "difficulty": .2}}]})
+
+
 def test_text_task_waits_for_classification(client):
+    project_id = consented_project(client)
     response = task(client)
     assert response.status_code == 201, response.text
     assert response.json() == {"label_id": "item-1", "status": "pending_classification", "category": None}
     row = detail(client).json()
-    assert row["text"] == "Aspirin appears in the list."
+    assert row["text"] is None
     assert row["confidence"] is None and row["factors"] == {}
     assert client.get("/v1/labels/medical/pending").json() == []
     token = row["revision_id"]
     first = relabel(client, token, "MEDICATION")
     assert first.status_code == 200, first.text
     assert detail(client).json()["status"] == "scored"
+    assert upload_retained(client, project_id, "consented").status_code == 200
+    assert detail(client, "consented").json()["text"] == "Aspirin appears in the list."
 
 
 def test_text_task_with_category_scores_once(client):
@@ -182,7 +205,8 @@ def test_relabel_missing_label_is_not_found(client):
 
 
 def test_task_and_relabel_are_tenant_scoped(client):
-    assert task(client, category="MEDICATION").status_code == 201
+    project_id = consented_project(client)
+    assert upload_retained(client, project_id, "item-1").status_code == 200
     token = detail(client).json()["revision_id"]
     async def other_key():
         async with client.app.state.session_factory() as session:

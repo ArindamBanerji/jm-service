@@ -17,6 +17,18 @@ async def test_dlj_rate_limit_applied(wire) -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("method,suffix", [("GET", ""), ("POST", "/labels/batch")])
+async def test_anonymous_projects_share_route_budget(wire, method, suffix) -> None:
+    headers = {"X-Api-Key": "invalid"}
+    for remaining, project in [(59, "00000000-0000-4000-8000-000000000001"),
+                               (58, "00000000-0000-4000-8000-000000000002")]:
+        response = await wire.client.request(method, f"/v1/projects/{project}{suffix}",
+                                             headers=headers, json={} if suffix else None)
+        assert response.status_code == 401
+        assert int(response.headers["x-ratelimit-remaining"]) == remaining
+
+
+@pytest.mark.anyio
 async def test_dlj_rate_limit_headers(wire) -> None:
     response = await wire.client.get("/v1/projects")
     assert response.status_code == 200
@@ -64,7 +76,7 @@ async def test_dlj_media_route_invalid_keys_share_ip_budget(wire) -> None:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("tier,expected", [
-    ("starter", 60), ("professional", 300), ("business", 600), ("scale", 1200),
+    ("starter", 60), ("professional", 300), ("business", 600), ("scale", 1200), ("enterprise", 600),
 ])
 async def test_dlj_rate_limit_per_tier(wire, tier: str, expected: int) -> None:
     digest = hashlib.sha256(wire.client.headers["x-api-key"].encode()).hexdigest()

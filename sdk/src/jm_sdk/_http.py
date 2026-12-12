@@ -35,7 +35,9 @@ class _HTTP:
 
     def request(self, method: str, path: str, *, json: Any = None,
                 params: dict[str, Any] | None = None,
-                idempotency_key: str | None = None) -> dict[str, Any]:
+                idempotency_key: str | None = None,
+                allow_empty: bool = False,
+                allow_list: bool = False) -> Any:
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
         for attempt in range(self.max_retries + 1):
             try:
@@ -52,10 +54,16 @@ class _HTTP:
                 continue
             log.debug("jm-service %s %s returned %d", method, path, response.status_code)
             if response.is_success:
+                if not response.content:
+                    if allow_empty:
+                        return {}
+                    raise JMError("Empty JSON response")
                 try:
                     body = response.json()
                 except ValueError as exc:
                     raise JMError("Invalid JSON response") from exc
+                if allow_list and isinstance(body, list):
+                    return body
                 if not isinstance(body, dict):
                     raise JMError("Unexpected JSON response")
                 return body

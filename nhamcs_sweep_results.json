@@ -1,0 +1,163 @@
+{
+  "feature_ranking": [
+    [
+      "comorbidity_load",
+      0.07688466828070539
+    ],
+    [
+      "time_since_onset",
+      0.07476354682761133
+    ],
+    [
+      "age_normalized",
+      0.06295268752689864
+    ],
+    [
+      "acuity_composite",
+      0.046276008402571955
+    ],
+    [
+      "vitals_deviation",
+      0.045107163911326964
+    ],
+    [
+      "num_providers",
+      0.03566793873541574
+    ],
+    [
+      "num_medications",
+      0.02566387234399392
+    ],
+    [
+      "vitals_stability",
+      0.022729208192009187
+    ],
+    [
+      "lab_trend",
+      0.022410619686697553
+    ],
+    [
+      "escalation_signal",
+      0.01704046182852781
+    ],
+    [
+      "num_procedures",
+      0.0167942950160469
+    ],
+    [
+      "weekend_arrival",
+      0.01469108525546603
+    ],
+    [
+      "night_arrival",
+      0.013753007572558706
+    ],
+    [
+      "is_male",
+      0.007520622089453921
+    ],
+    [
+      "ambulance_arrival",
+      0.0034333975909859316
+    ],
+    [
+      "lab_intensity",
+      0.0016252190894885388
+    ],
+    [
+      "prior_response",
+      0.0
+    ],
+    [
+      "is_followup",
+      0.0
+    ],
+    [
+      "imaging_intensity",
+      0.0
+    ],
+    [
+      "troponin_ordered",
+      0.0
+    ]
+  ],
+  "sklearn_baselines": {
+    "RandomForest(100)": {
+      "mean": 0.6980000000000001,
+      "std": 0.02334285520001547
+    },
+    "LogisticRegression": {
+      "mean": 0.40066666666666667,
+      "std": 0.010832051206181277
+    },
+    "k-NN(k=5)": {
+      "mean": 0.7406666666666667,
+      "std": 0.013564659966250517
+    },
+    "k-NN(k=3)": {
+      "mean": 0.726,
+      "std": 0.011623730516108426
+    },
+    "NearestCentroid": {
+      "mean": 0.368,
+      "std": 0.04631294515455575
+    },
+    "MajorityClass": {
+      "mean": 0.744,
+      "std": 0.011430952132988177
+    }
+  },
+  "gae_balanced": {
+    "GAE (no update)": {
+      "mean": 0.462,
+      "std": 0.01833030277982336
+    },
+    "GAE (balanced update)": {
+      "mean": 0.46333333333333326,
+      "std": 0.019663841605003493
+    }
+  },
+  "binary_results": {
+    "RF(balanced)": {
+      "mean": 0.7444444444444445,
+      "std": 0.022135246459040595
+    },
+    "GAE(no update)": {
+      "mean": 0.6777777777777778,
+      "std": 0.00916035135991176
+    },
+    "GAE(balanced)": {
+      "mean": 0.6777777777777778,
+      "std": 0.007733006059486159
+    }
+  },
+  "best_features": [
+    "comorbidity_load",
+    "time_since_onset",
+    "age_normalized",
+    "acuity_composite",
+    "vitals_deviation",
+    "num_providers",
+    "num_medications",
+    "vitals_stability",
+    "lab_trend",
+    "escalation_signal"
+  ],
+  "comparison": {
+    "gae": {
+      "correct": 146,
+      "total": 300,
+      "accuracy": 0.4866666666666667
+    },
+    "jev": {
+      "correct": 72,
+      "total": 300,
+      "accuracy": 0.24
+    },
+    "sidecar": {
+      "correct": 144,
+      "total": 300,
+      "accuracy": 0.48
+    }
+  }
+}

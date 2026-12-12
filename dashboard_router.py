@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from itertools import combinations, groupby
+from itertools import groupby
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -12,6 +13,7 @@ from sqlalchemy import Float, and_, case, cast, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import repository
+from db.agreement import overlap_counts
 from auth import ProjectTenant, selected_domain_id
 from db.connection import get_db
 from db.models import Domain, LabelLog
@@ -132,6 +134,7 @@ class AgreementPair(BaseModel):
     annotator_b: str
     kappa: float | None
     overlap_count: int
+    raw_agreement: float
 
 
 class Agreement(BaseModel):
@@ -140,44 +143,57 @@ class Agreement(BaseModel):
     total_overlapping_labels: int
 
 
+@dataclass
+class _AgreementCounts:
+    n: int = 0
+    hits: int = 0
+    left: Counter[str] = field(default_factory=Counter)
+    right: Counter[str] = field(default_factory=Counter)
+
+    def add(self, a: str, b: str, count: int, hits: int) -> None:
+        self.n += count
+        self.hits += hits
+        self.left[a] += count
+        self.right[b] += count
+
+    def kappa(self) -> float | None:
+        expected = sum(n * self.right[c] for c, n in self.left.items())
+        denom = self.n * self.n - expected
+        return (self.n * self.hits - expected) / denom if denom else None
+
+
 def cohen_kappa(left: list[str], right: list[str]) -> float | None:
-    observed = sum(a == b for a, b in zip(left, right)) / len(left)
-    categories = set(left) | set(right)
-    expected = sum((left.count(category) / len(left)) * (right.count(category) / len(right))
-                   for category in categories)
-    if expected == 1:
-        return 1.0 if observed == 1 else None
-    return (observed - expected) / (1 - expected)
+    counts = _AgreementCounts()
+    for a, b in zip(left, right, strict=True):
+        counts.add(a, b, 1, int(a == b))
+    return counts.kappa()
 
 
 @router.get("/{domain_id}/iaa", response_model=Agreement)
-async def agreement(request: Request, domain: DashboardDomain, session: Session) -> Agreement:
-    verified = _verified(domain.domain_id, session)
-    rows = (await session.execute(select(
-        LabelLog.source_task_id, LabelLog.annotator_id, LabelLog.category, LabelLog.id
-    ).where(LabelLog.domain_id == domain.domain_id,
-            LabelLog.tenant_id == session.info.get("tenant_id", ""),
-            LabelLog.source_task_id.is_not(None), LabelLog.annotator_id.is_not(None),
-            LabelLog.category.is_not(None), verified)
-        .order_by(LabelLog.source_task_id, LabelLog.annotator_id, LabelLog.id))).all()
-    tasks: dict[str, dict[str, set[str]]] = {}
-    for task, annotator, category, _ in rows:
-        tasks.setdefault(task, {}).setdefault(annotator, set()).add(category)
-    by_pair: dict[tuple[str, str], tuple[list[str], list[str]]] = {}
-    for annotations in tasks.values():
-        for a, b in combinations(sorted(annotations), 2):
-            if len(annotations[a]) != 1 or len(annotations[b]) != 1:
-                continue
-            left, right = by_pair.setdefault((a, b), ([], []))
-            left.append(next(iter(annotations[a])))
-            right.append(next(iter(annotations[b])))
-    pairs = [AgreementPair(annotator_a=a, annotator_b=b, kappa=cohen_kappa(left, right),
-                           overlap_count=len(left))
-             for (a, b), (left, right) in sorted(by_pair.items())]
-    all_left = [category for left, _ in by_pair.values() for category in left]
-    all_right = [category for _, right in by_pair.values() for category in right]
-    return Agreement(pairs=pairs, overall_kappa=cohen_kappa(all_left, all_right) if all_left else None,
-                     total_overlapping_labels=sum(pair.overlap_count for pair in pairs))
+async def agreement(request: Request, domain: DashboardDomain, session: Session,
+                    limit: int = Query(24, ge=2, le=32), offset: int = Query(0, ge=0),
+                    annotator: list[str] | None = Query(None, max_length=32)) -> Agreement:
+    _, query, _ = await overlap_counts(session, domain, limit, offset, verified=True, selected=annotator)
+    # Only one pair's category margins and the pooled margins are resident.
+    query = query.order_by("annotator_a", "annotator_b")
+    bins = await session.stream(query.execution_options(yield_per=256))
+    pairs = []
+    pooled = _AgreementCounts()
+    counts = _AgreementCounts()
+    previous = None
+    def append_pair(key: tuple[str, str]) -> None:
+        pairs.append(AgreementPair(annotator_a=key[0], annotator_b=key[1], kappa=counts.kappa(),
+                     overlap_count=counts.n, raw_agreement=counts.hits / counts.n))
+    async for a, b, ca, cb, n, hits in bins:
+        if previous is not None and previous != (a, b):
+            append_pair(previous)
+            counts = _AgreementCounts()
+        previous = (a, b)
+        counts.add(ca, cb, n, hits)
+        pooled.add(ca, cb, n, hits)
+    if previous is not None:
+        append_pair(previous)
+    return Agreement(pairs=pairs, overall_kappa=pooled.kappa(), total_overlapping_labels=pooled.n)
 
 
 def _utc(value: datetime) -> datetime:
@@ -191,7 +207,7 @@ def _inversion(engine: JudgmentMemoryEngine | None) -> Inversion | None:
 
 
 async def _curve(session: AsyncSession, domain_id: str, window: int,
-                 category: str | None = None) -> list[CurveSample]:
+                 category: str | None = None, budget: int = 256) -> list[CurveSample]:
     order = (LabelLog.verified_at, LabelLog.scored_at, LabelLog.id)
     verified = _verified(domain_id, session)
     history = select(
@@ -205,8 +221,13 @@ async def _curve(session: AsyncSession, domain_id: str, window: int,
         history = history.where(LabelLog.category == category)
     samples = history.subquery()
     c = samples.c
+    # Keep the first complete window and the exact final observation. The
+    # remaining points are whole windows with an adaptive integer stride.
+    windows = (c.total + window - 1) // window
+    stride = (windows + budget - 3) // (budget - 2)
+    stride = case((stride < 1, 1), else_=stride)
     query = select(c.n, c.correct, c.timestamp).where(
-        (c.n % window == 0) | (c.n == c.total)
+        (c.n == window) | (c.n % (window * stride) == 0) | (c.n == c.total)
     ).order_by(c.n)
     return [CurveSample(verified_count=n, accuracy=correct / n, timestamp=_utc(timestamp))
             for n, correct, timestamp in await session.execute(query)]
@@ -323,8 +344,8 @@ async def factors(request: Request, domain: DashboardDomain, session: Session) -
 
 @router.get("/{domain_id}/compounding")
 async def compounding(request: Request, domain: DashboardDomain, session: Session, window: int = Query(10, ge=1, le=2**31-1),
-                      category: str | None = None) -> Compounding:
-    curve = await _curve(session, domain.domain_id, window, category)
+                      category: str | None = None, point_budget: int = Query(256, ge=3, le=1000)) -> Compounding:
+    curve = await _curve(session, domain.domain_id, window, category, point_budget)
     baseline = curve[0].accuracy if curve and curve[0].verified_count >= window else None
     current = curve[-1].accuracy if curve else None
     points = [DetailedPoint(index=i, verified_count=p.verified_count, running_accuracy=p.accuracy, timestamp=p.timestamp)

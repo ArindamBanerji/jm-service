@@ -11,7 +11,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +26,7 @@ from db.repository import cancel_open_deliveries, create_domain
 from db.tenant_lock import lock_tenant
 from email_service import send_email
 from jm_core import DomainConfig
+from safety.preprocessor import validate_factor_names
 from modality import (check_modality_locked, get_enabled_combinations,
                       inline_images_enabled, validate_project_modality)
 
@@ -61,6 +62,15 @@ async def _project(session: AsyncSession, project_id: UUID, tenant: str,
     project = await session.get(Domain, project_id)
     if project is None:
         raise HTTPException(404, "Project not found")
+    if allowed is not None and project.tenant_id != tenant:
+        # Check before exposing payer state, then recheck under the project lock.
+        preliminary_role = await session.scalar(select(ProjectMember.role).where(
+            ProjectMember.project_id == project_id, ProjectMember.member_tenant_id == tenant,
+            ProjectMember.active.is_(True)))
+        if preliminary_role is None:
+            raise HTTPException(404, "Project not found")
+        if preliminary_role not in allowed:
+            raise HTTPException(403, "Project role does not allow this action")
     if allowed is not None:
         # The first read only discovers the tenant guard. Every authorization
         # input is reloaded after guard -> payer -> project/member locks.
@@ -100,6 +110,12 @@ class ProjectCreate(BaseModel):
     actions: list[str] = Field(default_factory=lambda: ["approve", "reject"])
     content_type: str | None = None
     label_schema: str | None = None
+
+    @field_validator("factors")
+    @classmethod
+    def safe_factor_names(cls, names: list[str]) -> list[str]:
+        validate_factor_names(names)
+        return names
 
     @field_validator("factors", "categories")
     @classmethod
@@ -172,7 +188,15 @@ async def list_projects(session: Session, tenant: Tenant, response: Response,
                         limit: int = Query(100, ge=1, le=200),
                         offset: int = Query(0, ge=0)) -> list[dict]:
     """List accessible projects in creation order. X-Next-Offset identifies the next page."""
-    rows = (await session.execute(select(Domain, ProjectMember.role).outerjoin(
+    rows = (await session.execute(select(Domain.id, Domain.public_domain_id, Domain.domain_name,
+        Domain.description, Domain.status, Domain.content_type, Domain.label_schema, Domain.modality_enforced,
+        Domain.tenant_id, Domain.settings_version, ProjectMember.role,
+        # An ordered one-row probe uses the unique (domain_id, label_id)
+        # index even when the requested domain contains no labels. PostgreSQL
+        # can otherwise plan a sequential scan for a correlated EXISTS.
+        select(LabelLog.label_id).where(LabelLog.tenant_id == Domain.tenant_id,
+            LabelLog.domain_id == Domain.domain_id).order_by(LabelLog.label_id).limit(1)
+            .scalar_subquery().is_not(None).label("locked")).outerjoin(
         ProjectMember, and_(ProjectMember.project_id == Domain.id,
                             ProjectMember.member_tenant_id == tenant, ProjectMember.active.is_(True)))
         .where(or_(Domain.tenant_id == tenant, ProjectMember.role.is_not(None)))
@@ -180,15 +204,13 @@ async def list_projects(session: Session, tenant: Tenant, response: Response,
     if len(rows) > limit:
         response.headers["X-Next-Offset"] = str(offset + limit)
         rows = rows[:limit]
-    locked = set((await session.scalars(select(LabelLog.domain_id).where(
-        LabelLog.domain_id.in_([row.domain_id for row, _ in rows])).distinct())).all()) if rows else set()
     return [{"id": str(row.id), "public_domain_id": row.public_domain_id,
              "name": row.domain_name, "description": row.description, "status": row.status,
              "content_type": row.content_type, "label_schema": row.label_schema,
              "modality_enforced": row.modality_enforced,
-             "modality_locked": row.domain_id in locked,
-             "role": "owner" if row.tenant_id == tenant else role,
-             "settings_version": row.settings_version} for row, role in rows]
+             "modality_locked": row.locked,
+             "role": "owner" if row.tenant_id == tenant else row.role,
+             "settings_version": row.settings_version} for row in rows]
 
 
 @router.get("/capabilities")
@@ -203,7 +225,9 @@ async def project_capabilities(tenant: Tenant) -> dict:
     }
 
 
-class ProjectSettings(BaseModel, extra="forbid"):
+class ProjectSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     settings_version: int = Field(ge=1)
     description: str | None = Field(default=None, max_length=10_000)
     status: str | None = Field(default=None, pattern="^(active|archived|completed)$")
@@ -222,7 +246,9 @@ class ProjectSettings(BaseModel, extra="forbid"):
         return value
 
 
-class ProjectPatch(BaseModel, extra="forbid"):
+class ProjectPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     description: str | None = Field(default=None, max_length=10_000)
     status: str | None = Field(default=None, pattern="^(active|archived|completed)$")
     automation_enabled: bool | None = None
@@ -245,7 +271,9 @@ class ProjectPatch(BaseModel, extra="forbid"):
         return value
 
 
-class ContentConsentIn(BaseModel, extra="forbid"):
+class ContentConsentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     content_consent: bool
     content_ttl_days: int | None = Field(default=None, gt=0, le=3650)
 
@@ -269,6 +297,12 @@ async def get_content_consent(project_id: UUID, session: Session, tenant: Tenant
 async def set_content_consent(project_id: UUID, payload: ContentConsentIn,
                               session: Session, tenant: Tenant) -> dict:
     await lock_tenant(session, tenant)
+    actor = await session.scalar(select(ApiKey.id).where(
+        ApiKey.id == session.info.get("actor_key_id"), ApiKey.tenant_id == tenant,
+        ApiKey.key_hash == session.info.get("api_key_hash"), ApiKey.is_active.is_(True)
+    ).with_for_update())
+    if actor is None:
+        raise HTTPException(401, "Invalid API key")
     project = await session.scalar(select(Domain).where(
         Domain.id == project_id, Domain.tenant_id == tenant).with_for_update()
         .execution_options(populate_existing=True))
@@ -549,6 +583,8 @@ async def accept_invite(project_id: UUID, invite_id: UUID, payload: AcceptInvite
             or invite.token_digest != hashlib.sha256(payload.token.encode()).hexdigest()
             or invite.consumed_at is not None or invite.revoked_at is not None):
         raise HTTPException(403, "Invalid invitation")
+    if invite.role not in {"admin", "reviewer", "annotator"}:
+        raise HTTPException(403, "Invalid invitation role")
     if issuer.tenant_id != project.tenant_id:
         issuer_member = await session.scalar(select(ProjectMember).where(
             ProjectMember.project_id == project_id,
@@ -559,13 +595,16 @@ async def accept_invite(project_id: UUID, invite_id: UUID, payload: AcceptInvite
     expires = invite.expires_at if invite.expires_at.tzinfo else invite.expires_at.replace(tzinfo=timezone.utc)
     if expires <= datetime.now(timezone.utc):
         raise HTTPException(403, "Invitation expired")
+    member = await session.scalar(select(ProjectMember).where(
+        ProjectMember.project_id == project_id, ProjectMember.member_tenant_id == tenant
+    ).with_for_update().execution_options(populate_existing=True))
+    if member is not None and member.role == "admin" and issuer.tenant_id != project.tenant_id:
+        raise HTTPException(403, "Only the project owner can change admin access")
     claimed = await session.execute(update(ProjectInvite).where(
         ProjectInvite.id == invite_id, ProjectInvite.consumed_at.is_(None),
         ProjectInvite.revoked_at.is_(None)).values(consumed_at=datetime.now(timezone.utc)))
     if getattr(claimed, "rowcount", None) != 1:
         raise HTTPException(403, "Invalid invitation")
-    member = await session.scalar(select(ProjectMember).where(
-        ProjectMember.project_id == project_id, ProjectMember.member_tenant_id == tenant))
     if member is None:
         member = ProjectMember(project_id=project_id, member_tenant_id=tenant,
                                role=invite.role, granted_by_key_id=invite.issued_by_key_id,

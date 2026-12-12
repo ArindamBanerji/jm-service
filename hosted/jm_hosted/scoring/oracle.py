@@ -36,6 +36,7 @@ class Decision:
     confidence: float
     entity_id: UUID | None = None
     snapshot_factors: tuple[float, ...] | None = None
+    agent_id: UUID | None = None
 
 
 def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: str, now: datetime) -> tuple[Verdict, str | None]:

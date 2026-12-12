@@ -320,7 +320,7 @@ def test_checkout(base: str, key: str, tenant_id: str):
     def get_checkout_url():
         nonlocal checkout_url
         _, body = api(
-            base, "GET", "/v1/billing/checkout-url?tier=starter",
+            base, "POST", "/v1/billing/checkout-url?tier=starter",
             headers={"X-Api-Key": key},
             expect_status=200,
         )
@@ -329,12 +329,12 @@ def test_checkout(base: str, key: str, tenant_id: str):
         print(f"        URL: {checkout_url[:80]}...")
 
     def checkout_requires_auth():
-        status, _ = api(base, "GET", "/v1/billing/checkout-url?tier=starter")
+        status, _ = api(base, "POST", "/v1/billing/checkout-url?tier=starter")
         assert status in (401, 403, 422), f"Expected auth error, got {status}"
 
     def invalid_tier():
         status, _ = api(
-            base, "GET", "/v1/billing/checkout-url?tier=nonexistent",
+            base, "POST", "/v1/billing/checkout-url?tier=nonexistent",
             headers={"X-Api-Key": key},
         )
         assert status == 400, f"Expected 400 for bad tier, got {status}"

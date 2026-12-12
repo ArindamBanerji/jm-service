@@ -7,6 +7,8 @@ committed chunk.
 from __future__ import annotations
 
 import csv
+import hashlib
+from email.utils import parsedate_to_datetime
 import io
 import json
 import os
@@ -81,6 +83,7 @@ class DLJClient:
         body = kwargs.get('json') or {}
         attempts = 3 if method == 'GET' or body.get('request_key') else 1
         for attempt in range(attempts):
+            delay = 0.5 * (2**attempt)
             try:
                 response = self.session.request(
                     method, self.base_url + path, timeout=self.timeout, allow_redirects=False, **kwargs
@@ -95,10 +98,20 @@ class DLJClient:
                 if response.status_code != 429 and not 500 <= response.status_code < 600:
                     response.raise_for_status()
                     return response
+                retry_after = response.headers.get("Retry-After")
+                if retry_after:
+                    try:
+                        if retry_after.isascii() and retry_after.isdecimal():
+                            delay = min(60, int(retry_after))
+                        else:
+                            remaining = parsedate_to_datetime(retry_after).timestamp() - time.time()
+                            delay = max(0.0, min(60.0, remaining))
+                    except (TypeError, ValueError, OverflowError, OSError):
+                        pass
                 response.close()
                 if attempt + 1 == attempts:
                     response.raise_for_status()
-            time.sleep(0.5 * (2**attempt))
+            time.sleep(delay)
         raise RuntimeError("Retry budget exhausted")
 
     def create_project(
@@ -127,7 +140,7 @@ class DLJClient:
         if not 1 <= chunk_size <= 100:
             raise ValueError("chunk_size must be between 1 and 100")
         committed = 0
-        chunks: list[dict[str, Any]] = []
+        chunk_count = 0
         for chunk in _upload_chunks(items, chunk_size):
             request_key = f"client-upload-{uuid.uuid4()}"
             try:
@@ -139,8 +152,9 @@ class DLJClient:
                 raise UploadError(committed, request_key, chunk) from exc
             count = int(result.get("batch_size", len(result.get("results", []))))
             committed += count
-            chunks.append({"request_key": request_key, "committed": count})
-        return {"requested": committed, "committed": committed, "chunks": chunks}
+            chunk_count += 1
+            del result
+        return {"requested": committed, "committed": committed, "chunk_count": chunk_count}
 
     def verify(
         self,
@@ -160,12 +174,18 @@ class DLJClient:
         ).json()
 
     def import_predictions(
-        self, project_id: str, predictions: list[dict[str, Any]]
+        self, project_id: str, predictions: list[dict[str, Any]], *, timestamp_minute: int | None = None
     ) -> dict[str, Any]:
+        """Use the original UTC epoch minute to replay an import after its minute has ended."""
+        canonical = json.dumps(predictions, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        import_hash = hashlib.sha256(canonical.encode()).hexdigest()
+        minute = int(time.time() // 60) if timestamp_minute is None else timestamp_minute
+        identity = json.dumps([project_id, import_hash, minute], separators=(",", ":"))
+        key = hashlib.sha256(identity.encode()).hexdigest()
         return self._request(
             "POST",
             f"/v1/projects/{project_id}/predictions",
-            json={"request_key": f"client-prediction-{uuid.uuid4()}", "items": predictions},
+            json={"request_key": key, "items": predictions},
         ).json()
 
     def export(

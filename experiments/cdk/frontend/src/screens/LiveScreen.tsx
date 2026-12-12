@@ -149,6 +149,7 @@ export function LiveScreen() {
           " Showing a separate preset replay for this rooftop and service."
       );
       setMode("replay");
+      setFactors(presetFor(service));
       setScore(example.score);
       setResult(outcome ? example[outcome] : null);
     } finally {
@@ -178,7 +179,8 @@ export function LiveScreen() {
               <select
                 value={mode}
                 onChange={(e) => {
-                  clear();
+                  next();
+                  if (e.target.value === "replay") setFactors(presetFor(service));
                   setMode(e.target.value === "live" ? "live" : "replay");
                 }}
               >
@@ -227,6 +229,7 @@ export function LiveScreen() {
                 <span>{human(name)}</span>
                 <output>{factors[name].toFixed(2)}</output>
                 <input
+                  disabled={mode === "replay"}
                   name={name}
                   aria-label={human(name)}
                   type="range"
@@ -264,8 +267,8 @@ export function LiveScreen() {
         </section>
         <section className="card panel live-output" aria-live="polite">
           <h2>Decision receipt</h2>
-          <strong className="mode">
-            {mode === "replay" ? "REPLAY MODE" : "LIVE JM API"}
+          <strong className={"mode " + (mode === "live" && score ? "live" : "standby")}>
+            {mode === "replay" ? "REPLAY MODE" : score ? "LIVE JM API" : "Live selected · awaiting score"}
           </strong>
           {notice && <p role="status">{notice}</p>}
           {mode === "replay" && (

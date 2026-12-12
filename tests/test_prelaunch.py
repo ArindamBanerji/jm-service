@@ -111,9 +111,9 @@ def test_signature_rotation_accepts_matching_digest():
     body = b'{"event_id":"test"}'
     digest = hmac.new(b"secret", b"123:" + body, hashlib.sha256).hexdigest()
     for signatures in (f"h1={digest};h1={'0'*64}", f"h1={'0'*64};h1={digest}"):
-        assert billing.verify_paddle_signature(body, "ts=123;" + signatures, "secret")
-        assert not billing.verify_paddle_signature(body + b" ", "ts=123;" + signatures, "secret")
-    assert not billing.verify_paddle_signature(body, "ts=123;h1=é", "secret")
+        assert billing.verify_paddle_signature(body, "ts=123;" + signatures, "secret", now=123)
+        assert not billing.verify_paddle_signature(body + b" ", "ts=123;" + signatures, "secret", now=123)
+    assert not billing.verify_paddle_signature(body, "ts=123;h1=é", "secret", now=123)
 
 
 def test_production_config_names_missing_setting(monkeypatch):

@@ -77,7 +77,7 @@ async def test_purchase_and_project_creation_share_payer_eligibility(wire: Wire,
         key = await session.scalar(select(ApiKey).where(ApiKey.tenant_id == wire.factory.tenant))
         assert key is not None
         key.reproof_required = True
-    await wire.request("GET", "/v1/billing/checkout-url?tier=professional", status=409)
+    await wire.request("POST", "/v1/billing/checkout-url?tier=professional", status=409)
     async with wire.factory.sessions() as fresh:
         assert await fresh.scalar(select(CheckoutIntent.id).limit(1)) is None
     async with wire.factory.sessions.begin() as session:

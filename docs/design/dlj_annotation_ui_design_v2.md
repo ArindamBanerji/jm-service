@@ -155,7 +155,8 @@ The NEW sample endpoint accepts only the reserved domain and server-owned fixtur
 | POST | /v1/label-health/analyze | public | — | Ephemeral CSV analysis JSON |
 | POST | /v1/label-health/report | public | — | HTML report |
 | POST | /v1/label-health/report/pdf | public | — | PDF report |
-| GET | /v1/billing/checkout-url | T | — | Create Paddle transaction with authenticated tenant custom_data |
+| POST | /v1/billing/checkout-url | T | — | Create or reuse the authenticated purchaser's Paddle checkout |
+| GET | /v1/billing/checkout-url | T | — | Retrieve the purchaser's existing checkout |
 | POST | /v1/billing/webhook | Paddle signature if secret configured | — | Link customer/subscription, update tier/cancellation |
 | GET | /terms | public | — | Terms HTML |
 | GET | /privacy | public | — | Privacy HTML |

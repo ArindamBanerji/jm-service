@@ -53,7 +53,9 @@ async def assert_reads_are_clean(w: Wire, project: str) -> None:
         assert MARKER not in detail.text
         assert detail.json()["prediction"]["original_content"] == {"text": None, "content": METADATA}
         assert detail.json()["content"]["spans"] == [SPAN]
-    queue = await w.request("GET", path + "/predictions")
+    summary = await w.request("GET", path + "/predictions")
+    assert MARKER not in summary.text and summary.json()["items"][0]["spans"] == []
+    queue = await w.request("GET", path + "/predictions?projection=full")
     assert MARKER not in queue.text and queue.json()["items"][0]["spans"] == [SPAN]
     for fmt in ("jsonl", "csv"):
         export = await w.request("GET", path + "/export?format=" + fmt)

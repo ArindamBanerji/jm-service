@@ -1114,7 +1114,11 @@ Rate column lists explicit SlowAPI requests per remote address, plus specified b
 | `GET /v1/projects/{domain_id}/analytics/distribution` | — | 200 DistributionResponse | Project | 60/minute | — |
 | `GET /v1/projects/{domain_id}/analytics/throughput` | query days?: integer [minimum=1, maximum=90, default=7] | 200 ThroughputResponse | Project | 60/minute | — |
 | `GET /v1/projects/{domain_id}/analytics/confusion` | query source?: human/prediction/all | 200 ConfusionResponse | Project | 60/minute | — |
-| `GET /v1/projects/{domain_id}/analytics/agreement` | — | 200 AgreementResponse | Project | 60/minute | — |
+| `GET /v1/projects/{domain_id}/analytics/agreement` | `limit` 2–32 (default 24), `offset`, optional repeated `annotator`, optional `category` | 200 AgreementResponse | Project | 60/minute | — |
+
+Agreement cells are null when two annotators have no shared work. The default response includes up to eight category matrices. Request a category by name to retrieve its matrix. Dashboard compounding accepts `point_budget` (default 256) and includes the exact final count and accuracy.
+
+The default pending queue returns `X-Next-Cursor` when another page exists. Pass it as `after` using the same filters. Set `include_total=false` to omit the count. Next-batch returns its cursor in `next_cursor`. A 409 on that cursor means the queue changed and paging must restart. Prediction summaries return up to 80 characters of authorized text and share project categories and actions in the response envelope. Request `projection=full` or the label detail route for the complete authorized content.
 
 ### ✅ label_studio · 5 mounted operations
 
@@ -1148,7 +1152,8 @@ Rate column lists explicit SlowAPI requests per remote address, plus specified b
 
 | Method and path | Body and other inputs | Success response | Access | Rate | Other handler errors |
 |---|---|---|---|---|---|
-| `GET /v1/billing/checkout-url` | query tier?: string [default=starter] | 200 {checkout_url, tier} | Key | — | 400, 401, 409, 502, 503 |
+| `POST /v1/billing/checkout-url` | optional tier (default starter) and Idempotency-Key header | 200 {checkout_url, tier} | Key | Creates or reuses a checkout | 400, 401, 409, 502, 503 |
+| `GET /v1/billing/checkout-url` | same tier and optional operation key | 200 {checkout_url, tier} | Key | Reads an existing checkout | 401, 404, 409, 503 |
 | `POST /v1/billing/webhook` | raw signed JSON: event_id, event_type, occurred_at, data; Paddle-Signature | 200 {status: string} | Paddle | 4 readers | 400, 401, 408, 409, 413, 422, 503 |
 
 ### ✅ projects_router · 9 mounted operations
@@ -1789,7 +1794,7 @@ In `backend/static/dlj_client.py` extend `DLJClient.create_project` with optiona
 **Status: PLANNED production cutover.** The deadline for dlj.dakshineshwari.net is **before March 31, 2027**, when the former provider stops processing payments and renewals. DLJ Starter is $99/month. The repository already implements Paddle checkout and signed webhooks. Production configuration, active legacy customer count and successful cutover still need operator confirmation. [Provider shutdown schedule](https://docs.lemonsqueezy.com/migration)
 
 1. Inventory the live store, active subscriptions, paid-through dates, outstanding invoices and refunds. Set up or verify the DLJ Paddle account and its Starter product with a $99 USD monthly price. Record the sandbox and production price IDs separately.
-2. Configure the existing authenticated GET /v1/billing/checkout-url and POST /v1/billing/webhook handlers with DLJ's own API key, destination secret and price map. Verify the checkout intent, payer and signed event before granting access.
+2. Configure POST /v1/billing/checkout-url and POST /v1/billing/webhook with DLJ's API key, destination secret and price map. Subscribe the Paddle notification destination to transaction.created, transaction.canceled and the subscription events. If the provider creates a transaction and the response is lost, its signed transaction.created notification recovers the checkout by intent ID and purchaser. Clients retry with the same Idempotency-Key. A 409 with Retry-After means that the provider result is pending. An expired local checkout remains reserved until the provider confirms cancellation or applies the purchase. Signed subscription events bind a purchase to its payer using the occurrence time. The signing timestamp must be within PADDLE_SIGNATURE_TOLERANCE_SECONDS of receipt (default 300 seconds). Request a fresh signed redelivery from Paddle when replaying historical notifications.
 3. Wire the signup page to Paddle.js overlay checkout for the authenticated transaction. Reconcile the return against the backend's confirmed entitlement.
 4. For each legacy subscriber, obtain any required authorization, map both providers' IDs to the payer and schedule the replacement at the paid-through boundary. Reconcile the last old invoice and first new invoice. Confirm exactly one renewal and continuous access. Record a verified zero count if there are no subscribers to move.
 5. Exercise checkout, renewal, failed payment, cancellation and duplicate webhook delivery in Paddle sandbox. After a live pilot reconciles, switch new signups, retire the legacy renewal path and retain its refund and invoice history.

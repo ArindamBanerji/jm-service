@@ -9,7 +9,8 @@ test("all screens work with external requests blocked", async ({
     if (m.type() === "error") failures.push(m.text());
   });
   await page.route("**/*", (route) => {
-    if (new URL(route.request().url()).origin === baseURL)
+    const url = new URL(route.request().url());
+    if (url.origin === baseURL && !url.pathname.startsWith("/cdk/live/"))
       return route.continue();
     failures.push(route.request().url());
     return route.abort();

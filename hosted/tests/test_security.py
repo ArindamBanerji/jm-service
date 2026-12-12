@@ -219,40 +219,43 @@ async def test_sec4_pii_requests_leave_no_logs_responses_or_rows(
     started = time()
     async with _service(security_db) as (client, store, _):
         _, _, pepper = security_db
-        tenant_id, owner = await _tenant(store, pepper)
-        space_id = await _space(client, owner)
-        # The privacy workload needs capacity for 1,000 requests across one tenant's keys.
+        # Score commits serialize each tenant's audit chain. Independent tenants let
+        # this test exercise privacy at volume without benchmarking that write lock.
+        workers: list[tuple[str, str, tuple[str, str]]] = []
+        for _ in range(10):
+            tenant_id, owner = await _tenant(store, pepper)
+            space_id = await _space(client, owner)
+            keys = (secrets.token_urlsafe(32), secrets.token_urlsafe(32))
+            for raw in keys:
+                await store.create_key(tenant_id, hash_key(raw, pepper), "scorer")
+            workers.append((tenant_id, space_id, keys))
         async with store.sessions.begin() as session:
-            await session.execute(monthly_usage.update().where(monthly_usage.c.tenant_id == tenant_id)
+            await session.execute(monthly_usage.update()
+                                  .where(monthly_usage.c.tenant_id.in_([w[0] for w in workers]))
                                   .values(plan="scale"))
-        scorer_keys: list[str] = []
-        for _ in range(20):
-            raw = secrets.token_urlsafe(32)
-            await store.create_key(tenant_id, hash_key(raw, pepper), "scorer")
-            scorer_keys.append(raw)
-        statuses: list[int] = []
-        errors: list[str] = []
-        for offset in range(0, 1000, 40):
-            batch = await asyncio.gather(*(
-                _score(client, scorer_keys[index % len(scorer_keys)], space_id, index,
-                       [patterns[(index // 10) % len(patterns)]] if index % 10 == 0 else None)
-                for index in range(offset, offset + 40)))
-            for index, response in enumerate(batch, start=offset):
-                statuses.append(response.status_code)
-                if index % 10 == 0:
-                    assert response.status_code == 422, response.text
-                    errors.append(response.text)
-                else:
-                    assert response.status_code == 201, response.text
-        assert len(statuses) == 1000 and statuses.count(422) == 100 and statuses.count(201) == 900
+
+        async def exercise(start: int, tenant_id: str, space_id: str,
+                           keys: tuple[str, str]) -> set[tuple[str, str]]:
+            accepted = set()
+            for i in range(start, start + 100):
+                tags = [patterns[(i // 10) % len(patterns)]] if i % 10 == 0 else None
+                response = await _score(client, keys[(i + i // 10) % 2], space_id, i, tags)
+                assert response.status_code == (422 if tags else 201), response.text
+                for pattern in patterns:
+                    assert pattern not in response.text
+                if tags is None:
+                    accepted.add((tenant_id, response.json()["receipt_id"]))
+            assert len(accepted) == 90
+            return accepted
+
+        receipts = await asyncio.gather(*(exercise(i * 100, *worker) for i, worker in enumerate(workers)))
         async with store.sessions() as session:
-            rows = (await session.execute(select(decisions.c.reference_id,
-                decisions.c.reference_tags, decisions.c.score_response)
-                .where(decisions.c.tenant_id == tenant_id))).all()
+            rows = (await session.execute(select(decisions.c.tenant_id, decisions.c.receipt_id,
+                decisions.c.reference_id, decisions.c.reference_tags, decisions.c.score_response))).all()
         assert len(rows) == 900
+        assert {(row.tenant_id, row.receipt_id) for row in rows} == set().union(*receipts)
         stored = " ".join(map(str, rows))
         emitted = " ".join(record.getMessage() for record in caplog.records)
-        safe_errors = " ".join(errors)
         log_paths = [*Path(tempfile.gettempdir()).glob("jm_*.log"),
                      *Path("jm_hosted").rglob("*.log")]
         logs = " ".join(path.read_text(encoding="utf-8", errors="replace") for path in log_paths
@@ -260,5 +263,4 @@ async def test_sec4_pii_requests_leave_no_logs_responses_or_rows(
         for pattern in patterns:
             assert pattern not in stored
             assert pattern not in emitted
-            assert pattern not in safe_errors
             assert pattern not in logs

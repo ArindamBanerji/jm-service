@@ -92,7 +92,8 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
                 category=payload.category, factors=tuple(float(x) for x in factors),
                 recommended_action=result.action, cold_action=cold, confidence=result.confidence,
                 entity_id=payload.entity_id,
-                snapshot_factors=snapshot.factor_vector if snapshot is not None else None)
+                snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
+                agent_id=payload.agent_id)
             request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
                 "cold_action": cold, "reference": payload.reference.model_dump()}
             if snapshot is not None:

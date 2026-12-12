@@ -1,6 +1,7 @@
 """Transactional labeling repository. Callers commit or roll back the session."""
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -146,21 +147,21 @@ def _engine_query(domain_id: str, annotator_id: str | None, tenant_id: str):
 
 
 async def save_engine_state(session: AsyncSession, domain_id: str, annotator_id: str | None,
-                            engine: JudgmentMemoryEngine) -> Engine:
+                            engine: JudgmentMemoryEngine, advances: int = 1) -> Engine:
     state = engine.export_state()
     expected = getattr(engine, "_db_version", 0)
     if not expected:
         if await session.scalar(_engine_query(domain_id, annotator_id, _tenant(session)).with_only_columns(Engine.id)) is not None:
             raise StaleDataError("Engine version changed during update")
         row = Engine(domain_id=domain_id, tenant_id=_tenant(session), annotator_id=annotator_id,
-                     state_json=state, version=1)
+                     state_json=state, version=advances)
         session.add(row)
         await session.flush()
     else:
         updated = await session.scalar(
             update(Engine).where(Engine.domain_id == domain_id, Engine.annotator_id == annotator_id,
                                  Engine.tenant_id == _tenant(session), Engine.version == expected)
-            .values(state_json=state, version=expected + 1, updated_at=datetime.now(timezone.utc))
+            .values(state_json=state, version=expected + advances, updated_at=datetime.now(timezone.utc))
             .returning(Engine).execution_options(populate_existing=True)
         )
         if updated is None:
@@ -305,14 +306,15 @@ async def get_label_log(session: AsyncSession, domain_id: str, category: str | N
     return list((await session.scalars(query)).all())
 
 
-async def upsert_annotator(session: AsyncSession, domain_id: str, annotator_id: str) -> Annotator:
+async def upsert_annotator(session: AsyncSession, domain_id: str, annotator_id: str,
+                           count: int = 1) -> Annotator:
     dialect = session.get_bind().dialect.name
     if dialect not in {"postgresql", "sqlite"}:
         raise ValueError(f"Unsupported database dialect: {dialect}")
     now = datetime.now(timezone.utc)
     values = {"domain_id": domain_id, "tenant_id": _tenant(session), "annotator_id": annotator_id,
-              "label_count": 1, "last_active": now}
-    changes = {"label_count": Annotator.label_count + 1, "last_active": now}
+              "label_count": count, "last_active": now}
+    changes = {"label_count": Annotator.label_count + count, "last_active": now}
     statement: Insert
     if dialect == "postgresql":
         statement = pg_insert(Annotator).values(**values).on_conflict_do_update(
@@ -320,11 +322,8 @@ async def upsert_annotator(session: AsyncSession, domain_id: str, annotator_id: 
     else:
         statement = sqlite_insert(Annotator).values(**values).on_conflict_do_update(
             index_elements=[Annotator.domain_id, Annotator.annotator_id], set_=changes)
-    await session.execute(statement)
-    row = await get_annotator(session, domain_id, annotator_id)
-    assert row is not None
-    await session.refresh(row)
-    return row
+    result = await session.scalars(statement.returning(Annotator), execution_options={"populate_existing": True})
+    return result.one()
 
 
 async def get_annotator(session: AsyncSession, domain_id: str, annotator_id: str) -> Annotator | None:
@@ -355,8 +354,14 @@ _persist_existing_score = select(_advanced_engine.c.id, _advanced_engine.c.versi
 async def score_and_persist(session: AsyncSession, engine: JudgmentMemoryEngine, domain_id: str,
                             label_id: str, annotator_id: str | None, category: str,
                             factors: dict[str, float], text: str | None = None,
-                            notes: str | None = None) -> ScoreResult:
+                            notes: str | None = None, *, batch_rows: list[dict] | None = None) -> ScoreResult:
     result = engine.score(factors, category)
+    if batch_rows is not None:
+        batch_rows.append(dict(domain_id=domain_id, tenant_id=_tenant(session), label_id=label_id,
+                               annotator_id=annotator_id, category=category, factors_json=factors,
+                               text=text, notes=notes, recommended_action=result.recommended_action,
+                               confidence=result.confidence))
+        return result
     expected = getattr(engine, "_db_version", 0)
     if expected and session.get_bind().dialect.name == "postgresql":
         await session.flush()
@@ -382,6 +387,20 @@ async def score_and_persist(session: AsyncSession, engine: JudgmentMemoryEngine,
                        factors, result.recommended_action, result.confidence, text, notes)
     await save_engine_state(session, domain_id, annotator_id, engine)
     return result
+
+
+async def persist_project_batch(session: AsyncSession, domain_id: str, rows: list[dict],
+                                engines: dict[str | None, JudgmentMemoryEngine]) -> None:
+    # All labels belong to one locked project. Their unverified scores do not
+    # contribute to the evidence used to score other items in this transaction.
+    inserted = set(await session.scalars(pg_insert(LabelLog).values(rows).on_conflict_do_nothing(
+        constraint="uq_label_log_domain_label").returning(LabelLog.label_id)))
+    for index, row in enumerate(rows):
+        if row["label_id"] not in inserted:
+            raise HTTPException(409, f"Import conflict at item {index}")
+    counts = Counter(row["annotator_id"] for row in rows)
+    for annotator, engine in engines.items():
+        await save_engine_state(session, domain_id, annotator, engine, advances=counts[annotator])
 
 
 async def verify_and_relearn(session: AsyncSession, domain_id: str, old_row: LabelLog,

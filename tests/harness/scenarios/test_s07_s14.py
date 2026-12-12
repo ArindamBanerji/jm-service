@@ -30,7 +30,7 @@ async def test_s7_checkout_with_two_keys_and_existing_customer(wire: Wire, monke
     purchaser_key = await wire.factory.user()
     monkeypatch.setenv("PADDLE_API_KEY", "provider-test-key")
     monkeypatch.setenv("PADDLE_PRICE_MAP", "professional=pri_test")
-    await wire.request("GET", "/v1/billing/checkout-url?tier=professional", status=400,
+    await wire.request("POST", "/v1/billing/checkout-url?tier=professional", status=400,
                        headers={"X-Api-Key": purchaser_key})
     await wire.request("POST", "/v1/labels/ingest", status=409,
                        headers={"X-Api-Key": purchaser_key}, json={
@@ -64,7 +64,7 @@ async def test_s7_checkout_with_two_keys_and_existing_customer(wire: Wire, monke
     monkeypatch.setattr(billing, "httpx", SimpleNamespace(
         AsyncClient=lambda **kw: httpx.AsyncClient(transport=httpx.MockTransport(transact), **kw),
         HTTPError=httpx.HTTPError))
-    result = await wire.request("GET", "/v1/billing/checkout-url?tier=professional",
+    result = await wire.request("POST", "/v1/billing/checkout-url?tier=professional",
                                 headers={"X-Api-Key": purchaser_key})
     assert result.json()["checkout_url"].endswith("txn_s7")
     custom = captured["custom_data"]
@@ -691,9 +691,9 @@ async def test_s13_historical_postgresql_provider_upgrade_twice_sqlite_advisory(
         assert legacy_value == "legacy_123"
     monkeypatch.setenv("PADDLE_API_KEY", "provider-test-key")
     monkeypatch.setenv("PADDLE_PRICE_MAP", "starter=pri_test")
-    await wire.request("GET", "/v1/billing/checkout-url?tier=starter", status=409,
+    await wire.request("POST", "/v1/billing/checkout-url?tier=starter", status=409,
                        headers={"X-Api-Key": ambiguous_key})
-    await wire.request("GET", "/v1/billing/checkout-url?tier=starter", status=409,
+    await wire.request("POST", "/v1/billing/checkout-url?tier=starter", status=409,
                        headers={"X-Api-Key": legacy_key})
     async with db_engine.begin() as connection:
         assert await connection.run_sync(lambda sync: db_migrate.undo_provider_link(sync, confirmed_id))

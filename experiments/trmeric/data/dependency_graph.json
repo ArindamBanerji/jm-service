@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "id": "TRM-NT-0001",
+      "enterprise": "NovaTech",
+      "category": "tech_modernization",
+      "label": "SAP S/4HANA migration"
+    },
+    {
+      "id": "TRM-NT-0002",
+      "enterprise": "NovaTech",
+      "category": "tech_modernization",
+      "label": "Cloud infrastructure rollout"
+    },
+    {
+      "id": "TRM-NT-0003",
+      "enterprise": "NovaTech",
+      "category": "tech_modernization",
+      "label": "Master data migration"
+    },
+    {
+      "id": "TRM-NT-0004",
+      "enterprise": "NovaTech",
+      "category": "tech_modernization",
+      "label": "API gateway rollout"
+    },
+    {
+      "id": "TRM-NT-0076",
+      "enterprise": "NovaTech",
+      "category": "field_ops",
+      "label": "Dispatch routing integration"
+    },
+    {
+      "id": "TRM-NT-0077",
+      "enterprise": "NovaTech",
+      "category": "field_ops",
+      "label": "Crew scheduling integration"
+    },
+    {
+      "id": "TRM-NT-0051",
+      "enterprise": "NovaTech",
+      "category": "compliance",
+      "label": "Audit evidence reconciliation"
+    },
+    {
+      "id": "TRM-NT-0101",
+      "enterprise": "NovaTech",
+      "category": "vendor_eval",
+      "label": "Cloud services renewal"
+    },
+    {
+      "id": "TRM-NT-0005",
+      "enterprise": "NovaTech",
+      "category": "tech_modernization",
+      "label": "Network segmentation"
+    },
+    {
+      "id": "TRM-NT-0080",
+      "enterprise": "NovaTech",
+      "category": "field_ops",
+      "label": "Mobile inspection rollout"
+    },
+    {
+      "id": "TRM-GS-0002",
+      "enterprise": "GreenScale",
+      "category": "compliance",
+      "label": "Environmental permit review"
+    },
+    {
+      "id": "TRM-GS-0004",
+      "enterprise": "GreenScale",
+      "category": "compliance",
+      "label": "Access certification"
+    },
+    {
+      "id": "TRM-GS-0098",
+      "enterprise": "GreenScale",
+      "category": "vendor_eval",
+      "label": "Telemetry provider selection"
+    },
+    {
+      "id": "TRM-FF-0003",
+      "enterprise": "FieldForce",
+      "category": "field_ops",
+      "label": "Spare parts allocation"
+    },
+    {
+      "id": "TRM-FF-0004",
+      "enterprise": "FieldForce",
+      "category": "field_ops",
+      "label": "Work order intake"
+    }
+  ],
+  "edges": [
+    {
+      "source": "TRM-NT-0001",
+      "target": "TRM-NT-0002",
+      "relationship": "blocks"
+    },
+    {
+      "source": "TRM-NT-0001",
+      "target": "TRM-NT-0003",
+      "relationship": "blocks"
+    },
+    {
+      "source": "TRM-NT-0001",
+      "target": "TRM-NT-0004",
+      "relationship": "blocks"
+    },
+    {
+      "source": "TRM-NT-0004",
+      "target": "TRM-NT-0076",
+      "relationship": "feeds_data_to"
+    },
+    {
+      "source": "TRM-NT-0004",
+      "target": "TRM-NT-0077",
+      "relationship": "feeds_data_to"
+    },
+    {
+      "source": "TRM-NT-0003",
+      "target": "TRM-NT-0051",
+      "relationship": "feeds_data_to"
+    },
+    {
+      "source": "TRM-NT-0002",
+      "target": "TRM-NT-0101",
+      "relationship": "blocks"
+    },
+    {
+      "source": "TRM-NT-0002",
+      "target": "TRM-NT-0077",
+      "relationship": "shares_resource_with"
+    }
+  ]
+}

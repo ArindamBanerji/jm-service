@@ -1,3 +1,4 @@
+from time import time
 import pytest
 import asyncio
 import threading
@@ -22,6 +23,7 @@ import auth
 import billing
 import label_studio
 import jm_service
+import rate_limit
 import scheduler
 from label_health import api as health_api
 from db.models import ApiKey, Domain, Engine, LabelLog, SignupChallenge
@@ -159,15 +161,15 @@ async def test_s3_concurrent_anonymous_uploads_at_admission_limit(wire: Wire, mo
     release = threading.Event()
     count = 0
 
-    def slow_report(data: bytes, output: str) -> dict:
+    async def slow_report(data: bytes, output: str, file_format: str) -> dict:
         nonlocal count
         count += 1
         if count == 2:
             started.set()
-        release.wait(5)
+        await asyncio.to_thread(release.wait, 5)
         return {"status": "ok"}
 
-    monkeypatch.setattr(health_api, "_run_sync", slow_report)
+    monkeypatch.setattr(health_api, "_run_report", slow_report)
     body = {"file": ("sample.csv", b"label_id,category,factor_a,factor_b\nL1,A,.8,.2", "text/csv")}
     pending = [asyncio.create_task(wire.client.post("/v1/label-health/analyze", files=body)) for _ in range(2)]
     try:
@@ -264,7 +266,7 @@ async def test_s3_concurrent_anonymous_uploads_at_admission_limit(wire: Wire, mo
         "event_type": "subscription.unknown", "event_id": "evt-s3-stream",
         "occurred_at": datetime.now(timezone.utc).isoformat(), "data": {},
     }).encode()
-    stamp = "1700000000"
+    stamp = str(int(time()))
     digest = hmac.new(b"harness-secret", stamp.encode() + b":" + signed_body,
                       hashlib.sha256).hexdigest()
     signed_headers = {"Content-Type": "application/json",
@@ -379,10 +381,10 @@ async def test_s4_forced_unhandled_database_failure_through_asgi_and_scheduler(w
     canary = "dlj_sql_private_canary"
     failure = StatementError("driver failed", "INSERT INTO api_keys (key_hash) VALUES (:value)",
                              {"value": canary}, Exception(f"parameter={canary}"))
-    original_select = auth.select
+    original_select = rate_limit.select
     def broken_auth(*args, **kwargs):
         raise failure
-    monkeypatch.setattr(auth, "select", broken_auth)
+    monkeypatch.setattr(rate_limit, "select", broken_auth)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(
             app=jm_service.app, raise_app_exceptions=False),
             base_url="http://harness.test") as client:
@@ -395,21 +397,21 @@ async def test_s4_forced_unhandled_database_failure_through_asgi_and_scheduler(w
         with pytest.raises(RuntimeError) as server_error:
             await client.get("/v1/account", headers={"X-Api-Key": "canary"})
     assert canary not in str(server_error.value)
-    monkeypatch.setattr(auth, "select", original_select)
-    original_scalar = AsyncSession.scalar
+    monkeypatch.setattr(rate_limit, "select", original_select)
+    original_execute = AsyncSession.execute
     async def real_driver_failure(self, statement, *args, **kwargs):
         if "FROM api_keys" in str(statement):
-            await self.execute(text("INSERT INTO nonexistent_dlj_s4 (secret) VALUES (:secret)"),
-                               {"secret": canary})
-        return await original_scalar(self, statement, *args, **kwargs)
-    monkeypatch.setattr(AsyncSession, "scalar", real_driver_failure)
+            await original_execute(self, text("INSERT INTO nonexistent_dlj_s4 (secret) VALUES (:secret)"),
+                                   {"secret": canary})
+        return await original_execute(self, statement, *args, **kwargs)
+    monkeypatch.setattr(AsyncSession, "execute", real_driver_failure)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(
             app=jm_service.app, raise_app_exceptions=True),
             base_url="http://harness.test") as client:
         with pytest.raises(RuntimeError) as driver_error:
             await client.get("/v1/account", headers={"X-Api-Key": "canary"})
     assert canary not in "".join(traceback.format_exception(driver_error.value))
-    monkeypatch.setattr(AsyncSession, "scalar", original_scalar)
+    monkeypatch.setattr(AsyncSession, "execute", original_execute)
     async def broken_job():
         raise failure
     monkeypatch.setattr(scheduler, "expire_trial_keys", broken_job)

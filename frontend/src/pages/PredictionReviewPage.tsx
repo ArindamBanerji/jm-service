@@ -42,7 +42,8 @@ export default function PredictionReviewPage() {
         sort_by: sortBy, sort_order: sortOrder, limit: pageSize, offset,
       }, operation.credential ?? undefined, operation.signal)
       if (!operation.isCurrent() || request !== generation.current) return
-      setItems(result.items)
+      setItems(result.items.map(row => row.origin === 'prediction' ? { ...row,
+        categories: result.categories ?? row.categories, actions: result.actions ?? row.actions } : row))
       setTotal(result.total)
       if (!result.items.length && offset > 0) setOffset(Math.max(0, offset - pageSize))
       setSelected(current => result.items.some(row => row.origin === 'prediction' && row.id === current) ? current : null)
@@ -61,17 +62,22 @@ export default function PredictionReviewPage() {
   }, [])
   const predictions = items.filter(item => item.origin === 'prediction')
   const selectedItem = predictions.find(item => item.id === selected) ?? null
+  const currentDetail = selectedDetail?.revision_id === selectedItem?.current_label_log_id ? selectedDetail : null
   useEffect(() => {
     const request = ++detailGeneration.current
     setSelectedDetail(null)
-    if (!selectedItem || selectedItem.media_kind !== 'image') return
+    if (!selectedItem) return
     const operation = captureOperation(domainId, projectId)
     void getLabelDetail(domainId, selectedItem.label_id, operation.signal, projectId, operation.credential ?? undefined)
-      .then(detail => { if (operation.isCurrent() && request === detailGeneration.current) setSelectedDetail(detail) })
-      .catch(() => undefined)
+      .then(detail => {
+        if (!operation.isCurrent() || request !== detailGeneration.current) return
+        if (detail.revision_id === selectedItem.current_label_log_id) setSelectedDetail(detail)
+        else void load()
+      })
+      .catch(cause => { if (operation.isCurrent() && request === detailGeneration.current) setError(String(cause)) })
       .finally(operation.finish)
     return operation.finish
-  }, [domainId, projectId, selectedItem])
+  }, [domainId, projectId, selectedItem, load])
   const index = selectedItem ? predictions.indexOf(selectedItem) : -1
   const move = (delta: number) => {
     if (!predictions.length) return
@@ -79,7 +85,7 @@ export default function PredictionReviewPage() {
     setSelected(predictions[next].id)
   }
   const mutate = async (kind: 'accept' | 'correct' | 'reopen', spansReviewed = false, category?: string, actualAction?: string) => {
-    if (!selectedItem || busy) return
+    if (!selectedItem || !currentDetail || busy) return
     const operation = captureOperation(domainId, projectId)
     setBusy(true); setError(null); setNotice('')
     try {
@@ -122,7 +128,8 @@ export default function PredictionReviewPage() {
       <span>{total ? offset + 1 : 0}–{Math.min(offset + pageSize, total)} of {total}</span>
       <button disabled={loading || offset + pageSize >= total} onClick={() => setOffset(offset + pageSize)}>Next page</button></div>
     {selectedItem && <div className="prediction-overlay"><PredictionReviewCard key={selectedItem.current_label_log_id} item={{ ...selectedItem,
-      text: selectedDetail?.text ?? selectedItem.text, content: selectedDetail?.content ?? selectedItem.content }} busy={busy}
+      text: currentDetail ? currentDetail.text : selectedItem.text, spans: currentDetail?.content?.spans ?? selectedItem.spans,
+      content: currentDetail ? currentDetail.content : selectedItem.content }} busy={busy || !currentDetail}
       onAccept={checked => void mutate('accept', checked)} onCorrect={(category, action, checked) => void mutate('correct', checked, category, action)}
       onReopen={() => void mutate('reopen')} onNext={() => move(1)} onPrevious={() => move(-1)} onClose={() => setSelected(null)} /></div>}
   </div>

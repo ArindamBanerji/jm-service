@@ -33,7 +33,11 @@ def run_analysis(df: pd.DataFrame, config: DomainConfig) -> dict[str, Any]:
     items = [{"factors": {name: float(row[name]) for name in config.factors},
               "category": str(row["category"])} for _, row in ordered.iterrows()]
     scored = engine.score_readonly_batch(items)
-    needs_reverification = sum(max(scores.values()) < 0.5 for scores in scored)
+    needs_reverification = 0
+    for scores in scored:
+        probabilities = sorted(scores.values(), reverse=True)
+        if len(probabilities) >= 2 and probabilities[0] - probabilities[1] < 0.1:
+            needs_reverification += 1
     categories: list[dict[str, Any]] = []
     silent: list[dict[str, Any]] = []
     for category in config.categories:

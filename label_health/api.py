@@ -1,8 +1,11 @@
 """Anonymous Label Health Report routes."""
 from __future__ import annotations
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
-from io import BytesIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
+from pathlib import Path
+import subprocess
+import sys
 import csv
 import json
 import secrets
@@ -11,8 +14,9 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.datastructures import UploadFile
-from starlette.formparsers import MultiPartParser
-from label_health.ingest import factor_columns, infer_config, normalize_csv, validate_csv
+from python_multipart.exceptions import MultipartParseError
+from starlette.formparsers import MultiPartException, MultiPartParser
+from label_health.ingest import _RESERVED, factor_columns, infer_config, normalize_csv, validate_csv
 from label_health.analyze import run_analysis
 from label_health.render import render_html_report, render_pdf
 from safety.preprocessor import AnnotatorAliases, parse_annotation_json, preprocess
@@ -22,7 +26,8 @@ router = APIRouter(prefix="/v1/label-health", tags=["Label Health Report"])
 _MAX_BYTES = 10 * 1024 * 1024
 _MAX_REQUEST_BYTES = _MAX_BYTES + 64 * 1024
 _UPLOAD_TIMEOUT = 30
-_executor = ThreadPoolExecutor(max_workers=2)
+_MAX_ROWS = 10_000
+_MAX_FACTORS = 64
 _slots = asyncio.Semaphore(2)
 _ADMISSION_WAIT = 0.01
 _waiters = 0
@@ -42,14 +47,36 @@ def _run_sync(data: bytes, output: str, file_format: str = "csv") -> Any:
         source = data.decode("utf-8-sig")
         if file_format == "json":
             records = parse_annotation_json(json.loads(source))
+            # Bound the column union before pandas densifies sparse annotation rows.
+            dynamic_columns: set[str] = set()
+            for annotation in records:
+                for name in annotation:
+                    if name not in _RESERVED:
+                        dynamic_columns.add(name)
+                        if len(dynamic_columns) > _MAX_FACTORS:
+                            raise HTTPException(413, "Annotation input exceeds 64 factor columns")
             raw_df = pd.DataFrame.from_records(records)
             header = list(raw_df.columns)
             df = normalize_csv(raw_df)
         else:
-            header = next(csv.reader(source.splitlines(), strict=True))
+            reader = csv.reader(StringIO(source, newline=""), strict=True)
+            header = next(reader)
+            if len(header) > _MAX_FACTORS + len(_RESERVED) or sum(name not in _RESERVED for name in header) > _MAX_FACTORS:
+                raise HTTPException(413, "CSV exceeds 64 factor columns")
+            if len(set(header)) != len(header) or any(not name.strip() for name in header):
+                raise ValueError("CSV headers must be unique and nonempty")
+            count = 0
+            for row in reader:
+                if not row:
+                    continue
+                count += 1
+                if count > _MAX_ROWS:
+                    raise HTTPException(413, "CSV exceeds 10,000 rows")
+                if len(row) > len(header):
+                    raise ValueError("CSV row exceeds header width")
             df = normalize_csv(pd.read_csv(BytesIO(data), encoding="utf-8-sig", on_bad_lines="error"))
-        if len(set(header)) != len(header) or any(not name.strip() for name in header):
-            raise ValueError("CSV headers must be unique and nonempty")
+        if any(not name.strip() for name in header):
+            raise ValueError("Annotation fields must be nonempty")
         if validate_no_pii({"header": header}):
             raise ValueError("CSV header contains sensitive data")
     except (UnicodeError, csv.Error, StopIteration, json.JSONDecodeError, RecursionError,
@@ -79,6 +106,31 @@ def _run_sync(data: bytes, output: str, file_format: str = "csv") -> Any:
         return report
     html = render_html_report(report)
     return render_pdf(html) if output == "pdf" else html
+
+
+async def _run_report(data: bytes, output: str, file_format: str) -> Any:
+    # A native renderer cannot be interrupted by cancelling its Python thread.
+    # Terminate and reap the child before releasing the report's admission slot.
+    worker = subprocess.Popen(
+        [sys.executable, "-m", "label_health.api", output, file_format],
+        cwd=Path(__file__).resolve().parents[1], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    transfer = asyncio.get_running_loop().run_in_executor(None, worker.communicate, data)
+    try:
+        payload, _ = await asyncio.shield(transfer)
+    finally:
+        if worker.poll() is None:
+            worker.kill()
+        await asyncio.shield(transfer)
+    if worker.returncode == 2:
+        error = json.loads(payload)
+        raise HTTPException(error["status"], detail=error["detail"])
+    if worker.returncode:
+        raise RuntimeError("Report worker failed")
+    if output == "pdf":
+        return payload
+    return json.loads(payload) if output == "json" else payload.decode("utf-8")
 
 
 async def _analyze(file: UploadFile, output: str, *, slot_acquired: bool = False,
@@ -111,21 +163,13 @@ async def _analyze(file: UploadFile, output: str, *, slot_acquired: bool = False
                 raise HTTPException(status_code=408, detail="Upload timed out") from exc
         if len(data) > _MAX_BYTES:
             raise HTTPException(status_code=413, detail="CSV exceeds 10 MiB")
-        loop = asyncio.get_running_loop()
         file_format = "json" if file.filename.lower().endswith(".json") else "csv"
-        future = (loop.run_in_executor(_executor, _run_sync, data, output, file_format)
-                  if file_format == "json" else loop.run_in_executor(_executor, _run_sync, data, output))
-    except BaseException:
+        try:
+            return await asyncio.wait_for(_run_report(data, output, file_format), timeout=_TIMEOUT)
+        except TimeoutError as exc:
+            raise HTTPException(status_code=504, detail="Report generation timed out") from exc
+    finally:
         _slots.release()
-        raise
-    future.add_done_callback(lambda _: _slots.release())
-    try:
-        return await asyncio.wait_for(asyncio.shield(future), timeout=_TIMEOUT)
-    except TimeoutError as exc:
-        raise HTTPException(status_code=504, detail="Report generation timed out") from exc
-    except ValueError as exc:
-        detail = exc.args[0] if isinstance(exc.args[0], list) else [str(exc)]
-        raise HTTPException(status_code=422, detail=detail) from exc
 
 
 async def _analyze_request(request: Request, output: str) -> Any:
@@ -164,11 +208,16 @@ async def _analyze_request(request: Request, output: str) -> Any:
     bounded_request: Request = Request(request.scope, receive=limited_receive)
     try:
         try:
+            content_type = bounded_request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            if content_type != "multipart/form-data":
+                raise HTTPException(400, "Expected multipart/form-data")
             parser = _MemoryMultipartParser(bounded_request.headers, bounded_request.stream(),
                                             max_files=1, max_fields=0, max_part_size=_MAX_REQUEST_BYTES)
             form = await asyncio.wait_for(parser.parse(), timeout=max(0, deadline - asyncio.get_running_loop().time()))
         except TimeoutError as exc:
             raise HTTPException(status_code=408, detail="Upload timed out") from exc
+        except (MultiPartException, MultipartParseError) as exc:
+            raise HTTPException(400, "Malformed multipart upload") from exc
         file = form.get("file")
         if not isinstance(file, UploadFile):
             await form.close()
@@ -196,3 +245,21 @@ async def report_html(request: Request) -> HTMLResponse:
 async def report_pdf(request: Request) -> Response:
     return Response(await _analyze_request(request, "pdf"), media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="label_health_report.pdf"'})
+
+if __name__ == "__main__":
+    output, file_format = sys.argv[1:]
+    try:
+        # Renderers can print installation diagnostics. Only response bytes
+        # belong on the worker protocol stream.
+        with redirect_stdout(sys.stderr):
+            result = _run_sync(sys.stdin.buffer.read(), output, file_format)
+    except (HTTPException, ValueError) as error:
+        status = error.status_code if isinstance(error, HTTPException) else 422
+        detail = error.detail if isinstance(error, HTTPException) else error.args[0]
+        if status == 422 and isinstance(detail, str):
+            detail = [detail]
+        sys.stdout.buffer.write(json.dumps({"status": status, "detail": detail}).encode())
+        sys.exit(2)
+    if output == "json":
+        result = json.dumps(result)
+    sys.stdout.buffer.write(result if isinstance(result, bytes) else result.encode("utf-8"))

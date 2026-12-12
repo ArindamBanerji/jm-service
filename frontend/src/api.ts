@@ -108,8 +108,8 @@ export interface ConfusionResponse {
 }
 export interface AnalyticsAgreementResponse {
   annotators: string[]
-  matrix: number[][]
-  per_category: Record<string, number[][]>
+  matrix: (number | null)[][]
+  per_category: Record<string, (number | null)[][]>
   lowest_pair: { a: string; b: string; agreement: number; worst_category: string | null } | null
   note?: string | null
 }
@@ -281,7 +281,7 @@ function decode(path: string, value: unknown, method = 'GET'): void {
         requireFields(row, { recommended_action: 'string', confidence: 'number' })
       } else {
         requireFields(row, { id: 'string', prediction_state: 'string', decision_version: 'number',
-          current_label_log_id: 'string', factors: 'object', categories: 'array', actions: 'array',
+          current_label_log_id: 'string', factors: 'object',
           model_confidence: 'number', dlj_confidence: 'number', spans: 'array' })
         ;(row as PredictionItem).spans.forEach(span => requireFields(span, { start: 'number', end: 'number', label: 'string', text: 'string' }))
       }
@@ -350,7 +350,7 @@ function decode(path: string, value: unknown, method = 'GET'): void {
     requireFields(value, { annotators: 'array', matrix: 'array', per_category: 'object' })
     const result = value as AnalyticsAgreementResponse
     if (!result.annotators.every(name => typeof name === 'string') ||
-      !result.matrix.every(row => Array.isArray(row) && row.every(cell => typeof cell === 'number')))
+      !result.matrix.every(row => Array.isArray(row) && row.every(cell => cell === null || typeof cell === 'number')))
       throw new ApiError('Invalid agreement matrix', 502)
   }
   else if (path.endsWith('/invites')) requireFields(value, { id: 'string', mail_status: 'string' })
@@ -529,7 +529,7 @@ export const getAccount = async (credential?: string, signal?: AbortSignal): Pro
 export const getAccountDomains = (credential?: string, signal?: AbortSignal) =>
   getAllPages<AccountDomain>('/account/domains', signal, credential)
 export const resolveAccountDomain = (domainId: string, credential?: string, signal?: AbortSignal) => request<{ public_domain_id: string }>('/account/domains/resolve', { ...json({ domain_id: domainId }), signal }, undefined, credential)
-export const getCheckoutUrl = (tier: string, credential?: string, signal?: AbortSignal) => request<{ checkout_url: string; tier: string }>(`/billing/checkout-url${params({ tier })}`, { signal }, undefined, credential)
+export const getCheckoutUrl = (tier: string, credential?: string, signal?: AbortSignal) => request<{ checkout_url: string; tier: string }>(`/billing/checkout-url${params({ tier })}`, { method: 'POST', signal }, undefined, credential)
 
 export interface ProjectSummary extends Modality {
   id: string; public_domain_id: string | null; name: string; description?: string | null
@@ -579,7 +579,7 @@ export interface PredictionItem {
   media_kind?: MediaSummary['media_kind']; content?: LabelContent | null
 }
 export type PredictionQueueItem = PredictionItem | (Pick<PendingLabel, 'category' | 'recommended_action' | 'confidence' | 'label_id' | 'text_preview' | 'media_kind'> & { origin: 'human'; scored_at: string })
-export interface PredictionPage { items: PredictionQueueItem[]; total: number; limit: number; offset: number }
+export interface PredictionPage { projection?: 'summary' | 'full'; categories?: string[]; actions?: string[]; items: PredictionQueueItem[]; total: number; limit: number; offset: number }
 export const getPredictions = (projectId: string, options: {
   origin?: 'human' | 'prediction' | 'all'; prediction_state?: PredictionState; source?: string; sort_by?: 'text' | 'category' | 'action' | 'confidence' | 'prediction_state' | 'scored_at'
   sort_order?: 'asc' | 'desc'; limit?: number; offset?: number

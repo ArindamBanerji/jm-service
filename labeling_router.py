@@ -9,7 +9,6 @@ from collections.abc import AsyncIterator
 from starlette.types import Message, Scope, Receive, Send
 import csv
 import hashlib
-import heapq
 import io
 import json
 import logging
@@ -24,19 +23,19 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ModelWrapValidatorHandler, PrivateAttr, field_validator, model_validator
-from sqlalchemy import LargeBinary, bindparam, case, func, null, or_, select, text, update
+from sqlalchemy import literal, literal_column, LargeBinary, bindparam, case, delete, func, null, or_, select, text, tuple_, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import Insert as PgInsert, insert as pg_insert
+from sqlalchemy.dialects.sqlite import Insert as SqliteInsert, insert as sqlite_insert
 
 from modality import (MAX_INLINE, media_caption, validate_data_uri, validate_image_url,
                       validate_layout, validate_media_for_project)
 from db.connection import batch_storage_error, commit_write, get_db
 from db import connection
 from db.models import (ApiKey, Domain, Engine, LabelContent, LabelLog, Prediction,
-                       ProjectExportSlot, ProjectMember, ProjectRequest)
+                       ProjectExportSlot, ProjectMember, ProjectRequest, SampleRank, SampleState, SampleDirty)
 from db.entitlement import effective_state
 from db.retention_cleanup import purge_receipts
 from db.tenant_lock import lock_tenant
@@ -572,7 +571,13 @@ async def _prepare_engine(session: AsyncSession, domain_id: str,
                 domain.config_json = {**domain.config_json, "categories": config.categories}
     engine = engines.get(item.annotator_id) if engines is not None else None
     if engine is None:
-        engine = await repository.load_or_create_engine(session, domain_id, item.annotator_id)
+        if locked_domain is not None and engines is not None:
+            # The project lock already serializes first creation for this batch.
+            engine = await repository.load_engine(session, domain_id, item.annotator_id)
+            if engine is None:
+                engine = JudgmentMemoryEngine(config)
+        else:
+            engine = await repository.load_or_create_engine(session, domain_id, item.annotator_id)
         if engines is not None:
             engines[item.annotator_id] = engine
     for category in config.categories:
@@ -602,6 +607,9 @@ async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
                   locked_payer: ApiKey | None = None,
                   engines: dict[str | None, JudgmentMemoryEngine] | None = None,
                   evidence_cache: dict[tuple[str, ...], dict[str, dict]] | None = None,
+                  annotator_counts: dict[str, int] | None = None,
+                  projected: tuple[dict[str, Any], dict[str, Any]] | None = None,
+                  batch_rows: list[dict] | None = None,
                   include_text: bool = False, aliases: AliasLookup | None = None) -> IngestResponse:
     tenant = session.info["tenant_id"]
     if aliases is None:
@@ -609,7 +617,7 @@ async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
     domain = locked_domain or await repository.get_domain(session, domain_id)
     retain_source = bool(domain and include_text and consent_active(domain)
                          and domain.content_type == "text")
-    clean, metadata = _preprocess_item(item, aliases, retain_source=retain_source)
+    clean, metadata = projected if projected is not None else _preprocess_item(item, aliases, retain_source=retain_source)
     source_content = item.content
     known = set(domain.config_json["categories"]) if domain is not None else set()
     prepare_content(domain, item, known | {item.category})
@@ -620,7 +628,7 @@ async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
     await reserve_label_capacity(session, locked_payer)
     result = await repository.score_and_persist(
         session, engine, domain_id, item.label_id, item.annotator_id,
-        item.category, item.factors, item.text, item.notes
+        item.category, item.factors, item.text, item.notes, batch_rows=batch_rows
     )
     if source_content is not None or clean.get("text") is not None:
         row_id = await session.scalar(select(LabelLog.id).where(LabelLog.domain_id == domain_id,
@@ -638,7 +646,10 @@ async def _ingest(session: AsyncSession, domain_id: str, item: IngestItem,
         await repository.record_label_content(session, row_id, source_content.content_type,
                                               metadata["spans"], metadata["tags"], image_reference)
     if item.annotator_id is not None:
-        await repository.upsert_annotator(session, domain_id, item.annotator_id)
+        if annotator_counts is None:
+            await repository.upsert_annotator(session, domain_id, item.annotator_id)
+        else:
+            annotator_counts[item.annotator_id] = annotator_counts.get(item.annotator_id, 0) + 1
     vocabulary = tuple(engine.config.categories)
     stats = evidence_cache.get(vocabulary) if evidence_cache is not None else None
     if stats is None:
@@ -716,8 +727,7 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
             raise HTTPException(404, detail="Project not found")
         await require_active_project(session, domain)
     retain_source = bool(include_text and consent_active(domain) and domain.content_type == "text")
-    for item in payload.items:
-        _preprocess_item(item, aliases, retain_source=retain_source)
+    projected_items = [_preprocess_item(item, aliases, retain_source=retain_source) for item in payload.items]
     actor = session.info.get("actor_key_id")
     if actor is None:
         raise HTTPException(401, detail="Authenticated actor is unavailable")
@@ -748,15 +758,29 @@ async def project_import_batch(request: Request, domain_id: str, payload: Projec
             raise HTTPException(422, "Factor names differ from the domain schema")
     results: list[dict] = []
     # This transaction holds the project lock and only inserts unverified scores.
+    engines: dict[str | None, JudgmentMemoryEngine] = {}
+    annotator_counts: dict[str, int] = {}
+    batch_rows: list[dict] | None = None
+    if (len(payload.items) > 1 and session.get_bind().dialect.name == "postgresql"
+            and not retain_source and all(item.content is None for item in payload.items)):
+        batch_rows = []
     evidence_cache: dict[tuple[str, ...], dict[str, dict]] = {}
     for index, item in enumerate(payload.items):
         try:
             outcome = await _ingest(session, scoped, item, domain_id, locked_domain=domain,
-                                    locked_payer=payer, evidence_cache=evidence_cache, aliases=aliases,
-                                    include_text=include_text)
+                                    locked_payer=payer, engines=engines, annotator_counts=annotator_counts,
+                                    evidence_cache=evidence_cache, aliases=aliases,
+                                    projected=projected_items[index], include_text=include_text, batch_rows=batch_rows)
             results.append(outcome.model_dump(mode="json"))
         except (IntegrityError, StaleDataError) as exc:
             raise HTTPException(409, detail=f"Import conflict at item {index}") from exc
+    if batch_rows is not None:
+        try:
+            await repository.persist_project_batch(session, scoped, batch_rows, engines)
+        except (IntegrityError, StaleDataError) as exc:
+            raise HTTPException(409, "Import conflict while persisting batch") from exc
+    for annotator_id, count in annotator_counts.items():
+        await repository.upsert_annotator(session, scoped, annotator_id, count)
     result = {"results": results, "batch_size": len(results)}
     session.add(ProjectRequest(project_id=domain.id, actor_key_id=actor,
                                operation="import_batch", request_key=payload.request_key,
@@ -1193,8 +1217,18 @@ def image_content_exists():
                                          LabelContent.content_type == "image_classification").exists()
 
 
+def _visible_sql(domain: Domain, size: int | None = None):
+    if not consent_active(domain):
+        return null()
+    now = datetime.now(timezone.utc)
+    value = RetainedText.text if size is None else func.substr(RetainedText.text, 1, size)
+    return case(((RetainedText.expires_at > now) &
+                 (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)), value), else_=None)
+
+
 @router.get("/{domain_id}/pending")
 async def pending(request: Request, domain_id: str, response: Response, session: Session, tenant: ProjectTenant,
+                  after: UUID | None = None, include_total: bool = True,
                   category: str | None = None, limit: int = Query(default=50, ge=1, le=200),
                   offset: int = Query(default=0, ge=0),
                   sort_by: Literal["label_id", "category", "annotator_id", "confidence", "recommended_action", "scored_at"] | None = None,
@@ -1224,25 +1258,44 @@ async def pending(request: Request, domain_id: str, response: Response, session:
                               (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)) &
                               func.lower(RetainedText.text).contains(search_lower, autoescape=True))
         filters.append(or_(*searchable))
-    total = await session.scalar(select(func.count()).select_from(LabelLog).outerjoin(
-        RetainedText, RetainedText.label_log_id == LabelLog.id).where(*filters))
-    response.headers["X-Total-Count"] = str(total or 0)
-    query = select(LabelLog, image_content_exists(), RetainedText).outerjoin(
+    if include_total:
+        count_query = select(func.count()).select_from(LabelLog)
+        if search_lower and consent_active(domain):
+            count_query = count_query.outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
+        response.headers["X-Total-Count"] = str(await session.scalar(count_query.where(*filters)) or 0)
+    # The index uses the same expressions so both nullable confidences and deep
+    # cursors use a single lexicographic range on PostgreSQL and SQLite.
+    null_rank = LabelLog.confidence.is_(None)
+    ranked_confidence = func.coalesce(LabelLog.confidence, literal_column("0"))
+    if after is not None:
+        if sort_by is not None or offset:
+            raise HTTPException(422, "Use the default pending order with a cursor")
+        last = (await session.execute(select(LabelLog.confidence, LabelLog.scored_at).where(
+            LabelLog.id == after, LabelLog.tenant_id == tenant, LabelLog.domain_id == domain_id))).one_or_none()
+        if last is None or last.scored_at is None:
+            raise HTTPException(409, "Pending cursor no longer exists")
+        filters.append(tuple_(null_rank, ranked_confidence, LabelLog.scored_at, LabelLog.id) >
+                       tuple_(literal(last.confidence is None), literal(last.confidence or 0.), literal(last.scored_at), literal(after)))
+    query = select(LabelLog, image_content_exists(), _visible_sql(domain, 80)).options(defer(LabelLog.text)).outerjoin(
         RetainedText, RetainedText.label_log_id == LabelLog.id).where(*filters)
     if sort_by is None:
-        query = query.order_by(LabelLog.confidence.asc(), LabelLog.scored_at.asc(), LabelLog.id.asc())
+        query = query.order_by(null_rank, ranked_confidence, LabelLog.scored_at, LabelLog.id)
     else:
         column = getattr(LabelLog, sort_by)
         ordered = column.desc() if sort_order == "desc" else column.asc()
         query = query.order_by(ordered.nulls_last(), LabelLog.scored_at.asc(), LabelLog.id.asc())
-    query = query.offset(offset).limit(limit)
-    rows = await session.execute(query)
+    query = query.offset(offset).limit(limit + 1)
+    rows = list(await session.execute(query))
+    if len(rows) > limit:
+        if sort_by is None:
+            response.headers["X-Next-Cursor"] = str(rows[limit-1][0].id)
+        rows.pop()
     return [{"label_id": row.label_id, "category": row.category, "media_kind": "image" if image else "text",
              "annotator_id": row.annotator_id, "confidence": row.confidence,
              "recommended_action": row.recommended_action, "factors": row.factors_json,
-             "text_preview": ((visible_retained_text(domain, retained) or "")[:80] or None),
+             "text_preview": (preview or None),
              "notes": row.notes, "review_notes": row.review_notes}
-            for row, image, retained in rows]
+            for row, image, preview in rows]
 
 
 async def _current_label(session: AsyncSession, domain_id: str, label_id: str,
@@ -1487,6 +1540,7 @@ class NextBatchItem(BaseModel):
 
 
 class NextBatchResponse(BaseModel):
+    next_cursor: str | None = None
     items: list[NextBatchItem]
     strategy: Literal["centroid_distance", "random"]
     total_pending: int
@@ -1494,6 +1548,7 @@ class NextBatchResponse(BaseModel):
 
 
 class SlaResponse(BaseModel):
+    repair_required: bool = False
     floor_pct: float | None
     current_accuracy: float
     margin: float | None
@@ -1540,9 +1595,79 @@ async def _project_for_product(session: AsyncSession, tenant: str, project_id: s
     return domain
 
 
+async def _sampling_cache(session: AsyncSession, domain: Domain) -> tuple[SampleState, bool, bool]:
+    # Share-lock a ready generation through the page query. Cold builders
+    # serialize only within this project and never load retained documents.
+    key = SampleState.domain_id == domain.domain_id
+    state = await session.scalar(select(SampleState).where(key))
+    if state is None:
+        raise HTTPException(503, "Sampling projection requires migration")
+    if state.ready:
+        state = await session.scalar(select(SampleState).where(key, SampleState.ready.is_(True))
+                                     .with_for_update(read=True).execution_options(populate_existing=True))
+        if state is not None:
+            return state, state.geometry != "warmup", False
+    if session.get_bind().dialect.name == "sqlite":
+        await session.execute(update(SampleState).where(key).values(ready=SampleState.ready))
+    state = (await session.scalars(select(SampleState).where(key).with_for_update()
+             .execution_options(populate_existing=True))).one()
+    if state.ready:
+        return state, state.geometry != "warmup", False
+    engines = {owner: JudgmentMemoryEngine.from_state(raw) for owner, raw in await session.execute(
+        select(Engine.annotator_id, Engine.state_json).where(Engine.domain_id == domain.domain_id,
+                                                            Engine.tenant_id == domain.tenant_id))}
+    active = sum(e.conservation.total_verified for e in engines.values()) >= 20
+    geometry = "warmup"
+    if active:
+        signatures = [(owner, e.config.factors, e.config.actions, e.centroids)
+                      for owner, e in sorted(engines.items(), key=lambda x: (x[0] is not None,x[0] or ""))]
+        geometry = hashlib.sha256(json.dumps(signatures, sort_keys=True).encode()).hexdigest()
+    # A score that leaves all centroids unchanged only adds its new queue row.
+    missing = select(LabelLog.id, LabelLog.label_id, LabelLog.category, LabelLog.annotator_id, LabelLog.factors_json).where(
+        LabelLog.tenant_id == domain.tenant_id, LabelLog.domain_id == domain.domain_id,
+        LabelLog.superseded_by.is_(None), LabelLog.scored_at.is_not(None), LabelLog.verified_at.is_(None),
+        LabelLog.category.is_not(None), LabelLog.recommended_action.is_not(None), LabelLog.confidence.is_not(None))
+    if state.geometry == geometry:
+        missing = missing.join(SampleDirty, SampleDirty.label_id == LabelLog.id).where(SampleDirty.domain_id == domain.domain_id)
+    if not active and session.get_bind().dialect.name == "postgresql":
+        # PostgreSQL can build the warmup order directly from the label ID.
+        # The bytes and hexadecimal encoding match the Python warmup oracle.
+        tie_hash = func.encode(func.sha256(func.convert_to(
+            literal(str(domain.id) + ":") + LabelLog.label_id, "UTF8")), "hex")
+        source = missing.with_only_columns(LabelLog.id, LabelLog.domain_id, literal(-1.), tie_hash)
+        warm = pg_insert(SampleRank).from_select(["label_id", "domain_id", "distance", "tie"], source)
+        await session.execute(warm.on_conflict_do_update(index_elements=[SampleRank.label_id],
+            set_={"distance": warm.excluded.distance, "tie": warm.excluded.tie}))
+    else:
+        cursor = None
+        while True:
+            query = missing if cursor is None else missing.where(LabelLog.id > cursor)
+            batch = (await session.execute(query.order_by(LabelLog.id).limit(256))).all()
+            if not batch:
+                break
+            values = []
+            for row in batch:
+                engine = engines.get(row.annotator_id)
+                distance = _nearest_centroid_distance(engine, row.factors_json, row.category) if active and engine else None
+                tie = hashlib.sha256(f"{domain.id}:{row.label_id}".encode()).hexdigest()
+                values.append(dict(label_id=row.id, domain_id=domain.domain_id, distance=distance if distance is not None else -1., tie=tie))
+            statement: PgInsert | SqliteInsert = (pg_insert(SampleRank).values(values) if session.get_bind().dialect.name == "postgresql"
+                         else sqlite_insert(SampleRank).values(values))
+            await session.execute(statement.on_conflict_do_update(index_elements=[SampleRank.label_id],
+                set_={"distance": statement.excluded.distance, "tie": statement.excluded.tie}))
+            cursor = batch[-1].id
+            if len(batch) < 256:
+                break
+    await session.execute(delete(SampleDirty).where(SampleDirty.domain_id == domain.domain_id))
+    state.geometry = geometry
+    state.ready = True
+    return state, active, True
+
+
 @project_meta_router.get("/next-batch", response_model=NextBatchResponse)
 async def next_batch(domain_id: str, tenant: ProjectTenant, session: Session,
                      strategy: str = Query(default="centroid_distance", max_length=50),
+                     after: str | None = Query(None, max_length=200),
                      n: int = Query(default=50, ge=1), offset: int = Query(default=0, ge=0),
                      category: str | None = Query(default=None, max_length=200),
                      search: str | None = Query(default=None, max_length=200)) -> NextBatchResponse:
@@ -1554,16 +1679,15 @@ async def next_batch(domain_id: str, tenant: ProjectTenant, session: Session,
         })
     domain = await _project_for_product(session, tenant, domain_id)
     limit = min(n, 200)
-    engines = {owner: JudgmentMemoryEngine.from_state(state) for owner, state in
-               (await session.execute(select(Engine.annotator_id, Engine.state_json).where(
-                   Engine.domain_id == domain.domain_id, Engine.tenant_id == tenant))).all()}
-    active = sum(engine.conservation.total_verified for engine in engines.values()) >= 20
+    state, active, rebuilt = await _sampling_cache(session, domain)
     filters = [LabelLog.domain_id == domain.domain_id, LabelLog.tenant_id == tenant,
                LabelLog.scored_at.is_not(None), LabelLog.verified_at.is_(None),
                LabelLog.superseded_by.is_(None), LabelLog.category.is_not(None),
                LabelLog.recommended_action.is_not(None), LabelLog.confidence.is_not(None),
                ~select(Prediction.id).where(Prediction.current_label_log_id == LabelLog.id,
                                             Prediction.state != "pending").exists()]
+    if rebuilt:
+        state.pending_count = int(await session.scalar(select(func.count()).select_from(LabelLog).where(*filters)) or 0)
     if category is not None:
         filters.append(LabelLog.category == category)
     if search and search.strip():
@@ -1576,59 +1700,65 @@ async def next_batch(domain_id: str, tenant: ProjectTenant, session: Session,
                               (RetainedText.created_at > now - timedelta(days=domain.content_ttl_days)) &
                               func.lower(RetainedText.text).contains(needle, autoescape=True))
         filters.append(or_(*searchable))
-    # Fetch only the preview and ranking inputs. Never materialize full source documents.
-    rows = await session.stream(select(LabelLog.label_id, LabelLog.annotator_id,
-        LabelLog.category, LabelLog.factors_json, LabelLog.recommended_action, LabelLog.confidence,
-        LabelLog.notes, LabelLog.review_notes, image_content_exists().label("is_image"),
-        RetainedText).outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
-        .where(*filters).execution_options(yield_per=500))
-    ranked: list[tuple[float, str, NextBatchItem]] = []
-    total_pending = 0
-    async for row in rows:
-        total_pending += 1
-        engine = engines.get(row.annotator_id)
-        distance = (_nearest_centroid_distance(engine, row.factors_json, row.category)
-                    if active and engine is not None else None)
-        tie = hashlib.sha256(f"{domain.id}:{row.label_id}".encode()).hexdigest()
-        item = NextBatchItem(id=row.label_id, media_kind="image" if row.is_image else "text",
-                             category=row.category,
-                             text_preview=(visible_retained_text(domain, row[-1]) or "")[:100],
-                             centroid_distance=round(distance, 6) if distance is not None else None,
-                             priority_rank=0, annotator_id=row.annotator_id,
-                             recommended_action=row.recommended_action, confidence=row.confidence,
-                             notes=row.notes, review_notes=row.review_notes)
-        entry = (distance if distance is not None else float("-inf"), tie, item)
-        if len(ranked) < offset + limit:
-            heapq.heappush(ranked, entry)
-        else:
-            heapq.heappushpop(ranked, entry)
-    ranked.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
-    page = [entry[2] for entry in ranked[offset:offset + limit]]
-    for rank, item in enumerate(page, start=offset + 1):
-        item.priority_rank = rank
-    return NextBatchResponse(items=page, strategy="centroid_distance" if active else "random",
-                             total_pending=total_pending,
-                             note=None if active else "Smart sampling activates after 20 verified labels")
+    base = select(LabelLog.id).select_from(LabelLog)
+    if search and search.strip() and consent_active(domain):
+        base = base.outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id)
+    eligible = base.where(*filters)
+    total = state.pending_count
+    if category is not None or (search and search.strip()):
+        total = int(await session.scalar(select(func.count()).select_from(eligible.subquery())) or 0)
+    query = select(SampleRank, LabelLog, image_content_exists(), _visible_sql(domain, 100)).join(
+        LabelLog, LabelLog.id == SampleRank.label_id).options(defer(LabelLog.text), defer(LabelLog.factors_json)
+    ).outerjoin(RetainedText, RetainedText.label_log_id == LabelLog.id).where(SampleRank.domain_id == domain.domain_id, *filters)
+    if after:
+        try:
+            parts = after.split(":")
+            generation, position, anchor = int(parts[0]), int(parts[1]), UUID(parts[2])
+            if len(parts) != 3 or position < 1 or offset:
+                raise ValueError
+        except (ValueError, IndexError):
+            raise HTTPException(422, "Invalid sampling cursor") from None
+        last = await session.get(SampleRank, anchor)
+        if state.generation != generation or last is None or last.domain_id != domain.domain_id:
+            raise HTTPException(409, "Sampling queue changed; restart pagination")
+        query = query.where(tuple_(SampleRank.distance, SampleRank.tie, SampleRank.label_id) <
+                            tuple_(literal(last.distance), literal(last.tie), literal(last.label_id)))
+        offset = position
+    else:
+        query = query.offset(offset)
+    rows = (await session.execute(query.order_by(SampleRank.distance.desc(), SampleRank.tie.desc(),
+                                                 SampleRank.label_id.desc()).limit(limit + 1))).all()
+    page = [NextBatchItem(id=row.label_id, media_kind="image" if image else "text", category=row.category,
+            text_preview=preview or "", centroid_distance=round(rank.distance, 6) if rank.distance >= 0 else None,
+            priority_rank=offset+i, annotator_id=row.annotator_id, recommended_action=row.recommended_action,
+            confidence=row.confidence, notes=row.notes, review_notes=row.review_notes)
+            for i, (rank, row, image, preview) in enumerate(rows[:limit], 1)]
+    token = f"{state.generation}:{offset + limit}:{rows[limit - 1][0].label_id}" if len(rows) > limit else None
+    await commit_write(session)
+    return NextBatchResponse(items=page, next_cursor=token, strategy="centroid_distance" if active else "random",
+                             total_pending=total, note=None if active else "Smart sampling activates after 20 verified labels")
 
 
 @project_meta_router.get("/sla", response_model=SlaResponse)
 async def project_sla(domain_id: str, tenant: ProjectTenant, session: Session) -> SlaResponse:
     """Summarize effective human evidence across all annotators in the project."""
     domain = await _project_for_product(session, tenant, domain_id)
-    evidence = select(LabelLog.category, LabelLog.verified_outcome,
+    evidence = select(LabelLog.category, LabelLog.verified_outcome, LabelLog.annotator_id,
         func.row_number().over(order_by=(LabelLog.verified_at.desc(), LabelLog.id)).label("position")
     ).where(LabelLog.domain_id == domain.domain_id, LabelLog.tenant_id == tenant,
             LabelLog.verified_at.is_not(None), LabelLog.verified_outcome.is_not(None),
             repository.active_verified_evidence(domain.domain_id, tenant)).subquery()
+    has_scope = select(Engine.id).where(Engine.domain_id == domain.domain_id, Engine.tenant_id == tenant,
+        Engine.annotator_id.is_not_distinct_from(evidence.c.annotator_id)).correlate(evidence).exists()
     metrics = select(
-        func.count().label("verified"), func.count(func.distinct(evidence.c.category)).label("covered"),
+        func.count().filter(~has_scope).label("missing"), func.count().label("verified"), func.count(func.distinct(evidence.c.category)).label("covered"),
         func.avg(case((evidence.c.verified_outcome.is_(True), 1.0), else_=0.0))
             .filter(evidence.c.position <= ConservationState().window_size).label("accuracy")
     ).select_from(evidence).subquery()
     # One statement gives the evidence and conservation gates the same PostgreSQL snapshot.
     snapshot = (await session.execute(select(metrics, Engine.state_json).select_from(metrics)
         .outerjoin(Engine, (Engine.domain_id == domain.domain_id) & (Engine.tenant_id == tenant)))).all()
-    count, covered, accuracy, _ = snapshot[0]
+    missing, count, covered, accuracy, _ = snapshot[0]
     current = float(accuracy or 0) * 100
     minimum = 50
     if count < minimum:
@@ -1639,9 +1769,18 @@ async def project_sla(domain_id: str, tenant: ProjectTenant, session: Session) -
     coverage = covered / max(config.n_categories, 1)
     floor = 100 * 23.53 / max(coverage * count, .001)
     margin = current - floor
-    states = (row.state_json for row in snapshot if row.state_json is not None)
-    gates_pass = all(JudgmentMemoryEngine.from_state(state).conservation.check_gate(config.n_categories)[0]
-                     for state in states)
+    states = [row.state_json for row in snapshot if row.state_json is not None]
+    repair_required = bool(missing or not states)
+    gates_pass = not repair_required
+    for state in states:
+        try:
+            engine = JudgmentMemoryEngine.from_state(state)
+            healthy, _reason = engine.conservation.check_gate(config.n_categories)
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, ArithmeticError):
+            repair_required = True
+            gates_pass = False
+            break
+        gates_pass = gates_pass and healthy
     if not gates_pass or margin < 0:
         status: Literal["safe", "warning", "critical", "paused", "inactive"] = "paused"
     elif margin > 10:
@@ -1657,7 +1796,7 @@ async def project_sla(domain_id: str, tenant: ProjectTenant, session: Session) -
     return SlaResponse(floor_pct=round(floor, 1), current_accuracy=round(current, 1),
                        margin=round(margin, 1), gate_status=status,
                        auto_approve_active=bool(automation_available and status != "paused"),
-                       verified_count=count, min_verified_for_sla=minimum)
+                       verified_count=count, min_verified_for_sla=minimum, repair_required=repair_required)
 
 
 EXPORT_GLOBAL_LIMIT = 8
@@ -2109,14 +2248,14 @@ def _prediction_state(prediction: Prediction) -> str:
 
 
 def _prediction_item(prediction: Prediction, row: LabelLog, config: DomainConfig,
-                     content: LabelContent | None, visible_text: str | None) -> dict:
+                     content: LabelContent | None, visible_text: str | None, *, summary: bool = False) -> dict:
     return {
         **_prediction_payload(prediction),
         "prediction_state": _prediction_state(prediction),
         "origin": "prediction", "label_id": row.label_id, "text": visible_text,
         "media_kind": "image" if content and content.content_type == "image_classification" else "text",
         "category": row.category, "action": row.actual_action or row.recommended_action,
-        "spans": span_metadata(content.spans_json) if content and content.content_type == "text_ner" else [],
+        "spans": span_metadata(content.spans_json) if not summary and content and content.content_type == "text_ner" else [],
         "confidence": row.confidence, "factors": row.factors_json,
         "annotator_id": row.annotator_id, "scored_at": _utc(row.scored_at),
         "categories": config.categories, "actions": config.actions,
@@ -2392,6 +2531,7 @@ async def reopen_prediction(domain_id: str, prediction_id: UUID, payload: Predic
 
 @project_meta_router.get("/predictions")
 async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Session,
+                           projection: Literal["summary", "full"] = "summary",
                            prediction_state: Literal["pending_review", "accepted", "corrected", "reopened", "unknown"] | None = None,
                            origin: Literal["all", "human", "prediction"] = "prediction",
                            source: str | None = Query(default=None, max_length=200),
@@ -2410,8 +2550,8 @@ async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Sessi
         (Prediction.assessment == "unknown", "unknown"),
         else_="accepted",
     )
-    query = select(LabelLog, Prediction, LabelContent, RetainedText).options(
-        defer(Prediction.original_content), defer(LabelContent.image_url)).outerjoin(
+    query = select(LabelLog, Prediction, LabelContent, _visible_sql(domain, 80 if projection == "summary" else None)).options(
+        defer(LabelLog.text), defer(Prediction.original_content), defer(Prediction.gate_snapshot), defer(LabelContent.image_url)).outerjoin(
         Prediction, (Prediction.current_label_log_id == LabelLog.id) & (Prediction.project_id == domain.id)
     ).outerjoin(LabelContent, LabelContent.label_log_id == LabelLog.id).outerjoin(
         RetainedText, RetainedText.label_log_id == LabelLog.id).where(
@@ -2419,6 +2559,8 @@ async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Sessi
         LabelLog.superseded_by.is_(None), LabelLog.scored_at.is_not(None),
         or_(Prediction.id.is_not(None), LabelLog.verified_at.is_(None)),
     )
+    if projection == "summary":
+        query = query.options(defer(LabelContent.spans_json), defer(LabelContent.tags_json))
     if origin == "human":
         query = query.where(Prediction.id.is_(None))
     elif origin == "prediction":
@@ -2441,15 +2583,20 @@ async def list_predictions(domain_id: str, tenant: ProjectTenant, session: Sessi
     total = int(await session.scalar(select(func.count()).select_from(query.subquery())) or 0)
     rows = await session.execute(query.order_by(order.nulls_last(), LabelLog.id).offset(offset).limit(limit))
     config = DomainConfig.from_dict(domain.config_json)
-    items = [_prediction_item(pred, row, config, content,
-                              visible_retained_text(domain, retained)) if pred is not None else {
-        "origin": "human", "label_id": row.label_id,
-        "text_preview": (visible_retained_text(domain, retained) or "")[:80],
-        "media_kind": "image" if content and content.content_type == "image_classification" else "text",
-        "category": row.category, "confidence": row.confidence, "recommended_action": row.recommended_action,
-        "scored_at": _utc(row.scored_at),
-    } for row, pred, content, retained in rows]
-    return {"items": items, "total": total, "limit": limit, "offset": offset}
+    items = []
+    for row, pred, content, visible in rows:
+        if pred is not None:
+            item = _prediction_item(pred, row, config, content, visible, summary=projection == "summary")
+            if projection == "summary":
+                del item["categories"], item["actions"]
+            items.append(item)
+        else:
+            items.append({"origin": "human", "label_id": row.label_id, "text_preview": (visible or "")[:80],
+                "media_kind": "image" if content and content.content_type == "image_classification" else "text",
+                "category": row.category, "confidence": row.confidence, "recommended_action": row.recommended_action,
+                "scored_at": _utc(row.scored_at)})
+    return {"items": items, "total": total, "limit": limit, "offset": offset, "projection": projection,
+            "categories": config.categories, "actions": config.actions}
 
 
 @project_meta_router.get("/predictions/stats")

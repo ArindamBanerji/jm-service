@@ -105,12 +105,12 @@ export function FleetScreen({
           </div>
           <div>
             <span>Learning show rate</span>
-            <b>{value(rate.learning.mean, "%")}</b>
+            <b>{value(rate?.learning.mean ?? null, "%")}</b>
             <small>Fleet seed average</small>
           </div>
           <div>
             <span>Control show rate</span>
-            <b>{value(rate.control.mean, "%")}</b>
+            <b>{value(rate?.control.mean ?? null, "%")}</b>
             <small>Frozen scheduling policy</small>
           </div>
           <div>

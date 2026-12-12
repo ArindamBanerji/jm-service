@@ -186,7 +186,7 @@ async def test_billing_checkout_url_generation(wire, monkeypatch):
     if os.getenv("DLJ_TEST_PADDLE_CHECKOUT") == "1":
         assert billing.paddle_transaction_url() == "https://sandbox-api.paddle.com/transactions"
         price = billing.paddle_prices()["starter"]
-        checkout = (await wire.request("GET", "/v1/billing/checkout-url?tier=starter")).json()
+        checkout = (await wire.request("POST", "/v1/billing/checkout-url?tier=starter")).json()
         assert checkout["checkout_url"].startswith("https://")
         async with wire.factory.sessions() as session:
             transaction = await session.scalar(text("SELECT transaction_id FROM checkout_intent"))
@@ -201,9 +201,9 @@ async def test_billing_checkout_url_generation(wire, monkeypatch):
     monkeypatch.setenv("PADDLE_SANDBOX", "true")
     assert billing.paddle_prices()["starter"] == "pri_release1"
     assert billing.paddle_transaction_url() == "https://sandbox-api.paddle.com/transactions"
-    await wire.request("GET", "/v1/billing/checkout-url?tier=unlisted", status=400)
+    await wire.request("POST", "/v1/billing/checkout-url?tier=unlisted", status=400)
     monkeypatch.setenv("PADDLE_SANDBOX", "tru")
-    await wire.request("GET", "/v1/billing/checkout-url?tier=starter", status=503)
+    await wire.request("POST", "/v1/billing/checkout-url?tier=starter", status=503)
     async with wire.factory.sessions() as session:
         assert await session.scalar(text("SELECT count(*) FROM checkout_intent")) == 0
 

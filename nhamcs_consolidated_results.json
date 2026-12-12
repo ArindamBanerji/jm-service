@@ -1,0 +1,74 @@
+{
+  "Majority class": {
+    "accuracy": 0.744,
+    "accuracy_std": 0.011430952132988177,
+    "escalate_sens": 0.0,
+    "discharge_sens": 1.0,
+    "monitor_sens": 0.0,
+    "clinical_score": 0.038461538461538464
+  },
+  "RF (balanced)": {
+    "accuracy": 0.6926666666666665,
+    "accuracy_std": 0.03395421754199156,
+    "escalate_sens": 0.5443968989084845,
+    "discharge_sens": 0.7676273060708245,
+    "monitor_sens": 0.03333333333333333,
+    "clinical_score": 0.4547012288810454
+  },
+  "k-NN (k=5)": {
+    "accuracy": 0.7353333333333334,
+    "accuracy_std": 0.016679994670929094,
+    "escalate_sens": 0.28873412608078663,
+    "discharge_sens": 0.90326291929065,
+    "monitor_sens": 0.0,
+    "clinical_score": 0.2568440554194763
+  },
+  "GAE original": {
+    "accuracy": 0.4866666666666667,
+    "accuracy_std": 0.021602468994692876,
+    "escalate_sens": 0.6506187195828268,
+    "discharge_sens": 0.44725799669868505,
+    "monitor_sens": 0.25999999999999995,
+    "clinical_score": 0.5676781687828931
+  },
+  "GLVQ (unweighted)": {
+    "accuracy": 0.7546666666666667,
+    "accuracy_std": 0.0068637534273246785,
+    "escalate_sens": 0.09633196087080685,
+    "discharge_sens": 0.9856930446761256,
+    "monitor_sens": 0.0,
+    "clinical_score": 0.11201277931124087
+  },
+  "GLVQ (20:1 weighted)": {
+    "accuracy": 0.22133333333333333,
+    "accuracy_std": 0.017713773674115228,
+    "escalate_sens": 1.0,
+    "discharge_sens": 0.0,
+    "monitor_sens": 0.0,
+    "clinical_score": 0.7692307692307693
+  },
+  "NDC (Fisher, stable)": {
+    "accuracy": 0.6246666666666667,
+    "accuracy_std": 0.24762516475960641,
+    "escalate_sens": 0.09855855855855856,
+    "discharge_sens": 0.8,
+    "monitor_sens": 0.16666666666666669,
+    "clinical_score": 0.13863478863478862
+  },
+  "Hybrid (NDC+GLVQ)": {
+    "accuracy": 0.30599999999999994,
+    "accuracy_std": 0.09457272334029511,
+    "escalate_sens": 0.9651318165402673,
+    "discharge_sens": 0.12273093200474619,
+    "monitor_sens": 0.0,
+    "clinical_score": 0.7471295101080804
+  },
+  "GAE + GLVQ centroids": {
+    "accuracy": 0.2573333333333333,
+    "accuracy_std": 0.0220504472113883,
+    "escalate_sens": 0.9603192966845853,
+    "discharge_sens": 0.05634832312993114,
+    "monitor_sens": 0.08666666666666666,
+    "clinical_score": 0.7575410611598065
+  }
+}

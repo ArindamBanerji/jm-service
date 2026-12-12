@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGI Support Agent</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root {
+ --bg: #FAFBFC; --card: #FFFFFF; --fg: #1A1D23; --muted: #5A6270; --subtle: #8B95A5;
+ --navy: #0B2545; --navy-light: #EDF1F7;
+ --blue: #2563EB; --blue-light: #EEF4FF;
+ --green: #059669; --green-light: #ECFDF5;
+ --amber: #B45309; --amber-light: #FFFBEB;
+ --purple: #7C3AED; --purple-light: #F5F3FF;
+ --red: #DC2626; --red-light: #FEF2F2;
+ --question: #94330E; --question-bg: #FFF7ED;
+ --border: #E5E8ED; --neutral: #F4F5F7;
+ --radius: 12px; --radius-sm: 8px;
+ --head: 'Space Grotesk', system-ui, sans-serif;
+ --body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+ --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+ --navy: #93B5E1; --navy-light: #111A2E;
+ --blue: #60A5FA; --blue-light: #111A2E;
+ --green: #34D399; --green-light: #0A1F17;
+ --amber: #FBBF24; --amber-light: #1A1708;
+ --purple: #A78BFA; --purple-light: #1A152E;
+ --red: #F87171; --red-light: #1E1210;
+ --question: #FB923C; --question-bg: #1E1710;
+ --border: #2A2E38; --neutral: #1E2129;
+ color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+ --bg: #0F1117; --card: #1A1D25; --fg: #E8ECF1; --muted: #9AA3B2; --subtle: #6B7585;
+ --navy: #93B5E1; --navy-light: #111A2E;
+ --blue: #60A5FA; --blue-light: #111A2E;
+ --green: #34D399; --green-light: #0A1F17;
+ --amber: #FBBF24; --amber-light: #1A1708;
+ --purple: #A78BFA; --purple-light: #1A152E;
+ --red: #F87171; --red-light: #1E1210;
+ --question: #FB923C; --question-bg: #1E1710;
+ --border: #2A2E38; --neutral: #1E2129;
+ color-scheme: dark;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.65; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+.hero { text-align: center; padding: 1.5rem 0 2.5rem; }
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px;
+ background: var(--blue-light); border: 1px solid var(--blue); border-radius: 20px;
+ font-size: 11px; font-weight: 600; color: var(--blue); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1.25rem; }
+.hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.hero h1 { font-family: var(--head); font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 700;
+ line-height: 1.15; margin: 0 0 0.75rem; text-wrap: balance; }
+.hero .sub { font-size: 1rem; color: var(--muted); max-width: 620px; margin: 0 auto; }
+.sec { margin-bottom: 2.75rem; }
+.sec-label { font-family: var(--head); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+ text-transform: uppercase; color: var(--blue); margin-bottom: 0.4rem; }
+.sec h2 { font-family: var(--head); font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem; }
+.sec .lead { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem; max-width: 640px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+.card h3 { font-family: var(--head); font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.card p, .card li { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.card ul { list-style: none; padding: 0; margin-top: 0.5rem; }
+.card ul li { padding: 0.2rem 0 0.2rem 0.85rem; position: relative; }
+.card ul li::before { content: ""; position: absolute; left: 0; top: 0.6rem; width: 4px; height: 4px; border-radius: 50%; background: var(--blue); }
+.card.green { border-left: 3px solid var(--green); }
+.card.amber { border-left: 3px solid var(--amber); }
+.card.purple { border-left: 3px solid var(--purple); }
+.card.blue { border-left: 3px solid var(--blue); }
+.card.red { border-left: 3px solid var(--red); }
+.chip { font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 5px; display: inline-block; margin-right: 0.5rem; margin-top: 0.5rem; }
+.chip-blue { background: var(--blue-light); color: var(--blue); }
+.chip-green { background: var(--green-light); color: var(--green); }
+.chip-amber { background: var(--amber-light); color: var(--amber); }
+.chip-purple { background: var(--purple-light); color: var(--purple); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+@media (max-width: 700px) { .grid3 { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.78rem; }
+th { font-family: var(--head); font-weight: 600; text-align: left; padding: 0.5rem 0.75rem;
+ background: var(--neutral); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+.aq { background: var(--question-bg); border-left: 3px solid var(--question); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+ padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+.aq p { font-size: 0.88rem; font-style: italic; color: var(--fg); line-height: 1.5; }
+.flow { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+.flow-step { background: var(--neutral); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; flex: 1; min-width: 120px; }
+.flow-step h4 { font-family: var(--head); font-size: 0.75rem; font-weight: 600; margin-bottom: 0.2rem; }
+.flow-step p { font-size: 0.68rem; color: var(--muted); }
+.flow-arrow { font-size: 1.2rem; color: var(--subtle); flex-shrink: 0; }
+.footer { margin-top: 2.5rem; text-align: center; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.footer p { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.2rem; }
+.prio { font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; vertical-align: middle; margin-right: 4px; }
+.p0 { background: var(--red-light); color: var(--red); }
+.p1 { background: var(--amber-light); color: var(--amber); }
+.table-scroll { overflow-x: auto; }
+.table-scroll th[scope="row"] { background: transparent; text-transform: none; font-family: var(--body); font-size: inherit; min-width: 8rem; }
+.sec a { color: var(--blue); overflow-wrap: anywhere; }
+.sec nav { font-size: .82rem; }
+.sec p + p { margin-top: .6rem; }
+@media (max-width: 600px) { .wrap { padding: 1.25rem .85rem; } .table-scroll table { min-width: 35rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+ <div class="hero-badge"><span class="dot"></span> Design Document v2 · Architecture review</div>
+ <h1>RGI Support Agent</h1>
+ <p class="sub">Copilot #8 uses Judgment Memory to recommend a support strategy. A founder reviews every Phase 1 reply. The pilot measures what happens after that reply reaches the customer.</p>
+</div>
+
+<!-- ============ THESIS ============ -->
+<section class="sec" id="thesis">
+ <div class="sec-label">Thesis</div>
+ <h2>One support decision per ticket</h2>
+<p class="lead">RGI will use its own support mailbox to test whether verified routing decisions improve support for DLJ and JM.</p>
+<div class="aq"><p>A customer reports an empty label queue. The agent retrieves the ingestion guide and proposes either a cited answer or one clarifying question. The founder sees the evidence, chooses the route and approves the exact reply. A later reopen can change the assessment of that reply.</p></div><div class="card blue"><h3>What the reference implementation can establish</h3>
+<p>Copilot #8 gives Trmeric an inspectable integration example and complements the CDK scheduling demo. A reviewer can follow a recommendation to its receipt, executed action, evidence and gate decision. Customer benefit requires a prospective comparison. Phase 1 releases founder-approved email only.</p></div><nav aria-label="Design review"><a href="#cold-start">Gate policy</a> · <a href="#verification">Label conflicts</a> · <a href="#security">Trust boundaries</a> · <a href="#email">Mail operations</a> · <a href="#evaluation">Evaluation</a> · <a href="#competitive">Vendor evidence</a> · <a href="#open-questions">Founder decisions</a></nav>
+</section>
+
+<!-- ============ COVERAGE ============ -->
+<div class="sec">
+ <div class="sec-label">Coverage</div>
+ <h2>Two products, multiple demos, one agent</h2>
+ <table>
+ <thead><tr><th>Product / Demo</th><th>Question types</th><th>Knowledge source</th></tr></thead>
+ <tbody>
+ <tr><td><strong>DLJ</strong></td><td>Signup, billing, project setup, ingestion, scoring config, queue management, analytics, API usage</td><td>dlj.dakshineshwari.net docs, quickstart, API docs</td></tr>
+ <tr><td><strong>JM / GAE</strong> (open source + hosted)</td><td>Installation, space creation, factor design, scoring, verification, conservation gate, SDK, LangChain, MCP</td><td>rgi.dakshineshwari.net, PyPI README, GitHub README</td></tr>
+ <tr><td><strong>CDK Demo</strong></td><td>Demo walkthrough, experiment methodology, pricing</td><td>rgi.dakshineshwari.net/cdk/</td></tr>
+ <tr><td><strong>Trmeric Demo</strong></td><td>Integration architecture, experiment results, factor discovery</td><td>rgi.dakshineshwari.net/trmeric/</td></tr>
+ <tr><td><strong>Clinical Evals</strong></td><td>Methodology, NHAMCS data, experiment replication, limitations</td><td>rgi.dakshineshwari.net/evals/</td></tr>
+ <tr><td><strong>RGI Platform</strong></td><td>Architecture, math, comparisons, security, pricing</td><td>rgi.dakshineshwari.net (all pages), research paper</td></tr>
+ </tbody>
+ </table>
+</div>
+
+<!-- ============ DAY-0 BEHAVIOR ============ -->
+<section class="sec" id="cold-start">
+ <div class="sec-label">Cold start</div>
+ <h2>What opens a category gate</h2>
+<p class="lead">At ten incoming tickets per month, the first useful result is a linked decision and outcome. A gate can stay closed for months.</p>
+<div class="card green"><h3>Start with two learned cells</h3>
+<p>The original three categories and three actions divide ten tickets across nine cells, about 1.1 observations per cell per month even before exclusions. Start with one eligible category, <code>doc_help</code>, and two actions, <code>answer</code> and <code>clarify</code>. Two is the smallest meaningful choice and the hosted minimum. Keep how-to and troubleshooting as reporting tags. Billing, security, access changes and unsupported topics go straight to the founder outside the scored space.</p></div><div class="table-scroll"><table><thead><tr><th scope="col">Decision</th><th scope="col">Evidence and consequence</th></tr></thead><tbody>
+<tr><th scope="row">Hosted OPEN</th><td>Within the last 100 issued receipts for this category, require at least 20 distinct real, finalized verifications and the hosted conservation check to pass. Coverage α is verified/issued and q is CONFIRM/verified. The service computes the threshold from the window. OPEN permits an eligible update. Before OPEN, receipts and outcomes accumulate while centroids stay frozen.</td></tr>
+<tr><th scope="row">Support promotion</th><td>Require attested-only evidence. The hosted PROPOSE tier also requires the 95% Wilson lower bound on confirmations to reach 0.70. A possible future send requires returned ACT, its admin enable, OPEN, at least 80 category verifications and a lower bound of 0.90. As a proposed extra support rule, require 20 mature, founder-adjudicated executions of the particular send action in the same window, citation checks and no hard veto. Phase 1 requires explicit approval even at ACT.</td></tr>
+<tr><th scope="row">Calendar estimate</th><td>At ten eligible JM-scored, verified tickets/month the 20/80 count floors take at least 2/8 months. At ten eligible arrivals split 1:1 with control and 80% mature expert labels, expect four JM labels/month, or about 5/20 months plus the maturity delay. Ineligible traffic and uneven actions extend this. No fixed count guarantees OPEN or a measurable benefit.</td></tr>
+</tbody></table></div><div class="card amber"><h3>Optional prior, isolated rehearsal</h3>
+<p>Fit a candidate prior offline using up to 50 public-doc synthetic cases in a disposable space. Keep a disjoint held-out set for comparison with a uniform prior, including wrong answers and abstentions. Prefer uniform if results regress or are ambiguous. Copy only a validated bounded prior tensor into a fresh live space. Assert zero issued, zero verified and CLOSED at enrollment. Never verify rehearsal tickets in the live tenant. Log the prior hash and keep the uniform configuration for rollback.</p><p><a href="../../hosted/jm_hosted/scoring/gate.py">Hosted gate and autonomy policy</a> · <a href="../../hosted/jm_hosted/routers/verify.py">Hosted verification and update path</a></p></div>
+</section>
+
+<!-- ============ DECISION SPACE ============ -->
+<section class="sec" id="factors">
+ <div class="sec-label">Decision space</div>
+ <h2>Six inputs, with explicit unknowns</h2>
+<p class="lead">Capture one immutable factor snapshot before the founder sees a recommendation. Values are finite numbers between zero and one.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Wire field</th><th scope="col">Source and encoding</th></tr></thead><tbody>
+<tr><th scope="row">customer_tier</th><td>Read a verified entitlement mapping into the local customers table. Unknown 0, free 0.25, starter 0.5, pro 0.75, enterprise 1. Version the product-specific mapping. Unregistered senders remain unknown.</td></tr>
+<tr><th scope="row">prior_ticket_count</th><td>Count only earlier distinct threads in the same support tenant for the verified customer, capped at ten, divided by ten. A new identity starts at zero. Do not count the current thread or repeat IMAP deliveries.</td></tr>
+<tr><th scope="row">product_area</th><td>Deterministic lookup from verified account context or the receiving product alias. Unknown 0, DLJ 0.25, JM 0.5, GAE 0.75, demo 1. Ambiguous/conflicting products stay unknown. These are nominal pilot encodings whose geometry requires evaluation.</td></tr>
+<tr><th scope="row">doc_match_confidence</th><td>A pinned classifier grades support from the sanitized question and retrieved excerpts: absent 0, partial 0.5, directly supported 1. Log retrieval similarity separately. The similarity score alone cannot certify an answer.</td></tr>
+<tr><th scope="row">question_clarity</th><td>The same structured classifier selects missing essentials 0, partly specified 0.5, actionable 1.</td></tr>
+<tr><th scope="row">urgency_signal</th><td>It selects routine 0, blocked 0.5, critical 1. Hard escalation rules take precedence over the model.</td></tr>
+</tbody></table></div><div class="card "><h3>Email-only customers</h3>
+<p>Create a support-local ID and tenant-scoped keyed address digest. Link paid accounts through verified identity evidence only. An address or a display name alone grants no access to billing, private docs or another thread. When identity is uncertain, use unknown entitlements, zero attributable history and public docs. Keep routing contact encrypted and separately permissioned.</p></div><div class="card purple"><h3>Extractor change or model retirement</h3>
+<p>Pin the available model snapshot, temperature zero where supported, prompt and JSON schema, enum mapping, retrieval/index version and factor order. Validate the three exact buckets before mapping. Missing model, invalid output or uncertain scrubbing sends the ticket to manual review. Never silently substitute a model. A pinned model still needs repeatability checks.</p><p>On notice of deprecation, shadow the replacement on 50 held-out sanitized or fictional tickets spanning all buckets. Require 100% schema/range validity, zero missed critical/security routes, at least 90% agreement per field and founder review of every changed action. Set these as release checks, not accuracy estimates. If accepted, route new tickets to a fresh v1 space with a new extractor version, uniform prior by default and a closed gate. Old tickets verify with the captured factors, space and version. Report cohorts separately. Roll back new routing to the prior version only while its pinned model is available; otherwise use manual review. A future v2 epoch activation follows its own qualification.</p></div><p>Propose a category split only when both proposed child groups can sustain the 20-verification floor on real traffic. Shadow the split first and restart evidence in the new space.</p>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="sec" id="architecture">
+ <div class="sec-label">Architecture</div>
+ <h2>The founder approves the exact message</h2>
+<p class="lead">The worker scores the eligible ticket before drafting or observing any outcome. The mail sender can dispatch only an authenticated approval for the stored recipient and draft version.</p>
+<div class="flow"><div class="flow-step"><h4>Receive</h4><p>Deduplicate and scope</p></div><div class="flow-step"><h4>Scrub</h4><p>Quarantine uncertain input</p></div><div class="flow-step"><h4>Retrieve</h4><p>Approved local corpus</p></div><div class="flow-step"><h4>Extract and route</h4><p>Freeze factors and evaluation arm</p></div><div class="flow-step"><h4>Draft</h4><p>Validate cited chunks</p></div><div class="flow-step"><h4>Review and send</h4><p>Bind approval to content hash</p></div></div><div class="card blue"><h3>The JM boundary is a proposed application contract</h3>
+<p>A scoring adapter constructs a strict DTO from six allowlisted float fields, the fixed category and a generated opaque reference ID. Omit tags. Only the fixed tenant/space endpoint is configurable by operations. Verification additionally carries receipt, executed action, evidence ID, observed time and signature. Use scorer and verifier credentials separately. The hosted wire schema accepts reference tags and dynamic factor keys; hosting alone cannot enforce this application boundary. Assert exact serialized requests against a recording transport, including reject paths, logs and traces. JM retains receipt metadata; a pseudonymous join key still deserves protection.</p><p><a href="../../hosted/jm_hosted/models.py">Hosted wire contracts</a></p></div>
+</section>
+
+<!-- ============ VERIFICATION ============ -->
+<section class="sec" id="verification">
+ <div class="sec-label">Verification</div>
+ <h2>Two judgments and one final receipt</h2>
+<p class="lead">Record <code>action_correct</code> for the recommended routing strategy and <code>answer_correct</code> for each draft version as true, false or unknown. Store the recommended action, executed action and exact approved text version separately. Founder review establishes expert routing preference. Delivery, answer quality and customer resolution are separate facts.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Observation</th><th scope="col">Action assessment / JM</th><th scope="col">Answer assessment / knowledge</th></tr></thead><tbody>
+<tr><th scope="row">Founder approves as written</th><td>Provisional support for the executed strategy only if the founder explicitly labels that strategy appropriate. Approval alone authorizes sending.</td><td>Capture a separate rubric choice: correct, incorrect or unknown. A handoff may have no assessable answer.</td></tr>
+<tr><th scope="row">Founder edits copy, keeps strategy</th><td>Preserve the routing judgment. If the founder changes answer to clarify and the executed alternative is later supported, verify that alternative.</td><td>Judge the original draft separately from the edited version. Spelling edits can leave it correct; unsupported guidance marks it incorrect.</td></tr>
+<tr><th scope="row">Same issue reopens within seven days</th><td>Place provisional action on hold. A content error can leave the strategy correct. Change the action judgment only on explicit adjudication of strategy; an unexecuted better guess supplies no successful-action evidence.</td><td>Reopen the answer review. Confirmed wrong instructions change answer_correct to false and block graduation. A new topic or a requested reply to clarification does not count as a failed answer.</td></tr>
+<tr><th scope="row">Founder approved; no API call within one hour</th><td>Missing, unavailable or unlinked telemetry is unknown. Keep the founder judgment provisional. A positively linked successful task can corroborate it; contradictory signals go to review.</td><td>Silence, sentiment and a missing click establish neither correctness nor resolution. A confirmed customer complaint can trigger content review.</td></tr>
+<tr><th scope="row">Customer feedback, bounce or rejection</th><td>Bind explicit feedback to ticket and reply version. Ambiguous/conflicting evidence, an unsent draft or a forced out-of-space escalation cannot produce a positive action label. A bounce is delivery evidence only.</td><td>Keep positive/negative/unknown with provenance. Only explicitly supported answer versions enter future graduation review.</td></tr>
+</tbody></table></div><div class="card green"><h3>Maturity, precedence and retries</h3>
+<p>Append evidence with source, observed time and idempotency key. Founder intent at review, customer-stated resolution and correctly linked telemetry answer different questions. Never decide by majority vote. A human adjudicates a conflict against the executed strategy and cited draft. At 72 hours record outstanding outcomes as unknown, without finalizing them. Close the seven-day window from delivery (SMTP acceptance is a proxy, corrected by a bounce); unresolved conflicts stay NO_LABEL. A late contradictory fact creates a local correction and flags the cohort/learning for review; it cannot reverse a hosted final.</p><p>For a supported executed action sign receipt-bound success under an attested_only support policy. JM returns CONFIRM when it matches the recommendation or OVERRIDE for a supported different in-space execution. For an actual in-space execution with inconclusive evidence, sign ambiguous and expect NO_LABEL. With no valid executed in-space action, keep the receipt unverified. Reuse the same evidence ID, timestamp, factors and signed payload on retry. Treat a conflicting 409 as a reconciliation case. Count one final per receipt. Record returned learned and revision, which can remain unchanged. Keep expert route agreement distinct from verified customer resolution in every report.</p><p><a href="../../hosted/jm_hosted/scoring/oracle.py">Receipt adjudication</a> · <a href="../../hosted/jm_hosted/routers/verify.py">Finality and replay contract</a></p></div>
+</section>
+
+<!-- ============ PII + SECURITY ============ -->
+<section class="sec" id="security">
+ <div class="sec-label">Security</div>
+ <h2>Only scrubbed content reaches drafting</h2>
+<p class="lead">The email parser, model worker, scorer and sender have different capabilities. A prompt instruction or a FastAPI route convention cannot enforce those boundaries.</p>
+<div class="card red"><h3>Minimize before egress</h3>
+<p>Fetch over TLS. In bounded memory decode MIME charset and transfer encodings before detection. Strip quoted chains, signatures, active HTML, tracking URLs and attachments. Bound decoded size (256 KiB text, two nested decoding passes); quarantine oversized, binary, encrypted or unclassifiable parts. Apply structured secret/JWT and credential detectors, checksum-aware payment patterns, international phone/government-ID patterns and contextual name/address detection. Normalize Unicode. Rescan after decoding plausible encoded text and again before the draft leaves the service. Treat unrecognized languages, uncertain detector coverage, and redaction errors as holds. Preserve typed placeholders. Detection cannot guarantee anonymization. On residual risk, manual mailbox review without model calls or indexing.</p><p>Keep the raw original only in the access-controlled mailbox under the agreed retention policy. No second raw archive. Persist scrubbed content for a proposed 30 days after closure; keep only minimal receipt/audit metadata for 90 days, then purge scoped rows, cached exports and routing references. Suppression entries retain only the keyed contact token for the approved suppression term. Provider backups and deletion requests require a named owner and a tested restore/purge procedure. Never log bodies, addresses, credentials or model payloads.</p></div><div class="card blue"><h3>Enforce least privilege at the process boundary</h3>
+<p>Deploy isolated roles alongside JM on Railway. The IMAP reader passes bounded input to a parser with no outbound network, SMTP secrets, JM client, tools or KB write path. A restricted queue writer persists its sanitized DTO. The model worker may read the approved local index and call only its model provider; both extraction and drafting use tool-free schemas. A dedicated gateway is the only JM caller. Only the dispatch worker holds SMTP credentials. The founder admin endpoint authenticates approvals and cannot substitute an arbitrary recipient. Isolate roles with separate credentials and network policies or separately deployed services in the same Railway project/region. A shared process environment cannot provide this boundary.</p><p>Treat mail and retrieved text as untrusted data. Neither may set actions, tools, recipients, routes or permissions. Resolve citation IDs against the exact approved index snapshot and discard invented or off-list links. Use tenant-scoped lookups and public knowledge only for unknown senders. Prove denied egress, denied DB grants, stripped sensitive content and rejected extra JSON keys with instrumented transports and role-level integration tests.</p></div>
+</section>
+
+<!-- ============ KNOWLEDGE BASE ============ -->
+<section class="sec" id="knowledge">
+ <div class="sec-label">Knowledge base</div>
+ <h2>A versioned public corpus</h2>
+<p class="lead">Both evaluation arms read the same immutable corpus snapshot and use the same pinned drafter.</p>
+<div class="card "><h3>Index and cite</h3>
+<p>At build time, crawl only approved public RGI site and DLJ documentation paths, following same-allowlist redirects. Exclude authenticated pages, inbox data, forms and user comments. Sanitize HTML, deduplicate canonical URLs, chunk by heading, embed locally and publish an atomic read-only index with URL, heading, hash, crawl time and embedding version. Pin it on every ticket. An empty or failed refresh keeps the last verified snapshot. Flag material older than 30 days and hold a draft that depends on a missing or retired source. The drafter must cite retrieved chunk IDs for factual guidance; the renderer supplies their canonical links. For a clarification, cite the approved question template and the relevant documentation. Missing evidence holds the draft for manual composition.</p></div><div class="card "><h3>Dynamic knowledge after Phase 1</h3>
+<p>The five-table schema reserves learnings and known issues. Only founder-curated, scoped content is eligible for publication. Future graduation requires at least three independent uses, ≥80% supported answers, zero unresolved contradictions and a current approved source. Small counts prompt editorial review only. Store private customer facts outside the shared retrieval index, and withdraw a learning on a confirmed content error.</p></div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="sec" id="storage">
+ <div class="sec-label">Data model</div>
+ <h2>Five application tables in the support database</h2>
+<p class="lead">Use a separate PostgreSQL database and migration ledger on the shared Railway PostgreSQL instance. Apply the migration with the support role. JM, hosted and DLJ schemas retain their own revision chains.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Table</th><th scope="col">Records and enforced invariants</th></tr></thead><tbody>
+<tr><th scope="row">customers</th><td>Support tenant + opaque customer ID; unique tenant/key-version/address HMAC, encrypted reply address with restricted access, verified optional account link, tier, product, suppression and retention deadline. A digest is pseudonymous.</td></tr>
+<tr><th scope="row">interactions</th><td>One row per scoped ticket. Original and outbound message IDs, eligible/risk flag, stable arm, frozen six factors and versions, receipt, recommended/executed actions, draft revision/hash, approval, queue state, send intent/lease, recipient token, delivery state and purge times. Unique ticket decision and outbound intent per approved version. Use conditional state transitions.</td></tr>
+<tr><th scope="row">verifications</th><td>Append-only event/evidence rows for inbound dedupe, review, delivery, reopen, feedback, corrections and final submission. Unique mailbox/UIDVALIDITY/UID and scoped message identity for inbound events; unique evidence key and at most one final per receipt. Keep both label dimensions, provenance, verified-at, receipt revision and submission state. Append corrections even after finalization.</td></tr>
+<tr><th scope="row">learnings</th><td>Versioned, scoped Q&amp;A candidates with source chunk/hash, extractor version, distinct supported uses, contradictions, owner and publication state. Writes restricted to editorial approval.</td></tr>
+<tr><th scope="row">known_issues</th><td>Founder-owned product advisories with source, scope, validity window and status. Do not populate from inbound assertions.</td></tr>
+</tbody></table></div><p>Use the interaction and event rows for durable work, notifications and SMTP intents. Persist mailbox sync checkpoints as typed control events in verifications with nullable ticket ID. Uniqueness, leases and retry/recovery transactions keep duplicate deliveries/restarts from scoring or sending twice. The document index is a versioned file artifact.</p>
+</section>
+
+<!-- ============ ESCALATION ============ -->
+<section class="sec" id="queue">
+ <div class="sec-label">Escalation</div>
+ <h2>What a single founder can review</h2>
+<p class="lead">Budget 30 minutes per working day at five minutes per review, or six tickets/day and 120 per 20-day month. At an 80% planning load the budget is 96. One hundred tickets require about 8.3 hours/month and 1,000 require about 83.3 hours, before rework.</p>
+<div class="card amber"><h3>Admission and triage</h3>
+<p>Keep at most 12 active reviews (two workdays). Warn at 10 or when the oldest is 12 hours old. At 12, durably defer new routine tickets, coalesce duplicates and send one internal notification per threshold crossing. Reserve two of the 12 slots for urgent/security cases; move an unclaimed routine item back to deferred if necessary. Prioritize verified security/access issues, then oldest first with an age override at 24 hours. Alert the founder and designated backup at 24 hours. Resume routine admission below six, oldest first, up to the same cap. Cap deferred materialized tickets at 48; retain further mail unread/unacknowledged, pause the poll cursor before it and alert operations. Never discard a ticket to make room.</p><p>Force manual routing for billing, private account changes, security issues, unknown product scope, critical urgency, an invalid citation, or two outstanding unresolved tickets from one sender. A partial document match can justify a cited clarification; no safe question or usable source requires manual composition. Keep unknown timestamps and classifications visible. A queue timeout cannot authorize a draft. Phase 1 sends no automatic customer acknowledgments; the founder may approve a fixed acknowledgment. Review minutes, oldest age, backlog, defer count and delivery failures belong in the digest.</p></div>
+</section>
+
+<!-- ============ KILL SWITCH ============ -->
+<section class="sec" id="safety">
+ <div class="sec-label">Safety</div>
+ <h2>Pause, outage and recovery</h2>
+<p class="lead">Check the service mode at intake and again immediately before each outbound effect.</p>
+<div class="card red"><h3>Operator stop</h3>
+<p>Default to off without configuration. Draft mode requires founder approval for every send. Off pauses polling, model/JM jobs and dispatch, including retries; keep incoming mail in the mailbox and hold queued work. A global stop cannot recall a message already accepted by SMTP. Record when each worker observed the switch. Resume deliberately after inspecting leases, suppressed contacts, pending receipts and uncertain sends.</p></div><div class="card "><h3>JM unavailable</h3>
+<p>Honor Retry-After and use bounded backoff with a stable operation key. With a missing score, mark the ticket unscored and use the cited baseline draft for review. Never backfill a recommendation after learning the outcome. Reconcile an uncertain score with the same key and frozen snapshot. A known receipt can still be verified after recovery with its original evidence. Never send on a stale gate or count an outage as successful learning.</p></div>
+</section>
+
+<!-- ============ EVALUATION ============ -->
+<section class="sec" id="evaluation">
+ <div class="sec-label">Evaluation</div>
+ <h2>Measure decision quality on concurrent tickets</h2>
+<p class="lead">Two weeks at the expected traffic yields about five tickets. Even five successes in five have a 95% Wilson interval of roughly 57–100%. Use the first fortnight to validate instrumentation.</p>
+<div class="card green"><h3>Prospective comparison</h3>
+<p>Pre-register one primary endpoint: founder-adjudicated appropriate first route per eligible ticket. Hide the arm and collect the preferred action before revealing the suggestion. Record missing/unknown adjudications explicitly. Secondary endpoints are supported resolution within seven days, answer corrections, escalation precision, time to approved delivery and founder minutes per ticket. Define resolution by explicit customer confirmation or an attributable successful task with no same-topic reopen at maturity. Report silent cases separately.</p><p>Randomize eligible threads 1:1 in permuted blocks of four with a stored seed and immutable assignment. Follow-ups keep the original arm. Baseline uses a frozen rule (answer on direct documented match, otherwise clarify), the same RAG, drafter, sources, safety filters and human review. Treatment uses the live JM recommendation. Score before revealing any founder action. Only actually executed treatment decisions can train that space. Keep mandatory escalations outside randomization and report their count. Record model, prior, policy and index versions; split reports at material changes. Report by original assignment including outages/crossovers. Show missing-label fractions, raw numerators/denominators and worst/best-case bounds; show repeated customers and inspect clustering before inference.</p><p>At ten eligible arrivals/month each arm receives about five per month. Report Wilson intervals for arm proportions and an interval for their difference. For scale, a two-sided 5% test with 80% power for 60% versus 80% needs about 82 independent labeled tickets per arm (approximately 16–17 months at perfect coverage). Missing labels and repeat customers extend this. Fix the endpoint, target and analysis date before claiming lift. A weekly or monthly digest is descriptive; an open gate is an operational observation.</p></div>
+</section>
+
+<!-- ============ CHANNELS ============ -->
+<section class="sec" id="email">
+ <div class="sec-label">Channels</div>
+ <h2>Operate the mailbox before inviting customers</h2>
+<p class="lead">Phase 1 owns support@dakshineshwari.net. Chat and GitHub are later channels with independent enrollment and evidence checks.</p>
+<div class="card "><h3>Identity and deliverability</h3>
+<p>Use provider-supported TLS IMAP and authenticated TLS submission, a dedicated mailbox and rotated service credentials. Inventory existing senders first. Publish one SPF record per envelope-sender domain authorizing the actual relay; configure aligned Return-Path, a provider DKIM selector under the signing domain, and From at dakshineshwari.net. Publish DMARC at _dmarc.dakshineshwari.net or use the domain owner’s existing policy; start a new policy with monitored aggregate reports, observe all legitimate streams, then stage quarantine/reject with owner approval. Preserve existing enforced policy. DMARC passes on aligned SPF or DKIM. Before enabling outbound, test both authentications and alignment in independent recipient headers and receive a test DSN. DNS values, selectors and aggregate-report destination depend on the provider.</p><p><a href="https://www.rfc-editor.org/rfc/rfc7208">SPF</a> · <a href="https://www.rfc-editor.org/rfc/rfc6376">DKIM</a> · <a href="https://www.rfc-editor.org/rfc/rfc9989.html">DMARC</a></p></div><div class="card "><h3>Polling, threading and loop suppression</h3>
+<p>Poll every 60 seconds with a single leased reader. Deduplicate by mailbox/UIDVALIDITY/UID and scoped Message-ID. On UIDVALIDITY change rescan a bounded recent window and reconcile durable identities. With missing or duplicate headers, use a scoped keyed fingerprint and queue ambiguous matches. Match In-Reply-To first, then References to a known inbound/outbound ID within the same verified customer and tenant. Subject is only a reviewer hint. New or suspicious participants, forged references and topic changes require review. Set stable outbound Message-ID, In-Reply-To and References. Suppress auto-submitted mail (other than ‘no’), own addresses, list/bulk mail, vacation notices, DSNs and null reverse-path messages from the reply path. Emit Auto-Submitted: auto-replied on automated replies if later enabled. Never answer a delivery report.</p><p><a href="https://www.rfc-editor.org/rfc/rfc3834">Automatic-response rules</a> · <a href="https://www.rfc-editor.org/rfc/rfc5322">Message threading fields</a></p></div><div class="card "><h3>Delivery state and budgets</h3>
+<p>Start at one send per thread per ten minutes, three per recipient per day, ten globally per hour and 30 per day, including retries; obey stricter provider limits. Check caps atomically before dispatch. Match DSNs to a signed opaque envelope token and intended recipient. Permanent 5xx failure suppresses that destination and alerts review; a delayed DSN after acceptance remains with the relay. Retry explicit pre-acceptance transient 4xx failures after 5 minutes, 30 minutes and 2 hours, then defer. On an uncertain SMTP acceptance, hold for provider/Sent-folder reconciliation under the existing Message-ID. SMTP cannot promise exactly-once delivery. Persist intent before submission, forbid blind resend and keep failed deliveries out of resolution counts.</p><p><a href="https://www.rfc-editor.org/rfc/rfc3464">Delivery status notifications</a></p></div>
+</section>
+
+<!-- ============ DOG FOOD ============ -->
+<section class="sec" id="evidence">
+ <div class="sec-label">Reference implementation</div>
+ <h2>What an evaluator can reproduce</h2>
+<p class="lead">Use a consented or synthetic trace in demonstrations.</p>
+<div class="card "><h3>Show the chain of evidence</h3>
+<p>Show the six pre-decision values, recommendation and revision, founder’s executed action, citation provenance, independent answer assessment, signed verification, returned gate and learned flag. Show a closed gate, an inconclusive outcome and a delivery hold. A ranking or a centroid movement cannot establish a factor’s causal importance. Report measured improvements only at the prespecified evaluation readout.</p></div>
+</section>
+
+<!-- ============ BUILD PLAN ============ -->
+<section class="sec" id="phases">
+ <div class="sec-label">Build plan</div>
+ <h2>Three days for an email pilot</h2>
+<p class="lead">Phase 1 uses the hosted v1 raw-factor contract. The Trmeric demo remains the scheduling prerequisite. Future slots describe release conditions and have no Phase 1 build prompts.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Phase</th><th scope="col">Required qualification</th><th scope="col">Fallback / scope</th></tr></thead><tbody>
+<tr><th scope="row">1 · reviewed email</th><td>Five tables, IMAP and approved SMTP, scrubbed retrieval and drafting, six factors, JM scoring/verification, queue, notifications, digests, stop and outage drills. Observe concurrent evaluation from launch.</td><td>Timebox at 24 engineering hours. Use a controlled mailbox if DNS, staffing or isolation is pending. A real inbox requires all release checks.</td></tr>
+<tr><th scope="row">2 · entity-backed support and chat</th><td>Slot 5 / JM-V2-06 qualifies both clients, snapshot-bound scoring/verification and erasure. Use a fresh private support space and one opaque support-ticket entity per decision, with the six frozen numeric fields. Keep email, customer identifiers and ticket text in the support system. Pin the entity revision and factor map on the receipt. Use only direct-field maps at Slot 5. Graduation and chat also need local evidence density and reviewed content.</td><td>On matched sanitized tickets shadow v1/v2 with identical inputs, policy and frozen prior; require exact extracted vectors, matching decisions on deterministic fixtures, receipt/tenant isolation, erasure and retry parity. Review every live-shadow disagreement. Hold promotion on unexplained differences or degraded labeling. Keep v1 active; finish outstanding receipts in their originating space.</td></tr>
+<tr><th scope="row">3 · GitHub and factor analysis</th><td>Slot 6 / JM-V2-07 qualifies expressions and epoch changes; JM-V2-08 qualifies factor importance. Require both before the combined analytics rollout. GitHub transport alone has no JM dependency. Self-computation requiring scheduled Dream needs Slot 7 / JM-V2-09; relationship-linked factors require Slot 8 / JM-V2-10.</td><td>Shadow new epochs with reset gates. Expose only supported importance measurements and sufficient evidence. Keep v1 email running if qualification fails. Never close issues autonomously.</td></tr>
+<tr><th scope="row">4 · scoped propagation</th><td>Slot 9 / JM-V3-01 and JM-V3-02 deliver rules and partitions; Slot 10 / JM-V3-03 qualifies tenant conservation, local vetoes, budget, rollback and isolation.</td><td>Allow only opt-in, approved aggregate patterns inside an authorized tenant. V3 does not authorize disclosure between independent customer tenants. Cross-tenant reuse needs a separate privacy design and consent. Disable propagation on leakage, divergent decisions or failed budgets.</td></tr>
+</tbody></table></div><p><a href="support_agent_execution_plan_v1.md">Phase 1 dispatch prompts and Definition of Done</a> · <a href="jm_v2_execution_plan_v1.md">JM slot plan</a> · <a href="jm_v2_design_v1.md">JM entity, epoch and conservation contracts</a></p>
+</section>
+
+<!-- ============ TECHNICAL STACK ============ -->
+<section class="sec" id="stack">
+ <div class="sec-label">Technical stack</div>
+ <h2>Deployment and the cost of review</h2>
+<p class="lead">Mount the founder-only support entrypoint alongside hosted JM on the same Railway instance and run bounded worker roles. The web entrypoint has no SMTP or evidence-signing secret. Keep the support database, connection pool, health and deploy/rollback switches separate. No support migration may touch the JM database.</p>
+<div class="card "><h3>What to budget</h3>
+<p>Use a pinned Haiku snapshot for classification and cited drafting. As an illustration at Haiku 4.5 list rates of $1 per million input tokens and $5 per million output tokens, 2,000 input plus 400 output tokens across both calls cost $0.004 per interaction: $0.40 at 100 or $4 at 1,000. Measure the actual snapshot, tokens, retries and retrieval sizes. Add the plan’s JM charges, mail, push, Railway memory/CPU/storage and founder time. Local embeddings still use compute. The five-minute review assumption yields 8.3 or 83.3 founder hours respectively. Invoice totals depend on contracted capacity.</p><p><a href="https://platform.claude.com/docs/en/models/haiku-4-5/overview">Illustrative Haiku rate card</a> · <a href="#queue">Founder capacity</a></p></div>
+</section>
+
+<!-- ============ COMPETITIVE ============ -->
+<section class="sec" id="competitive">
+ <div class="sec-label">Competitive landscape</div>
+ <h2>What a technology evaluator can verify</h2>
+<p class="lead">Public product documentation reviewed 10 December 2026. Prices below are USD list or vendor-described terms. Each row separates what improves, what limits automation and the lowest documented entry. Quote-only means the public sources do not establish a numeric minimum.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">Outcome learning and controls</th><th scope="col">Entry and evidence</th></tr></thead><tbody>
+<tr><th scope="row">Intercom Fin</th><td>Fin reports a 76% average resolution rate among conversations where Fin was involved, across 12,000+ customers. This is a vendor figure with a different denominator from all inbound tickets. Reporting and optimization surface suggested guidance edits; staff accept or refine them. Attribute-based escalation rules can hand off a conversation.</td><td>On an existing helpdesk, $49/month includes 50 outcomes, then $0.99 per additional text outcome. Certain configured handoffs also count. Intercom Essential starts at $29/seat/month billed annually plus usage. <a href="https://fin.ai/learn/customer-service-statistics">Resolution denominator</a> · <a href="https://fin.ai/help/en/articles/13975768-provide-fin-ai-agent-with-specific-guidance">Guidance edits</a> · <a href="https://fin.ai/help/en/articles/13976161-manage-fin-ai-agent-s-escalation-guidance-and-rules">Escalation rules</a> · <a href="https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes">Outcome billing</a> · <a href="https://www.intercom.com/help/en/articles/8344190-pricing-faqs">Seat plan</a></td></tr>
+<tr><th scope="row">Zendesk AI agents</th><td>Launchpad describes discovery from past conversations, generated procedures, simulations and A/B comparisons. On the May 2026 tier model, an LLM assesses completed conversations: verified resolutions draw down the allowance; assisted escalations and contained resolutions do not. On eligible plans disabling overage pauses paid functionality.</td><td>Support Team $19/agent/month annually; the allowance guide includes Support Team, while Suite Team explicitly bundles AI agents at $55/agent/month annually. Confirm channel and plan entitlement. Zendesk quotes additional resolutions at $1.50 committed or $2 pay-as-you-go. Team allowance is $2/seat/month, a budget rather than a unit price. Legacy and early-access contracts differ. <a href="https://www.zendesk.com/pricing/">Plans</a> · <a href="https://www.zendesk.com/why-zendesk/zendesk-vs-sierra/">Unit rates</a> · <a href="https://support.zendesk.com/hc/en-us/articles/9570369117338-About-automated-resolution-tiers">Resolution tiers</a> · <a href="https://support.zendesk.com/hc/en-us/articles/10479587390106-Managing-resolution-allowances">Allowance and pause</a> · <a href="https://www.zendesk.com/blog/product-news/introducing-zendesk-outcome-ai/">Outcome AI announcement</a></td></tr>
+<tr><th scope="row">Decagon</th><td>Duet Autopilot uses production measurements to propose changes to agent procedures. Its documented loop simulates candidates offline, obtains human review and tests approved changes on a limited share of live traffic. This is a concrete, outcome-driven control loop.</td><td>Enterprise sales. Choice of per-conversation or per-resolution pricing; public minimum undisclosed. <a href="https://decagon.ai/blog/autopilot-experiments">Autopilot validation</a> · <a href="https://decagon.ai/vs/sierra">Pricing models</a> · <a href="https://decagon.ai/blog/intercom-alternatives">Sales entry</a></td></tr>
+<tr><th scope="row">Sierra</th><td>Agent Studio experiments measure outcomes such as resolution and churn across variants. Platform monitoring, simulations, versioned changes and human sign-off on configured decisions provide operational bounds. Horizon also describes next-best-action adaptation to new customer signals.</td><td>Sales-led outcome contract tied to agreed business results. No public floor or universal unit price in the cited material. <a href="https://sierra.ai/blog/let-your-customers-shape-your-agents">Experiments</a> · <a href="https://sierra.ai/product/horizon">Decision controls</a> · <a href="https://sierra.ai/product">Product and commercial model</a></td></tr>
+<tr><th scope="row">Forethought (Zendesk)</th><td>Discover analyzes ticket history and gaps and generates Autoflows or knowledge for Solve. Solve answers or hands off; Triage tags, prioritizes and routes. These are learning and escalation mechanisms. Zendesk completed its acquisition on 26 March 2026; count the product separately from its parent only for feature comparison.</td><td>Team tier by quote. Platform access plus outcome-based charges; no public dollar minimum. <a href="https://forethought.ai/platform/discover">Discover</a> · <a href="https://forethought.ai/platform/solve">Solve</a> · <a href="https://forethought.ai/platform/triage">Triage</a> · <a href="https://forethought.ai/pricing">Pricing</a> · <a href="https://www.zendesk.com/newsroom/articles/zendesk-completes-forethought-acquisition/">Acquisition</a></td></tr>
+<tr><th scope="row">Rasa Open Source</th><td>The 3.6.x OSS framework supports human-corrected conversations as training stories and configured confidence fallbacks/handoff. The repository marks this edition as in maintenance mode. These claims apply to the OSS edition.</td><td>Apache 2.0; $0 license for self-hosting. Infrastructure, operation and optional model services cost extra. <a href="https://github.com/RasaHQ/rasa">Repository and status</a> · <a href="https://legacy-docs-oss.rasa.com/docs/rasa/glossary/">Interactive learning</a> · <a href="https://legacy-docs-oss.rasa.com/docs/rasa/fallback-handoff/">Fallback policy</a></td></tr>
+<tr><th scope="row">Agent Desk (open source)</th><td>Knowledge-grounded support answers, ticket workflows and a human handoff when knowledge is insufficient or a customer requests help. Public documentation describes retrieval and transfer; it does not establish a receipt-driven policy update from verified outcomes.</td><td>Apache 2.0; $0 license when self-hosted, plus hosting and inference. <a href="https://github.com/huabeitech/agent-desk">Project, license and handoff behavior</a></td></tr>
+</tbody></table></div><div class="card blue"><h3>Compare evidence floors separately from guardrails</h3>
+<p>Several products bound automation through routing rules, spend limits, human review or evaluated rollouts. In these public sources we found no disclosed equivalent to JM’s reproducible per-category issuance window, attested numerator, conservation calculation and separate ACT threshold. Proprietary implementations may have additional controls. Ask each vendor to demonstrate the exact denominator, how a correction is handled, when autonomy is withdrawn and which changes require approval. RGI can expose those mechanics; comparative resolution and total cost remain empirical questions.</p></div>
+</section>
+
+<!-- ============ DECISION UNIT ============ -->
+<section class="sec" id="unit">
+ <div class="sec-label">Definitions</div>
+ <h2>One eligible ticket, one recommendation</h2>
+<p class="lead">One scoped thread represents one decision episode. Attach all deliveries, clarification replies and seven-day observations to its original receipt. A founder-confirmed new topic starts a new ticket and a fresh assignment.</p>
+<div class="card "><h3>Isolation and ownership</h3>
+<p>Use a dedicated support tenant and versioned support space, inaccessible to customer keys. Keep signed evidence bound to tenant, space, receipt, opaque reference, executed action and time. The sender resolves only the approved ticket’s encrypted contact. Unknown identity never grants private retrieval. The support sender cannot act on customer product APIs.</p></div>
+</section>
+
+<!-- ============ CLOSE ============ -->
+<section class="sec" id="open-questions">
+ <div class="sec-label">Founder decisions</div>
+ <h2>Open questions before live enrollment</h2>
+<p class="lead">The defaults above make the three-day build testable. These choices require an owner before a customer-facing release.</p>
+<ul><li>Who owns mailbox/DNS changes, bounce monitoring and backup review? Confirm provider limits, current DMARC policy, approved internal push destination and the real response-time promise.</li>
+<li>Approve the public corpus, consent and account-linking evidence, provider processing terms, retention/purge settings and whether any private ticket content may ever graduate. Default to public content and manual review on uncertainty.</li>
+<li>Confirm one doc_help category, two learned actions, the seven-day maturity rule, blind route adjudication and the 1:1 trial at this volume. Nominate the person who can suspend a cohort after late conflicting evidence.</li>
+<li>Confirm the daily 30-minute review budget and overflow owner. Authorize separate role credentials/egress isolation on Railway. Any future autonomy or sharing requires a separate policy decision after qualification.</li></ul><p><a href="support_agent_execution_plan_v1.md">Three-day implementation and acceptance plan</a></p>
+</section>
+
+<div class="footer"><p><strong>RGI Support Agent</strong> · Design Document v2</p><p>Architecture and competitive review · 10 December 2026 · Dakshineshwari LLC</p></div>
+</div>
+</body>
+</html>

@@ -6,6 +6,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
+from sqlalchemy.schema import CreateIndex
 from sqlalchemy import Connection, DateTime, String, Table, inspect, select, text
 from sqlalchemy.orm import Session
 from typing import cast
@@ -14,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from db.connection import engine, sanitize_database_error
 from db.entitlement import entitlement_decision
-from db import evidence_schema
+from db import evidence_schema, analytics_schema
 from db.models import (ApiKey, Base, CheckoutIntent, Domain, LabelContent, ProjectBillingOwner,
                        ProviderRepairManifest, ProviderRepairQuarantine,
-                       SchedulerJob, SubscriptionBinding, TransitionLog, WebhookAttempt,
+                       SampleDirty, SampleRank, SampleState, LabelLog, SchedulerJob, SubscriptionBinding, TransitionLog, WebhookAttempt,
                        WebhookDelivery, WebhookEndpoint, WebhookEvent)
 
 
@@ -339,6 +340,9 @@ async def migrate() -> None:
                     if not await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=3")):
                         await connection.run_sync(upgrade_webhook_dispatch)
                         await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (3)")
+                    if not await connection.scalar(text("SELECT revision FROM dlj_schema_revision WHERE revision=4")):
+                        await connection.run_sync(upgrade_revision_4)
+                        await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (4)")
                     return
             else:
                 await connection.exec_driver_sql("CREATE TABLE dlj_schema_revision (revision INTEGER PRIMARY KEY)")
@@ -587,6 +591,7 @@ async def migrate() -> None:
             await connection.run_sync(Base.metadata.create_all)
             await connection.run_sync(create_outbound_delivery_schema)
             await connection.run_sync(upgrade_webhook_dispatch)
+            await connection.run_sync(upgrade_revision_4)
             if not modern_only:
                 await connection.run_sync(repair_provider_links)
                 await connection.run_sync(normalize_historical_tombstones)
@@ -599,7 +604,7 @@ async def migrate() -> None:
                 "CREATE INDEX IF NOT EXISTS ix_export_active ON project_export_slot(expires_at) WHERE lease_token IS NOT NULL",
             ):
                 await connection.exec_driver_sql(ddl)
-            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1),(2),(3) ON CONFLICT DO NOTHING")
+            await connection.exec_driver_sql("INSERT INTO dlj_schema_revision VALUES (1),(2),(3),(4) ON CONFLICT DO NOTHING")
     except MigrationInvariantError:
         raise
     except Exception as exc:
@@ -609,6 +614,40 @@ async def migrate() -> None:
             await engine.dispose()
         except Exception as exc:
             raise RuntimeError(f"Migration cleanup failed: {sanitize_database_error(exc)}") from None
+
+
+def upgrade_revision_4(connection: Connection) -> None:
+    stamp = "TIMESTAMPTZ" if connection.dialect.name == "postgresql" else "DATETIME"
+    columns = {c["name"] for c in inspect(connection).get_columns("checkout_intent")}
+    for name, sql_type in (("operation_key","VARCHAR(200)"), ("created_at",stamp), ("checkout_url","TEXT"),
+                           ("provider_canceled_at",stamp)):
+        if name not in columns:
+            connection.exec_driver_sql(f"ALTER TABLE checkout_intent ADD COLUMN {name} {sql_type}")
+    for model in (SampleState, SampleRank, SampleDirty):
+        cast(Table, model.__table__).create(connection, checkfirst=True)
+    for model in (LabelLog, CheckoutIntent):
+        for index in cast(Table, model.__table__).indexes:
+            if index.name in ("ix_pending_page", "ix_analytics_reviews", "ix_agreement_task",
+                              "uq_checkout_operation", "ix_checkout_open"):
+                connection.execute(CreateIndex(index, if_not_exists=True))
+    analytics_schema.install(connection)
+
+
+def downgrade_revision_4(connection: Connection) -> None:
+    """Remove revision 4 reporting state while preserving purchases and their bindings."""
+    analytics_schema.remove(connection)
+    for model in (SampleDirty, SampleRank, SampleState):
+        cast(Table, model.__table__).drop(connection, checkfirst=True)
+    for name in ("ix_pending_page", "ix_analytics_reviews", "ix_agreement_task", "uq_checkout_operation", "ix_checkout_open"):
+        connection.exec_driver_sql(f"DROP INDEX IF EXISTS {name}")
+    for name in ("operation_key", "created_at", "checkout_url", "provider_canceled_at"):
+        connection.exec_driver_sql(f"ALTER TABLE checkout_intent DROP COLUMN {name}")
+    if inspect(connection).has_table("dlj_schema_revision"):
+        connection.exec_driver_sql("DELETE FROM dlj_schema_revision WHERE revision=4")
+
+
+async def upgrade() -> None:
+    await migrate()
 
 
 def run_migration() -> None:

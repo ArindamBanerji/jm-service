@@ -1,6 +1,8 @@
 """Billing signatures, subscription updates, trial guards, and email copy."""
 from __future__ import annotations
 
+from time import time
+
 import asyncio
 import hashlib
 import hmac
@@ -32,7 +34,7 @@ def record(*, tier: str = "trial", days_old: int = 0, used: int = 0) -> ApiKey:
 
 
 def test_webhook_signature() -> None:
-    body, secret, ts = b'{"event_type":"subscription.created"}', "secret", "1234567890"
+    body, secret, ts = b'{"event_type":"subscription.created"}', "secret", str(int(time()))
     valid = hmac.new(secret.encode(), f"{ts}:{body.decode()}".encode(), hashlib.sha256).hexdigest()
     header = f"ts={ts};h1={valid}"
     assert billing.verify_paddle_signature(body, header, secret)
@@ -127,7 +129,7 @@ def test_subscription_webhook_lifecycle(tmp_path, monkeypatch) -> None:
                             **({"status": status} if status else {}),
                             "items": [{"product": {"name": product}}]}}
         body = json.dumps(payload).encode()
-        ts = "1234567890"
+        ts = str(int(time()))
         signature = hmac.new(b"webhook-secret", ts.encode() + b":" + body, hashlib.sha256).hexdigest()
         return client.post("/v1/billing/webhook", content=body,
                            headers={"Paddle-Signature": f"ts={ts};h1={signature}",
@@ -215,7 +217,7 @@ def test_checkout_url_requires_auth_and_creates_transaction(tmp_path, monkeypatc
     monkeypatch.setenv("PADDLE_API_KEY", "test-key")
     monkeypatch.setenv("PADDLE_PRICE_MAP", "starter=pri_starter,professional=pri_pro")
     monkeypatch.setenv("PADDLE_SANDBOX", "true")
-    response = client.get("/v1/billing/checkout-url?tier=professional",
+    response = client.post("/v1/billing/checkout-url?tier=professional",
                           headers={"X-Api-Key": plain})
     assert response.status_code == 200
     assert response.json() == {"checkout_url": "https://checkout.paddle.com/pay/txn-1",
@@ -262,7 +264,7 @@ def test_webhook_links_tenant_from_custom_data(tmp_path, monkeypatch) -> None:
         "customer": {"email": "owner@example.com"},
         "items": [{"product": {"name": "DLJ Business"}}]}}
     body = json.dumps(payload).encode()
-    stamp = "1234567890"
+    stamp = str(int(time()))
     signature = hmac.new(b"webhook-secret", stamp.encode() + b":" + body, hashlib.sha256).hexdigest()
     headers = {"Paddle-Signature": f"ts={stamp};h1={signature}", "Content-Type": "application/json"}
     assert client.post("/v1/billing/webhook", content=body, headers=headers).status_code == 200

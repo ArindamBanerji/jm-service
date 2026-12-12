@@ -1,3 +1,4 @@
+from time import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -86,7 +87,7 @@ class Wire:
         request_id = uuid4().hex if before_send is not None else None
         if path.startswith("/v1/billing/webhook") and "json" in kwargs:
             body = json.dumps(kwargs.pop("json"), separators=(",", ":")).encode()
-            stamp = "1700000000"
+            stamp = str(int(time()))
             signature = hmac.new(os.environ["PADDLE_WEBHOOK_SECRET"].encode(),
                                  stamp.encode() + b":" + body, hashlib.sha256).hexdigest()
             kwargs["content"] = body

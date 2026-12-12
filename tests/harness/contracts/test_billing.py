@@ -1,3 +1,4 @@
+from time import time
 import json
 import hashlib
 import hmac
@@ -38,7 +39,7 @@ async def test_checkout(wire: Wire, monkeypatch):
         assert custom["key_id"] == str(purchaser.id)
         assert custom["checkout_intent_id"]
 
-    response = await wire.request("GET", "/v1/billing/checkout-url", before_send=provider_committed)
+    response = await wire.request("POST", "/v1/billing/checkout-url", before_send=provider_committed)
     shape(response.json(), {"checkout_url": str, "tier": str})
     assert response.json()["checkout_url"] == "https://example.test/checkout?_ptxn=txn_test123"
 
@@ -64,7 +65,7 @@ async def test_signed_webhook_without_tenant_key(wire: Wire, monkeypatch):
                "transaction_id": "txn_signedcontract", "custom_data": custom,
                "items": [{"product": {"name": "DLJ Professional"}}]}}
     body = json.dumps(payload, separators=(",", ":")).encode()
-    timestamp = "1790000000"
+    timestamp = str(int(time()))
     signature = hmac.new(b"harness-secret", timestamp.encode() + b":" + body, hashlib.sha256).hexdigest()
     response = await wire.request("POST", "/v1/billing/webhook", content=body,
                                   headers={"Paddle-Signature": f"ts={timestamp};h1={signature}",

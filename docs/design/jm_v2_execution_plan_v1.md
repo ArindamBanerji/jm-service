@@ -1,6 +1,6 @@
 # Judgment Memory v2/v3 — Prompt-by-prompt execution plan
 
-**10 sequential slots, 14 prompts, four parallel pairs.** IDs below are the final dispatch IDs. From the JM root, use the [master design](jm_v2_design_v1.md) for product contracts and this table for dependencies, elapsed time and merge order. The former 28–32 day planning range is replaced by a **roughly 22-day target**. The individual slot allowances supplied for this schedule total **23 working days** (17 through v2.3, then 6 for v3). To finish in 22, the team must recover one day across the ten slots. Parallel durations count the longer lane once. They assume two available sessions, isolated test databases and timely integration.
+**13 sequential slots, 17 prompts, four parallel pairs.** The [master design](jm_v2_design_v1.md) defines the product contracts. Slots 1–8 retain the 17-day v2 plan. Slots 9–10 qualify v3.0 in 6 more elapsed working days. Slots 11–13 budget 19 additional days for v3.1 ingestion. The complete schedule is **42 elapsed working days** assuming two sessions for each listed parallel pair. v3 alone takes **25 elapsed days / 28 engineer-days**. These estimates assume supported provider sandbox accounts, approvals and representative fixtures are ready at dispatch. Track external onboarding and the time to collect 50 founder-reviewed CRM events separately. The 200-event reassessment follows pilot launch.
 
 | Slot | Release | Dispatch together | Depends on completed slot | Elapsed days | Proof groups |
 |---:|---|---|---|---:|---:|
@@ -12,11 +12,14 @@
 | 6 | v2.1 / v2.2 | JM-V2-07 Expressions + Epochs **∥** JM-V2-08 Factor Importance | 5 | 2.5 | 23 + 6 |
 | 7 | v2.2 | JM-V2-09 Dream Worker + Scheduling | 6 | 1.5 | 15 |
 | 8 | v2.3 / evaluation | JM-V2-10 Relationships + NHAMCS Eval | 7 | 2.5 | 23 |
-| 9 | v3 | JM-V3-01 Propagation Engine + Rules **∥** JM-V3-02 Agent Registry + Partitions | 8 | 3 | 13 + 12 |
-| 10 | v3 qualification | JM-V3-03 Tenant Conservation + Qualification | 9 | 3 | 20 |
-| | **Total** | **11 v2 prompts + 3 v3 prompts** | | **23** | **125 + 45 = 170** |
+| 9 | v3.0 | JM-V3-01 Propagation Engine + Rules **∥** JM-V3-02 Agent Registry + Partitions | 8 | 3 | 13 + 12 |
+| 10 | v3.0 qualification | JM-V3-03 Tenant Conservation + Qualification | 9 | 3 | 20 |
+| 11 | v3.1 | JM-V3-04 Connectors + Dream intake | 10 | 8 | 20 |
+| 12 | v3.1 | JM-V3-05 Entity resolution + correction | 11 | 5 | 14 |
+| 13 | v3.1 qualification | JM-V3-06 Relationship discovery + factor extraction | 12 | 6 | 16 |
+| | **Total** | **11 v2 + 3 v3.0 + 3 v3.1 prompts** | | **42** | **125 + 45 + 50 = 220** |
 
-Proof counts are estimated cases or parameterized groups. Consolidation assigns each proof one owner. Rerunning it at a merge or release gate adds zero to the total. The C27 session recorded 640 root, 461 hosted with two skipped, and 50 CDK (included in root). These are historical comparison counts. Record actual counts at each checkout.
+Proof counts are estimated cases or parameterized groups. Consolidation assigns each proof one owner. Rerunning it at a merge or release gate adds zero to the total. The qualified Slot 1 snapshot recorded 594 root tests passed, 461 hosted passed with two skipped, and 49 standalone SDK tests passed in a separate suite. These are historical comparison counts. Record actual counts at each checkout.
 
 ## Common dispatch and verification instructions
 
@@ -43,7 +46,7 @@ python -m mypy @changedPython --config-file pyproject.toml
 
 **Join ownership.** The earlier-numbered ticket owns the serial join, including shared imports, router mounts, startup wiring, registry exports and migration-head checks when specified. Verify that the two branch write sets are disjoint before merging. Run both targeted suites plus common verification on the merged checkout before advancing. Slot duration includes this work. Do not publish a branch-local or intermediate Alembic head. Coordinate changes to root `combined_app.py` with the DLJ lane. CDK retains its experiment/test paths. Hosted JM uses its own migrations, never DLJ's `db/migrate.py`. Keep sibling GAE changes isolated from the pinned hosted dependency.
 
-**Source and interpreter check.** Before splitting Slot 1, verify that the shared checkout contains migrations 017–019, their runtime/readiness dependencies and both master documents. JM HEAD `317a53e` ends at 016. Run `python -m alembic heads` from `hosted/` on that checkout. For Slot 5 identify the sibling GAE snapshot that includes the public hosted SDK, callback and their tests. Record the JM and GAE source revisions (or snapshot hashes), `importlib.metadata.version("graph-attention-engine")` and `gae.__file__` for each test environment. Run the hosted release suite with the 0.8.0 pin and full hosted dependencies. Use a separate environment for the 0.9.2 public client. The shared development interpreter can resolve 0.9.2 even when launched from `hosted/`.
+**Source and interpreter check.** Before splitting Slot 1, verify that the shared checkout contains migrations 017–019, their runtime/readiness dependencies and both master documents. The qualified JM start commit is `9567516eca`. Run `python -m alembic heads` from `hosted/` on that checkout. For Slot 5 identify the sibling GAE snapshot that includes the public hosted SDK, callback and their tests. Record the JM and GAE source revisions (or snapshot hashes), `importlib.metadata.version("graph-attention-engine")` and `gae.__file__` for each test environment. Run the hosted release suite with the 0.8.0 pin and full hosted dependencies. Use a separate environment for the 0.9.2 public client. The shared development interpreter can resolve 0.9.2 even when launched from `hosted/`.
 
 For an intentionally unmounted router or provisional migration head, run branch-local tests on the private schema. The merged checkout supplies the final public-route, exact-head and full regression results for both tickets. Record those results before marking either ticket complete.
 
@@ -256,6 +259,8 @@ python -m pytest tests/ -q --timeout=120
 
 ## Slot 9
 
+**Impact of ingestion on existing prompts.** JM-V3-01 supplies rule budgets, frozen manifests and retraction. JM-V3-02 supplies principal and derived-field visibility. JM-V3-03 qualifies explicit-only propagation and tenant conservation with the connector feature absent. These three prompts ship v3.0 independently. Reuse their interfaces in v3.1 and run their regressions at Slot 13. The consolidated plan previously ended at JM-V3-03; JM-V3-04 is the first new prompt.
+
 ### JM-V3-01: Propagation Engine + Rules
 
 **Astra / high · 3 working days · 13 proof groups.** Depends on JM-V2-10. Read `docs/design/jm_v2_design_v1.md` and the common dispatch instructions above.
@@ -310,3 +315,73 @@ Pop-Location
 cd ../graph-attention-engine-v50
 python -m pytest tests/ -q --timeout=120
 ```
+
+## Slot 11
+
+### JM-V3-04: Connector framework, source adapters and Dream intake
+
+**Astra / high · 8 working days · 20 proof groups.** Depends on JM-V3-03. Read §§6.5, 7, 18.1 and 21.1–21.7 and the common instructions. Confirm the qualified v3.0 head, retention policies, Dream lease API and per-source sandbox grants. Capture fixture versions and scrubbed provider contract samples. Allocate two days for the common delivery path, four for adapter families and two for qualification. A provider awaiting sandbox access remains disabled and is reported as unqualified.
+
+**Read / write.** Own the next hosted Alembic revision after 026 (candidate 027), scoped grant/cursor/intake schema and purge, a dedicated `hosted/jm_hosted/ingestion/` package for transports and a separate credential-bearing runner entry point. Own the enrollment and webhook routes, permission grants and Dream due-work integration. Put provider fixtures and new tests under `hosted/tests/ingestion/`. Preserve the explicit API and existing worker no-egress mode.
+
+**Deliver.** Implement HubSpot Free first as the reference adapter. Within the eight-day budget target one day for initial connectivity. Install a scoped single-account app, verify its four event subscriptions and rehearse the 60-second fallback against the same portal. Follow §21.2 for email HMAC lookup, provider quotas and record/event keys. Prove the SA-06 process environment isolates the connector token and signing secret from web, scorer and drafting processes. Keep the framework provider-neutral. Implement webhook, polling, file watch and API pull. Ship IMAP, HubSpot, SAP OData, S3 and GCS, Slack and Teams, and GitHub bindings. Record the supported provider versions, auth scopes, replay horizon and renewal/reconciliation procedure for each. Project untrusted raw input at source, emit the versioned envelope, atomically admit/deduplicate and checkpoint, and limit tenant load across replicas. For this ticket, exercise a sink with no JM mutation rights. An authorized, shadow-only pilot enrollment may collect calibration evidence before launch. Enable live CRM-to-JM mutations only after Slot 13 qualification and the applicable founder calibration gate.
+
+**Proofs (20).** Eight provider contracts, one each for IMAP, HubSpot, OData, S3, GCS, Slack, Teams and GitHub. Eight shared groups cover opt-in/scope/ZDR, raw-data exclusion, authenticated delivery and revocation, duplicate/conflicting versions, cursor crash recovery, lease fairness and lost claims, backpressure/redrive, and dual-dialect migration/purge/restore. Use deterministic time and isolated databases. Include two tenants and two replicas. Rehearse one authorized read on each selected sandbox before claiming live compatibility.
+
+**Four additional HubSpot proof groups.** (1) Deliver a signed, multi-item batch twice, then poll the same record version. Assert one admitted change per event and one projection revision. (2) A ticket and contact event resolve by scoped email HMAC and stable portal/contact ID to the same expected customer, including an ambiguous lookup. (3) Map verified tier, prior distinct tickets and product area to the support factor contract, including missing fields and the current-thread exclusion. (4) Capture the first 50 distinct events in shadow, collect founder match/non-match verdicts, and generate the versioned cutoff report with precision, recall, error counts and denominators. For development run the harness on 50 labeled synthetic events and assert the metrics against known answers. Groups 2–3 use contract fixtures at Slot 11 and rerun against the real resolver/extractor at Slots 12–13. Group 4 has a separate live acceptance artifact: start authorized shadow capture here, adjudicate with the Slot 12 resolver and require the founder-signed report before automatic activation. CI verifies the method; pilot status records actual reviewed volume.
+
+~~~powershell
+Push-Location hosted
+python -m alembic heads
+python -m pytest tests/ingestion/test_connectors.py tests/ingestion/test_intake.py tests/ingestion/test_hubspot_pilot.py tests/test_entity_dream.py -q --timeout=120
+Pop-Location
+~~~
+
+**Handoff.** Publish adapter fixture matrix, queue schema, cursor contract, measured lag and safe disable/drain procedure. Check intake leaves the decision ledger, ACT counters and scorer hashes unchanged.
+
+## Slot 12
+
+### JM-V3-05: Scoped identity resolution, review and reversible corrections
+
+**Astra / high · 5 working days · 14 proof groups.** Depends on JM-V3-04. Read §§3–5, 7, 14, 18, 21.1, 21.2 and 21.4. Verify the Slot 11 intake schema and source-side tokenization boundary. Confirm reviewer roles, source suppression after erasure and access to a labeled alias corpus with ambiguous names. Use fictional fixtures in CI.
+
+**Read / write.** Own the next hosted migration after Slot 11 (candidate 028), token membership, identity assertions, review/correction state, scoped reviewer routes and resolution worker under the ingestion package. Integrate existing entity CAS, reverse-lineage cleanup and restore barriers. Add `hosted/tests/ingestion/test_resolution.py` and `test_identity_correction.py`.
+
+**Deliver.** Bind source and type, derive private lookup variants, calibrate match score and margin, bulkhead ambiguous cases into review, and create scoped UUIDs only on authorized evidence. Add idempotent, revision-checked merge/split with resumable retraction/recomputation. Fence affected reads and automation, preserve issuance facts and purge identity material on deletion and restore. Until calibration passes, keep fuzzy resolution in review. Budget two days for candidate generation/calibration, two for corrective transactions and one for purge/restore qualification.
+
+**Mandatory pre-launch calibration.** Use §21.1 defaults: identity ≥0.95 auto-merge, [0.70, 0.95) founder review, <0.70 new given an admissible unclaimed identity. Relationship ≥0.85 create, [0.50, 0.85) suggest, <0.50 discard. Keep authority/conflict checks. Before live automatic resolution, require founder adjudication of the first 50 real, deduplicated events and the Slot 11 report: observed false merges <1% and false links <5% on the respective automatic classes. Keep unsupported classes in review. Record uncertainty and founder approval, lock the version and schedule a prospective reassessment at 200 events. Consider relaxing only after 200+ verified interactions.
+
+**Proofs (14).** Scoped HMAC isolation and key rotation; no clear identifiers at rest/in logs; alias corroboration; same-name ambiguity and threshold boundaries; conflicting type/authority; racing auto-create; review authorization/idempotency; merge reassigning contributions; split with ambiguous membership; crash/retry and concurrent work; historical receipts and automation fence; erasure/restore/backfill suppression. Publish pair-level precision, review rate and cohort sizes by type/source, including false merges.
+
+**Two additional proof groups.** (1) Test just below, exactly at and just above 0.70 and 0.95 with eligible HubSpot identities, including no binding, margin failure and an authoritative conflict. Pair with relationship classification at 0.50 and 0.85. (2) Founder flags a false auto-merge after activation: suspend the binding, split the incorrect membership, retract dependent fields/links, fence automation and recover idempotently after restart. Verify historical receipt vectors, both customers’ corrected state, and the updated false-merge numerator. Run through the public correction path.
+
+~~~powershell
+Push-Location hosted
+python -m alembic heads
+python -m pytest tests/ingestion/test_resolution.py tests/ingestion/test_identity_correction.py tests/test_entity_erasure.py tests/test_propagation.py -q --timeout=120
+Pop-Location
+~~~
+
+**Handoff.** Supply stable identity and correction revision interfaces, calibrated source/type policies and unresolved sample counts. Demonstrate that the same authorized fact arriving twice creates one entity and no score.
+
+## Slot 13
+
+### JM-V3-06: Discovered links, event-derived factors and ingestion qualification
+
+**Astra / high · 6 working days · 16 proof groups.** Depends on JM-V3-05 and the qualified JM-V3-01–03 contracts. Read §§5–7, 13–16, 18 and 21.1–21.7. Check the merged migration head, scoped reviewer grants, immutable map axes and the Slot 12 correction fence. Establish a frozen comparator and labeled links before enabling discovery.
+
+**Read / write.** Own the next hosted migration after Slot 12 (candidate 029), candidate links and evidence, extractor configuration, source contributions, shadow snapshots/suggestions, discovery jobs and owner operations. Integrate with typed links, revision checks, propagation manifest/retraction, agent visibility and erasure. Add `hosted/tests/ingestion/{test_discovery,test_event_factors,test_ingestion_qualification}.py`. Budget two days for graph admission, two for extractors/evaluation and two for integrated qualification.
+
+**Deliver.** Keep prospective links isolated until their calibrated score, support and type/direction checks pass. Preserve explicit edge authority. Materialize approved facts through the v2 state and map contracts. Compare suggested fields on held-out verified decisions available at issue time. An owner authorizes each changed rule/epoch. Carry source/ACL lineage to downstream fields and receipts. Exercise the source-to-explicit-score-to-verify journey under scoped agent permissions.
+
+**Proofs (16).** Six graph groups cover co-occurrence dedupe, lag/direction validation, threshold/calibration boundaries, explicit-edge coexistence, cardinality/cycles/visibility and revocation/descendant retraction. Five factor groups cover PO event-to-vector, stale/conflicting sources, issuance-time replay, held-out suggestion support/leakage and approval/epoch activation. Five release groups cover ingestion-only zero decision/learn/ACT writes, explicit verified chain plus independent neighbor score, mixed-tenant backlog/latency, migration/restore/correction on both dialects, and connector-off explicit API/SDK parity. Re-run earlier proof groups without counting them twice.
+
+~~~powershell
+Push-Location hosted
+python -m alembic heads
+python -m pytest tests/ingestion/ tests/test_propagation.py tests/test_agent_partitions.py tests/test_tenant_conservation.py tests/test_v3_qualification.py -q --timeout=120
+Pop-Location
+python -m pytest sdk/tests/ -q --timeout=120
+~~~
+
+**Release.** Record per-source/type match precision, link precision, human review volume, suggestion support/lift and source-to-apply lag. Run the §18 scoring/verify workload beside ingestion, reproduce the explicit-only baseline, and demonstrate independently disabling a connector, fencing in-flight grants, and reversing a mistaken association. Verify a single migration head, full 026→029 upgrade and empty downgrade on both dialects, and refusal of unsafe downgrade with live derivatives. Keep any unqualified adapter, matcher or rule disabled and disclose its status. The three pilot extensions in §20 and the strict counts-only product in §18.1 retain separate release decisions. Re-run the HubSpot contact-to-entity and factor proofs end to end with the real resolver and extractor. Demonstrate one explicit support score, an eligible verification and one permitted centroid update. Report the status of the founder calibration separately from CI.

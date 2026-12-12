@@ -10,7 +10,11 @@ from pydantic import ValidationError
 
 from ._http import _HTTP
 from .errors import JMForbiddenError, JMValidationError
-from .models import GateView, Jev, Page, Reference, Score, Space, SpaceConfig, Usage, Verification
+from .models import (
+    Entity, EntityBatchResult, EntityConfig, EntityLink, EntityMap, EntityPage,
+    EntityPatch, EntityType, GateView, Jev, Page, Reference, Score, Space,
+    SpaceConfig, TimelinePage, Usage, Verification,
+)
 
 
 def _invalid(message: str) -> JMValidationError:
@@ -96,19 +100,163 @@ class JMClient:
             params["cursor"] = cursor
         return Page[Space].model_validate(self._http.request("GET", "/v1/spaces", params=params))
 
-    def score(self, space_id: UUID | str, category: str, factors: Mapping[str, float],
+    def score(self, space_id: UUID | str, category: str, factors: Mapping[str, float] | None,
               reference: Reference | Mapping[str, Any], *,
-              idempotency_key: UUID | str | None = None) -> Score:
+              idempotency_key: UUID | str | None = None,
+              entity_id: UUID | str | None = None,
+              agent_id: UUID | str | None = None) -> Score:
         space = _uuid(space_id, "space_id")
         try:
             ref = Reference.model_validate(reference)
         except ValidationError as exc:
             raise _invalid("invalid reference") from exc
         key = str(uuid4()) if idempotency_key is None else _uuid(idempotency_key, "idempotency_key")
-        body = {"reference": ref.model_dump(mode="json"), "category": _name(category, "category"),
-                "factors": _factors(factors)}
+        body: dict[str, Any] = {"reference": ref.model_dump(mode="json"),
+                                "category": _name(category, "category")}
+        if factors is not None:
+            body["factors"] = _factors(factors)
+        if entity_id is not None:
+            body["entity_id"] = _uuid(entity_id, "entity_id")
+        if agent_id is not None:
+            body["agent_id"] = _uuid(agent_id, "agent_id")
         return Score.model_validate(self._http.request("POST", f"/v1/spaces/{space}/score",
                                                      json=body, idempotency_key=key))
+
+    def score_entity(self, space_id: UUID | str, category: str, entity_id: UUID | str,
+                     reference: Reference | Mapping[str, Any], *,
+                     factors: Mapping[str, float] | None = None,
+                     idempotency_key: UUID | str | None = None,
+                     agent_id: UUID | str | None = None) -> Score:
+        """Score a subject using its server-side, revisioned factor map."""
+        return self.score(space_id, category, factors, reference,
+                          idempotency_key=idempotency_key, entity_id=entity_id,
+                          agent_id=agent_id)
+
+    def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
+                      space_id: UUID | str | None = None, external_id: UUID | str | None = None,
+                      display_name: str | None = None, external_key: str | None = None,
+                      metadata: Mapping[str, Any] | None = None) -> Entity:
+        body: dict[str, Any] = {"entity_type": entity_type, "state": dict(state)}
+        if space_id is not None:
+            body["space_id"] = _uuid(space_id, "space_id")
+        if external_id is not None:
+            body["external_id"] = _uuid(external_id, "external_id")
+        if display_name is not None:
+            body["display_name"] = _name(display_name, "display_name")
+        if external_key is not None:
+            body["external_key"] = _name(external_key, "external_key")
+        if metadata is not None:
+            if not isinstance(metadata, Mapping):
+                raise _invalid("metadata must be a mapping")
+            body["metadata"] = dict(metadata)
+        return Entity.model_validate(self._http.request("POST", "/v1/entities", json=body))
+
+    def list_entities(self, limit: int = 50, cursor: str | None = None,
+                      entity_type: EntityType | None = None) -> EntityPage:
+        params: dict[str, Any] = {"limit": _limit(limit)}
+        if cursor is not None:
+            if not isinstance(cursor, str) or not cursor:
+                raise _invalid("cursor must be a nonempty string")
+            params["cursor"] = cursor
+        if entity_type is not None:
+            params["entity_type"] = entity_type
+        return EntityPage.model_validate(self._http.request("GET", "/v1/entities", params=params))
+
+    def get_entity(self, entity_id: UUID | str) -> Entity:
+        entity = _uuid(entity_id, "entity_id")
+        return Entity.model_validate(self._http.request("GET", f"/v1/entities/{entity}"))
+
+    def update_entity(self, entity_id: UUID | str, *, state: Mapping[str, Any] | None = None,
+                      metadata: Mapping[str, Any] | None = None, display_name: str | None = None,
+                      if_revision: int | None = None) -> Entity:
+        if state is None and metadata is None and display_name is None:
+            raise _invalid("at least one entity field is required")
+        if if_revision is not None and (isinstance(if_revision, bool) or if_revision < 1):
+            raise _invalid("if_revision must be a positive integer")
+        body: dict[str, Any] = {}
+        if state is not None:
+            body["state"] = dict(state)
+        if metadata is not None:
+            body["metadata"] = dict(metadata)
+        if display_name is not None:
+            body["display_name"] = _name(display_name, "display_name")
+        params = {"if_revision": if_revision} if if_revision is not None else None
+        entity = _uuid(entity_id, "entity_id")
+        return Entity.model_validate(self._http.request("PATCH", f"/v1/entities/{entity}",
+                                                        json=body, params=params))
+
+    def delete_entity(self, entity_id: UUID | str) -> None:
+        entity = _uuid(entity_id, "entity_id")
+        self._http.request("DELETE", f"/v1/entities/{entity}", allow_empty=True)
+
+    def entity_timeline(self, entity_id: UUID | str, limit: int = 50,
+                        cursor: str | None = None) -> TimelinePage:
+        entity = _uuid(entity_id, "entity_id")
+        params: dict[str, Any] = {"limit": _limit(limit)}
+        if cursor is not None:
+            if not isinstance(cursor, str) or not cursor:
+                raise _invalid("cursor must be a nonempty string")
+            params["cursor"] = cursor
+        return TimelinePage.model_validate(self._http.request(
+            "GET", f"/v1/entities/{entity}/timeline", params=params))
+
+    def batch_entities(self, items: list[Mapping[str, Any]]) -> EntityBatchResult:
+        if not isinstance(items, list) or not 1 <= len(items) <= 500:
+            raise _invalid("items must contain between 1 and 500 entities")
+        return EntityBatchResult.model_validate(self._http.request(
+            "POST", "/v1/entities/batch", json={"items": [dict(item) for item in items]}))
+
+    def put_entity_map(self, space_id: UUID | str, fields: Mapping[str, Any],
+                       mappings: list[Mapping[str, Any]]) -> EntityMap:
+        space = _uuid(space_id, "space_id")
+        body = {"fields": dict(fields), "mappings": [dict(item) for item in mappings]}
+        return EntityMap.model_validate(self._http.request(
+            "PUT", f"/v1/spaces/{space}/entity-config", json=body))
+
+    def get_entity_map(self, space_id: UUID | str) -> EntityMap:
+        space = _uuid(space_id, "space_id")
+        return EntityMap.model_validate(self._http.request(
+            "GET", f"/v1/spaces/{space}/entity-config"))
+
+    def create_entity_config(self, entity_id: UUID | str, space_id: UUID | str,
+                             factor_map: Mapping[str, str], extractor_version: int = 1) -> EntityConfig:
+        entity = _uuid(entity_id, "entity_id")
+        body = {"space_id": _uuid(space_id, "space_id"), "factor_map": dict(factor_map),
+                "extractor_version": extractor_version}
+        return EntityConfig.model_validate(self._http.request(
+            "POST", f"/v1/entities/{entity}/config", json=body))
+
+    def get_entity_config(self, entity_id: UUID | str,
+                          space_id: UUID | str | None = None) -> EntityConfig:
+        entity = _uuid(entity_id, "entity_id")
+        params = {"space_id": _uuid(space_id, "space_id")} if space_id is not None else None
+        return EntityConfig.model_validate(self._http.request(
+            "GET", f"/v1/entities/{entity}/config", params=params))
+
+    def create_entity_link(self, entity_id: UUID | str, target_entity_id: UUID | str,
+                           link_type: str, *, confidence: float | None = None,
+                           metadata: Mapping[str, Any] | None = None) -> EntityLink:
+        entity = _uuid(entity_id, "entity_id")
+        body: dict[str, Any] = {"target_entity_id": _uuid(target_entity_id, "target_entity_id"),
+                                "link_type": _name(link_type, "link_type")}
+        if confidence is not None:
+            if not isinstance(confidence, (int, float)) or not isfinite(confidence) or not 0 <= confidence <= 1:
+                raise _invalid("confidence must be a finite number from 0 to 1")
+            body["confidence"] = float(confidence)
+        if metadata is not None:
+            body["metadata"] = dict(metadata)
+        return EntityLink.model_validate(self._http.request(
+            "POST", f"/v1/entities/{entity}/links", json=body))
+
+    def list_entity_links(self, entity_id: UUID | str) -> list[EntityLink]:
+        entity = _uuid(entity_id, "entity_id")
+        body = self._http.request("GET", f"/v1/entities/{entity}/links", allow_list=True)
+        items = body.get("items", []) if isinstance(body, dict) else body
+        return [EntityLink.model_validate(item) for item in items]
+
+    def delete_entity_link(self, entity_id: UUID | str, link_id: UUID | str) -> None:
+        entity, link = _uuid(entity_id, "entity_id"), _uuid(link_id, "link_id")
+        self._http.request("DELETE", f"/v1/entities/{entity}/links/{link}", allow_empty=True)
 
     def verify(self, space_id: UUID | str, receipt_id: UUID | str, evidence_id: str,
                observed_at: datetime, executed_action: str, *,

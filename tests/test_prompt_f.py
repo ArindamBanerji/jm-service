@@ -257,7 +257,7 @@ async def test_f_quickstart_flow(wire: Wire, origin):
         rows = [{"label_id": str(i), "category": "A", "factors": {"quality": .8, "difficulty": .2}}
                 for i in range(2)]
         summary = client.upload(pid, rows, chunk_size=1)
-        assert summary["committed"] == 2 and len(summary["chunks"]) == 2
+        assert summary["committed"] == 2 and summary["chunk_count"] == 2
         with pytest.raises(ValueError, match="observed"):
             client.verify(pid, "0", "approve")
         client.verify(pid, "0", "approve", {"verified_outcome": False})
