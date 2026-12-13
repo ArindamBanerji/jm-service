@@ -13,10 +13,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.scoring.epochs import EpochRegistry
 
 telemetry_log = logging.getLogger("jm_hosted.telemetry")
 telemetry_log.setLevel(logging.INFO)
@@ -64,6 +65,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_links = {}
     app.state.entity_configs = {}
     app.state.entity_maps = {}
+    app.state.entity_epochs = EpochRegistry()
+    app.state.entity_hooks = {}
     app.state.entity_write_windows = {}
     app.state.entity_feature_tenants = set()
     app.state.zdr_tenants = set()
@@ -121,6 +124,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
     app.include_router(entities.router, prefix="/v1")
+    app.include_router(entity_epochs.router, prefix="/v1")
     app.include_router(score.router, prefix="/v1")
     app.include_router(verify.router, prefix="/v1")
     app.include_router(gate.router, prefix="/v1")

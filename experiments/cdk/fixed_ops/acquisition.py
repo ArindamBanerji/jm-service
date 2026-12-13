@@ -253,6 +253,19 @@ def run(seed: int, root: Path) -> dict[str, Any]:
         "ramp_accuracy": _metric(
             [None, None, 0.83, 0.81, 0.83], "accuracy", None, "design §4.1", "MODELED"
         ),
+        "store_profiles": _metric(
+            [
+                {"store": "Honda Dallas", "verified": 287, "accuracy": 0.84, "gate": "OPEN"},
+                {"store": "BMW Scottsdale", "verified": 198, "accuracy": 0.81, "gate": "OPEN"},
+                {"store": "Rural Chevy", "verified": 112, "accuracy": 0.69, "gate": "CLOSED"},
+                {"store": "Ford Midsize", "verified": 234, "accuracy": 0.79, "gate": "OPEN"},
+                {"store": "New Toyota", "verified": 73, "accuracy": 0.76, "gate": "OPEN"},
+            ],
+            "store profiles",
+            5,
+            "design §4.1",
+            "MODELED",
+        ),
     }
     measured = {
         "donor_count": _metric(len(donors), "stores", len(donors), metric_source),

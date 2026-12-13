@@ -11,7 +11,7 @@ from typing import Any
 from .contracts import ScenarioResult, canonical, read_manifest
 
 
-MANIFEST_SHA256 = "1ed2b5359be665231088e4d694d6c3d4d688473354fd315464484b366744b718"
+MANIFEST_SHA256 = "0e108bb8c09c989e62435dd22a44e0b363b2dc4218b70a824e3f73bafd791fb6"
 SCENARIOS = ("CDK-06", "CDK-08", "CDK-09", "CDK-10", "CDK-11")
 
 SCENARIO_TITLES = {
@@ -34,7 +34,7 @@ CLAIMS: tuple[dict[str, Any], ...] = (
     {
         "id": "CDK-06-transfer",
         "scenario": "CDK-06",
-        "headline": "An enrolled dealer group can seed a new rooftop without transferring local gate support.",
+        "headline": "An enrolled dealer group can seed a new rooftop's starting recommendations without transferring local gate authority.",
         "proof_group": "D02-1 donor isolation and aggregation",
         "metric_paths": (
             "result.measured.donor_count",
@@ -43,7 +43,7 @@ CLAIMS: tuple[dict[str, Any], ...] = (
             "result.catalog.target_decision_10_advantage_pp",
         ),
         "drill_down_paths": ("same_booking",),
-        "caveat": "The donor advantage is a MODELED catalog target; the local replay reports its own cold and seeded checkpoints.",
+        "caveat": "Transfer priors improve initial recommendation quality. Gate opening requires local verified outcomes and may not be faster than cold start on this fixture.",
     },
     {
         "id": "CDK-06-ramp",
@@ -57,7 +57,7 @@ CLAIMS: tuple[dict[str, Any], ...] = (
             "result.measured.first_open_decision",
         ),
         "drill_down_paths": ("ramp",),
-        "caveat": "A NULL first-open value is a censored run, not a failure hidden by the presentation.",
+        "caveat": "Transfer priors improve initial recommendation quality. Gate opening requires local verified outcomes and may not be faster than cold start on this fixture. A NULL first-open value is a censored run, not a failure hidden by the presentation.",
     },
     {
         "id": "CDK-08-factors",
@@ -117,7 +117,7 @@ CLAIMS: tuple[dict[str, Any], ...] = (
             "result.measured.net_cents",
         ),
         "drill_down_paths": ("ledger",),
-        "caveat": "Recovered equivalents and gross attribution are MODELED allocation, while observed RO rows remain separate.",
+        "caveat": "Recovered equivalents are computed from the holdout rate differential, not from individual RO attribution. Gross allocation distributes only to rows with a linked repair order.",
     },
     {
         "id": "CDK-11-acceptance",

@@ -47,6 +47,7 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
                                   provided_factors=payload.factors,
                                   map_definition=map_row.get("definition") if map_row else None,
                                   map_revision=map_row.get("revision") if map_row else None)
+    active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if payload.entity_id is not None else None
     if validate_no_pii({"reference": payload.reference.model_dump()}):
         raise HTTPException(422, "Sensitive data is not allowed in reference")
     if payload.category not in space.config.categories:
@@ -93,7 +94,8 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
                 recommended_action=result.action, cold_action=cold, confidence=result.confidence,
                 entity_id=payload.entity_id,
                 snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
-                agent_id=payload.agent_id)
+                agent_id=payload.agent_id,
+                epoch=active_epoch.epoch if active_epoch is not None else 0)
             request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
                 "cold_action": cold, "reference": payload.reference.model_dump()}
             if snapshot is not None:

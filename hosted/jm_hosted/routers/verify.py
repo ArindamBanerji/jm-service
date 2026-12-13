@@ -19,6 +19,7 @@ from jm_hosted.scoring.oracle import Decision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.storage import flows
 from jm_hosted.routers.entities import _append_memory_event
+from jm_hosted.storage.entity_hooks import create_memory_hook
 
 router = APIRouter()
 
@@ -78,7 +79,9 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                      else "reported")
         window = sorted((d for d in scoped if d.category == decision.category),
                         key=lambda d: (d.scored_at, d.receipt_id))[-100:]
-        learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN"
+        active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if decision.entity_id is not None else None
+        epoch_matches = decision.entity_id is None or (active_epoch is not None and decision.epoch == active_epoch.epoch)
+        learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN" and epoch_matches
         if learned:
             scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
             scorer.update(np.asarray(decision.factors, dtype=np.float64),
@@ -94,6 +97,13 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
+        if verdict != "NO_LABEL" and decision.entity_id is not None:
+            create_memory_hook(request, tenant_id=tenant, space_id=space_id, entity_id=decision.entity_id,
+                               epoch=decision.epoch, hook_type="final_observation", receipt_id=payload.receipt_id,
+                               observation_id=None, source_watermark=payload.observed_at,
+                               payload={"verdict": verdict, "resolved_action": resolved,
+                                        "evidence_id": payload.evidence_id},
+                               applies_to_epoch=epoch_matches)
         if decision.entity_id is not None:
             _append_memory_event(request, tenant, decision.entity_id, "verified",
                                  {"receipt_id": str(payload.receipt_id), "verdict": verdict,

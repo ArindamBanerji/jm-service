@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, event_binding_index, decisions, deliveries, ledger_events, metadata, observations, retired_subscriptions, spaces,
     tenants, webhook_configs, entities, entity_timeline, entity_links, entity_config,
-    entity_maps, entity_write_windows)
+    entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks)
 from jm_hosted.storage.erasure import ErasureJournal, binding
 
 
@@ -75,6 +75,9 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
         entity_config: or_(entity_config.c.entity_id.in_(entity_ids),
                            entity_config.c.space_id.in_(space_ids)),
         entity_maps: entity_maps.c.space_id.in_(space_ids),
+        entity_epochs: entity_epochs.c.space_id.in_(space_ids),
+        entity_checkpoints: entity_checkpoints.c.space_id.in_(space_ids),
+        entity_hooks: entity_hooks.c.space_id.in_(space_ids),
         entity_write_windows: entity_write_windows.c.tenant_id == tenant_id,
     }
     # Reverse FK order keeps ownership joins available until the children are gone.

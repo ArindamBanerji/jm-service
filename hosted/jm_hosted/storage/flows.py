@@ -18,7 +18,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
-                                entities, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
+                                entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
@@ -31,16 +31,22 @@ from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
 from jm_hosted.storage.entity_snapshot import EntitySnapshot, load_db_snapshot, open_snapshot, seal_snapshot
+from jm_hosted.scoring.epochs import active_epoch as get_active_epoch
+from jm_hosted.storage.entity_hooks import create_final_hook
 
 ENGINE_VERSION = "gae-0.8.0"
 
 
 async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
-                       category: str) -> tuple[list[Issuance], dict[UUID, str], dict[UUID, Any]]:
+                       category: str, epoch: int | None = None
+                       ) -> tuple[list[Issuance], dict[UUID, str], dict[UUID, Any]]:
     """Resolve the 100 latest category receipts and their finals at one statement snapshot."""
     c = decisions.c
-    window = select(c.receipt_id, c.scored_at).where(c.tenant_id == tenant, c.space_id == str(space_id),
-        c.category == category).order_by(c.scored_at.desc(), c.receipt_id.desc()).limit(100).cte("issued")
+    issued_scope = [c.tenant_id == tenant, c.space_id == str(space_id), c.category == category]
+    if epoch is not None:
+        issued_scope.append(c.epoch == epoch)
+    window = select(c.receipt_id, c.scored_at).where(*issued_scope).order_by(
+        c.scored_at.desc(), c.receipt_id.desc()).limit(100).cte("issued")
     o = observations.c
     final = select(o.receipt_id, o.verdict, o.evidence_source).where(
         o.verdict != "NO_LABEL", o.receipt_id.in_(select(window.c.receipt_id))).subquery()
@@ -115,7 +121,8 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
                           confidence=row["score_response"]["confidence"],
                           entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None,
                           snapshot_factors=factors if snapshot is not None else None,
-                          agent_id=UUID(row["agent_id"]) if row.get("agent_id") else None)
+                          agent_id=UUID(row["agent_id"]) if row.get("agent_id") else None,
+                          epoch=int(row.get("epoch") or 0))
 
 
 def _entity_cache(request: Request) -> EntityCache:
@@ -236,6 +243,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                                         spaces.c.id == str(space_id)))).mappings().first()
         if row is None:
             raise HTTPException(404, "Space not found")
+        active = await get_active_epoch(session, str(space_id))
+        active_epoch_number = int(active["epoch"]) if active is not None else None
         now = datetime.now(timezone.utc)
         config = SpaceCreate.model_validate(row["config"])
         if payload.category not in config.categories:
@@ -273,7 +282,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             return Score.model_validate(old["score_response"])
         ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
                                               factors, config.categories.index(payload.category))
-        window, finals, _ = await _gate_window(session, tenant, space_id, payload.category)
+        window, finals, _ = await _gate_window(session, tenant, space_id, payload.category,
+                                               active_epoch_number if entity_snapshot is not None else None)
         gate = category_gate(payload.category, window, finals)
         confirmed = sum(value == "CONFIRM" for value in finals.values())
         tier = autonomy(gate, confirmed, bool(row["config"].get("admin_act_enabled", False)))
@@ -311,6 +321,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             agent_id=str(payload.agent_id) if payload.agent_id is not None else None,
             entity_snapshot=seal_snapshot(entity_snapshot, tenant) if entity_snapshot is not None else None,
             entity_map_revision=entity_snapshot.map_revision if entity_snapshot is not None else None,
+            epoch=active_epoch_number if entity_snapshot is not None and active_epoch_number is not None else 0,
+            epoch_id=str(active["id"]) if entity_snapshot is not None and active is not None else None,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),
             revision=row["revision"], scored_at=now).on_conflict_do_nothing(
                 index_elements=["space_id", "request_key"]).returning(decisions.c.receipt_id))).scalar_one_or_none()
@@ -352,6 +364,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                           decisions.c.receipt_id == str(payload.receipt_id)))).mappings().first()
         if row is None:
             raise HTTPException(404, "Receipt not found")
+        active = await get_active_epoch(session, str(space_id))
+        active_epoch_number = int(active["epoch"]) if active is not None else None
         decision = _decision(row, tenant)
         evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
                                                      space["evidence_policy"])
@@ -396,14 +410,18 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             verdict, resolved = adjudicate(decision, evidence, payload.executed_action, now)
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
-        window_rows, finals, sources = await _gate_window(session, tenant, space_id, decision.category)
+        window_rows, finals, sources = await _gate_window(
+            session, tenant, space_id, decision.category,
+            active_epoch_number if row["entity_id"] is not None else None)
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
         current_gate = category_gate(decision.category, window_rows, finals,
                                      sources, empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                      else "reported")
-        learned = verdict != "NO_LABEL" and any(issued.receipt_id == payload.receipt_id for issued in window_rows) and current_gate.status == "OPEN"
+        epoch_matches = row["entity_id"] is None or (active_epoch_number is not None and int(row["epoch"] or 0) == active_epoch_number)
+        learned = (verdict != "NO_LABEL" and any(issued.receipt_id == payload.receipt_id for issued in window_rows)
+                   and current_gate.status == "OPEN" and epoch_matches)
         revision = space["revision"]
         if learned:
             if row["tenant_zdr"]:
@@ -450,7 +468,15 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             verified_at=now, oracle_version=config.oracle_policy, verdict=verdict,
             evidence_source=evidence_source,
             executed_action=payload.executed_action, resolved_action=resolved,
-            response=response.model_dump(mode="json")))
+            response=response.model_dump(mode="json"), epoch=int(row["epoch"] or 0)))
+        if verdict != "NO_LABEL" and row["entity_id"]:
+            await create_final_hook(
+                session, tenant_id=tenant, space_id=str(space_id), entity_id=str(row["entity_id"]),
+                epoch=int(row["epoch"] or 0), hook_type="final_observation",
+                receipt_id=str(payload.receipt_id), observation_id=observation_id,
+                source_watermark=payload.observed_at,
+                payload={"verdict": verdict, "resolved_action": resolved, "evidence_id": payload.evidence_id},
+                applies_to_epoch=epoch_matches)
         if row["entity_id"]:
             await session.execute(insert(entity_timeline).values(
                 id=str(uuid4()), entity_id=str(row["entity_id"]), event_type="verified",

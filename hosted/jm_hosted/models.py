@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, Generic, Literal, TypeVar
+from typing import Any, Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
 
@@ -158,3 +158,46 @@ class Error(Wire):
     code: str
     message: str
     request_id: UUID
+
+
+class EpochCreate(Wire):
+    categories: list[Name] = Field(min_length=1, max_length=32)
+    actions: list[Name] = Field(min_length=2, max_length=32)
+    factors: list[Name] = Field(min_length=1, max_length=64)
+    expressions: dict[Name, dict[str, Any]] = Field(default_factory=dict, max_length=64)
+    prior: Any
+    parent_epoch: int | None = Field(default=None, ge=0)
+
+
+class EpochActivate(Wire):
+    expected_epoch: int | None = Field(default=None, ge=0)
+    warm_start: Any | None = None
+
+
+class Epoch(Wire):
+    id: UUID
+    epoch: int
+    state: Literal["draft", "active", "retired"]
+    geometry_hash: str
+    categories: list[str]
+    actions: list[str]
+    factors: list[str]
+    expressions: dict[str, dict[str, Any]]
+    prior: Any
+    parent_epoch: int | None = None
+
+
+class EntityHook(Wire):
+    id: UUID
+    entity_id: UUID | None
+    epoch: int
+    hook_type: str
+    source_receipt_id: UUID
+    source_observation_id: UUID | None
+    source_watermark: AwareDatetime | None
+    payload: dict[str, Any]
+    applies_to_epoch: bool
+
+
+EpochPage = Page[Epoch]
+EntityHookPage = Page[EntityHook]

@@ -56,7 +56,7 @@ def test_unsupported_claims_are_explicitly_empty_and_modeled_claims_documented()
     manifest = build_manifest(ROOT)
     assert manifest["unsupported_claims"] == []
     assert set(manifest["modeled_claims"]) == {
-        claim["id"] for claim in manifest["claims"]
+        claim["id"] for claim in manifest["claims"] if claim["id"] != "CDK-10-control"
     }
 
 

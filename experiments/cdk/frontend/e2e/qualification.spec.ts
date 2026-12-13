@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 const scenarios = [
-  ["cdk-06", "Fleet Overview"],
-  ["cdk-08", "Store Diagnosis"],
-  ["cdk-09", "Recall Response"],
-  ["cdk-10", "CFO Holdout"],
-  ["cdk-11", "Parts Acceptance"],
+  ["cdk-06", "Fleet Overview", "Fleet"],
+  ["cdk-08", "Store Diagnosis", "Diagnosis"],
+  ["cdk-09", "Recall Response", "Recall"],
+  ["cdk-10", "CFO Holdout", "Ledger"],
+  ["cdk-11", "Parts Acceptance", "Parts"],
 ] as const;
 
 test("cold load renders the replay demo within three seconds", async ({ page }) => {
@@ -27,8 +27,8 @@ test("all five fixed-operations screens have populated panels", async ({ page })
 
 test("scenario navigation visits all five screens", async ({ page }) => {
   await page.goto("/cdk/#cdk-06");
-  for (const [hash, heading] of scenarios) {
-    await page.getByRole("link", { name: hash.toUpperCase() }).click();
+  for (const [hash, heading, navLabel] of scenarios) {
+    await page.getByRole("link", { name: navLabel, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
 });
@@ -38,7 +38,7 @@ test("every evidence drill-down exposes envelope numbers", async ({ page }) => {
     await page.goto(`/cdk/#${hash}`);
     await page.getByRole("button", { name: "Open drill-down" }).click();
     await expect(page.getByText("D01-D04 fixed-ops envelope")).toBeVisible();
-    await expect(page.getByText(/1ed2b5359be6/)).toBeVisible();
+    await expect(page.getByText(/0e108bb8c09c/)).toBeVisible();
   }
 });
 

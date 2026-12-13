@@ -23,9 +23,9 @@ def test_integer_pnl_reconciles_to_catalog_values() -> None:
     payload = run_ledger(42, ROOT)
     rows = [row for row in payload["ledger"] if row["assignment"] == "scored"]
     assert len(rows) == 1116
-    assert sum(row["gross_cents"] for row in rows) == 1_540_000
+    assert sum(row["gross_cents"] for row in rows) == 907_500
     assert sum(row["fee_cents"] for row in rows) == 2232
-    assert sum(row["net_cents"] for row in rows) == 1_537_768
+    assert sum(row["net_cents"] for row in rows) == 905_268
     assert all(row["net_cents"] == row["gross_cents"] - row["fee_cents"] for row in rows)
 
 

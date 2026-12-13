@@ -447,6 +447,7 @@ class ScenarioResult(Versioned):
     input_hash: str
     prior_hash: str
     axes_hash: str
+    policy: Policy = Field(default_factory=Policy)
     catalog: dict[str, Metric]
     measured: dict[str, Metric] | None
     run_status: Literal["complete", "unavailable"]

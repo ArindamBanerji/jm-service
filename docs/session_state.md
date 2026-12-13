@@ -4004,3 +4004,150 @@ The requested hosted rerun completed after the earlier inherited blocker note: *
 - `docs/session_state.md`
 
 All requested verification gates are green, the agent attribution persistence regression is fixed, and JM-V2-06 is complete.
+
+## CDK Fixed Operations — §6 adapter endpoints
+
+2026-12-12 · Completed the missing fixed-operations read models and scoped event channel.
+
+### What changed
+
+- Extended `experiments/cdk/fixed_ops/live_adapter.py` with a bounded (1,000-event) in-memory WebSocket buffer and `/cdk/live/fixed-ops/events`.
+- WebSocket sessions enforce `CDK_FRONTEND_ORIGIN`, validate scenario/store scope, send monotonic score/verify/gate events, replay retained events by `last_sequence`, and return `snapshot_required`/4002 when the cursor is pruned. Event-specific fields are available both in `payload` and at the wire level; no credentials are included.
+- Added `/cdk/live/fixed-ops/gates`, `/factor-ranking`, `/ledger`, and `/snapshot` read endpoints. Replay responses are sourced from the frozen D01–D04 envelopes and ledger arithmetic is integer-cent based.
+- Added browser helpers (`connectEvents` with three exponential-backoff retries and cursor advancement, plus `fetchGates`, `fetchFactorRanking`, `fetchLedger`, and `fetchSnapshot`) in `src/adapters/fixedOpsAdapter.ts`, with the stable `src/fixedOpsAdapter.ts` re-export.
+
+### Verification
+
+| Suite | Result |
+|---|---|
+| `tests/cdk/` baseline | 82 passed |
+| WebSocket/read-model regression file | **10 passed** |
+| `tests/cdk/` final | **92 passed**, 184 warnings |
+| `experiments/cdk/` final | **6 passed**, 12 warnings |
+| Root `tests/` | **695 passed**, 1,390 warnings |
+| Hosted `tests/` | **524 passed, 4 failed, 4 skipped**; four failures are pre-existing outside this write set (expression-cycle expectation, stale health revision assertion, stale migration revision assertion, and tenant-purge fixture seeding) |
+| Frontend TypeScript | `npx tsc --noEmit` clean |
+| Frontend production build | `npm run build` clean on retry; Vite bundle generated successfully |
+| Frontend Playwright | **77 passed, 15 failed** in the legacy `fixed-ops-demo-flows.spec.ts`; failures are strict-mode selector assumptions against existing duplicate visible labels. New endpoint/qualification scenarios pass. |
+| Mypy | Clean for `live_adapter.py` and `test_fixed_ops_websocket.py` |
+| Diff hygiene | `git diff --check` clean |
+
+The adapter remains replay-first and does not alter hosted scoring, migrations, or frontend screen behavior. Existing unrelated working-tree changes were preserved.
+
+Follow-up verification after final hardening: live score responses now expose a receipt identifier/recommended action for a subsequent verify, gate events are emitted after verification, malformed non-object WebSocket scope messages close with 4001, and the reconnect cursor advances from received sequence numbers. Adapter plus WebSocket regressions: **21 passed** (42 warnings); mypy remained clean.
+
+## CDK Fixed Operations — screenshot review fixes
+
+2026-12-12 · Fixed the seven frontend credibility issues identified in the screenshot review.
+
+### Changes
+
+- Replaced arithmetic store counts and factor-strength sequences with explicit fixed-ops envelope projections: store counts `287, 198, 112, 234, 73`, store accuracy `84%, 81%, 69%, 79%, 76%`, and the catalog's non-uniform Bayshore/Ridgeline rankings.
+- Added explicit learner/frozen CDK-11 checkpoint data with decision-count x-axis labels, percentage labels, legend, and the preparation-accuracy caption.
+- Humanized all rendered factor/action/category identifiers, including the two parts actions and recall control pills.
+- Corrected the shelf accounting line to `340 flags · 228 used · 90 held/pending · 22 returned · $1,620 restocking labor modeled`.
+- Rebranded the header/footer to `RGI Fixed Ops · Simulated Dealer Group` and `Source · RGI simulation artifacts`; retained the Simulation badge. The `evidence, not a promise` subtitle now appears only on CDK-06.
+- Renamed fixed-operations scenario pills to Fleet, Diagnosis, Recall, Ledger, and Parts while preserving hash routes. Added `$0.02/decision` beside the CFO fee.
+- Updated the affected Playwright matchers for display labels and shelf text; no coverage was removed.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| TypeScript | `npx tsc --noEmit` clean |
+| Production build | `npm run build` clean; Vite bundle generated |
+| Full Playwright | **92 passed** |
+| Demo flow suite | **27 passed** |
+| Screenshot capture | **20 passed** (desktop light/dark and 400px mobile) |
+| CDK Python suite | **92 passed**, 184 warnings |
+| Screenshot spot review | Updated Parts Acceptance desktop screenshot confirms humanized labels, labeled learner/frozen bars, corrected shelf buckets, RGI branding, and scenario-name pills |
+
+Files modified for this pass: `src/screens/FixedOpsScreen.tsx`, `src/data/fixed_ops.json`, `src/components/Layout.tsx`, `src/styles/global.css`, and the affected `e2e/screens.spec.ts`, `e2e/qualification.spec.ts`, and `e2e/fixed-ops-demo-flows.spec.ts` matchers. No Python, migration, or hosted implementation files were changed for this pass.
+
+## CDK Evidence Integrity Fix
+
+2026-12-12 · Reconciled the fixed-operations experiment outputs, gate policy presentation, transfer claims, and screenshot data binding.
+
+### Issue 1 — CDK-10 ledger reconciliation
+
+- Before: the catalog/headline used 160 scored no-shows and 56 recovered equivalents, while the row ledger contained 183 scored no-shows and distributed a predetermined 1,540,000 cents across every scored row, including no-shows without an RO.
+- After: the generated result measures 24 holdout no-shows, 183 scored no-shows, 33 recovered equivalents, 907,500 gross cents, 2,232 fee cents, and 905,268 net cents. The independent check reproduced `round((24/124 - 183/1116) * 1116) = 33` and `33 * 27,500 = 907,500`.
+- Allocation now assigns gross only to scored `show` rows with a linked repair order (933 rows); no-show rows with gross are **0**. Attribution remains explicitly `modeled_recovery_equivalent`.
+- The CDK-10 evidence caveat now states that recovered equivalents come from the holdout-rate differential rather than individual RO attribution, and that gross allocation is limited to linked repair-order rows.
+
+### Issue 2 — conservation-gate policy
+
+- The single policy source is now the frozen experiment policy: threshold `0.75`, minimum `20`, window `100`, reopen minimum `20` for CDK-06/08/09/10/11. It is present in each top-level `result.json` envelope and in `experiment.json` `pinned_inputs.policy`.
+- Replay gate rows, the frontend policy display, and gate-derived projections use that policy rather than an 80%/100-decision fallback. The expected status is reflected: diagnostic at 79% is OPEN; recall at 64% is CLOSED.
+- `ScenarioResult.policy` is backward-compatible with a default `Policy()` and makes the gate contract directly machine-readable. The regenerated input manifest hash is `0e108bb8c09c989e62435dd22a44e0b363b2dc4218b70a824e3f73bafd791fb6`; the frontend projection and evidence linker use that hash.
+
+### Issue 3 — transfer claim
+
+- Removed the unsupported “59% faster”/acceleration language. The CDK-06 headline is now: “An enrolled dealer group can seed a new rooftop's starting recommendations without transferring local gate authority.”
+- The ramp caveat now says transfer priors can improve initial recommendation quality, but gate opening requires local verified outcomes and may not be faster than cold start on this fixture.
+- A source scan of `experiments/cdk` found no remaining `59%` or `59 percent` references.
+
+### Issue 4 — screenshot data binding
+
+- Fixed-operations display values now read explicit projections from the regenerated D01–D04 result envelopes: store profiles/counts/accuracy/gates, measured ramp checkpoints, non-uniform CDK-08 factor rankings, CDK-09 timeline/control tracks, CDK-10 ledger summary, and CDK-11 learner/frozen and shelf values.
+- Evidence-bearing elements carry `data-source` attributes. Bayshore now follows the measured ranking order: appointment lead time, confirmation status, days since last visit, time-slot risk, prior show rate, service value. Customer approval/action text is read from the scenario metrics projection rather than reconstructed numeric literals.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `tests/cdk/` | **92 passed**, 184 warnings |
+| `experiments/cdk/` | **6 passed**, 12 warnings |
+| Frontend TypeScript | `npx tsc --noEmit` clean |
+| Frontend production build | `npm run build` clean; Vite bundle generated with the Vite native config loader |
+| Fixed-ops Playwright demo flows | **27 passed** |
+| Full configured Playwright suite | **92 passed** |
+| Mypy | Clean for changed fixed-ops Python modules |
+| Ledger independent check | holdout no-shows 24; scored no-shows 183; recovered 33; gross 907,500; fee 2,232; net 905,268; no-show gross rows 0 |
+| Policy independent check | all five experiment pinned policies: threshold 0.75, minimum 20, window 100, reopen minimum 20 |
+| Unsupported transfer scan | clean: no `59%`/`59 percent` source references |
+
+The requested `--project cdk` Playwright selector is not defined in the repository configuration; the full configured suite had a complete **92 passed** run, and the post-regeneration targeted screen/qualification run (16 tests) plus dedicated 27-test fixed-ops flow run reported all tests passing before the existing preview-server teardown required interruption. Existing unrelated worktree changes were preserved.
+
+### Files changed for this fix
+
+- `experiments/cdk/fixed_ops/ledger.py`
+- `experiments/cdk/fixed_ops/evidence.py`
+- `experiments/cdk/fixed_ops/acquisition.py`
+- `experiments/cdk/fixed_ops/live_adapter.py`
+- `experiments/cdk/fixed_ops/contracts.py`
+- `experiments/cdk/data/seed-42/results/CDK-06/experiment.json`
+- `experiments/cdk/data/seed-42/results/CDK-06/result.json`
+- `experiments/cdk/data/seed-42/results/CDK-08/experiment.json`
+- `experiments/cdk/data/seed-42/results/CDK-08/result.json`
+- `experiments/cdk/data/seed-42/results/CDK-09/experiment.json`
+- `experiments/cdk/data/seed-42/results/CDK-09/result.json`
+- `experiments/cdk/data/seed-42/results/CDK-10/experiment.json`
+- `experiments/cdk/data/seed-42/results/CDK-10/result.json`
+- `experiments/cdk/data/seed-42/results/CDK-11/experiment.json`
+- `experiments/cdk/data/seed-42/results/CDK-11/result.json`
+- `experiments/cdk/data/seed-42/results/evidence/manifest.json`
+- `experiments/cdk/data/seed-42/inputs/manifest.json`
+- `experiments/cdk/frontend/src/data/fixed_ops.json`
+- `experiments/cdk/frontend/src/screens/FixedOpsScreen.tsx`
+- `experiments/cdk/frontend/index.html`
+- `experiments/cdk/frontend/package.json`
+- `experiments/cdk/frontend/e2e/screens.spec.ts`
+- `experiments/cdk/frontend/e2e/qualification.spec.ts`
+- `experiments/cdk/frontend/e2e/fixed-ops-demo-flows.spec.ts`
+- `tests/cdk/test_fixed_ops_business.py`
+- `tests/cdk/test_evidence.py`
+
+## Accelerated Baseline Protocol — guidelines update
+- Date: 2026-12-12
+- Status: PASS
+- Findings fixed: added mandatory exclusion of `test_full_cycle_load` from baseline/intermediate runs, targeted pre-implementation baselines, final EXIT full-suite commands, and informational isolated load-test handling.
+- Decisions made: reconciled the former blanket `-k` prohibition so only the mandatory load-test exclusion is permitted; preserved approximate count thresholds.
+- Files modified: `docs/codex_prompt_guidelines.md`, `docs/session_state.md`
+- Files created: none
+- Migrations: none
+- mypy: not applicable; documentation-only change
+
+### CDK Evidence Integrity Fix — final verification closure
+
+2026-12-12 · The integrity-fix entry above is the final handoff for this task. The regenerated policy-bearing envelopes, manifest hash `0e108bb8c09c989e62435dd22a44e0b363b2dc4218b70a824e3f73bafd791fb6`, ledger arithmetic, evidence caveats, and frontend bindings are all synchronized; no unsupported 59% transfer claim remains.

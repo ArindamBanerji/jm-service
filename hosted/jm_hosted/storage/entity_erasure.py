@@ -10,7 +10,7 @@ from sqlalchemy import CursorResult, delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import (decisions, deliveries, entity_config, entity_links,
-    entity_timeline, entities, ledger_events, observations, webhook_configs)
+    entity_timeline, entities, ledger_events, observations, webhook_configs, entity_hooks)
 from jm_hosted.safety.audit import append
 from jm_hosted.storage.erasure import ErasureJournal
 
@@ -49,6 +49,7 @@ async def purge_db(session: AsyncSession, tenant_id: str, space_id: str, entity_
     counts: dict[str, int] = {}
     ordered = (
         (deliveries, deliveries.c.observation_id.in_(observation_ids) & deliveries.c.hook_id.in_(hook_ids)),
+        (entity_hooks, entity_hooks.c.entity_id == entity_id),
         (ledger_events, ledger_events.c.receipt_id.in_(receipt_ids)),
         (observations, observations.c.receipt_id.in_(receipt_ids)),
         (entity_timeline, entity_timeline.c.entity_id == entity_id),
@@ -138,6 +139,8 @@ def erase_memory(request: Request, tenant: str, entity_id: UUID) -> bool:
                 request.app.state.entity_links.pop(link_id, None)
         for config_key in list(request.app.state.entity_configs):
             if config_key[0] == entity_id: request.app.state.entity_configs.pop(config_key, None)
+        for hook_key, hook in list(request.app.state.entity_hooks.items()):
+            if hook.get("entity_id") == entity_id: request.app.state.entity_hooks.pop(hook_key, None)
         request.app.state.entities.pop(key, None)
         request.app.state.retired_entity_keys = getattr(request.app.state, "retired_entity_keys", set()) | {key}
         return True

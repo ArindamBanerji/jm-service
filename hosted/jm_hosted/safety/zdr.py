@@ -19,6 +19,8 @@ def _pack_string(value: str) -> bytes:
 
 def canonical_score(score_in: ScoreIn, factor_order: Sequence[str]) -> bytes:
     """Use the registered axis order and exact finite IEEE-754 float64 bits."""
+    if score_in.factors is None:
+        raise ValueError("Factors are required for a commitment")
     if set(score_in.factors) != set(factor_order) or len(score_in.factors) != len(factor_order):
         raise ValueError("Factor names differ from the space schema")
     prefix = [_pack_string(score_in.reference.reference_id),

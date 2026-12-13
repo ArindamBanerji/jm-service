@@ -71,25 +71,34 @@ def run(seed: int, root: Path) -> dict[str, Any]:
                 oracle_action=oracle,
             ),
         )
-    control = [
-        row
-        for row in _rows(folder, manifest, "ledger/catalog-outcomes")
-        if row["appointment"]
-        in {case.id for case in cases if case.assignment == "holdout"}
+    catalog_outcomes = _rows(folder, manifest, "ledger/catalog-outcomes")
+    holdout_ids = {case.id for case in cases if case.assignment == "holdout"}
+    control = [row for row in catalog_outcomes if row["appointment"] in holdout_ids]
+    # Counts are derived from the observed outcome rows, rather than from the
+    # authored catalog headline.  This keeps the modeled recovery calculation
+    # honest when the fixture changes.
+    scored_outcome_rows = [outcomes[case.id] for case in scored]
+    holdout_no_shows = sum(bool(row["no_show"]) for row in control)
+    scored_no_shows = sum(row.outcome == "no_show" for row in scored_outcome_rows)
+    holdout_rate = holdout_no_shows / len(control)
+    scored_rate = scored_no_shows / len(scored)
+    recovered_equivalents = round((holdout_rate - scored_rate) * len(scored))
+    average_appointment_value_cents = 27_500
+    gross_total = recovered_equivalents * average_appointment_value_cents
+    gross_eligible = [
+        case
+        for case in scored
+        if outcomes[case.id].outcome == "show" and outcomes[case.id].ro
     ]
-    scored_catalog = [
-        row
-        for row in _rows(folder, manifest, "ledger/catalog-outcomes")
-        if row["appointment"]
-        not in {case.id for case in cases if case.assignment == "holdout"}
-    ]
-    # Allocate the modeled $15,400 gross deterministically over scored rows.
-    gross_total = 1_540_000
-    base, remainder = divmod(gross_total, len(scored))
+    base, remainder = divmod(gross_total, len(gross_eligible))
+    gross_by_appointment = {
+        case.id: base + (1 if index < remainder else 0)
+        for index, case in enumerate(gross_eligible)
+    }
     rows: list[LedgerRow] = []
-    for index, case in enumerate(scored):
+    for case in scored:
         receipt = receipts[case.id]
-        gross = base + (1 if index < remainder else 0)
+        gross = gross_by_appointment.get(case.id, 0)
         alias = aliases.get(case.id)
         action = alias["executed_action"] if alias else receipt.recommended
         rows.append(
@@ -134,15 +143,25 @@ def run(seed: int, root: Path) -> dict[str, Any]:
     ]
     january = _rows(folder, manifest, "ledger/january-week-3/summary")[0]
     catalog = {
-        "eligible": _metric(1240, "appointments", 1240, "design §4.4", "MODELED"),
-        "holdout": _metric(124, "appointments", 1240, "design §4.4", "MODELED"),
-        "scored": _metric(1116, "appointments", 1240, "design §4.4", "MODELED"),
+        "eligible": _metric(len(cases), "appointments", len(cases), "ledger arithmetic", "SIMULATED"),
+        "holdout": _metric(len(control), "appointments", len(cases), "ledger arithmetic", "SIMULATED"),
+        "scored": _metric(len(scored), "appointments", len(cases), "ledger arithmetic", "SIMULATED"),
         "recovered_equivalents": _metric(
-            56, "equivalents", 1116, "design §4.4", "MODELED"
+            recovered_equivalents, "equivalents", len(scored), "ledger arithmetic", "MODELED"
         ),
-        "gross_cents": _metric(1_540_000, "USD cents", 1116, "design §4.4", "MODELED"),
-        "fee_cents": _metric(2232, "USD cents", 1116, "design §4.4", "MODELED"),
-        "net_cents": _metric(1_537_768, "USD cents", 1116, "design §4.4", "MODELED"),
+        "gross_cents": _metric(
+            gross_total, "USD cents", len(gross_eligible), "ledger arithmetic", "MODELED"
+        ),
+        "fee_cents": _metric(
+            len(scored) * 2, "USD cents", len(scored), "ledger arithmetic", "MODELED"
+        ),
+        "net_cents": _metric(
+            gross_total - len(scored) * 2,
+            "USD cents",
+            len(scored),
+            "ledger arithmetic",
+            "MODELED",
+        ),
     }
     measured = {
         "rows": _metric(
@@ -152,17 +171,17 @@ def run(seed: int, root: Path) -> dict[str, Any]:
             "experiments/cdk/fixed_ops/ledger.py",
         ),
         "control_no_shows": _metric(
-            sum(row["no_show"] for row in control),
+            holdout_no_shows,
             "appointments",
             len(control),
             "catalog fixture",
             "SIMULATED",
         ),
         "scored_no_shows": _metric(
-            sum(row["no_show"] for row in scored_catalog),
+            scored_no_shows,
             "appointments",
-            len(scored_catalog),
-            "catalog fixture",
+            len(scored),
+            "scored outcomes",
             "SIMULATED",
         ),
         "gross_cents": _metric(

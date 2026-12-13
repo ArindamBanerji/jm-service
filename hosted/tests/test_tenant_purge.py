@@ -20,7 +20,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
-    entity_maps, entity_write_windows, event_binding_index, metadata, meter_outbox,
+    entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks,
+    event_binding_index, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
@@ -56,6 +57,12 @@ async def populate(store: PostgresStore) -> str:
             space_id=sid, revision=1, definition={}, created_at=now))
         await session.execute(insert(entity_write_windows).values(
             tenant_id=tenant_id, minute=now.replace(second=0, microsecond=0), used=1))
+        await session.execute(insert(entity_epochs).values(
+            id=str(uuid4()), tenant_id=tenant_id, space_id=sid, epoch=0, state="draft",
+            geometry_hash="e" * 64, categories=[], actions=[], factors=[], expressions={}, prior={}))
+        await session.execute(insert(entity_checkpoints).values(
+            id=str(uuid4()), tenant_id=tenant_id, space_id=sid, epoch=0,
+            geometry_hash="e" * 64, state={}, mac="m" * 64))
     await store.save_decision(tenant_id, dict(receipt_id=receipt, space_id=sid, request_key=str(uuid4()),
         request_hash="hash", mac_key_version=1, reference_id="ref", reference_tags=[], category="routine",
         factors=[1], tenant_zdr=False, action="do", cold_action="do", score_response={},
@@ -63,6 +70,11 @@ async def populate(store: PostgresStore) -> str:
     await store.save_observation(tenant_id, receipt, dict(id=obs, evidence_id="example", evidence_hash="h",
         observed_at=now, verified_at=now, oracle_version="test", verdict="CONFIRM", executed_action="do",
         resolved_action="do", response={}))
+    async with store.sessions.begin() as session:
+        await session.execute(insert(entity_hooks).values(
+            id=str(uuid4()), tenant_id=tenant_id, space_id=sid, entity_id=entity, epoch=0,
+            hook_type="fixture", source_receipt_id=receipt, source_observation_id=obs,
+            payload={}, applies_to_epoch=True))
     async with store.sessions.begin() as session:
         await session.execute(insert(retired_subscriptions).values(tenant_id=tenant_id, subscription_id="sub_old_" + tenant_id))
         await session.execute(insert(webhook_configs).values(id=hook, space_id=sid, url="https://example.test",

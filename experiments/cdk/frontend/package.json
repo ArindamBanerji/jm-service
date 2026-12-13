@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host localhost --port 4173 --strictPort",
+    "build": "tsc --noEmit && vite build --configLoader native",
+    "preview": "vite preview --configLoader native --host localhost --port 4173 --strictPort",
     "test:e2e": "playwright test",
     "prebuild": "cd ../../.. && python -m experiments.cdk.build_static_data"
   },

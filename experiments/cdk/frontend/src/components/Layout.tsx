@@ -38,7 +38,7 @@ export function Layout({
             RGI
           </a>
           <span className="divider" />
-          <span className="pilot">CDK Dealer Pilot</span>
+          <span className="pilot">RGI Fixed Ops · Simulated Dealer Group</span>
           <span className="sim">
             <i /> Simulation
           </span>
@@ -65,7 +65,7 @@ export function Layout({
       </main>
       <footer>
         <div className="wrap foot">
-          <span>Source · CDK experiment artifacts</span>
+          <span>Source · RGI simulation artifacts</span>
           <span>
             Run {meta.panels.join(", ") || "unavailable"} · Seeds{" "}
             {meta.seeds.join(" / ") || "unavailable"}
