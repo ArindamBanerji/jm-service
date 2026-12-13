@@ -4,12 +4,14 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.exc import OperationalError
 
 from jm_hosted import worker
-from jm_hosted.db.models import billing_events, deliveries, webhook_configs
+from jm_hosted.db.models import billing_events, deliveries, webhook_configs, entities, entity_dream_rules, entity_dream_runs, entity_dream_items
+from jm_hosted.storage.entity_dream import evaluate_rule, retry_delay
 from tests.test_delivery import queued, delivery_row
+from tests.p3_helpers import space, tenant
 
 
 @pytest.mark.asyncio
@@ -101,3 +103,42 @@ async def test_database_rejects_one_event_without_stranding_claimed_neighbors(db
         rows = (await session.execute(select(billing_events).order_by(billing_events.c.provider_event_id))).mappings().all()
         assert rows[0]["review_required"] and rows[0]["processed_at"] is None
         assert rows[1]["processed_at"] is not None
+
+
+def test_dream_retry_jitter_and_source_time_are_worker_safe() -> None:
+    source = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    result = evaluate_rule("stale_field_decay", {
+        "field": "state.value", "half_life_seconds": 60, "source_time": "source_watermark"},
+        {"state": {"value": 1.0}}, now=source + timedelta(seconds=60), source_watermark=source)
+    assert result["value"] == pytest.approx(0.5)
+    assert 0 <= retry_delay(5) <= 32
+
+
+@pytest.mark.asyncio
+async def test_dream_worker_commits_cursor_once_and_takes_over_expired_lease(db_client) -> None:
+    tenant_id, owner = tenant(db_client)
+    space_id = space(db_client, owner)
+    store = db_client.app.state.store
+    entity_id, rule_id, run_id = (str(uuid4()) for _ in range(3))
+    now = datetime.now(timezone.utc)
+    async with store.sessions.begin() as session:
+        await session.execute(insert(entities).values(
+            id=entity_id, tenant_id=tenant_id, space_id=space_id, entity_type="customer",
+            display_name="dream", metadata={}, state={"value": 1.0}, revision=1, last_seq=0,
+            created_at=now, updated_at=now))
+        await session.execute(insert(entity_dream_rules).values(
+            id=rule_id, tenant_id=tenant_id, space_id=space_id, rule_version=1, name="fresh",
+            rule_type="recompute", definition={"fields": ["state.value"]}, status="active", created_by="owner",
+            created_at=now, updated_at=now))
+        await session.execute(insert(entity_dream_runs).values(
+            id=run_id, tenant_id=tenant_id, space_id=space_id, rule_id=rule_id, rule_version=1,
+            epoch=0, trigger="manual", status="queued", next_due_at=now, created_at=now, updated_at=now))
+    assert await worker.dream_tick(store, worker_id="one", now=now) == 1
+    assert await worker.dream_tick(store, worker_id="two", now=now + timedelta(seconds=46)) == 1
+    async with store.sessions() as session:
+        item = (await session.execute(select(entity_dream_items).where(
+            entity_dream_items.c.run_id == run_id))).mappings().one()
+        run = (await session.execute(select(entity_dream_runs).where(
+            entity_dream_runs.c.id == run_id))).mappings().one()
+    assert item["state"] == "completed"
+    assert run["status"] == "completed"

@@ -1,0 +1,3002 @@
+[
+  {
+    "id": "SYN-CP-001",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.0646,
+      0.1063,
+      0.6881,
+      0.5324,
+      0.8393,
+      0.9411
+    ],
+    "text": "BP 80/47 mmHg, pulse 138/min in 45yo man with crushing pressure radiating to the left arm with diaphoresis. current episode began 49 minutes ago. hs-troponin 174.9 ng/L (upper reference 14), critically abnormal, rising on repeat. Background: hypertension, coronary disease, diabetes. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-002",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4856,
+      0.4417,
+      0.2557,
+      0.418,
+      0.5306,
+      0.4155
+    ],
+    "text": "current episode began 5.6 hours ago. At assessment, 51yo man describes intermittent substernal pressure with equivocal serial ECGs. BP 105/63 mmHg, pulse 106/min; hs-troponin 16.5 ng/L (upper reference 14), borderline abnormal, little interval change. coronary disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-003",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.6453,
+      0.5603,
+      0.4576,
+      0.4724,
+      0.1219,
+      0.1612
+    ],
+    "text": "Assessment of 36yo nonbinary adult: recurrent exertional tightness relieved by rest. Course: current episode began 71.8 hours ago; little change with earlier measures. coronary disease, hypertension. Current observations: BP 115/70 mmHg, pulse 94/min; hs-troponin 15.4 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-004",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7447,
+      0.5592,
+      0.4123,
+      0.4544,
+      0.3737,
+      0.3757
+    ],
+    "text": "30yo man describes reproducible exertional discomfort with a systolic murmur on review. current episode began 14.9 hours ago. Background includes coronary disease, hypertension. hs-troponin 15.4 ng/L (upper reference 14), borderline abnormal, little interval change. little change with earlier measures. BP 121/73 mmHg, pulse 86/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-005",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.735,
+      0.6773,
+      0.0864,
+      0.5255,
+      0.1978,
+      0.1475
+    ],
+    "text": "62yo woman reports burning retrosternal discomfort after meals. current episode began 44.7 hours ago; no major chronic conditions documented. BP 120/73 mmHg, pulse 87/min. hs-troponin 14.2 ng/L (upper reference 14), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-006",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8155,
+      0.8881,
+      0.0341,
+      0.585,
+      0.1383,
+      0.102
+    ],
+    "text": "Presenting concern in 46yo man: focal rib tenderness reproduced by twisting. no major chronic conditions documented. hs-troponin 7.2 ng/L (upper reference 14), within reference range, stable on repeat. BP 125/76 mmHg, pulse 81/min. current episode began 64.8 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-007",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.2457,
+      0.4123,
+      0.746,
+      0.4981,
+      0.588,
+      0.5425
+    ],
+    "text": "74yo woman, seen for pleuritic chest pain with near-syncope and sudden dyspnea. hs-troponin 16.8 ng/L (upper reference 14), borderline abnormal, little interval change; BP 91/54 mmHg, pulse 124/min. little change with earlier measures. Chart review: kidney disease, coronary disease, diabetes. current episode began 3.9 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-008",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.0851,
+      0.1608,
+      0.418,
+      0.5344,
+      0.5243,
+      0.5073
+    ],
+    "text": "Assessment of 34yo woman: pleuritic chest pain with near-syncope and sudden dyspnea. Course: current episode began 5.8 hours ago; partial relief with earlier measures. diabetes, hypertension. Current observations: BP 81/48 mmHg, pulse 137/min; hs-troponin 165.1 ng/L (upper reference 14), critically abnormal, rising on repeat. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-009",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4703,
+      0.1242,
+      0.4522,
+      0.5617,
+      0.7793,
+      0.514
+    ],
+    "text": "21yo woman describes crushing pressure radiating to the left arm with diaphoresis on review. current episode began 1.2 hours ago. Background includes hypertension, diabetes. hs-troponin 171.6 ng/L (upper reference 14), critically abnormal, rising on repeat. partial relief with earlier measures. BP 104/63 mmHg, pulse 107/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-010",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6481,
+      0.6229,
+      0.4372,
+      0.5782,
+      0.5734,
+      0.4297
+    ],
+    "text": "diabetes, hypertension. 19yo nonbinary adult presents with atypical chest heaviness and brief palpitations; current episode began 4.3 hours ago. partial relief with earlier measures. Repeat assessment: BP 115/70 mmHg, pulse 94/min; hs-troponin 14.8 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-011",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5654,
+      0.4184,
+      0.2736,
+      0.5494,
+      0.4156,
+      0.5342
+    ],
+    "text": "BP 110/66 mmHg, pulse 100/min in 28yo nonbinary adult with atypical chest heaviness and brief palpitations. current episode began 11.5 hours ago. hs-troponin 16.8 ng/L (upper reference 14), borderline abnormal, little interval change. Background: diabetes. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-012",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.6998,
+      0.6749,
+      0.2939,
+      0.4621,
+      0.2944,
+      0.393
+    ],
+    "text": "29yo woman reports reproducible exertional discomfort with a systolic murmur. current episode began 24.5 hours ago; diabetes. BP 118/72 mmHg, pulse 90/min. hs-troponin 14.2 ng/L (upper reference 14), borderline abnormal, little interval change. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-013",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4335,
+      0.1855,
+      0.6365,
+      0.5013,
+      0.8736,
+      0.5242
+    ],
+    "text": "26yo man reports crushing pressure radiating to the left arm with diaphoresis. current episode began 40 minutes ago; hypertension, coronary disease, kidney disease. BP 102/61 mmHg, pulse 110/min. hs-troponin 160.6 ng/L (upper reference 14), critically abnormal, rising on repeat. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-014",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.875,
+      0.8596,
+      0.0602,
+      0.4977,
+      0.1326,
+      0.1933
+    ],
+    "text": "current episode began 67.2 hours ago. At assessment, 19yo man describes focal rib tenderness reproduced by twisting. BP 128/78 mmHg, pulse 76/min; hs-troponin 7.5 ng/L (upper reference 14), within reference range, stable on repeat. no major chronic conditions documented. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-015",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7085,
+      0.5212,
+      0.3351,
+      0.4838,
+      0.3416,
+      0.299
+    ],
+    "text": "Presenting concern in 68yo nonbinary adult: recurrent exertional tightness relieved by rest. diabetes. hs-troponin 15.8 ng/L (upper reference 14), borderline abnormal, little interval change. BP 119/72 mmHg, pulse 89/min. current episode began 18.2 hours ago. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-016",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6668,
+      0.657,
+      0.3045,
+      0.4218,
+      0.3074,
+      0.3492
+    ],
+    "text": "current episode began 22.6 hours ago. At assessment, 54yo nonbinary adult describes recurrent exertional tightness relieved by rest. BP 116/70 mmHg, pulse 92/min; hs-troponin 14.4 ng/L (upper reference 14), borderline abnormal, little interval change. kidney disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-017",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6169,
+      0.5508,
+      0.3531,
+      0.4748,
+      0.4565,
+      0.463
+    ],
+    "text": "36yo man, seen for intermittent substernal pressure with equivocal serial ECGs. hs-troponin 15.5 ng/L (upper reference 14), borderline abnormal, little interval change; BP 113/68 mmHg, pulse 96/min. little change with earlier measures. Chart review: kidney disease. current episode began 8.9 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-018",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.8372,
+      0.6436,
+      0.374,
+      0.5633,
+      0.0211,
+      0.06
+    ],
+    "text": "coronary disease. 80yo nonbinary adult presents with burning retrosternal discomfort after meals; current episode began 134.7 hours ago. partial relief with earlier measures. Repeat assessment: BP 126/77 mmHg, pulse 79/min; hs-troponin 14.6 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-019",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7937,
+      0.8427,
+      0.0307,
+      0.4231,
+      0.0042,
+      0.0583
+    ],
+    "text": "BP 124/75 mmHg, pulse 83/min in 53yo nonbinary adult with burning retrosternal discomfort after meals. current episode began 149.6 hours ago. hs-troponin 7.6 ng/L (upper reference 14), within reference range, stable on repeat. Background: no major chronic conditions documented. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-020",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.54,
+      0.4795,
+      0.3761,
+      0.575,
+      0.5628,
+      0.3109
+    ],
+    "text": "Assessment of 56yo nonbinary adult: intermittent substernal pressure with equivocal serial ECGs. Course: current episode began 4.6 hours ago; partial relief with earlier measures. kidney disease, coronary disease. Current observations: BP 108/66 mmHg, pulse 102/min; hs-troponin 16.2 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-021",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4123,
+      0.4934,
+      0.3904,
+      0.4203,
+      0.5584,
+      0.313
+    ],
+    "text": "72yo nonbinary adult describes atypical chest heaviness and brief palpitations on review. current episode began 4.7 hours ago. Background includes coronary disease, hypertension. hs-troponin 16.0 ng/L (upper reference 14), borderline abnormal, little interval change. little change with earlier measures. BP 101/61 mmHg, pulse 112/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-022",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.9469,
+      0.9203,
+      0.1559,
+      0.5285,
+      0.1558,
+      0.0702
+    ],
+    "text": "52yo nonbinary adult, seen for focal rib tenderness reproduced by twisting. hs-troponin 7.0 ng/L (upper reference 14), within reference range, stable on repeat; BP 133/81 mmHg, pulse 71/min. partial relief with earlier measures. Chart review: diabetes. current episode began 58.1 hours ago. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-023",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8694,
+      0.8578,
+      0.1279,
+      0.4533,
+      0.028,
+      0.1619
+    ],
+    "text": "Assessment of 42yo man: focal rib tenderness reproduced by twisting. Course: current episode began 129.0 hours ago; little change with earlier measures. kidney disease. Current observations: BP 128/78 mmHg, pulse 77/min; hs-troponin 7.5 ng/L (upper reference 14), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-024",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.1319,
+      0.2345,
+      0.8057,
+      0.4594,
+      0.9372,
+      0.9649
+    ],
+    "text": "Presenting concern in 54yo nonbinary adult: pleuritic chest pain with near-syncope and sudden dyspnea. kidney disease, hypertension, diabetes. hs-troponin 151.8 ng/L (upper reference 14), critically abnormal, rising on repeat. BP 84/50 mmHg, pulse 133/min. current episode began 27 minutes ago. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-025",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4451,
+      0.6011,
+      0.3832,
+      0.5266,
+      0.422,
+      0.4837
+    ],
+    "text": "80yo woman reports atypical chest heaviness and brief palpitations. current episode began 11.1 hours ago; coronary disease, hypertension. BP 103/62 mmHg, pulse 109/min. hs-troponin 15.0 ng/L (upper reference 14), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-026",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4628,
+      0.069,
+      0.4607,
+      0.4169,
+      0.934,
+      0.5023
+    ],
+    "text": "current episode began 27 minutes ago. At assessment, 82yo woman describes pleuritic chest pain with near-syncope and sudden dyspnea. BP 104/63 mmHg, pulse 108/min; hs-troponin 181.6 ng/L (upper reference 14), critically abnormal, rising on repeat. diabetes, coronary disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-027",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1975,
+      0.069,
+      0.7848,
+      0.4343,
+      0.8412,
+      0.903
+    ],
+    "text": "coronary disease, kidney disease, diabetes. 53yo nonbinary adult presents with crushing pressure radiating to the left arm with diaphoresis; current episode began 48 minutes ago. little change with earlier measures. Repeat assessment: BP 88/53 mmHg, pulse 128/min; hs-troponin 181.6 ng/L (upper reference 14), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-028",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.2579,
+      0.2228,
+      0.3999,
+      0.5862,
+      0.7382,
+      0.3293
+    ],
+    "text": "Presenting concern in 40yo nonbinary adult: intermittent substernal pressure with equivocal serial ECGs. hypertension, coronary disease. hs-troponin 153.9 ng/L (upper reference 14), critically abnormal, rising on repeat. BP 91/55 mmHg, pulse 123/min. current episode began 1.5 hours ago. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-029",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.2406,
+      0.1041,
+      0.7093,
+      0.4629,
+      0.7394,
+      0.6899
+    ],
+    "text": "BP 90/54 mmHg, pulse 125/min in 44yo woman with crushing pressure radiating to the left arm with diaphoresis. current episode began 1.5 hours ago. hs-troponin 175.3 ng/L (upper reference 14), critically abnormal, rising on repeat. Background: coronary disease, kidney disease, hypertension. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-030",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6882,
+      0.6872,
+      0.4951,
+      0.4959,
+      0.1941,
+      0.3967
+    ],
+    "text": "kidney disease, hypertension. 75yo nonbinary adult presents with reproducible exertional discomfort with a systolic murmur; current episode began 45.8 hours ago. little change with earlier measures. Repeat assessment: BP 117/71 mmHg, pulse 91/min; hs-troponin 14.1 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-031",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5796,
+      0.6701,
+      0.4593,
+      0.4244,
+      0.2471,
+      0.3215
+    ],
+    "text": "BP 111/67 mmHg, pulse 99/min in 48yo nonbinary adult with reproducible exertional discomfort with a systolic murmur. current episode began 32.9 hours ago. hs-troponin 14.3 ng/L (upper reference 14), borderline abnormal, little interval change. Background: hypertension, coronary disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-032",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7246,
+      0.6788,
+      0.0885,
+      0.4604,
+      0.1837,
+      0.2434
+    ],
+    "text": "20yo woman describes burning retrosternal discomfort after meals on review. current episode began 48.8 hours ago. Background includes no major chronic conditions documented. hs-troponin 14.2 ng/L (upper reference 14), borderline abnormal, little interval change. little change with earlier measures. BP 119/73 mmHg, pulse 88/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-033",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.9499,
+      0.8334,
+      0.13,
+      0.4181,
+      0.1794,
+      0.0543
+    ],
+    "text": "72yo woman reports burning retrosternal discomfort after meals. current episode began 50.2 hours ago; diabetes. BP 133/81 mmHg, pulse 71/min. hs-troponin 7.7 ng/L (upper reference 14), within reference range, stable on repeat. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-034",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6277,
+      0.5641,
+      0.259,
+      0.4011,
+      0.3629,
+      0.4515
+    ],
+    "text": "current episode began 16.0 hours ago. At assessment, 34yo woman describes intermittent substernal pressure with equivocal serial ECGs. BP 114/69 mmHg, pulse 95/min; hs-troponin 15.3 ng/L (upper reference 14), borderline abnormal, little interval change. hypertension. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-035",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7083,
+      0.6797,
+      0.3654,
+      0.5544,
+      0.1396,
+      0.1757
+    ],
+    "text": "Presenting concern in 55yo man: focal rib tenderness reproduced by twisting. hypertension. hs-troponin 14.2 ng/L (upper reference 14), borderline abnormal, little interval change. BP 118/72 mmHg, pulse 89/min. current episode began 64.3 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-036",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2628,
+      0.081,
+      0.8204,
+      0.4386,
+      0.7677,
+      0.9278
+    ],
+    "text": "59yo man, seen for pleuritic chest pain with near-syncope and sudden dyspnea. hs-troponin 179.4 ng/L (upper reference 14), critically abnormal, rising on repeat; BP 92/55 mmHg, pulse 123/min. little change with earlier measures. Chart review: kidney disease, diabetes, coronary disease. current episode began 1.3 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-037",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2041,
+      0.0585,
+      0.8652,
+      0.5419,
+      0.7433,
+      0.8165
+    ],
+    "text": "Assessment of 43yo nonbinary adult: pleuritic chest pain with near-syncope and sudden dyspnea. Course: current episode began 1.5 hours ago; partial relief with earlier measures. diabetes, kidney disease, coronary disease. Current observations: BP 88/53 mmHg, pulse 127/min; hs-troponin 183.5 ng/L (upper reference 14), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-038",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5146,
+      0.4681,
+      0.4091,
+      0.5145,
+      0.3863,
+      0.5365
+    ],
+    "text": "hypertension, kidney disease. 62yo man presents with atypical chest heaviness and brief palpitations; current episode began 13.8 hours ago. partial relief with earlier measures. Repeat assessment: BP 107/65 mmHg, pulse 104/min; hs-troponin 16.3 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-039",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5871,
+      0.6017,
+      0.401,
+      0.4948,
+      0.1298,
+      0.1835
+    ],
+    "text": "24yo woman, seen for recurrent exertional tightness relieved by rest. hs-troponin 15.0 ng/L (upper reference 14), borderline abnormal, little interval change; BP 111/67 mmHg, pulse 98/min. little change with earlier measures. Chart review: kidney disease, coronary disease. current episode began 68.3 hours ago. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-040",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8642,
+      0.8916,
+      0.1269,
+      0.4824,
+      0.0818,
+      0.1303
+    ],
+    "text": "current episode began 92.2 hours ago. At assessment, 38yo man describes focal rib tenderness reproduced by twisting. BP 128/78 mmHg, pulse 77/min; hs-troponin 7.2 ng/L (upper reference 14), within reference range, stable on repeat. kidney disease. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-041",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1685,
+      0.0951,
+      0.7717,
+      0.5132,
+      0.8755,
+      0.9166
+    ],
+    "text": "39yo woman describes crushing pressure radiating to the left arm with diaphoresis on review. current episode began 39 minutes ago. Background includes kidney disease, coronary disease, diabetes. hs-troponin 176.9 ng/L (upper reference 14), critically abnormal, rising on repeat. partial relief with earlier measures. BP 86/51 mmHg, pulse 130/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-042",
+    "category": "chest_pain",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1873,
+      0.1363,
+      0.7878,
+      0.4721,
+      0.8282,
+      0.9326
+    ],
+    "text": "26yo nonbinary adult reports crushing pressure radiating to the left arm with diaphoresis. current episode began 53 minutes ago; hypertension, coronary disease, diabetes. BP 87/52 mmHg, pulse 129/min. hs-troponin 169.5 ng/L (upper reference 14), critically abnormal, rising on repeat. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-043",
+    "category": "chest_pain",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8755,
+      0.878,
+      0.16,
+      0.4629,
+      0.1675,
+      0.1241
+    ],
+    "text": "kidney disease. 22yo nonbinary adult presents with burning retrosternal discomfort after meals; current episode began 54.0 hours ago. little change with earlier measures. Repeat assessment: BP 129/78 mmHg, pulse 76/min; hs-troponin 7.3 ng/L (upper reference 14), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-044",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5357,
+      0.5336,
+      0.3835,
+      0.4346,
+      0.1785,
+      0.4004
+    ],
+    "text": "Assessment of 58yo nonbinary adult: recurrent exertional tightness relieved by rest. Course: current episode began 50.4 hours ago; little change with earlier measures. coronary disease, hypertension. Current observations: BP 108/65 mmHg, pulse 102/min; hs-troponin 15.6 ng/L (upper reference 14), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-045",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4912,
+      0.6396,
+      0.4989,
+      0.5544,
+      0.4277,
+      0.4719
+    ],
+    "text": "BP 105/64 mmHg, pulse 106/min in 69yo man with atypical chest heaviness and brief palpitations. current episode began 10.7 hours ago. hs-troponin 14.6 ng/L (upper reference 14), borderline abnormal, little interval change. Background: coronary disease, diabetes. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-046",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7102,
+      0.5021,
+      0.3523,
+      0.505,
+      0.1409,
+      0.1683
+    ],
+    "text": "75yo nonbinary adult describes reproducible exertional discomfort with a systolic murmur on review. current episode began 63.8 hours ago. Background includes diabetes. hs-troponin 15.9 ng/L (upper reference 14), borderline abnormal, little interval change. partial relief with earlier measures. BP 119/72 mmHg, pulse 89/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-047",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5854,
+      0.5896,
+      0.393,
+      0.416,
+      0.2888,
+      0.2584
+    ],
+    "text": "34yo nonbinary adult reports reproducible exertional discomfort with a systolic murmur. current episode began 25.4 hours ago; coronary disease, hypertension. BP 111/67 mmHg, pulse 99/min. hs-troponin 15.1 ng/L (upper reference 14), borderline abnormal, little interval change. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-048",
+    "category": "chest_pain",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4112,
+      0.4582,
+      0.323,
+      0.498,
+      0.4966,
+      0.4233
+    ],
+    "text": "75yo nonbinary adult, seen for intermittent substernal pressure with equivocal serial ECGs. hs-troponin 16.4 ng/L (upper reference 14), borderline abnormal, little interval change; BP 101/61 mmHg, pulse 112/min. little change with earlier measures. Chart review: kidney disease. current episode began 6.9 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-049",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7094,
+      0.6298,
+      0.4676,
+      0.5526,
+      0.1145,
+      0.2417
+    ],
+    "text": "Presenting concern in 41yo nonbinary adult: recurrent exertional tightness relieved by rest. hypertension, coronary disease. hs-troponin 14.7 ng/L (upper reference 14), borderline abnormal, little interval change. BP 119/72 mmHg, pulse 89/min. current episode began 75.2 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-CP-050",
+    "category": "chest_pain",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6706,
+      0.6537,
+      0.513,
+      0.501,
+      0.3274,
+      0.2968
+    ],
+    "text": "current episode began 19.9 hours ago. At assessment, 41yo man describes recurrent exertional tightness relieved by rest. BP 116/70 mmHg, pulse 92/min; hs-troponin 14.5 ng/L (upper reference 14), borderline abnormal, little interval change. kidney disease, diabetes. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-001",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1503,
+      0.2291,
+      0.8015,
+      0.4475,
+      0.9132,
+      0.8626
+    ],
+    "text": "BP 85/51 mmHg, pulse 132/min in 79yo woman with progressive dyspnea with accessory muscle use. current episode began 31 minutes ago. CRP 82.1 mg/L (upper reference 5), critically abnormal, rising on repeat. Background: kidney disease, diabetes, coronary disease. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-002",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.6976,
+      0.5332,
+      0.3687,
+      0.5773,
+      0.4257,
+      0.1712
+    ],
+    "text": "Assessment of 45yo man: recurrent nocturnal cough between otherwise stable periods. Course: current episode began 10.8 hours ago; partial relief with earlier measures. coronary disease. Current observations: BP 118/72 mmHg, pulse 90/min; CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-003",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1937,
+      0.2495,
+      0.8103,
+      0.519,
+      0.7981,
+      0.9648
+    ],
+    "text": "41yo woman, seen for abrupt breathlessness with cyanosis and exhaustion. CRP 80.0 mg/L (upper reference 5), critically abnormal, rising on repeat; BP 88/52 mmHg, pulse 128/min. partial relief with earlier measures. Chart review: diabetes, coronary disease, kidney disease. current episode began 1.1 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-004",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.1413,
+      0.0634,
+      0.6606,
+      0.4035,
+      0.8133,
+      0.7855
+    ],
+    "text": "Assessment of 69yo man: abrupt breathlessness with cyanosis and exhaustion. Course: current episode began 58 minutes ago; little change with earlier measures. coronary disease, kidney disease, diabetes. Current observations: BP 84/50 mmHg, pulse 132/min; CRP 98.7 mg/L (upper reference 5), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-005",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5529,
+      0.6794,
+      0.3703,
+      0.4651,
+      0.3273,
+      0.3836
+    ],
+    "text": "39yo woman describes gradually limiting exertional breathlessness on review. current episode began 19.9 hours ago. Background includes kidney disease. CRP 5.1 mg/L (upper reference 5), borderline abnormal, little interval change. little change with earlier measures. BP 109/66 mmHg, pulse 101/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-006",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7686,
+      0.8154,
+      0.4404,
+      0.5584,
+      0.1367,
+      0.1502
+    ],
+    "text": "71yo man reports gradually limiting exertional breathlessness. current episode began 65.5 hours ago; hypertension, kidney disease. BP 122/74 mmHg, pulse 85/min. CRP 2.8 mg/L (upper reference 5), within reference range, stable on repeat. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-007",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.754,
+      0.5204,
+      0.4632,
+      0.5911,
+      0.2282,
+      0.2582
+    ],
+    "text": "Presenting concern in 37yo woman: recurrent nocturnal cough between otherwise stable periods. hypertension, coronary disease. CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change. BP 121/74 mmHg, pulse 86/min. current episode began 37.0 hours ago. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-008",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8369,
+      0.8098,
+      0.091,
+      0.5032,
+      0.0625,
+      0.1137
+    ],
+    "text": "79yo nonbinary adult reports nasal congestion and a mild dry cough. current episode began 104.0 hours ago; no major chronic conditions documented. BP 126/77 mmHg, pulse 79/min. CRP 2.8 mg/L (upper reference 5), within reference range, stable on repeat. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-009",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6018,
+      0.5604,
+      0.3985,
+      0.4833,
+      0.1004,
+      0.178
+    ],
+    "text": "current episode began 82.1 hours ago. At assessment, 18yo woman describes recurrent nocturnal cough between otherwise stable periods. BP 112/68 mmHg, pulse 97/min; CRP 5.5 mg/L (upper reference 5), borderline abnormal, little interval change. hypertension, diabetes. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-010",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5224,
+      0.4045,
+      0.3578,
+      0.5561,
+      0.5603,
+      0.3651
+    ],
+    "text": "current episode began 4.7 hours ago. At assessment, 33yo nonbinary adult describes persistent cough with a small focal opacity. BP 107/65 mmHg, pulse 103/min; CRP 6.0 mg/L (upper reference 5), borderline abnormal, little interval change. hypertension. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-011",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4406,
+      0.363,
+      0.7382,
+      0.5423,
+      0.7376,
+      0.8085
+    ],
+    "text": "73yo woman describes progressive dyspnea with accessory muscle use on review. current episode began 1.6 hours ago. Background includes kidney disease, hypertension, diabetes. CRP 6.2 mg/L (upper reference 5), borderline abnormal, little interval change. partial relief with earlier measures. BP 102/62 mmHg, pulse 110/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-012",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.0777,
+      0.174,
+      0.5749,
+      0.5138,
+      0.8475,
+      0.9529
+    ],
+    "text": "49yo woman reports progressive dyspnea with accessory muscle use. current episode began 47 minutes ago; kidney disease, hypertension. BP 81/48 mmHg, pulse 137/min. CRP 87.6 mg/L (upper reference 5), critically abnormal, rising on repeat. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-013",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4443,
+      0.438,
+      0.4613,
+      0.5838,
+      0.8136,
+      0.9086
+    ],
+    "text": "Presenting concern in 58yo woman: abrupt breathlessness with cyanosis and exhaustion. hypertension, coronary disease. CRP 5.9 mg/L (upper reference 5), borderline abnormal, little interval change. BP 103/62 mmHg, pulse 109/min. current episode began 58 minutes ago. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-014",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.1535,
+      0.206,
+      0.6234,
+      0.406,
+      0.7866,
+      0.8034
+    ],
+    "text": "current episode began 1.1 hours ago. At assessment, 66yo woman describes abrupt breathlessness with cyanosis and exhaustion. BP 85/51 mmHg, pulse 131/min; CRP 84.4 mg/L (upper reference 5), critically abnormal, rising on repeat. coronary disease, diabetes. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-015",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4793,
+      0.6225,
+      0.3985,
+      0.4252,
+      0.3859,
+      0.4733
+    ],
+    "text": "hypertension, coronary disease. 72yo man presents with intermittent wheezing following a viral illness; current episode began 13.8 hours ago. little change with earlier measures. Repeat assessment: BP 105/63 mmHg, pulse 107/min; CRP 5.3 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-016",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7368,
+      0.8006,
+      0.3299,
+      0.5986,
+      0.1169,
+      0.2285
+    ],
+    "text": "Presenting concern in 21yo man: brief wheeze after dust exposure, now speaking comfortably. diabetes. CRP 2.8 mg/L (upper reference 5), within reference range, stable on repeat. BP 120/73 mmHg, pulse 87/min. current episode began 74.1 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-017",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4737,
+      0.5659,
+      0.4591,
+      0.4036,
+      0.4989,
+      0.4845
+    ],
+    "text": "BP 104/63 mmHg, pulse 107/min in 30yo man with intermittent wheezing following a viral illness. current episode began 6.8 hours ago. CRP 5.5 mg/L (upper reference 5), borderline abnormal, little interval change. Background: diabetes, kidney disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-018",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.8594,
+      0.7048,
+      0.1452,
+      0.5134,
+      0.1517,
+      0.2481
+    ],
+    "text": "current episode began 59.6 hours ago. At assessment, 53yo man describes brief wheeze after dust exposure, now speaking comfortably. BP 128/78 mmHg, pulse 78/min; CRP 3.1 mg/L (upper reference 5), within reference range, stable on repeat. coronary disease. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-019",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8141,
+      0.9334,
+      0.1575,
+      0.5365,
+      0.0299,
+      0.1942
+    ],
+    "text": "hypertension. 76yo nonbinary adult presents with nasal congestion and a mild dry cough; current episode began 127.5 hours ago. partial relief with earlier measures. Repeat assessment: BP 125/76 mmHg, pulse 81/min; CRP 2.4 mg/L (upper reference 5), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-020",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4254,
+      0.144,
+      0.48,
+      0.5757,
+      0.5505,
+      0.8931
+    ],
+    "text": "hypertension, kidney disease. 70yo nonbinary adult presents with progressive dyspnea with accessory muscle use; current episode began 5.0 hours ago. partial relief with earlier measures. Repeat assessment: BP 102/61 mmHg, pulse 111/min; CRP 90.6 mg/L (upper reference 5), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-021",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7664,
+      0.6596,
+      0.325,
+      0.4409,
+      0.2859,
+      0.1558
+    ],
+    "text": "coronary disease. 43yo nonbinary adult presents with gradually limiting exertional breathlessness; current episode began 25.8 hours ago. little change with earlier measures. Repeat assessment: BP 122/74 mmHg, pulse 85/min; CRP 5.1 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-022",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.6219,
+      0.4987,
+      0.6422,
+      0.5217,
+      0.4952,
+      0.7649
+    ],
+    "text": "43yo man, seen for persistent cough with a small focal opacity. CRP 5.7 mg/L (upper reference 5), borderline abnormal, little interval change; BP 113/69 mmHg, pulse 96/min. partial relief with earlier measures. Chart review: kidney disease, hypertension, diabetes. current episode began 7.0 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-023",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8197,
+      0.7762,
+      0.1369,
+      0.4679,
+      0.191,
+      0.0865
+    ],
+    "text": "BP 125/76 mmHg, pulse 81/min in 41yo woman with nasal congestion and a mild dry cough. current episode began 46.6 hours ago. CRP 2.9 mg/L (upper reference 5), within reference range, stable on repeat. Background: diabetes. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-024",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1005,
+      0.0872,
+      0.7566,
+      0.4937,
+      0.7649,
+      0.8081
+    ],
+    "text": "BP 82/49 mmHg, pulse 135/min in 83yo woman with progressive dyspnea with accessory muscle use. current episode began 1.3 hours ago. CRP 96.3 mg/L (upper reference 5), critically abnormal, rising on repeat. Background: hypertension, kidney disease, coronary disease. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-025",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.469,
+      0.0721,
+      0.4229,
+      0.459,
+      0.5413,
+      0.9578
+    ],
+    "text": "45yo woman, seen for abrupt breathlessness with cyanosis and exhaustion. CRP 97.8 mg/L (upper reference 5), critically abnormal, rising on repeat; BP 104/63 mmHg, pulse 107/min. little change with earlier measures. Chart review: kidney disease, coronary disease. current episode began 5.2 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-026",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4761,
+      0.5382,
+      0.2742,
+      0.5692,
+      0.5042,
+      0.4356
+    ],
+    "text": "Assessment of 48yo woman: persistent cough with a small focal opacity. Course: current episode began 6.6 hours ago; partial relief with earlier measures. kidney disease. Current observations: BP 105/63 mmHg, pulse 107/min; CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-027",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8479,
+      0.8876,
+      0.147,
+      0.4592,
+      0.0743,
+      0.1107
+    ],
+    "text": "59yo nonbinary adult, seen for brief wheeze after dust exposure, now speaking comfortably. CRP 2.6 mg/L (upper reference 5), within reference range, stable on repeat; BP 127/77 mmHg, pulse 79/min. little change with earlier measures. Chart review: coronary disease. current episode began 96.6 hours ago. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-028",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8181,
+      0.9344,
+      0.0201,
+      0.4529,
+      0.1693,
+      0.0769
+    ],
+    "text": "Assessment of 34yo nonbinary adult: brief wheeze after dust exposure, now speaking comfortably. Course: current episode began 53.4 hours ago; little change with earlier measures. no major chronic conditions documented. Current observations: BP 125/76 mmHg, pulse 81/min; CRP 2.4 mg/L (upper reference 5), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-029",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7628,
+      0.6749,
+      0.3848,
+      0.5062,
+      0.1621,
+      0.2112
+    ],
+    "text": "BP 122/74 mmHg, pulse 85/min in 20yo nonbinary adult with gradually limiting exertional breathlessness. current episode began 55.9 hours ago. CRP 5.1 mg/L (upper reference 5), borderline abnormal, little interval change. Background: kidney disease, hypertension. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-030",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.772,
+      0.6555,
+      0.4294,
+      0.4981,
+      0.2324,
+      0.2841
+    ],
+    "text": "26yo man, seen for recurrent nocturnal cough between otherwise stable periods. CRP 5.2 mg/L (upper reference 5), borderline abnormal, little interval change; BP 122/74 mmHg, pulse 84/min. little change with earlier measures. Chart review: kidney disease, hypertension. current episode began 36.0 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-031",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8058,
+      0.5964,
+      0.5383,
+      0.4327,
+      0.2386,
+      0.2019
+    ],
+    "text": "Assessment of 28yo nonbinary adult: recurrent nocturnal cough between otherwise stable periods. Course: current episode began 34.7 hours ago; little change with earlier measures. diabetes, hypertension. Current observations: BP 124/76 mmHg, pulse 82/min; CRP 5.4 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-032",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6304,
+      0.6216,
+      0.4163,
+      0.4801,
+      0.233,
+      0.1968
+    ],
+    "text": "73yo nonbinary adult describes gradually limiting exertional breathlessness on review. current episode began 35.9 hours ago. Background includes hypertension, kidney disease. CRP 5.3 mg/L (upper reference 5), borderline abnormal, little interval change. little change with earlier measures. BP 114/69 mmHg, pulse 95/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-033",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.1672,
+      0.0806,
+      0.8762,
+      0.4683,
+      0.6367,
+      0.8616
+    ],
+    "text": "Assessment of 69yo man: abrupt breathlessness with cyanosis and exhaustion. Course: current episode began 2.9 hours ago; little change with earlier measures. kidney disease, coronary disease, hypertension, diabetes. Current observations: BP 86/51 mmHg, pulse 130/min; CRP 96.9 mg/L (upper reference 5), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-034",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.453,
+      0.5303,
+      0.3595,
+      0.5278,
+      0.3506,
+      0.5483
+    ],
+    "text": "72yo woman describes intermittent wheezing following a viral illness on review. current episode began 17.2 hours ago. Background includes diabetes. CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change. partial relief with earlier measures. BP 103/62 mmHg, pulse 109/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-035",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.0881,
+      0.1765,
+      0.7179,
+      0.5844,
+      0.7798,
+      0.9307
+    ],
+    "text": "62yo man describes progressive dyspnea with accessory muscle use on review. current episode began 1.2 hours ago. Background includes coronary disease, kidney disease, diabetes. CRP 87.3 mg/L (upper reference 5), critically abnormal, rising on repeat. partial relief with earlier measures. BP 81/48 mmHg, pulse 136/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-036",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5182,
+      0.6375,
+      0.3357,
+      0.4354,
+      0.5195,
+      0.5115
+    ],
+    "text": "85yo man reports intermittent wheezing following a viral illness. current episode began 6.0 hours ago; hypertension. BP 107/65 mmHg, pulse 104/min. CRP 5.2 mg/L (upper reference 5), borderline abnormal, little interval change. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-037",
+    "category": "respiratory",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2731,
+      0.1999,
+      0.8975,
+      0.5063,
+      0.865,
+      0.8544
+    ],
+    "text": "42yo nonbinary adult reports progressive dyspnea with accessory muscle use. current episode began 42 minutes ago; hypertension, coronary disease, diabetes, kidney disease. BP 92/55 mmHg, pulse 122/min. CRP 85.0 mg/L (upper reference 5), critically abnormal, rising on repeat. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-038",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7236,
+      0.8843,
+      0.3514,
+      0.5018,
+      0.1814,
+      0.2325
+    ],
+    "text": "24yo woman describes nasal congestion and a mild dry cough on review. current episode began 49.5 hours ago. Background includes diabetes. CRP 2.6 mg/L (upper reference 5), within reference range, stable on repeat. partial relief with earlier measures. BP 119/72 mmHg, pulse 88/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-039",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7139,
+      0.6326,
+      0.3049,
+      0.4653,
+      0.1495,
+      0.3636
+    ],
+    "text": "29yo woman reports gradually limiting exertional breathlessness. current episode began 60.5 hours ago; hypertension. BP 119/72 mmHg, pulse 89/min. CRP 5.2 mg/L (upper reference 5), borderline abnormal, little interval change. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-040",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4688,
+      0.4347,
+      0.4519,
+      0.5349,
+      0.5776,
+      0.3506
+    ],
+    "text": "Presenting concern in 59yo nonbinary adult: persistent cough with a small focal opacity. diabetes, hypertension. CRP 5.9 mg/L (upper reference 5), borderline abnormal, little interval change. BP 104/63 mmHg, pulse 107/min. current episode began 4.2 hours ago. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-041",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5564,
+      0.5687,
+      0.443,
+      0.4799,
+      0.5214,
+      0.283
+    ],
+    "text": "current episode began 5.9 hours ago. At assessment, 39yo nonbinary adult describes persistent cough with a small focal opacity. BP 109/66 mmHg, pulse 101/min; CRP 5.5 mg/L (upper reference 5), borderline abnormal, little interval change. diabetes, coronary disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-042",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5225,
+      0.5581,
+      0.3335,
+      0.4488,
+      0.7754,
+      0.8178
+    ],
+    "text": "diabetes. 69yo woman presents with intermittent wheezing following a viral illness; current episode began 1.2 hours ago. little change with earlier measures. Repeat assessment: BP 107/65 mmHg, pulse 103/min; CRP 5.5 mg/L (upper reference 5), borderline abnormal, little interval change. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-043",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8685,
+      0.836,
+      0.129,
+      0.4579,
+      0.0516,
+      0.1379
+    ],
+    "text": "32yo man reports nasal congestion and a mild dry cough. current episode began 111.3 hours ago; hypertension. BP 128/78 mmHg, pulse 77/min. CRP 2.7 mg/L (upper reference 5), within reference range, stable on repeat. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-044",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7651,
+      0.5335,
+      0.3019,
+      0.4672,
+      0.2994,
+      0.3598
+    ],
+    "text": "Presenting concern in 70yo man: recurrent nocturnal cough between otherwise stable periods. hypertension. CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change. BP 122/74 mmHg, pulse 85/min. current episode began 23.7 hours ago. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-045",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4975,
+      0.6497,
+      0.2981,
+      0.4308,
+      0.4557,
+      0.4549
+    ],
+    "text": "BP 106/64 mmHg, pulse 105/min in 37yo nonbinary adult with intermittent wheezing following a viral illness. current episode began 8.9 hours ago. CRP 5.2 mg/L (upper reference 5), borderline abnormal, little interval change. Background: kidney disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-046",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8104,
+      0.8207,
+      0.1581,
+      0.4541,
+      0.177,
+      0.1495
+    ],
+    "text": "Presenting concern in 74yo man: brief wheeze after dust exposure, now speaking comfortably. kidney disease. CRP 2.8 mg/L (upper reference 5), within reference range, stable on repeat. BP 125/76 mmHg, pulse 81/min. current episode began 50.9 hours ago. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-047",
+    "category": "respiratory",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5528,
+      0.538,
+      0.3752,
+      0.5372,
+      0.5132,
+      0.548
+    ],
+    "text": "64yo nonbinary adult, seen for persistent cough with a small focal opacity. CRP 5.6 mg/L (upper reference 5), borderline abnormal, little interval change; BP 109/66 mmHg, pulse 101/min. partial relief with earlier measures. Chart review: diabetes, hypertension. current episode began 6.2 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-048",
+    "category": "respiratory",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7942,
+      0.5637,
+      0.4153,
+      0.485,
+      0.1129,
+      0.3181
+    ],
+    "text": "current episode began 76.0 hours ago. At assessment, 71yo nonbinary adult describes recurrent nocturnal cough between otherwise stable periods. BP 124/75 mmHg, pulse 83/min; CRP 5.5 mg/L (upper reference 5), borderline abnormal, little interval change. coronary disease, hypertension. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-049",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.9232,
+      0.8625,
+      0.0643,
+      0.5498,
+      0.1603,
+      0.1237
+    ],
+    "text": "current episode began 56.5 hours ago. At assessment, 80yo woman describes brief wheeze after dust exposure, now speaking comfortably. BP 131/80 mmHg, pulse 73/min; CRP 2.7 mg/L (upper reference 5), within reference range, stable on repeat. no major chronic conditions documented. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-RE-050",
+    "category": "respiratory",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.823,
+      0.8801,
+      0.0135,
+      0.4106,
+      0.0001,
+      0.1482
+    ],
+    "text": "no major chronic conditions documented. 68yo nonbinary adult presents with nasal congestion and a mild dry cough; current episode began 153.5 hours ago. little change with earlier measures. Repeat assessment: BP 125/76 mmHg, pulse 80/min; CRP 2.6 mg/L (upper reference 5), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-001",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1035,
+      0.0698,
+      0.6621,
+      0.4845,
+      0.744,
+      0.8242
+    ],
+    "text": "BP 82/49 mmHg, pulse 135/min in 30yo woman with sudden aphasia with unilateral arm weakness. current episode began 1.5 hours ago. serum lactate 10.4 mmol/L (upper reference 2), critically abnormal, rising on repeat. Background: coronary disease, hypertension, diabetes. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-002",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6402,
+      0.5111,
+      0.3893,
+      0.453,
+      0.2526,
+      0.2013
+    ],
+    "text": "Assessment of 65yo woman: a slowly progressive tremor affecting handwriting. Course: current episode began 31.8 hours ago; little change with earlier measures. diabetes, coronary disease. Current observations: BP 114/69 mmHg, pulse 94/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-003",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7768,
+      0.8173,
+      0.1239,
+      0.4244,
+      0.1705,
+      0.1631
+    ],
+    "text": "48yo woman reports a familiar headache following missed sleep. current episode began 53.0 hours ago; no major chronic conditions documented. BP 123/75 mmHg, pulse 84/min. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-004",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1503,
+      0.1148,
+      0.8846,
+      0.5154,
+      0.9015,
+      0.8307
+    ],
+    "text": "51yo man, seen for abrupt severe headache with declining alertness. serum lactate 10.0 mmol/L (upper reference 2), critically abnormal, rising on repeat; BP 85/51 mmHg, pulse 132/min. partial relief with earlier measures. Chart review: coronary disease, diabetes, hypertension, kidney disease. current episode began 33 minutes ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-005",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6427,
+      0.4952,
+      0.3494,
+      0.517,
+      0.382,
+      0.3803
+    ],
+    "text": "current episode began 14.2 hours ago. At assessment, 84yo woman describes episodic lightheadedness with unsteady gait. BP 115/69 mmHg, pulse 94/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. coronary disease. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-006",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.6165,
+      0.5473,
+      0.4028,
+      0.4817,
+      0.2855,
+      0.3226
+    ],
+    "text": "diabetes, hypertension. 49yo woman presents with a prolonged headache with transient visual symptoms; current episode began 25.9 hours ago. little change with earlier measures. Repeat assessment: BP 113/68 mmHg, pulse 96/min; serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-007",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1886,
+      0.1141,
+      0.7037,
+      0.4757,
+      0.7237,
+      0.8299
+    ],
+    "text": "Assessment of 83yo man: abrupt severe headache with declining alertness. Course: current episode began 1.7 hours ago; little change with earlier measures. diabetes, hypertension, kidney disease. Current observations: BP 87/52 mmHg, pulse 129/min; serum lactate 10.0 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-008",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8322,
+      0.8844,
+      0.1511,
+      0.4515,
+      0.1654,
+      0.1891
+    ],
+    "text": "Presenting concern in 63yo nonbinary adult: brief positional vertigo with a normal interval examination. hypertension. serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat. BP 126/77 mmHg, pulse 80/min. current episode began 54.7 hours ago. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-009",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.3585,
+      0.1285,
+      0.8772,
+      0.5158,
+      0.7012,
+      0.8069
+    ],
+    "text": "19yo man describes sudden aphasia with unilateral arm weakness on review. current episode began 1.9 hours ago. Background includes diabetes, hypertension, kidney disease, coronary disease. serum lactate 9.8 mmol/L (upper reference 2), critically abnormal, rising on repeat. partial relief with earlier measures. BP 98/59 mmHg, pulse 116/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-010",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.9278,
+      0.8745,
+      0.0932,
+      0.4011,
+      0.1573,
+      0.0996
+    ],
+    "text": "current episode began 57.6 hours ago. At assessment, 75yo man describes brief positional vertigo with a normal interval examination. BP 132/80 mmHg, pulse 72/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. no major chronic conditions documented. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-011",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7862,
+      0.8241,
+      0.155,
+      0.4993,
+      0.1073,
+      0.1948
+    ],
+    "text": "kidney disease. 81yo man presents with a familiar headache following missed sleep; current episode began 78.7 hours ago. little change with earlier measures. Repeat assessment: BP 123/75 mmHg, pulse 83/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-012",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.9317,
+      0.8562,
+      0.0202,
+      0.5622,
+      0.0964,
+      0.1347
+    ],
+    "text": "BP 132/80 mmHg, pulse 72/min in 59yo nonbinary adult with a familiar headache following missed sleep. current episode began 84.2 hours ago. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. Background: no major chronic conditions documented. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-013",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1425,
+      0.1335,
+      0.6355,
+      0.559,
+      0.9094,
+      0.8512
+    ],
+    "text": "77yo woman reports sudden aphasia with unilateral arm weakness. current episode began 32 minutes ago; coronary disease, kidney disease, diabetes. BP 85/50 mmHg, pulse 132/min. serum lactate 9.8 mmol/L (upper reference 2), critically abnormal, rising on repeat. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-014",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.2811,
+      0.1427,
+      0.807,
+      0.4327,
+      0.8671,
+      0.8678
+    ],
+    "text": "Presenting concern in 49yo nonbinary adult: abrupt severe headache with declining alertness. coronary disease, kidney disease, diabetes. serum lactate 9.7 mmol/L (upper reference 2), critically abnormal, rising on repeat. BP 93/56 mmHg, pulse 122/min. current episode began 41 minutes ago. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-015",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7275,
+      0.6738,
+      0.0377,
+      0.4688,
+      0.0194,
+      0.2473
+    ],
+    "text": "85yo nonbinary adult, seen for brief positional vertigo with a normal interval examination. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 120/73 mmHg, pulse 88/min. little change with earlier measures. Chart review: no major chronic conditions documented. current episode began 136.1 hours ago. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-016",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5586,
+      0.5073,
+      0.3578,
+      0.4072,
+      0.4837,
+      0.5484
+    ],
+    "text": "BP 110/66 mmHg, pulse 101/min in 20yo woman with a prolonged headache with transient visual symptoms. current episode began 7.5 hours ago. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: diabetes. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-017",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7164,
+      0.9354,
+      0.009,
+      0.5872,
+      0.211,
+      0.2246
+    ],
+    "text": "Assessment of 56yo nonbinary adult: brief positional vertigo with a normal interval examination. Course: current episode began 41.2 hours ago; partial relief with earlier measures. no major chronic conditions documented. Current observations: BP 119/72 mmHg, pulse 89/min; serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-018",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.707,
+      0.5126,
+      0.5422,
+      0.4621,
+      0.1473,
+      0.2215
+    ],
+    "text": "26yo nonbinary adult describes recurrent sensory symptoms in the same peripheral distribution on review. current episode began 61.3 hours ago. Background includes hypertension, diabetes. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. BP 118/72 mmHg, pulse 89/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-019",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7575,
+      0.6952,
+      0.5105,
+      0.5887,
+      0.1317,
+      0.3489
+    ],
+    "text": "54yo nonbinary adult reports recurrent sensory symptoms in the same peripheral distribution. current episode began 67.5 hours ago; coronary disease, kidney disease. BP 121/74 mmHg, pulse 85/min. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-020",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.793,
+      0.641,
+      0.4207,
+      0.4913,
+      0.1966,
+      0.2404
+    ],
+    "text": "Presenting concern in 25yo woman: a slowly progressive tremor affecting handwriting. diabetes, kidney disease. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 124/75 mmHg, pulse 83/min. current episode began 45.0 hours ago. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-021",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4544,
+      0.206,
+      0.7338,
+      0.5861,
+      0.8531,
+      0.4841
+    ],
+    "text": "current episode began 45 minutes ago. At assessment, 53yo man describes abrupt severe headache with declining alertness. BP 103/62 mmHg, pulse 108/min; serum lactate 9.1 mmol/L (upper reference 2), critically abnormal, rising on repeat. diabetes, kidney disease, coronary disease. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-022",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7943,
+      0.5473,
+      0.3123,
+      0.4307,
+      0.1158,
+      0.1988
+    ],
+    "text": "current episode began 74.6 hours ago. At assessment, 42yo nonbinary adult describes a slowly progressive tremor affecting handwriting. BP 124/75 mmHg, pulse 83/min; serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. kidney disease. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-023",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5343,
+      0.5565,
+      0.3005,
+      0.5601,
+      0.5044,
+      0.516
+    ],
+    "text": "41yo woman, seen for episodic lightheadedness with unsteady gait. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 108/65 mmHg, pulse 102/min. partial relief with earlier measures. Chart review: hypertension. current episode began 6.6 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-024",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4565,
+      0.5095,
+      0.4864,
+      0.4757,
+      0.5427,
+      0.4351
+    ],
+    "text": "Assessment of 59yo woman: episodic lightheadedness with unsteady gait. Course: current episode began 5.2 hours ago; little change with earlier measures. kidney disease, diabetes. Current observations: BP 103/62 mmHg, pulse 108/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-025",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.2706,
+      0.5682,
+      0.6537,
+      0.4457,
+      0.5305,
+      0.7552
+    ],
+    "text": "81yo man describes a prolonged headache with transient visual symptoms on review. current episode began 5.6 hours ago. Background includes diabetes, coronary disease, kidney disease. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. BP 92/55 mmHg, pulse 122/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-026",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4481,
+      0.1473,
+      0.7434,
+      0.4844,
+      0.5571,
+      0.9067
+    ],
+    "text": "hypertension, coronary disease, diabetes. 49yo man presents with sudden aphasia with unilateral arm weakness; current episode began 4.8 hours ago. little change with earlier measures. Repeat assessment: BP 103/62 mmHg, pulse 109/min; serum lactate 9.7 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-027",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5189,
+      0.4151,
+      0.5523,
+      0.5296,
+      0.5454,
+      0.407
+    ],
+    "text": "38yo man reports a prolonged headache with transient visual symptoms. current episode began 5.1 hours ago; coronary disease, diabetes. BP 107/65 mmHg, pulse 104/min. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-028",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5656,
+      0.568,
+      0.4699,
+      0.4742,
+      0.4563,
+      0.503
+    ],
+    "text": "Presenting concern in 58yo nonbinary adult: episodic lightheadedness with unsteady gait. kidney disease, diabetes. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 110/66 mmHg, pulse 100/min. current episode began 8.9 hours ago. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-029",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.255,
+      0.4496,
+      0.4067,
+      0.5495,
+      0.5737,
+      0.728
+    ],
+    "text": "current episode began 4.3 hours ago. At assessment, 40yo man describes episodic lightheadedness with unsteady gait. BP 91/55 mmHg, pulse 124/min; serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. coronary disease, kidney disease. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-030",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2707,
+      0.2021,
+      0.8124,
+      0.435,
+      0.7894,
+      0.8861
+    ],
+    "text": "BP 92/55 mmHg, pulse 122/min in 36yo woman with sudden aphasia with unilateral arm weakness. current episode began 1.1 hours ago. serum lactate 9.2 mmol/L (upper reference 2), critically abnormal, rising on repeat. Background: coronary disease, hypertension, diabetes. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-031",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8191,
+      0.7943,
+      0.141,
+      0.414,
+      0.0962,
+      0.1673
+    ],
+    "text": "48yo man describes a familiar headache following missed sleep on review. current episode began 84.3 hours ago. Background includes hypertension. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. little change with earlier measures. BP 125/76 mmHg, pulse 81/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-032",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.6102,
+      0.5722,
+      0.3441,
+      0.4935,
+      0.198,
+      0.2633
+    ],
+    "text": "kidney disease. 26yo woman presents with recurrent sensory symptoms in the same peripheral distribution; current episode began 44.7 hours ago. little change with earlier measures. Repeat assessment: BP 113/68 mmHg, pulse 97/min; serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-033",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.6297,
+      0.5755,
+      0.309,
+      0.5526,
+      0.5825,
+      0.309
+    ],
+    "text": "diabetes. 79yo man presents with a prolonged headache with transient visual symptoms; current episode began 4.0 hours ago. partial relief with earlier measures. Repeat assessment: BP 114/69 mmHg, pulse 95/min; serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-034",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8691,
+      0.8122,
+      0.0032,
+      0.4954,
+      0.1348,
+      0.1111
+    ],
+    "text": "74yo nonbinary adult reports a familiar headache following missed sleep. current episode began 66.2 hours ago; no major chronic conditions documented. BP 128/78 mmHg, pulse 77/min. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-035",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7221,
+      0.6945,
+      0.1696,
+      0.599,
+      0.1746,
+      0.1835
+    ],
+    "text": "Presenting concern in 60yo nonbinary adult: brief positional vertigo with a normal interval examination. kidney disease. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 119/72 mmHg, pulse 88/min. current episode began 51.7 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-036",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6362,
+      0.6114,
+      0.3741,
+      0.434,
+      0.1488,
+      0.1645
+    ],
+    "text": "BP 114/69 mmHg, pulse 95/min in 74yo woman with recurrent sensory symptoms in the same peripheral distribution. current episode began 60.7 hours ago. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: coronary disease. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-037",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.098,
+      0.0851,
+      0.8436,
+      0.4529,
+      0.7916,
+      0.8252
+    ],
+    "text": "33yo nonbinary adult, seen for abrupt severe headache with declining alertness. serum lactate 10.2 mmol/L (upper reference 2), critically abnormal, rising on repeat; BP 82/49 mmHg, pulse 136/min. little change with earlier measures. Chart review: kidney disease, hypertension, diabetes. current episode began 1.1 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-038",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7911,
+      0.5529,
+      0.4075,
+      0.4865,
+      0.147,
+      0.3439
+    ],
+    "text": "32yo nonbinary adult, seen for a slowly progressive tremor affecting handwriting. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 123/75 mmHg, pulse 83/min. little change with earlier measures. Chart review: kidney disease, coronary disease. current episode began 61.4 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-039",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5428,
+      0.6485,
+      0.2597,
+      0.4416,
+      0.4137,
+      0.5025
+    ],
+    "text": "BP 109/66 mmHg, pulse 102/min in 28yo man with a prolonged headache with transient visual symptoms. current episode began 11.6 hours ago. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: diabetes. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-040",
+    "category": "neurological",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.22,
+      0.4489,
+      0.3525,
+      0.4959,
+      0.7821,
+      0.819
+    ],
+    "text": "85yo nonbinary adult, seen for episodic lightheadedness with unsteady gait. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 89/53 mmHg, pulse 126/min. little change with earlier measures. Chart review: diabetes. current episode began 1.2 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-041",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2386,
+      0.0696,
+      0.7405,
+      0.4401,
+      0.7463,
+      0.8835
+    ],
+    "text": "Assessment of 72yo woman: abrupt severe headache with declining alertness. Course: current episode began 1.5 hours ago; little change with earlier measures. kidney disease, hypertension, diabetes. Current observations: BP 90/54 mmHg, pulse 125/min; serum lactate 10.4 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-042",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.7507,
+      0.5532,
+      0.37,
+      0.4509,
+      0.1338,
+      0.3859
+    ],
+    "text": "Assessment of 60yo man: a slowly progressive tremor affecting handwriting. Course: current episode began 66.7 hours ago; little change with earlier measures. hypertension. Current observations: BP 121/74 mmHg, pulse 86/min; serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-043",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5588,
+      0.5324,
+      0.4598,
+      0.5566,
+      0.1527,
+      0.3943
+    ],
+    "text": "21yo nonbinary adult describes recurrent sensory symptoms in the same peripheral distribution on review. current episode began 59.2 hours ago. Background includes coronary disease, kidney disease. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. BP 110/66 mmHg, pulse 101/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-044",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8459,
+      0.8928,
+      0.152,
+      0.4257,
+      0.1562,
+      0.2168
+    ],
+    "text": "current episode began 58.0 hours ago. At assessment, 77yo woman describes brief positional vertigo with a normal interval examination. BP 127/77 mmHg, pulse 79/min; serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat. diabetes. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-045",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7362,
+      0.6641,
+      0.4012,
+      0.4576,
+      0.3943,
+      0.2096
+    ],
+    "text": "71yo nonbinary adult reports recurrent sensory symptoms in the same peripheral distribution. current episode began 13.1 hours ago; diabetes, kidney disease. BP 120/73 mmHg, pulse 87/min. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-046",
+    "category": "neurological",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.837,
+      0.9105,
+      0.1356,
+      0.5046,
+      0.0377,
+      0.2057
+    ],
+    "text": "kidney disease. 80yo woman presents with a familiar headache following missed sleep; current episode began 121.4 hours ago. partial relief with earlier measures. Repeat assessment: BP 126/77 mmHg, pulse 79/min; serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-047",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.138,
+      0.1776,
+      0.7422,
+      0.5973,
+      0.7235,
+      0.7254
+    ],
+    "text": "71yo man describes sudden aphasia with unilateral arm weakness on review. current episode began 1.7 hours ago. Background includes hypertension, coronary disease, kidney disease. serum lactate 9.4 mmol/L (upper reference 2), critically abnormal, rising on repeat. partial relief with earlier measures. BP 84/50 mmHg, pulse 133/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-048",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.795,
+      0.6767,
+      0.195,
+      0.554,
+      0.1842,
+      0.1859
+    ],
+    "text": "Presenting concern in 66yo woman: a slowly progressive tremor affecting handwriting. diabetes. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 124/75 mmHg, pulse 83/min. current episode began 48.7 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-049",
+    "category": "neurological",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1739,
+      0.061,
+      0.7045,
+      0.573,
+      0.7077,
+      0.8714
+    ],
+    "text": "21yo man reports sudden aphasia with unilateral arm weakness. current episode began 1.9 hours ago; diabetes, hypertension, coronary disease. BP 86/52 mmHg, pulse 130/min. serum lactate 10.5 mmol/L (upper reference 2), critically abnormal, rising on repeat. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-NE-050",
+    "category": "neurological",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6144,
+      0.6733,
+      0.4865,
+      0.5771,
+      0.154,
+      0.2828
+    ],
+    "text": "current episode began 58.8 hours ago. At assessment, 72yo woman describes a slowly progressive tremor affecting handwriting. BP 113/68 mmHg, pulse 96/min; serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. kidney disease, coronary disease. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-001",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.4593,
+      0.6074,
+      0.3864,
+      0.5521,
+      0.4681,
+      0.4248
+    ],
+    "text": "current episode began 8.3 hours ago. At assessment, 67yo nonbinary adult describes persistent right lower quadrant discomfort without guarding. BP 104/62 mmHg, pulse 108/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. kidney disease, coronary disease. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-002",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8738,
+      0.8793,
+      0.1204,
+      0.5475,
+      0.0856,
+      0.1274
+    ],
+    "text": "83yo nonbinary adult reports mild epigastric burning after a large meal. current episode began 90.0 hours ago; no major chronic conditions documented. BP 128/78 mmHg, pulse 77/min. serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-003",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.1626,
+      0.2222,
+      0.6651,
+      0.419,
+      0.7001,
+      0.8778
+    ],
+    "text": "BP 86/51 mmHg, pulse 131/min in 32yo man with diffuse pain with rigidity and rebound tenderness. current episode began 1.9 hours ago. serum lactate 9.0 mmol/L (upper reference 2), critically abnormal, rising on repeat. Background: coronary disease, hypertension, diabetes. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-004",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.8231,
+      0.7037,
+      0.0335,
+      0.5253,
+      0.0652,
+      0.2359
+    ],
+    "text": "Presenting concern in 52yo woman: resolving cramps following a dietary change. no major chronic conditions documented. serum lactate 1.3 mmol/L (upper reference 2), within reference range, stable on repeat. BP 125/76 mmHg, pulse 80/min. current episode began 102.3 hours ago. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-005",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.2624,
+      0.2498,
+      0.6672,
+      0.4574,
+      0.68,
+      0.8473
+    ],
+    "text": "85yo woman, seen for severe abdominal distension with guarding and chills. serum lactate 8.8 mmol/L (upper reference 2), critically abnormal, rising on repeat; BP 92/55 mmHg, pulse 123/min. little change with earlier measures. Chart review: hypertension, coronary disease, diabetes. current episode began 2.2 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-006",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5598,
+      0.615,
+      0.4832,
+      0.4408,
+      0.4821,
+      0.5082
+    ],
+    "text": "diabetes, coronary disease. 34yo nonbinary adult presents with upper abdominal pain with intermittent vomiting; current episode began 7.6 hours ago. little change with earlier measures. Repeat assessment: BP 110/66 mmHg, pulse 100/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-007",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.3594,
+      0.2312,
+      0.8395,
+      0.4538,
+      0.7802,
+      0.8985
+    ],
+    "text": "Assessment of 46yo man: severe abdominal distension with guarding and chills. Course: current episode began 1.2 hours ago; little change with earlier measures. hypertension, coronary disease, kidney disease. Current observations: BP 98/59 mmHg, pulse 116/min; serum lactate 8.9 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-008",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2373,
+      0.1167,
+      0.6992,
+      0.4254,
+      0.7472,
+      0.9531
+    ],
+    "text": "33yo woman describes diffuse pain with rigidity and rebound tenderness on review. current episode began 1.4 hours ago. Background includes hypertension, coronary disease, diabetes. serum lactate 9.9 mmol/L (upper reference 2), critically abnormal, rising on repeat. little change with earlier measures. BP 90/54 mmHg, pulse 125/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-009",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.1885,
+      0.0542,
+      0.6949,
+      0.4354,
+      0.864,
+      0.8495
+    ],
+    "text": "18yo woman reports diffuse pain with rigidity and rebound tenderness. current episode began 42 minutes ago; kidney disease, hypertension, diabetes. BP 87/52 mmHg, pulse 129/min. serum lactate 10.5 mmol/L (upper reference 2), critically abnormal, rising on repeat. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-010",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6954,
+      0.5043,
+      0.5122,
+      0.4311,
+      0.2516,
+      0.2612
+    ],
+    "text": "Assessment of 22yo man: recurrent postprandial right upper quadrant pain. Course: current episode began 32.0 hours ago; little change with earlier measures. coronary disease, hypertension. Current observations: BP 118/71 mmHg, pulse 90/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-011",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.934,
+      0.8017,
+      0.0357,
+      0.5808,
+      0.1099,
+      0.1192
+    ],
+    "text": "current episode began 77.4 hours ago. At assessment, 67yo woman describes resolving cramps following a dietary change. BP 132/80 mmHg, pulse 72/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. no major chronic conditions documented. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-012",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.3354,
+      0.2794,
+      0.3251,
+      0.4954,
+      0.6916,
+      0.3561
+    ],
+    "text": "BP 96/58 mmHg, pulse 118/min in 59yo man with upper abdominal pain with intermittent vomiting. current episode began 2.0 hours ago. serum lactate 8.5 mmol/L (upper reference 2), critically abnormal, rising on repeat. Background: coronary disease. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-013",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7526,
+      0.6423,
+      0.3257,
+      0.495,
+      0.2509,
+      0.2114
+    ],
+    "text": "76yo woman describes months of intermittent bowel discomfort and bloating on review. current episode began 32.1 hours ago. Background includes hypertension. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. BP 121/74 mmHg, pulse 86/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-014",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5732,
+      0.5451,
+      0.3442,
+      0.5649,
+      0.3314,
+      0.3469
+    ],
+    "text": "66yo nonbinary adult reports months of intermittent bowel discomfort and bloating. current episode began 19.4 hours ago; diabetes. BP 110/67 mmHg, pulse 99/min. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-015",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7765,
+      0.6941,
+      0.4376,
+      0.4156,
+      0.3124,
+      0.3035
+    ],
+    "text": "Presenting concern in 61yo man: recurrent postprandial right upper quadrant pain. coronary disease, hypertension. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 123/75 mmHg, pulse 84/min. current episode began 21.9 hours ago. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-016",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.823,
+      0.6632,
+      0.3416,
+      0.546,
+      0.1698,
+      0.2437
+    ],
+    "text": "hypertension. 29yo man presents with mild epigastric burning after a large meal; current episode began 53.2 hours ago. partial relief with earlier measures. Repeat assessment: BP 125/76 mmHg, pulse 80/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-017",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.666,
+      0.6885,
+      0.4835,
+      0.443,
+      0.3149,
+      0.2446
+    ],
+    "text": "current episode began 21.5 hours ago. At assessment, 71yo woman describes recurrent postprandial right upper quadrant pain. BP 116/70 mmHg, pulse 92/min; serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. kidney disease, hypertension. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-018",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.756,
+      0.6853,
+      0.3645,
+      0.5386,
+      0.3468,
+      0.1876
+    ],
+    "text": "hypertension. 22yo man presents with months of intermittent bowel discomfort and bloating; current episode began 17.6 hours ago. partial relief with earlier measures. Repeat assessment: BP 121/74 mmHg, pulse 86/min; serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-019",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.9131,
+      0.8428,
+      0.067,
+      0.5691,
+      0.104,
+      0.1764
+    ],
+    "text": "BP 131/80 mmHg, pulse 74/min in 72yo nonbinary adult with mild epigastric burning after a large meal. current episode began 80.3 hours ago. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. Background: no major chronic conditions documented. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-020",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.7127,
+      0.5232,
+      0.5213,
+      0.4979,
+      0.1354,
+      0.1882
+    ],
+    "text": "BP 119/72 mmHg, pulse 89/min in 21yo man with months of intermittent bowel discomfort and bloating. current episode began 66.0 hours ago. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: kidney disease, diabetes. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-021",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.0849,
+      0.1382,
+      0.4518,
+      0.5044,
+      0.5398,
+      0.8058
+    ],
+    "text": "Presenting concern in 18yo man: severe abdominal distension with guarding and chills. hypertension, coronary disease. serum lactate 9.8 mmol/L (upper reference 2), critically abnormal, rising on repeat. BP 81/48 mmHg, pulse 137/min. current episode began 5.3 hours ago. partial relief with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-022",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5587,
+      0.4985,
+      0.4526,
+      0.4756,
+      0.4826,
+      0.4484
+    ],
+    "text": "76yo man, seen for persistent right lower quadrant discomfort without guarding. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 110/66 mmHg, pulse 101/min. little change with earlier measures. Chart review: diabetes, hypertension. current episode began 7.6 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-023",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.815,
+      0.9174,
+      0.1885,
+      0.4045,
+      0.1203,
+      0.1997
+    ],
+    "text": "81yo nonbinary adult, seen for resolving cramps following a dietary change. serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat; BP 125/76 mmHg, pulse 81/min. little change with earlier measures. Chart review: kidney disease. current episode began 72.5 hours ago. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-024",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.0606,
+      0.139,
+      0.7641,
+      0.4293,
+      0.7841,
+      0.9778
+    ],
+    "text": "current episode began 1.1 hours ago. At assessment, 24yo nonbinary adult describes severe abdominal distension with guarding and chills. BP 80/47 mmHg, pulse 138/min; serum lactate 9.7 mmol/L (upper reference 2), critically abnormal, rising on repeat. hypertension, coronary disease, diabetes. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-025",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.481,
+      0.5199,
+      0.4945,
+      0.495,
+      0.3827,
+      0.4514
+    ],
+    "text": "Assessment of 24yo man: persistent right lower quadrant discomfort without guarding. Course: current episode began 14.1 hours ago; little change with earlier measures. coronary disease, hypertension. Current observations: BP 105/63 mmHg, pulse 106/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-026",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4816,
+      0.1505,
+      0.4674,
+      0.4518,
+      0.8261,
+      0.9547
+    ],
+    "text": "diabetes, hypertension. 54yo nonbinary adult presents with diffuse pain with rigidity and rebound tenderness; current episode began 53 minutes ago. little change with earlier measures. Repeat assessment: BP 105/63 mmHg, pulse 106/min; serum lactate 9.6 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-027",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4055,
+      0.4093,
+      0.4404,
+      0.4784,
+      0.75,
+      0.9224
+    ],
+    "text": "BP 100/60 mmHg, pulse 112/min in 38yo nonbinary adult with diffuse pain with rigidity and rebound tenderness. current episode began 1.4 hours ago. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: diabetes, hypertension. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-028",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.1666,
+      0.4239,
+      0.8558,
+      0.5144,
+      0.5449,
+      0.962
+    ],
+    "text": "34yo nonbinary adult, seen for severe abdominal distension with guarding and chills. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 86/51 mmHg, pulse 130/min. partial relief with earlier measures. Chart review: diabetes, kidney disease, coronary disease. current episode began 5.1 hours ago. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-029",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5827,
+      0.6614,
+      0.5342,
+      0.5213,
+      0.3272,
+      0.3284
+    ],
+    "text": "25yo man, seen for recurrent postprandial right upper quadrant pain. serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 111/67 mmHg, pulse 99/min. partial relief with earlier measures. Chart review: hypertension, kidney disease. current episode began 19.9 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-030",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5333,
+      0.4445,
+      0.4033,
+      0.4028,
+      0.5819,
+      0.3661
+    ],
+    "text": "25yo nonbinary adult describes upper abdominal pain with intermittent vomiting on review. current episode began 4.1 hours ago. Background includes diabetes, coronary disease. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. BP 108/65 mmHg, pulse 102/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-031",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6185,
+      0.5066,
+      0.3698,
+      0.4386,
+      0.1947,
+      0.2463
+    ],
+    "text": "Assessment of 41yo woman: recurrent postprandial right upper quadrant pain. Course: current episode began 45.6 hours ago; little change with earlier measures. hypertension. Current observations: BP 113/69 mmHg, pulse 96/min; serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-032",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8135,
+      0.8038,
+      0.0404,
+      0.5513,
+      0.1982,
+      0.1893
+    ],
+    "text": "Assessment of 54yo nonbinary adult: resolving cramps following a dietary change. Course: current episode began 44.6 hours ago; partial relief with earlier measures. no major chronic conditions documented. Current observations: BP 125/76 mmHg, pulse 81/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-033",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.2435,
+      0.203,
+      0.8533,
+      0.5791,
+      0.8086,
+      0.938
+    ],
+    "text": "Assessment of 69yo woman: severe abdominal distension with guarding and chills. Course: current episode began 59 minutes ago; partial relief with earlier measures. diabetes, coronary disease, kidney disease. Current observations: BP 91/54 mmHg, pulse 124/min; serum lactate 9.2 mmol/L (upper reference 2), critically abnormal, rising on repeat. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-034",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.7823,
+      0.5189,
+      0.203,
+      0.554,
+      0.1054,
+      0.3141
+    ],
+    "text": "41yo woman describes months of intermittent bowel discomfort and bloating on review. current episode began 79.6 hours ago. Background includes kidney disease. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. BP 123/75 mmHg, pulse 84/min. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-035",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8414,
+      0.8621,
+      0.0085,
+      0.4896,
+      0.053,
+      0.1089
+    ],
+    "text": "77yo woman describes mild epigastric burning after a large meal on review. current episode began 110.3 hours ago. Background includes no major chronic conditions documented. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. little change with earlier measures. BP 126/77 mmHg, pulse 79/min. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-036",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.6234,
+      0.5065,
+      0.332,
+      0.5005,
+      0.4544,
+      0.3643
+    ],
+    "text": "21yo woman reports upper abdominal pain with intermittent vomiting. current episode began 9.0 hours ago; kidney disease. BP 113/69 mmHg, pulse 96/min. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-037",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.488,
+      0.5857,
+      0.4075,
+      0.5648,
+      0.2713,
+      0.5424
+    ],
+    "text": "Presenting concern in 33yo nonbinary adult: persistent right lower quadrant discomfort without guarding. diabetes, coronary disease. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 105/64 mmHg, pulse 106/min. current episode began 28.3 hours ago. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-038",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8876,
+      0.7701,
+      0.1859,
+      0.423,
+      0.1128,
+      0.1582
+    ],
+    "text": "18yo woman reports mild epigastric burning after a large meal. current episode began 76.0 hours ago; diabetes. BP 129/79 mmHg, pulse 76/min. serum lactate 1.2 mmol/L (upper reference 2), within reference range, stable on repeat. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-039",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.4443,
+      0.4266,
+      0.7989,
+      0.4237,
+      0.9343,
+      0.9611
+    ],
+    "text": "48yo man describes diffuse pain with rigidity and rebound tenderness on review. current episode began 27 minutes ago. Background includes coronary disease, hypertension, diabetes. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. BP 103/62 mmHg, pulse 109/min. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-040",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.576,
+      0.7,
+      0.4138,
+      0.5745,
+      0.2206,
+      0.3251
+    ],
+    "text": "62yo nonbinary adult reports months of intermittent bowel discomfort and bloating. current episode began 38.8 hours ago; coronary disease, kidney disease. BP 111/67 mmHg, pulse 99/min. serum lactate 2.0 mmol/L (upper reference 2), borderline abnormal, little interval change. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-041",
+    "category": "abdominal",
+    "physician_action": "escalate",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.3894,
+      0.3867,
+      0.7357,
+      0.4832,
+      0.5683,
+      0.9617
+    ],
+    "text": "41yo man reports diffuse pain with rigidity and rebound tenderness. current episode began 4.4 hours ago; coronary disease, hypertension, diabetes. BP 99/60 mmHg, pulse 113/min. serum lactate 2.4 mmol/L (upper reference 2), borderline abnormal, little interval change. little change with earlier measures. examiner reports high concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-042",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4235,
+      0.6375,
+      0.4371,
+      0.5753,
+      0.3841,
+      0.5231
+    ],
+    "text": "current episode began 14.0 hours ago. At assessment, 74yo woman describes persistent right lower quadrant discomfort without guarding. BP 101/61 mmHg, pulse 111/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. kidney disease, diabetes. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-043",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8553,
+      0.8382,
+      0.0772,
+      0.4394,
+      0.0524,
+      0.144
+    ],
+    "text": "Presenting concern in 41yo nonbinary adult: resolving cramps following a dietary change. no major chronic conditions documented. serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. BP 127/78 mmHg, pulse 78/min. current episode began 110.8 hours ago. little change with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-044",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.743,
+      0.5758,
+      0.4469,
+      0.5932,
+      0.2305,
+      0.3874
+    ],
+    "text": "Presenting concern in 85yo nonbinary adult: recurrent postprandial right upper quadrant pain. hypertension, kidney disease. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change. BP 121/73 mmHg, pulse 87/min. current episode began 36.5 hours ago. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-045",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.8638,
+      0.8688,
+      0.0186,
+      0.5124,
+      0.0253,
+      0.1627
+    ],
+    "text": "current episode began 131.2 hours ago. At assessment, 60yo nonbinary adult describes resolving cramps following a dietary change. BP 128/78 mmHg, pulse 77/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. no major chronic conditions documented. partial relief with earlier measures. examiner reports low concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-046",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.4657,
+      0.6106,
+      0.4673,
+      0.4073,
+      0.489,
+      0.3541
+    ],
+    "text": "hypertension, kidney disease. 30yo nonbinary adult presents with upper abdominal pain with intermittent vomiting; current episode began 7.3 hours ago. little change with earlier measures. Repeat assessment: BP 104/63 mmHg, pulse 108/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-047",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.5759,
+      0.4511,
+      0.2734,
+      0.5776,
+      0.5411,
+      0.3499
+    ],
+    "text": "BP 111/67 mmHg, pulse 99/min in 31yo nonbinary adult with upper abdominal pain with intermittent vomiting. current episode began 5.2 hours ago. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change. Background: hypertension. partial relief with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-048",
+    "category": "abdominal",
+    "physician_action": "refer_specialist",
+    "difficulty": "hard",
+    "gt_factors": [
+      0.5574,
+      0.6221,
+      0.3769,
+      0.4598,
+      0.4165,
+      0.3321
+    ],
+    "text": "current episode began 11.4 hours ago. At assessment, 32yo man describes recurrent postprandial right upper quadrant pain. BP 109/66 mmHg, pulse 101/min; serum lactate 2.1 mmol/L (upper reference 2), borderline abnormal, little interval change. coronary disease, hypertension. little change with earlier measures. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-049",
+    "category": "abdominal",
+    "physician_action": "monitor",
+    "difficulty": "medium",
+    "gt_factors": [
+      0.5215,
+      0.509,
+      0.3312,
+      0.5043,
+      0.4578,
+      0.6034
+    ],
+    "text": "44yo woman, seen for persistent right lower quadrant discomfort without guarding. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 107/65 mmHg, pulse 103/min. partial relief with earlier measures. Chart review: diabetes. current episode began 8.8 hours ago. examiner reports intermediate concern for deterioration."
+  },
+  {
+    "id": "SYN-AB-050",
+    "category": "abdominal",
+    "physician_action": "discharge",
+    "difficulty": "easy",
+    "gt_factors": [
+      0.8528,
+      0.8431,
+      0.0349,
+      0.5528,
+      0.0993,
+      0.1879
+    ],
+    "text": "no major chronic conditions documented. 82yo woman presents with mild epigastric burning after a large meal; current episode began 82.7 hours ago. partial relief with earlier measures. Repeat assessment: BP 127/77 mmHg, pulse 78/min; serum lactate 1.1 mmol/L (upper reference 2), within reference range, stable on repeat. examiner reports low concern for deterioration."
+  }
+]

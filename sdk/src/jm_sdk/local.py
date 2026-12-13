@@ -14,10 +14,10 @@ import threading
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 from uuid import UUID, uuid4
 
-from .models import Entity, Gate, Ranked, Reference, Score, Verification
+from .models import Entity, EntityType, Gate, Ranked, Reference, Score, Verification
 
 
 def _now() -> datetime:
@@ -62,6 +62,8 @@ class LocalEntityStore:
         self._scores: dict[str, Score] = {}
         self._score_factors: dict[str, list[float]] = {}
         self._score_entities: dict[str, UUID] = {}
+        self._edges: dict[str, list[str]] = {}
+        self._dependencies: dict[str, dict[str, list[Any]]] = {}
         self._verified: dict[str, bool] = {}
         self._events: dict[UUID, list[dict[str, Any]]] = {}
         self._centroids: dict[tuple[str, str], list[float]] = {
@@ -134,6 +136,11 @@ class LocalEntityStore:
                     "source": "api", "created_at": datetime.fromisoformat(row[4]),
                 })
             saved_centroids = connection.execute("SELECT value FROM meta WHERE key='centroids'").fetchone()
+            for key, value in connection.execute("SELECT key,value FROM meta WHERE key IN ('edges','dependencies')"):
+                if key == "edges":
+                    self._edges = json.loads(value)
+                else:
+                    self._dependencies = json.loads(value)
             if saved_centroids is not None:
                 raw = json.loads(saved_centroids[0])
                 self._centroids = {(category, action): list(values)
@@ -170,6 +177,8 @@ class LocalEntityStore:
             for (category, action), values in self._centroids.items():
                 centroids.setdefault(category, {})[action] = values
             connection.execute("INSERT INTO meta VALUES (?,?)", ("centroids", _json(centroids)))
+            connection.executemany("INSERT INTO meta VALUES (?,?)", (("edges", _json(self._edges)),
+                                   ("dependencies", _json(self._dependencies))))
 
     def _event(self, entity_id: UUID, event_type: str, data: Mapping[str, Any] | None = None) -> None:
         self._events.setdefault(entity_id, []).append({
@@ -183,7 +192,7 @@ class LocalEntityStore:
             raise ValueError("invalid entity_type")
         with self._lock:
             now = _now()
-            entity = Entity(id=uuid4(), entity_type=entity_type, display_name=entity_type,
+            entity = Entity(id=uuid4(), entity_type=cast(EntityType, entity_type), display_name=entity_type,
                             state=dict(state), metadata=dict(metadata or {}), created_at=now,
                             updated_at=now)
             self._entities[entity.id] = entity
@@ -219,12 +228,61 @@ class LocalEntityStore:
             self._entities.pop(entity, None)
             self._events.pop(entity, None)
             for receipt in list(self._score_factors):
-                if self._score_entities.get(receipt) == entity:
+                if self._score_entities.get(receipt) == entity or any(dep[0] == str(entity) for dep in
+                                                                      self._dependencies.get(receipt, {}).values()):
+                    self._dependencies.pop(receipt, None)
                     self._scores.pop(receipt, None)
                     self._verified.pop(receipt, None)
                     self._score_factors.pop(receipt, None)
                     self._score_entities.pop(receipt, None)
+                    for events in self._events.values():
+                        events[:] = [ev for ev in events if ev["event_data"].get("receipt_id") != receipt]
+            for edge, (a, b, _) in list(self._edges.items()):
+                if str(entity) in (a, b):
+                    self._unlink(edge)
             self._flush()
+
+    def _unlink(self, edge: str) -> None:
+        a, b, _ = self._edges.pop(edge)
+        for key in (UUID(a), UUID(b)):
+            if key in self._entities:
+                endpoint = self._entities[key]
+                self._entities[key] = endpoint.model_copy(update={"revision": endpoint.revision + 1})
+
+    def delete_entity_link(self, edge_id: UUID | str) -> None:
+        with self._lock:
+            self._unlink(str(edge_id))
+            self._flush()
+
+    def create_entity_link(self, source_id: UUID | str, target_id: UUID | str, relationship: str) -> str:
+        declarations = {"intake": ("project", "system", 1, 1), "member": ("project", "person", 32, 32),
+                        "parent": ("project", "project", 1, 32)}
+        with self._lock:
+            source, target = self.get_entity(source_id), self.get_entity(target_id)
+            a, b = str(source.id), str(target.id)
+            pair = declarations.get(relationship)
+            if not pair or (source.entity_type, target.entity_type) != pair[:2] or a == b:
+                raise ValueError("Invalid directed relationship")
+            edges = [(s, t) for s, t, r in self._edges.values() if r == relationship]
+            if (a, b) in edges or sum(s == a for s, _ in edges) >= pair[2] or sum(t == b for _, t in edges) >= pair[3]:
+                raise ValueError("Relationship cardinality exceeded")
+            if relationship == "parent":
+                parents = dict(edges)
+                node = b
+                for _ in range(9):
+                    if node == a:
+                        raise ValueError("Hierarchy cycle")
+                    if node not in parents:
+                        break
+                    node = parents[node]
+                else:
+                    raise ValueError("Hierarchy traversal limit")
+            key = str(uuid4())
+            self._edges[key] = [a, b, relationship]
+            for endpoint in (source, target):
+                self._entities[endpoint.id] = endpoint.model_copy(update={"revision": endpoint.revision + 1})
+            self._flush()
+            return key
 
     def set_entity_map(self, entity_type: str, category: str, mapping: Mapping[str, Any]) -> None:
         if category not in self.categories:
@@ -247,7 +305,7 @@ class LocalEntityStore:
             node = node[part]
         return node
 
-    def _extract(self, entity: Entity, category: str) -> tuple[list[float], list[str]]:
+    def _extract(self, entity: Entity, category: str, dependencies: dict[str, list[Any]]) -> tuple[list[float], list[str]]:
         mapping = self._maps.get((entity.entity_type, category))
         if mapping is None:
             raise ValueError("entity map is not configured")
@@ -257,6 +315,27 @@ class LocalEntityStore:
             spec = mapping[factor]
             path = spec.get("path", "") if isinstance(spec, Mapping) else str(spec)
             value = self._read(entity.state, path)
+            if isinstance(spec, Mapping) and (link := spec.get("linked_entity")):
+                from .models import LinkedEntity
+                rule = LinkedEntity.model_validate(link)
+                neighbors = []
+                for edge_id, (a, b, relation) in sorted(self._edges.items()):
+                    start, end = (a, b) if rule.direction == "out" else (b, a)
+                    if start == str(entity.id) and relation == rule.relationship:
+                        peer = self.get_entity(end)
+                        dependencies[edge_id] = [end, peer.revision, 1]
+                        neighbors.append(self._read(peer.state, path))
+                if len(neighbors) > (1 if rule.aggregate == "unique" else rule.limit):
+                    raise ValueError("Linked field exceeds declared bound")
+                if not neighbors or None in neighbors:
+                    value = None
+                else:
+                    lower, upper = float(spec["minimum"]), float(spec["maximum"])
+                    if upper <= lower or not all(isinstance(n, (int, float)) and not isinstance(n, bool)
+                                           and math.isfinite(n) for n in neighbors):
+                        raise ValueError("Invalid linked numeric value")
+                    bounded = [max(lower, min(upper, n)) for n in neighbors]
+                    value = min(bounded) if rule.aggregate == "min" else max(bounded) if rule.aggregate == "max" else math.fsum(bounded) / len(bounded)
             if value is None:
                 values.append(0.5); defaulted.append(factor); continue
             if isinstance(spec, Mapping) and spec.get("kind") == "boolean":
@@ -284,7 +363,8 @@ class LocalEntityStore:
             receipt = str(idempotency_key or uuid4())
             if receipt in self._scores:
                 return self._scores[receipt]
-            factors, _ = self._extract(entity, category)
+            dependencies: dict[str, list[Any]] = {}
+            factors, _ = self._extract(entity, category, dependencies)
             distances = [sum((x - y) ** 2 for x, y in zip(factors, self._centroids[(category, action)]))
                          for action in self.actions]
             weights = [math.exp(-distance / self.tau) for distance in distances]
@@ -297,6 +377,8 @@ class LocalEntityStore:
                           revision=entity.revision)
             self._scores[receipt], self._score_factors[receipt] = score, factors
             self._score_entities[receipt] = entity.id
+            if dependencies:
+                self._dependencies[receipt] = dependencies
             self._verified[receipt] = False
             event_data: dict[str, Any] = {"receipt_id": receipt, "category": category}
             if agent_id is not None:

@@ -79,7 +79,7 @@ def test_journal_identity_checked_before_restore(migrated_url, tmp_path, monkeyp
 
 def test_legacy_provenance_schema_round_trip(migrated_url, tmp_path, db_client):
     store = db_client.app.state.store
-    tid = asyncio.run(populate(store))
+    tid = asyncio.run(populate(store, linked_dependency=False))
     # 018 requires each archived subscription to have a matching checkout identity.
     with sqlite3.connect(tmp_path / "jm.db") as db:
         db.execute("UPDATE checkout_intents SET subscription_id=? WHERE tenant_id=?", ("sub_old_" + tid, tid))

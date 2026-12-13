@@ -60,7 +60,7 @@ def stratified_split(data: list[dict], test_frac: float = 0.3,
                      seed: int = 0) -> tuple[list[dict], list[dict]]:
     """Stratified train/test split by category."""
     rng = random.Random(seed)
-    by_cat = {c: [] for c in CATEGORIES}
+    by_cat: dict[str, list[dict]] = {c: [] for c in CATEGORIES}
     for s in data:
         by_cat[s["category"]].append(s)
 
@@ -84,7 +84,7 @@ def compute_centroids(scenarios: list[dict]) -> dict:
         groups.setdefault(key, []).append(fvec)
 
     # Build centroids dict: {cat: {act: [factor_means]}}
-    centroids = {}
+    centroids: dict[str, dict[str, list[float]]] = {}
     for cat in CATEGORIES:
         centroids[cat] = {}
         for act in ACTIONS:
@@ -246,7 +246,7 @@ def experiment_c_difficulty(data: list[dict]) -> dict:
         ai = ACTIONS.index(s["physician_action"])
         scorer.update(f=fvec, category_index=ci, action_index=ai, correct=True)
 
-    by_diff = {"easy": [], "medium": [], "hard": []}
+    by_diff: dict[str, list[bool]] = {"easy": [], "medium": [], "hard": []}
     for s in test:
         fvec = np.array([s["factors"][f] for f in FACTORS])
         ci = CATEGORIES.index(s["category"])
@@ -284,7 +284,7 @@ def experiment_d_category(data: list[dict]) -> dict:
         ai = ACTIONS.index(s["physician_action"])
         scorer.update(f=fvec, category_index=ci, action_index=ai, correct=True)
 
-    by_cat = {c: [] for c in CATEGORIES}
+    by_cat: dict[str, list[bool]] = {c: [] for c in CATEGORIES}
     for s in test:
         fvec = np.array([s["factors"][f] for f in FACTORS])
         ci = CATEGORIES.index(s["category"])

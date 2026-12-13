@@ -134,7 +134,7 @@ export function DealerCard({
               </tr>
             ))}
         </ResultTable>
-        <h4>Recommendation accuracy by service type</h4>
+        <h4>Action-label accuracy by service type</h4>
         <div className="mix">
           {Object.entries(service.accuracy).map(([name, sample]) => (
             <span key={name}>

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import HTTPException
+from jm_hosted.entities.relationships import RELATIONS
 
 _PATH = re.compile(r"^state(?:\.[a-z][a-z0-9_]{0,63}){1,8}$")
 _DECIMAL = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")
@@ -63,6 +64,15 @@ def compile_map(definition: dict[str, Any], categories: list[str], factors: list
             raise HTTPException(422, "factor-map axes do not match the space")
         if any(str(value) not in fields for value in factors_map.values()):
             raise HTTPException(422, "factor-map references an undeclared field")
+        for name in factors_map.values():
+            spec = definition["fields"][name][0]
+            if linked := spec.get("linked_entity"):
+                relation = RELATIONS.get(linked.get("relationship"))
+                if relation is None or spec["kind"] != "number" or len(fields[name]) != 1:
+                    raise HTTPException(422, "Invalid linked measurement declaration")
+                expected = relation.source if linked["direction"] == "out" else relation.target
+                if entity_type != expected:
+                    raise HTTPException(422, "Invalid linked mapping endpoint")
         mappings[(category, entity_type)] = {str(k): str(v) for k, v in factors_map.items()}
     return CompiledMap(fields, mappings)
 
@@ -89,7 +99,8 @@ def _number(value: Any, field: CompiledField) -> float:
     return min(1.0, max(0.0, (float(value) - field.minimum) / (field.maximum - field.minimum)))
 
 
-def extract(state: dict[str, Any], entity_type: str, category: str, factors: list[str], compiled: CompiledMap) -> tuple[dict[str, float], list[str]]:
+def extract(state: dict[str, Any], entity_type: str, category: str, factors: list[str], compiled: CompiledMap,
+            linked: dict[str, list[dict[str, Any]]] | None = None, aggregates: dict[str, str] | None = None) -> tuple[dict[str, float], list[str]]:
     mapping = compiled.mappings.get((category, entity_type))
     if mapping is None:
         raise HTTPException(422, "entity type is not mapped for this category")
@@ -98,6 +109,20 @@ def extract(state: dict[str, Any], entity_type: str, category: str, factors: lis
     for factor in factors:
         field_name = mapping[factor]
         field = compiled.fields[field_name][0]
+        if linked is not None and field_name in linked:
+            values = [_walk(peer, field.path) for peer in linked[field_name]]
+            if not values or any(v is None for v in values):
+                result[factor] = 0.5
+                defaulted.append(factor)
+                continue
+            if field.kind != "number":
+                raise HTTPException(422, "Linked extraction requires a numeric field")
+            numbers = [_number(v, field) for v in values]
+            op = (aggregates or {}).get(field_name, "unique")
+            if op == "unique" and len(numbers) != 1:
+                raise HTTPException(422, "Ambiguous linked field")
+            result[factor] = min(numbers) if op == "min" else max(numbers) if op == "max" else math.fsum(numbers) / len(numbers)
+            continue
         value = _walk(state, field.path)
         if value is None:
             result[factor] = 0.5

@@ -17,6 +17,7 @@ from jm_hosted.entities.contracts import (
     EntityUpdate, MapIn, MapView, TimelineEvent, TimelineResponse,
 )
 from jm_hosted.entities.entity_models import canonical_state, merge_patch
+from jm_hosted.entities.relationships import Direction, admit, db_edges, memory_edges, lock_graph
 from jm_hosted.safety.entity_keys import open_sealed, read_cursor, seal, sign_cursor
 from jm_hosted.scoring.entity_factors import compile_map
 from jm_hosted.storage.entity_erasure import erase_db, erase_memory
@@ -101,10 +102,16 @@ def _entity_response(request: Request, tenant: str, row: Any) -> EntityResponse:
 
 
 def _link_response(row: Any) -> EntityLinkResponse:
+    metadata = row.get("metadata") or {}
+    if metadata.get("alg"):
+        contents = open_sealed(metadata, str(row["tenant_id"]), f"edge.{row['id']}")
+        if contents.get("edge_id") != str(row["id"]) or not isinstance(contents.get("metadata"), dict):
+            raise ValueError("Invalid sealed link metadata")
+        metadata = contents["metadata"]
     return EntityLinkResponse(
         id=UUID(str(row["id"])), source_entity_id=UUID(str(row["source_entity_id"])),
         target_entity_id=UUID(str(row["target_entity_id"])), link_type=row["link_type"],
-        confidence=row.get("confidence"), metadata=dict(row.get("metadata") or {}),
+        confidence=row.get("confidence"), metadata=metadata,
         created_at=row.get("created_at") or _now())
 
 
@@ -375,17 +382,35 @@ async def create_link(entity_id: UUID, payload: EntityLinkCreate, request: Reque
     require_role(request, {"owner"}); _allow_persistent(request, tenant)
     if entity_id == payload.target_entity_id: raise HTTPException(422, "An entity cannot link to itself")
     link_id, now = uuid4(), _now()
+    metadata = seal({"edge_id": str(link_id), "metadata": canonical_state(payload.metadata)}, tenant, f"edge.{link_id}")
     if request.app.state.store is None:
         with request.app.state.write_lock:
             source, target = _memory_entity(request, tenant, entity_id), _memory_entity(request, tenant, payload.target_entity_id)
             if source is None or target is None: raise HTTPException(404, "Entity not found")
+            async def neighbors(node: str, direction: Direction, limit: int) -> list[Any]:
+                return memory_edges(request.app.state.entity_links.values(), tenant, node, payload.link_type, direction, limit)
+            await admit(source, target, payload.link_type, neighbors)
             if any(row["tenant_id"] == tenant and row["source_entity_id"] == entity_id and row["target_entity_id"] == payload.target_entity_id and row["link_type"] == payload.link_type for row in request.app.state.entity_links.values()): raise HTTPException(409, "Entity link already exists")
-            row = {"id": link_id, "tenant_id": tenant, "source_entity_id": entity_id, "target_entity_id": payload.target_entity_id, "link_type": payload.link_type, "confidence": payload.confidence, "metadata": dict(payload.metadata), "created_at": now}; request.app.state.entity_links[link_id] = row; _append_memory_event(request, tenant, entity_id, "linked", {"link_id": str(link_id)}, "api"); return _link_response(row)
+            row = {"id": link_id, "tenant_id": tenant, "source_entity_id": entity_id, "target_entity_id": payload.target_entity_id, "link_type": payload.link_type, "confidence": payload.confidence, "metadata": metadata, "created_at": now}
+            request.app.state.entity_links[link_id] = row
+            for endpoint in (source, target):
+                endpoint["revision"] += 1
+            _append_memory_event(request, tenant, entity_id, "linked", {"link_id": str(link_id)}, "api")
+            return _link_response(row)
     async with request.app.state.store.space_write(tenant) as session:
-        if await _db_entity(session, tenant, entity_id, lock=True) is None or await _db_entity(session, tenant, payload.target_entity_id) is None: raise HTTPException(404, "Entity not found")
-        row = {"id": str(link_id), "tenant_id": tenant, "source_entity_id": str(entity_id), "target_entity_id": str(payload.target_entity_id), "link_type": payload.link_type, "confidence": payload.confidence, "metadata": payload.metadata, "created_at": now}
+        ids = [str(entity_id), str(payload.target_entity_id)]
+        await lock_graph(session, tenant)
+        records = (await session.execute(select(entities).where(entities.c.id.in_(ids), entities.c.tenant_id == tenant)
+                                         .order_by(entities.c.id).with_for_update())).mappings().all()
+        if len(records) != 2:
+            raise HTTPException(404, "Entity not found")
+        by_id = {str(r["id"]): dict(r) for r in records}
+        await admit(by_id[ids[0]], by_id[ids[1]], payload.link_type,
+                    lambda node, direction, cap: db_edges(session, tenant, node, payload.link_type, direction, cap))
+        row = {"id": str(link_id), "tenant_id": tenant, "source_entity_id": ids[0], "target_entity_id": ids[1], "link_type": payload.link_type, "confidence": payload.confidence, "metadata": metadata, "created_at": now}
         try: await session.execute(insert(entity_links).values(**row))
         except IntegrityError: raise HTTPException(409, "Entity link already exists") from None
+        await session.execute(update(entities).where(entities.c.id.in_(ids)).values(revision=entities.c.revision + 1))
         return _link_response(row)
 
 
@@ -402,6 +427,31 @@ async def list_links(entity_id: UUID, request: Request, tenant: str = Depends(te
     return [_link_response(row) for row in rows]
 
 
+@router.get("/entities/{entity_id}/links/page")
+async def page_links(entity_id: UUID, direction: Direction, relationship: str, request: Request,
+                     limit: int = Query(50, ge=1, le=100), cursor: str | None = None,
+                     tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
+    _allow_persistent(request, tenant)
+    scope = f"links/{entity_id}/{direction}/{relationship}"
+    try:
+        after = str(UUID(read_cursor(cursor, tenant=tenant, scope=scope)["after"])) if cursor else None
+    except (ValueError, KeyError):
+        raise HTTPException(422, "Invalid link cursor") from None
+    if request.app.state.store is None:
+        if _memory_entity(request, tenant, entity_id) is None:
+            raise HTTPException(404, "Entity not found")
+        rows = memory_edges(request.app.state.entity_links.values(), tenant, str(entity_id), relationship,
+                            direction, limit + 1, after)
+    else:
+        async with request.app.state.store.sessions() as session:
+            if await _db_entity(session, tenant, entity_id) is None:
+                raise HTTPException(404, "Entity not found")
+            rows = await db_edges(session, tenant, str(entity_id), relationship, direction, limit + 1, after)
+    token = sign_cursor({"scope": scope, "tenant": tenant, "after": str(rows[limit - 1]["id"])}) if len(rows) > limit else None
+    return {"items": [_link_response(r) for r in rows[:limit]], "next_cursor": token}
+
+
 @router.delete("/entities/{entity_id}/links/{link_id}", status_code=204)
 async def delete_link(entity_id: UUID, link_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> Response:
     require_role(request, {"owner"}); _allow_persistent(request, tenant)
@@ -410,11 +460,16 @@ async def delete_link(entity_id: UUID, link_id: UUID, request: Request, tenant: 
             row = request.app.state.entity_links.get(link_id)
             if row is None or row["tenant_id"] != tenant or row["source_entity_id"] != entity_id: raise HTTPException(404, "Entity link not found")
             request.app.state.entity_links.pop(link_id); _append_memory_event(request, tenant, entity_id, "unlinked", {"link_id": str(link_id)}, "api")
+            for endpoint_id in (entity_id, row["target_entity_id"]):
+                request.app.state.entities[tenant, endpoint_id]["revision"] += 1
         return Response(status_code=204)
     async with request.app.state.store.space_write(tenant) as session:
+        await lock_graph(session, tenant)
         row = (await session.execute(select(entity_links).where(entity_links.c.id == str(link_id), entity_links.c.tenant_id == tenant, entity_links.c.source_entity_id == str(entity_id)))).mappings().first()
         if row is None: raise HTTPException(404, "Entity link not found")
         await session.execute(delete(entity_links).where(entity_links.c.id == str(link_id)))
+        await session.execute(update(entities).where(entities.c.id.in_([str(entity_id), row["target_entity_id"]]))
+                              .values(revision=entities.c.revision + 1))
     return Response(status_code=204)
 
 

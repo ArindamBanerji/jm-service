@@ -4151,3 +4151,277 @@ The requested `--project cdk` Playwright selector is not defined in the reposito
 ### CDK Evidence Integrity Fix — final verification closure
 
 2026-12-12 · The integrity-fix entry above is the final handoff for this task. The regenerated policy-bearing envelopes, manifest hash `0e108bb8c09c989e62435dd22a44e0b363b2dc4218b70a824e3f73bafd791fb6`, ledger arithmetic, evidence caveats, and frontend bindings are all synchronized; no unsupported 59% transfer claim remains.
+
+## JM v2 execution plan — accelerated dispatch update
+- Date: 2026-12-12
+- Status: PASS
+- Findings fixed: common dispatch now uses targeted baselines with the mandatory `test_full_cycle_load` exclusion, EXIT verification uses filtered full suites, and every per-slot pytest check includes the exclusion where applicable.
+- Decisions made: CDK commands remain as specified by the accelerated protocol, and the isolated load test remains informational.
+- Files modified: `docs/design/jm_v2_execution_plan_v1.md`, `docs/session_state.md`
+- Files created: none
+- Migrations: none
+- mypy: not applicable; documentation-only change
+
+## JM-V2-09 — Dream Worker + Scheduling
+
+- Date: 2026-12-12
+- Status: COMPLETE
+- Scope: durable Dream rules, manual/scheduled execution, worker leases, SDK support, purge integration, and operational runbook.
+
+### Baseline
+
+- Clean pre-edit checkout baseline recorded from the prior verification stream: root `695 passed`; hosted `535 passed, 4 skipped`; CDK `92 passed`.
+- The live hosted baseline process overlapped the first schema edit and therefore observed migration `025` while the readiness test still expected `024`; it reported `526 passed, 4 skipped, 9 failed` on those readiness-dependent cases. This contaminated stream was not used as the clean baseline. Root's overlapping stream reported `694 passed, 1 deselected` after the mandatory `test_full_cycle_load` exclusion; the CDK baseline was `92 passed, 184 warnings`.
+
+### Implementation
+
+- Added reversible migration `025_entity_dream` after `024_entity_epochs`, with rule, schedule, run, item, and tenant-slot tables, active-run uniqueness, bounded checks, and indexes.
+- Added typed `stale_field_decay` and `recompute` validation/evaluation with source-time semantics, bounded outputs, full-jitter retry delays, fenced leases, idempotent item identity, cursor paging capped at 32, 45-second leases, and least-recently-served tenant admission.
+- Added manual run and schedule APIs. Free permits manual runs only; Pro/Scale permit opt-in schedules, coalesced catch-up, and downgrade deactivation. Manual requests return HTTP 202.
+- Integrated Dream into both worker branches: 15-second Dream polling, at most two claimed runs, shared tenant slots, no connection held during computation, erasure barriers, retry/terminal handling, and graceful TaskGroup shutdown behavior.
+- Added SDK Dream models/client methods, combined-app mounting, tenant/entity purge coverage, and the Dream worker runbook.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Migration head | `025_entity_dream (head)` |
+| Targeted Dream/schedule/resilience/purge suite | `21 passed, 2 skipped, 46 warnings` |
+| Root common suite | `694 passed, 1 deselected, 1390 warnings` |
+| Hosted common suite | `544 passed, 4 skipped, 1098 warnings` |
+| CDK common suite | `92 passed, 184 warnings` |
+| SDK suite | `50 passed, 100 warnings` |
+| Post-audit worker resilience | `6 passed, 12 warnings` |
+| Combined-app regression suite | `6 passed, 12 warnings` |
+| Mypy | Clean: hosted 16 changed Python files, SDK 3 changed Python files, combined app 1 changed Python file |
+| `git diff --check` | Clean; only Git line-ending/config warnings |
+
+The targeted PostgreSQL migration/integration cases were skipped because no PostgreSQL service was available in this environment; SQLite migration upgrade/downgrade and all available application verification passed. The documented local `test_full_cycle_load` was excluded from broad suites because it is hardware-sensitive; no production SLA was inferred from that exclusion.
+
+### Files changed for JM-V2-09
+
+- `combined_app.py`
+- `hosted/docs/runbook.md`
+- `hosted/jm_hosted/config.py`
+- `hosted/jm_hosted/db/migrate.py`
+- `hosted/jm_hosted/db/models.py`
+- `hosted/jm_hosted/main.py`
+- `hosted/jm_hosted/models.py`
+- `hosted/jm_hosted/routers/entity_dream.py`
+- `hosted/jm_hosted/storage/entity_dream.py`
+- `hosted/jm_hosted/storage/entity_erasure.py`
+- `hosted/jm_hosted/worker.py`
+- `hosted/migrations/versions/025_entity_dream.py`
+- `hosted/tests/test_entity_dream.py`
+- `hosted/tests/test_entity_dream_schedule.py`
+- `hosted/tests/test_operations.py`
+- `hosted/tests/test_space_lifecycle.py`
+- `hosted/tests/test_tenant_purge.py`
+- `hosted/tests/test_worker_resilience.py`
+- `sdk/README.md`
+- `sdk/src/jm_sdk/__init__.py`
+- `sdk/src/jm_sdk/client.py`
+- `sdk/src/jm_sdk/models.py`
+
+## 2026-12-13 — JM-V2-10 Relationships and NHAMCS evaluation
+
+**Status: COMPLETE for Slot 8.** Migration `026_entity_dependencies` follows `025_entity_dream` and is the single Alembic head. The migration and application changes are in the working tree. The evals page and its versioned export were updated locally.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Accelerated baseline | Hosted scoring and erasure fallback: 19 passed. CDK: 92 passed. The requested root scoring/erasure files and hosted pilot file were absent. |
+| Root exit | 695 passed, 1 deselected. The real-visit purge case was added after collection and passed in the final targeted evaluation suite. |
+| Hosted exit | 551 passed, 4 skipped. The first run had 549 passed, 4 skipped and 1 failed after rerun. The legacy migration fixture had seeded a live dependency that correctly blocked its downgrade. It now seeds the historical schema case independently of the populated purge fixture. |
+| CDK / SDK exit | 92 passed / 51 passed |
+| Informational load test | 1 passed, 25 successful batches, p95 742.6 ms. Excluded from both broad runs. |
+| Relationships and linked factors | 7 passed. Covered concurrent cardinality, bounded hierarchy, scoped cursors, both directional SQLite index plans and erasure after unlink. |
+| Erasure and migration coverage | Combined targeted run: 30 passed, 1 skipped. Explicit PostgreSQL migration integration: 1 passed against the local test database. SQLite upgrade/downgrade also passed. |
+| NHAMCS | 2 passed, including erasure using a real visit fixture. Full five-seed experiment rerun exited successfully. |
+| Sibling GAE | 1,526 passed, 1 skipped |
+| Mypy / review | Clean on 25 changed Python files (17 hosted, 4 SDK, 4 root). Reviewed modified functions and checked the regenerated artifact hashes. |
+| Whitespace | `git diff --check` passed. |
+
+### Relationships and latency
+
+Declared typed, directed edges support bounded one-hop extraction and deterministic aggregates. Cursors bind to the query scope. Metadata is sealed, both endpoints advance revisions, and receipts retain immutable edge IDs/revisions and source entity IDs/revisions. SQLite restore replay removed dependent receipts in both sparse and dense fixtures after unlinking and preserved the scoring entity. SDK local coverage includes closing and reopening the database.
+
+On a quiet local runner, 20 committed SQLite-backed HTTP scores per fixture gave p95 **136.84 ms** for one intake neighbor and **179.05 ms** for eight member neighbors. The eight-neighbor fixture measured **424.50 ms** while hosted verification was running. Deployment performance on representative PostgreSQL hardware remains unqualified.
+
+### NHAMCS results
+
+The historical diagnosis-routed protocol reproduced 721/1,500 correct (48.1%). The paired protocol joined all 1,000 visits by their source row ID and retained 722 with observed intake triage. It used one predeclared intake category, identical priors across arms within each split and verification of training visits only. Links connect each encounter to its own intake record. Five pinned splits gave 600 distinct held-out visits and 1,092 held-out predictions.
+
+| Arm | Correct / predictions | Accuracy |
+| --- | ---: | ---: |
+| Raw, direct identity, linked identity and training-selected linked map (each) | 317 / 1,092 | 29.0% |
+| Always predict discharge | 797 / 1,092 | 73.0% |
+
+The four arms agreed on every held-out prediction. Correct counts by seed were 62/220, 71/222, 65/220, 58/210 and 61/220. The selected map used urgency for all five seeds. Across the repeated folds, recall was 172/797 for discharge, 32/40 for monitor and 113/255 for escalate. The selected-minus-raw accuracy difference was 0.0 percentage points (visit-clustered 95% bootstrap interval 0.0 to 0.0). The manifests, matched metrics and local evals export preserve this flat result.
+
+### Files changed for JM-V2-10
+
+- `hosted/jm_hosted/entities/relationships.py`
+- `hosted/jm_hosted/entities/contracts.py`
+- `hosted/jm_hosted/db/models.py`
+- `hosted/jm_hosted/db/migrate.py`
+- `hosted/migrations/versions/026_entity_dependencies.py`
+- `hosted/jm_hosted/routers/entities.py`
+- `hosted/jm_hosted/routers/score.py`
+- `hosted/jm_hosted/scoring/entity_factors.py`
+- `hosted/jm_hosted/storage/entity_snapshot.py`
+- `hosted/jm_hosted/storage/flows.py`
+- `hosted/jm_hosted/storage/entity_erasure.py`
+- `hosted/tests/test_entity_links.py`
+- `hosted/tests/test_entity_linked_factors.py`
+- `hosted/tests/test_operations.py`
+- `hosted/tests/test_space_lifecycle.py`
+- `hosted/tests/test_tenant_purge.py`
+- `hosted/tests/test_hosted_operations.py`
+- `sdk/src/jm_sdk/models.py`
+- `sdk/src/jm_sdk/client.py`
+- `sdk/src/jm_sdk/local.py`
+- `sdk/tests/test_local_relationships.py`
+- `experiments/jm_v2_nhamcs.py`
+- `nhamcs_eval_v1.py`
+- `nhamcs_parser_v3.py`
+- `tests/test_jm_v2_nhamcs.py`
+- `artifacts/jm_v2/nhamcs/manifest.json`
+- `artifacts/jm_v2/nhamcs/results.json`
+- `docs/design/jm_v2_slot8_handoff.md`
+- `docs/session_state.md`
+- `../rgi-site/src/evals/index.html`
+- `../rgi-site/rgi_evals_v15.html`
+
+## RGI correction experiments — EXP-1, EXP-2 and EXP-4
+
+2026-12-13. Status: completed offline with installed GAE 0.11.0. The handoff was available in Downloads under the specified filename. The current-application arm uses a calibration-set category-majority proxy because the fixtures provide no application predictions. NHAMCS panels are visit-disjoint. The extract provides no longitudinal patient ID.
+
+**Reference.** On ten synthetic splits, the 40-case binary warm-up, five 20-case batches and 60-case panel reproduced 46.04% frozen, 48.62% binary and 51.85% explicit final macro recall. Explicit beat binary on 8/10 splits, by 3.23 pp on average (paired case bootstrap 95% interval −0.34 to +6.88). Correcting warm-up as well reproduced the 2.21 pp incremental gain. The historical synthetic sequential accuracy comparison separately reproduced +19.29 pp using the original runner. The baseline NHAMCS runs used diagnosis-derived features and evaluate a different protocol.
+
+**Implementation and audit.** Both archived expert-feedback runners and the sequential frozen/learning runners omit verified alternatives on overrides. The GLVQ ranking and the ProfileScorer fallback use positional subtraction, and the expert-feedback update counters count calls. The consolidated runner sends the action originally scored and the verified alternative, computes the sorted probability gap and counts geometry changes separately from reviews, supplied labels and unchanged calls. Hosted verification already passes a resolved action index in `hosted/jm_hosted/storage/flows.py`. The experiments use the native guarded update path. NHAMCS tests compare binary nearest-competitor attraction with repulsion alone, a class-specific missed-escalation penalty with blanket penalties, and equal-class calibration exposure with the original warm-up. Respective final recall differences were −0.08, +0.20 and −0.11 pp relative to their controls. All three paired intervals include zero.
+
+**EXP-1.** Final frozen → explicit mean macro recall was 46.04 → 51.85% synthetic, 34.30 → 33.78% NHAMCS and 94.56 → 95.31% on the independent UCI wine dataset distributed with scikit-learn. Explicit minus frozen was +5.81 pp [1.58, 10.12], −0.52 pp [−1.62, 0.51] and +0.75 pp [−1.27, 2.92], respectively. NHAMCS uses four triage/history factors and a pooled category to avoid diagnosis-count and ICD-derived features. Per-batch confusion matrices, per-action recall, paired net errors avoided per 1,000, split IDs, and classifier/proxy controls are in the JSON.
+
+**EXP-2.** S2P used dated synthetic invoices, invoice category as the prespecified pattern, supplier-disjoint calibration, and later invoices from both feedback-eligible and entirely held-out suppliers. Labels indicate simulated invoice events. The summary uses the same later invoices at 1, 5 and 10 corrections, restricted to seed/pattern groups that reached ten. At ten corrections the feedback-eligible cohort fixed 3 errors and introduced 13 across 4,453 split-case appearances (+0.22 pp error, supplier-bootstrap interval −0.21 to +0.60). Held-out suppliers had zero fixes and zero new errors across 714 appearances. Raw shorter histories are retained.
+
+**EXP-4.** At a prespecified probability gap of 0.10, minimum accuracy of 80% and maximum high-cost errors of 5% of automated cases, mean qualifying coverage on unseen cases was 3.5 → 29.8% synthetic, 0 → 0% NHAMCS, and 63.3 → 86.7% wine. Under the fixed first-factor measurement shift, the corresponding figures were 0.5 → 21.8%, 0 → 0%, and 63.2 → 88.5%. These are retrospective split-level qualifications. On NHAMCS the explicit candidate policy automated 1,494/1,500 split-case appearances, with 385 errors including 318 missed escalations, so no split qualified. Per-split errors, residual reviews, and paired coverage intervals are in the results.
+
+**Three-sentence verdict.** Explicit learning improved synthetic macro recall by 5.81 pp over frozen, while NHAMCS regressed by 0.52 pp and wine's 0.75 pp gain was uncertain. Targeting five reviews per twenty cases gave only +0.08 pp over random on synthetic (95% interval −4.32 to +4.47), with similarly inconclusive differences on NHAMCS and wine. Moving from full to five targeted reviews per twenty saved 75% of synthetic stream reviews and cost 0.62 pp of macro recall on average (targeted minus full interval −4.72 to +3.52).
+
+**Files and verification.** Created `exp_rgi_fixes_and_exps_v1.py`, `exp_rgi_experiment_results.json`, `exp_rgi_learning_curve.png`, `exp_rgi_recurrence_correction.png`, and `tests/test_rgi_experiments.py`. Updated this log. Seven focused tests passed and both new Python files passed mypy individually. The results record scorer and dataset hashes, including the adjacent S2P CSV. From the repository root in PowerShell:
+
+```powershell
+python exp_rgi_fixes_and_exps_v1.py
+python -m pytest tests/test_rgi_experiments.py -q --timeout=120
+python -m mypy exp_rgi_fixes_and_exps_v1.py --config-file pyproject.toml
+python -m mypy tests/test_rgi_experiments.py --config-file pyproject.toml
+```
+
+## RGI experiments — Round 2
+
+2026-12-13. Completed EXP-1, EXP-4, EXP-3 and EXP-2 offline, in that order, at repository HEAD `00d9229` with installed GAE 0.11.0. The two named handoffs were in the user's Downloads directory. The runner imports Round 1 and preserves its source and results. Intervals below are paired 95% bootstrap intervals with 2,000 draws. Cases are clustered across repeated seed appearances, or by target supplier for invoices. Except for the reference table (mean split macro recall), comparisons pool panel appearances. These are exploratory marginal intervals.
+
+### EXP-1 — historical and continued learning
+
+Ten synthetic seeds, 40 initial cases, five batches of 20, 60 held out. Each row starts from its own cloned checkpoint.
+
+| Initial feedback | Frozen | Continue with verdicts | Continue with verified answers | Verified minus frozen, pp |
+| --- | ---: | ---: | ---: | ---: |
+| Right/wrong | 46.04% | 48.62% | 51.85% | +5.81 [1.58, 10.12] |
+| Correct answer supplied on errors | 51.99% | 53.09% | 55.31% | +3.32 [−1.52, 8.04] |
+
+Continued correction after binary initialization is **supported**. Its benefit after corrected initialization is **inconclusive**. Verified minus continued binary feedback was +3.23 pp [−0.34, 6.88] and +2.21 pp [−1.24, 5.78], respectively.
+
+Nested histories shared the same subsequent stream and future cases within each seed. The requested sizes were 0/50/100/250/500/1,000/5,000. The last feasible size was 100 synthetic, 500 NHAMCS, 50 wine and 1,000 invoices. None could supply 5,000 historical cases plus the disjoint stream and panel. At the last feasible size, explicit minus frozen macro recall was +1.03 pp [−3.33, 5.18], −0.43 [−1.56, 0.54], +0.73 [−1.42, 2.91], and −1.28 [−2.07, 2.00], respectively. All four were **inconclusive**. At 50 synthetic history cases, running on extracted encounter-text features separately gave +9.74 pp [5.63, 13.92], noisy extracted features +4.25 [0.61, 7.90] and missing-feature imputation +4.41 [0.56, 8.10], all **supported** on templated text. The native latent-feature comparison was +2.16 [−1.46, 5.87].
+
+**NHAMCS regression.** At 500 history visits, explicit learning gained 2.53 pp in discharge recall [1.46, 3.70] and lost 3.81 pp in escalation recall [−6.88, −1.11]. It correctly identified 2/210 escalations and 0/39 monitor cases across split appearances. A claim of improved escalation recall is **contradicted**. Macro recall also trailed incremental logistic regression by 1.47 pp [−2.95, −0.17]. At history 50, individually bounding update size changed macro recall by −0.10 pp [−0.91, 0.69] vs unchanged explicit feedback, while representative replay gave +1.74 pp [0.51, 3.10]. JSON includes per-case predictions, confusion matrices, per-action comparisons and net errors avoided per 1,000.
+
+### EXP-4 — prospective shadow automation
+
+The experiment calibrated on an earlier reserved partition and locked both pooled and per-action cuts. Each arm used its own issued predictions in the hosted conservation gate and Wilson autonomy function. Held-out labels were withheld from both gates. The five accuracy targets were 80/85/90/95/99% with a 5% costly-error ceiling. No held-out case qualified for ACT on either arm before or after the simulated measurement shift. The explicit arm reached PROPOSE on 111/1,000 NHAMCS and 600/600 wine appearances. Observed operational savings and an increase in reliable ACT coverage remain **inconclusive**.
+
+At a fixed 30% selection quota, explicit minus frozen accuracy was +17.22 pp [9.23, 24.61] on synthetic before drift and +25.56 [17.26, 33.63] after (**supported**). NHAMCS gave +2.67 [−0.49, 5.89] and −0.33 [−3.07, 2.40] (**inconclusive**). Wine was tied at 100% selected accuracy. At the pooled 80% target, the explicit synthetic confidence rule selected 202/600 before drift and 238/600 after. It breached calibration limits in 2/10 and 6/10 test splits respectively. NHAMCS breached both quality and costly-error limits on one drifted split. The JSON distinguishes candidate selection, shadow ACT, referral and abstention, and includes the prospective calibration-derived 30% cut separately from the fixed-quota comparison.
+
+### EXP-3 — review budgets
+
+All five strategies ran at five budgets. Comparability required lower paired bounds within 2 pp macro and 5 pp for every action versus full review. At 25% uncertainty selection, synthetic used 65 total reviews versus 140 including initialization. Its macro contrast to random was +3.73 pp [−0.36, 7.87] (**inconclusive**). No reduced synthetic budget cleared all prespecified quality bounds. On NHAMCS, 5% uncertainty selection used 105 vs 200 reviews and met the limits (macro −0.78 pp [−1.84, 0.23], **supported** relative to this weak full-review comparator). At 25%, uncertainty trailed random on NHAMCS by 1.25 pp [−2.49, −0.03]. On wine, 25% uncertainty selection met the limits at 60 vs 118 reviews (macro −0.11 pp [−1.27, 0.93]). The JSON retains every budget, strategy, action bound and total review count.
+
+### EXP-2 — supplier/problem recurrence
+
+The 5,000 invoices contain simulated event flags. Verified expert resolutions are unavailable. Prespecified intake category defined problem type. Across five supplier splits, 59/21/18/11 seed–supplier–problem anchors reached 1/5/10/25 frozen-reference corrections. All dose summaries compare the same later invoices on the 11 anchors that reached 25. At 25, the same-supplier/same-problem cell had 364 unique invoices, three target suppliers and 1,360 paired appearances. Category learning fixed 245 errors and introduced 622 (error reduction −27.72 pp [−41.11, −0.61]). Exact-pair lookup, supplier memory and the combined arm each fixed 293 and introduced 1,064 (−56.69 pp [−62.24, −40.00]). The claim that these correction-only memories reduce repeat errors on this proxy is **contradicted**. They selectively observe frozen errors, which can produce a skewed memory of outcomes. Effects on verified real-world resolutions remain **inconclusive**. The same-supplier/different-problem cell had only one target supplier; its cluster interval is unavailable. All four transfer cells and the shorter raw histories are retained.
+
+### Reproduction and files
+
+No recorded application predictions were available. NHAMCS supports visit-level separation only. Dates for prospective clinical and wine partitions are simulated order; invoice tests use actual fixture dates. Missing and noisy synthetic views operate on the extracted features. Generated labels and workload estimates have no independent operational validation.
+
+Created `exp_rgi_round2_v1.py`, `exp_rgi_round2_results.json`, `tests/test_rgi_round2.py`, `exp_rgi_round2_learning_curve.png`, `exp_rgi_round2_risk_coverage.png`, and `exp_rgi_round2_review_efficiency.png`. Appended this entry to `docs/session_state.md`. Round 1 baseline 7 passed. Final targeted verification 16 passed (7 Round 1, 9 Round 2). Both new Python files passed mypy individually. Independent output checks confirmed source hashes, disjoint partitions, identical futures across history sizes, confusion totals, review counts, three-way shadow disposition arithmetic and frozen predictions for every invoice anchor. All three PNGs decoded. Full product suites were outside the requested accelerated verification.
+
+```powershell
+python exp_rgi_round2_v1.py
+python -m pytest tests/test_rgi_experiments.py tests/test_rgi_round2.py -q --timeout=120
+python -m mypy exp_rgi_round2_v1.py --config-file pyproject.toml
+python -m mypy tests/test_rgi_round2.py --config-file pyproject.toml
+```
+
+## JM-V3-01 — Propagation engine and rules (2026-12-13)
+
+Propagation implementation commit `1b6558f` is on `jm-v3-01-propagation`, based on `00d9229`. The eight tested source files matched the branch's Git blobs. Verification used the JM working checkout with the Slot 8 prerequisites, including its uncommitted migration 026. The isolated branch needs those prerequisites at the join. Migration 027 descends from `026_entity_dependencies`. The working checkout also contained the agent lane's 028.
+
+**Implementation.** Created `hosted/migrations/versions/027_jm_v3_propagation.py`, `hosted/jm_hosted/propagation/{__init__,schema_027,rules,router,engine,worker}.py` and `hosted/tests/test_propagation.py`. The verify hook pins rule versions, source revision, epoch, observation time and edge identities. The frozen work row and effect manifest share one budget across pages and retries. Sealed derived-field summaries provide bounded online accumulation. A later hop forwards the individual observation's contribution so it can be retracted independently. The worker and erase hooks accept the caller's transaction. All shared hosted registration and producer changes belong to the serial join.
+
+**Verification.** Targeted baseline was 28 passed with the existing entity tests at their hosted paths. Final propagation, Dream and erasure run was 36 passed, including 21 propagation cases. Coverage includes 0/4/5/10/11 targets, the 100-effect cap, cycles, a diamond, rule authorization and paging, revoked grants/rules, immutable edge identity, transaction rollback, lease loss, terminal retries, selective retraction, replay against a pre-erasure state, SQLite downgrade/re-upgrade and PostgreSQL dispatch. Per-file mypy passed for all eight Python files. Reviewed the final functions, transaction boundaries, manifests, lock order and erasure paths.
+
+**Exit suites.** Root had 699 passed, one load test deselected and four setup errors after reruns. Scenarios S25–S28 lost their PostgreSQL connections while establishing the database fixture (Windows errors 10054 and 64). The follow-up selection containing all four passed, 8 passed and 5 deselected. Hosted completed with 583 passed and 4 skipped on retry after the first pytest process hit a Windows access violation during failure reporting. CDK had 92 passed. Isolated informational load test passed with p95 436.6 ms across 25 batches.
+
+**PostgreSQL probe.** One sample per fan-out on the shared runner, including hook commit. At 0/1/4/5/10 targets the foreground executed 11/24/24/13/13 statements, took 57.1/83.9/76.3/33.2/38.6 ms and used one pool connection. Driver-reported rows were 6/16/24/11/16. Lock-statement times were 6.4/7.2/6.1/3.8/4.7 ms, first-lock-through-commit upper bounds were 56.1/83.0/75.5/32.2/37.8 ms, and commit times were 8.2/5.3/6.7/5.2/5.5 ms. These samples do not establish the design's incremental p95. The default defers nonempty work when a synchronous estimate is unavailable. At the serial join, wire the shared hooks and qualify integrated verify latency, attributed receipts and restore before enabling synchronous propagation.
+
+## JM-V3-02 — Agent registry and partitions (2026-12-13)
+
+**Status: COMPLETE.** Implemented the agent registry and credential/partition lane on the V2-10 checkout. The existing V3-01 migration 027_jm_v3_propagation.py was present in the worktree, so 028_agent_registry descends from 027_jm_v3_propagation. Alembic reports one head, 028_agent_registry. The V3-01 files were not modified.
+
+**Baseline.** The accelerated targeted baseline passed 8 tests from tests/test_entity_epochs.py and tests/test_signed_evidence.py.
+
+**Implementation.** Migration 028 adds agent_registry, agent_credentials, agent_partitions, the nullable decisions.partition_agent_id column, scoped indexes, composite registry/epoch/map foreign keys, active-name uniqueness, checkpoint counters and populated-downgrade refusal. The new jm_hosted.agents package provides typed registry contracts, credential binding and rotation, suspension and retirement, role/type/category/field checks, issuance-bound training, copy-on-first-use epoch partitions, global legacy attribution, per-agent gates and importance, cross-agent checkpoint hashes, and tenant/space/agent/epoch/map/prior-bound checkpoint MACs. The optional router covers owner registration, credential binding, self-scoped gate reads and importance reads. Shared migration head metadata and lifecycle assertions were updated from the previous V2 head to 028.
+
+**Proofs.** The final targeted agent, epoch and evidence suite passed 20 tests. The agent file contains 12 proof tests covering key rotation and suspension, scope denial, A/B/global hash separation, issuance-only training, duplicate verification, gate and importance visibility, historical replay, epoch/map rollover, MAC tampering and migration schema/round trip.
+
+**Exit verification.**
+
+| Suite | Result |
+| --- | --- |
+| Root broad suite, load excluded | 700 passed, 1 deselected. Three PostgreSQL harness setup errors were connection resets during fixture creation. |
+| Root retry of the three affected scenarios | 3 passed |
+| Hosted broad suite, load excluded | 584 passed, 4 skipped, 1 recovered retry |
+| CDK suite | 92 passed |
+| Informational full-cycle load | 1 passed |
+| Mypy | Clean on all 11 changed V3-02 Python files |
+| Alembic heads | Single head: 028_agent_registry |
+| git diff --check | Clean, with existing Git line-ending/config warnings only |
+
+**Files changed for JM-V3-02.**
+
+- hosted/migrations/versions/028_agent_registry.py
+- hosted/jm_hosted/agents/__init__.py
+- hosted/jm_hosted/agents/models.py
+- hosted/jm_hosted/agents/security.py
+- hosted/jm_hosted/agents/storage.py
+- hosted/jm_hosted/agents/router.py
+- hosted/jm_hosted/db/migrate.py
+- hosted/jm_hosted/db/models.py
+- hosted/tests/test_agent_partitions.py
+- hosted/tests/test_operations.py
+- hosted/tests/test_space_lifecycle.py
+
+## CDK-R01: Reconcile EX-1 accuracy vs attendance and fix experiment evidence
+- Date: 2026-12-13
+- Status: PASS
+- Root: 100 passed (reruns: 0; accelerated pre-change baseline 92 passed)
+- Hosted: not run; CDK-R01 scope is limited to `tests/cdk/`
+- Findings fixed: business outcome target documented; action-label accuracy separated from group attendance rate; Wilson/Newcombe 95% intervals added; $9,075 labeled MODELED ILLUSTRATION with −4.3 to +10.2 pp envelope; observed, estimated incremental, and allocated incremental revenue separated; holdout integrity and arithmetic reconciled; deterministic manifest regenerated
+- Decisions made: the existing archived fixture is preserved; the corrected envelope records absent completed-RO observations as observed revenue of zero rather than converting modeled recovery equivalents into observed revenue
+- Files modified: experiments/cdk/frontend/src/components/DealerCard.tsx, experiments/cdk/frontend/src/screens/FixedOpsScreen.tsx, docs/session_state.md
+- Files created: experiments/cdk/METRICS.md, experiments/cdk/evidence_reconciliation.py, tests/cdk/test_evidence_reconciliation.py, experiments/cdk/results/EX-1-reconciled.json, experiments/cdk/results/manifest.json
+- Migrations: none
+- mypy: clean — `experiments/cdk/evidence_reconciliation.py` and `tests/cdk/test_evidence_reconciliation.py`

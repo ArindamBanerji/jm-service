@@ -160,7 +160,8 @@ async def _cached_entity_snapshot(session: AsyncSession, request: Request, tenan
         snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id, entity_id=entity_id,
                                           category=category, config=config, provided_factors=provided_factors)
         key = EntityCacheKey(tenant, space_id, entity_id, snapshot.entity_revision, snapshot.map_revision)
-        cache.put(key, snapshot, scope_epoch=epoch)
+        if not snapshot.linked:
+            cache.put(key, snapshot, scope_epoch=epoch)
     return snapshot, (cache, key, epoch)
 
 
@@ -252,6 +253,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         entity_snapshot = None
         cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
         if payload.entity_id is not None:
+            from jm_hosted.entities.relationships import lock_graph
+            await lock_graph(session, tenant, writing=False)
             if bool(tenant_row["zdr"]):
                 raise HTTPException(403, "Persistent entities are unavailable for this tenant")
             entity_snapshot, cache_context = await _cached_entity_snapshot(
@@ -333,9 +336,14 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        if entity_snapshot and entity_snapshot.dependencies:
+            from jm_hosted.db.models import entity_dependencies
+            await session.execute(insert(entity_dependencies), [
+                dict(receipt_id=receipt, edge_id=edge, tenant_id=tenant, source_id=peer,
+                     source_revision=revision, edge_revision=1) for edge, peer, revision in entity_snapshot.dependencies])
         if payload.entity_id is not None:
             await session.execute(insert(entity_timeline).values(
-                id=str(uuid4()), entity_id=str(payload.entity_id), event_type="scored",
+                id=str(uuid4()), entity_id=str(payload.entity_id), receipt_id=receipt, event_type="scored",
                 event_data={"receipt_id": receipt, "category": payload.category},
                 source="api", created_at=now))
         plan = await initialize_month(session, tenant, now, plan=snapshot.plan, scored=1)
@@ -479,7 +487,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 applies_to_epoch=epoch_matches)
         if row["entity_id"]:
             await session.execute(insert(entity_timeline).values(
-                id=str(uuid4()), entity_id=str(row["entity_id"]), event_type="verified",
+                id=str(uuid4()), entity_id=str(row["entity_id"]), receipt_id=str(payload.receipt_id), event_type="verified",
                 event_data={"receipt_id": str(payload.receipt_id), "verdict": verdict,
                             "evidence_id": payload.evidence_id},
                 source="api", created_at=now))

@@ -21,13 +21,14 @@ from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
     entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks,
+    entity_dream_rules, entity_dream_schedules, entity_dream_runs, entity_dream_items, entity_dream_tenant_slots,
     event_binding_index, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 
 
-async def populate(store: PostgresStore) -> str:
+async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> str:
     tenant_id = await store.provision_tenant(f"{uuid4()}@example.test", False, str(uuid4()))
     key_id = await store.create_key(tenant_id, tenant_id, "scorer")
     sid, receipt, obs, hook, entity, target_entity = (str(uuid4()) for _ in range(6))
@@ -75,6 +76,26 @@ async def populate(store: PostgresStore) -> str:
             id=str(uuid4()), tenant_id=tenant_id, space_id=sid, entity_id=entity, epoch=0,
             hook_type="fixture", source_receipt_id=receipt, source_observation_id=obs,
             payload={}, applies_to_epoch=True))
+        from jm_hosted.db.models import entity_dependencies
+        if linked_dependency:
+            await session.execute(insert(entity_dependencies).values(receipt_id=receipt, edge_id=str(uuid4()),
+                tenant_id=tenant_id, source_id=target_entity, source_revision=1, edge_revision=1))
+        dream_rule = str(uuid4()); dream_run = str(uuid4())
+        await session.execute(insert(entity_dream_rules).values(
+            id=dream_rule, tenant_id=tenant_id, space_id=sid, rule_version=1, name="fixture",
+            rule_type="recompute", definition={"fields": ["state.x"]}, status="active", created_by="owner",
+            created_at=now, updated_at=now))
+        await session.execute(insert(entity_dream_schedules).values(
+            id=str(uuid4()), tenant_id=tenant_id, space_id=sid, rule_id=dream_rule,
+            interval_seconds=3600, enabled=False, revision=1, created_at=now, updated_at=now))
+        await session.execute(insert(entity_dream_runs).values(
+            id=dream_run, tenant_id=tenant_id, space_id=sid, rule_id=dream_rule, rule_version=1,
+            epoch=0, trigger="manual", status="completed", next_due_at=now, created_at=now, updated_at=now))
+        await session.execute(insert(entity_dream_items).values(
+            id=str(uuid4()), tenant_id=tenant_id, space_id=sid, run_id=dream_run, entity_id=entity,
+            rule_version=1, state="completed", attempts=1, result={"ok": True}, updated_at=now))
+        await session.execute(insert(entity_dream_tenant_slots).values(
+            tenant_id=tenant_id, last_served_at=now, updated_at=now))
     async with store.sessions.begin() as session:
         await session.execute(insert(retired_subscriptions).values(tenant_id=tenant_id, subscription_id="sub_old_" + tenant_id))
         await session.execute(insert(webhook_configs).values(id=hook, space_id=sid, url="https://example.test",

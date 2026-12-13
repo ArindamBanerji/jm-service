@@ -12,8 +12,8 @@ from ._http import _HTTP
 from .errors import JMForbiddenError, JMValidationError
 from .models import (
     Entity, EntityBatchResult, EntityConfig, EntityLink, EntityMap, EntityPage,
-    EntityPatch, EntityType, GateView, Jev, Page, Reference, Score, Space,
-    SpaceConfig, TimelinePage, Usage, Verification,
+    EntityPatch, EntityType, DreamRule, DreamRun, DreamSchedule, GateView, Jev, Page,
+    Reference, Score, Space, SpaceConfig, TimelinePage, Usage, Verification,
 )
 
 
@@ -218,6 +218,46 @@ class JMClient:
         return EntityMap.model_validate(self._http.request(
             "GET", f"/v1/spaces/{space}/entity-config"))
 
+    def create_dream_rule(self, space_id: UUID | str, name: str, rule_type: str,
+                          definition: Mapping[str, Any]) -> DreamRule:
+        space = _uuid(space_id, "space_id")
+        if rule_type not in {"stale_field_decay", "recompute"}:
+            raise _invalid("rule_type must be stale_field_decay or recompute")
+        body = {"name": _name(name, "name"), "rule_type": rule_type, "definition": dict(definition)}
+        return DreamRule.model_validate(self._http.request(
+            "POST", f"/v1/spaces/{space}/dream/rules", json=body))
+
+    def list_dream_rules(self, space_id: UUID | str) -> Page[DreamRule]:
+        space = _uuid(space_id, "space_id")
+        return Page[DreamRule].model_validate(self._http.request(
+            "GET", f"/v1/spaces/{space}/dream/rules"))
+
+    def run_dream(self, space_id: UUID | str, rule_id: UUID | str) -> DreamRun:
+        space, rule = _uuid(space_id, "space_id"), _uuid(rule_id, "rule_id")
+        return DreamRun.model_validate(self._http.request(
+            "POST", f"/v1/spaces/{space}/dream/runs", json={"rule_id": rule}))
+
+    def list_dream_runs(self, space_id: UUID | str, limit: int = 50) -> Page[DreamRun]:
+        space = _uuid(space_id, "space_id")
+        params = {"limit": _limit(limit)}
+        return Page[DreamRun].model_validate(self._http.request(
+            "GET", f"/v1/spaces/{space}/dream/runs", params=params))
+
+    def set_dream_schedule(self, space_id: UUID | str, rule_id: UUID | str,
+                           interval_seconds: int, *, enabled: bool = False) -> DreamSchedule:
+        space, rule = _uuid(space_id, "space_id"), _uuid(rule_id, "rule_id")
+        if isinstance(interval_seconds, bool) or not 60 <= interval_seconds <= 604800:
+            raise _invalid("interval_seconds must be between 60 and 604800")
+        return DreamSchedule.model_validate(self._http.request(
+            "POST", f"/v1/spaces/{space}/dream/schedules",
+            json={"rule_id": rule, "interval_seconds": interval_seconds, "enabled": enabled}))
+
+    def toggle_dream_schedule(self, space_id: UUID | str, schedule_id: UUID | str,
+                              *, enabled: bool) -> DreamSchedule:
+        space, schedule = _uuid(space_id, "space_id"), _uuid(schedule_id, "schedule_id")
+        return DreamSchedule.model_validate(self._http.request(
+            "PATCH", f"/v1/spaces/{space}/dream/schedules/{schedule}", params={"enabled": enabled}))
+
     def create_entity_config(self, entity_id: UUID | str, space_id: UUID | str,
                              factor_map: Mapping[str, str], extractor_version: int = 1) -> EntityConfig:
         entity = _uuid(entity_id, "entity_id")
@@ -257,6 +297,14 @@ class JMClient:
     def delete_entity_link(self, entity_id: UUID | str, link_id: UUID | str) -> None:
         entity, link = _uuid(entity_id, "entity_id"), _uuid(link_id, "link_id")
         self._http.request("DELETE", f"/v1/entities/{entity}/links/{link}", allow_empty=True)
+
+    def page_entity_links(self, entity_id: UUID | str, relationship: str, direction: str, *,
+                          limit: int = 50, cursor: str | None = None) -> Page[EntityLink]:
+        entity = _uuid(entity_id, "entity_id")
+        params: dict[str, Any] = {"direction": direction, "relationship": relationship, "limit": _limit(limit)}
+        if cursor:
+            params["cursor"] = cursor
+        return Page[EntityLink].model_validate(self._http.request("GET", f"/v1/entities/{entity}/links/page", params=params))
 
     def verify(self, space_id: UUID | str, receipt_id: UUID | str, evidence_id: str,
                observed_at: datetime, executed_action: str, *,

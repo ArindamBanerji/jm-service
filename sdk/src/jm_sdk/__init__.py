@@ -13,7 +13,7 @@ from .models import (
     Entity, EntityBatchResult, EntityConfig, EntityLink, EntityMap, EntityPage,
     EntityPatch, EntityType, Gate, GateView, Jev, LedgerEntry, Page, Ranked,
     Reference, Score, Space, SpaceConfig, TimelineEvent, TimelinePage, Usage,
-    Verification,
+    Verification, DreamRule, DreamRun, DreamSchedule,
 )
 
 __all__ = [
@@ -23,5 +23,6 @@ __all__ = [
     "Reference", "SpaceConfig", "Space", "Ranked", "Score", "Gate", "GateView",
     "EntityType", "Entity", "EntityPatch", "EntityPage", "TimelineEvent", "TimelinePage",
     "EntityConfig", "EntityMap", "EntityLink", "EntityBatchResult", "Verification",
-    "Jev", "Usage", "LedgerEntry", "Page", "LocalEntityStore", "EntityStore",
+    "DreamRule", "DreamRun", "DreamSchedule", "Jev", "Usage", "LedgerEntry", "Page",
+    "LocalEntityStore", "EntityStore",
 ]

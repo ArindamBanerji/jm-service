@@ -90,7 +90,15 @@ class EntityConfig(Wire):
     updated_at: AwareDatetime
 
 
+class LinkedEntity(Wire):
+    relationship: Literal["intake", "parent", "member"]
+    direction: Literal["out", "in"]
+    aggregate: Literal["unique", "mean", "min", "max"] = "unique"
+    limit: int = Field(default=1, ge=1, le=32)
+
+
 class FieldSpec(Wire):
+    linked_entity: LinkedEntity | None = None
     path: str
     kind: Literal["number", "boolean", "enum", "number_list"]
     minimum: float | None = None
@@ -198,6 +206,38 @@ class LedgerEntry(Wire):
     at: AwareDatetime
     kind: Literal["score", "verification"]
     data: Score | Verification
+
+
+class DreamRule(Wire):
+    id: UUID
+    space_id: UUID
+    name: Name
+    rule_version: int = Field(ge=1)
+    rule_type: Literal["stale_field_decay", "recompute"]
+    definition: dict[str, Any]
+    status: Literal["active", "disabled"]
+
+
+class DreamRun(Wire):
+    id: UUID
+    space_id: UUID
+    rule_id: UUID
+    rule_version: int = Field(ge=1)
+    epoch: int = Field(ge=0)
+    trigger: Literal["manual", "scheduled", "catchup"]
+    status: Literal["queued", "running", "completed", "failed", "cancelled", "skipped"]
+    scheduled_for: AwareDatetime | None = None
+    created_at: AwareDatetime | None = None
+
+
+class DreamSchedule(Wire):
+    id: UUID
+    space_id: UUID
+    rule_id: UUID
+    interval_seconds: int = Field(ge=60, le=604800)
+    enabled: bool
+    next_run_at: AwareDatetime | None = None
+    revision: int = Field(ge=1)
 
 
 T = TypeVar("T")

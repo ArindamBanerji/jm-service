@@ -123,7 +123,15 @@ class BatchOut(ImmutableWire):
     unchanged: int
 
 
+class LinkedEntity(ImmutableWire):
+    relationship: Literal["intake", "parent", "member"]
+    direction: Literal["out", "in"]
+    aggregate: Literal["unique", "mean", "min", "max"] = "unique"
+    limit: int = Field(default=1, ge=1, le=32)
+
+
 class FieldSpec(ImmutableWire):
+    linked_entity: LinkedEntity | None = None
     path: str
     kind: Literal["number", "boolean", "enum", "number_list"]
     minimum: float | None = None

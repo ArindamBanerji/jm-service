@@ -429,7 +429,7 @@ def parse_nhamcs(data_path: str, max_per_category: int = 250,
         print(f"    {reason}: {count}")
     print(f"\n  By category:")
     for cat, items in by_category.items():
-        actions = {}
+        actions: dict[str, int] = {}
         for item in items:
             a = item["physician_action"]
             actions[a] = actions.get(a, 0) + 1
@@ -449,8 +449,8 @@ def parse_nhamcs(data_path: str, max_per_category: int = 250,
     rng.shuffle(result)
 
     # Difficulty distribution
-    diff_counts = {}
-    action_counts = {}
+    diff_counts: dict[str, int] = {}
+    action_counts: dict[str, int] = {}
     for s in result:
         d = s["difficulty"]
         diff_counts[d] = diff_counts.get(d, 0) + 1
@@ -469,7 +469,7 @@ def parse_nhamcs(data_path: str, max_per_category: int = 250,
     # ESI distribution
     esis = [s["esi_level"] for s in result if s["esi_level"] is not None]
     if esis:
-        esi_dist = {}
+        esi_dist: dict[int, int] = {}
         for e in esis:
             esi_dist[e] = esi_dist.get(e, 0) + 1
         print(f"  ESI: {dict(sorted(esi_dist.items()))}")

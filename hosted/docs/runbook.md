@@ -56,6 +56,14 @@ Collect the application’s route-template telemetry. Unmatched requests use the
 
 Probe `/health` every minute. Page on three failed one-minute probes, 5xx above 2% for five minutes with at least 100 requests, or the oldest due delivery exceeding 15 minutes. Notify a tenant when 429s exceed 5% for 10 minutes. Alert the oracle owner when every previously open category closes for 30 minutes with at least 20 new labels. Inspect structured request metrics by route, plan and status; telemetry excludes payloads and secrets.
 
+## Dream worker operations
+
+Apply migration `025_entity_dream` and confirm `python -m alembic heads` reports one head before enabling the worker. Dream rules are typed `stale_field_decay` or `recompute`; rule definitions are validated at installation and never execute arbitrary code. Free tenants may submit manual runs and receive `202 Accepted`. Scheduled runs require an enabled Pro or Scale entitlement; a downgrade disables future schedule claims and coalesces missed intervals into one catch-up run after the entitlement is restored.
+
+The hosted worker polls Dream every 15 seconds, claims at most two runs per process, serves tenants in least-recently-served order, and never holds a database connection while evaluating a page. Each page contains at most 32 entity IDs. Run and item leases last 45 seconds and are fenced by a token; renew slow work at 15 seconds or let it requeue. Retry transient failures with full jitter capped at 60 seconds; the fifth failed attempt is terminal. Do not put entity IDs or rule payloads in alerts. Page on terminal Dream failures or oldest eligible work above 60 seconds for three polls.
+
+On shutdown stop admitting new Dream claims, allow up to 15 seconds for the current atomic commit, then cancel in-flight work. Partial pages roll back and resume from the last committed entity cursor. Before and during publication, check the entity erasure barrier and active epoch. `start-worker` continues to replay the independent erasure journal before starting both webhook/billing and Dream polling branches.
+
 For an incident, keep the last committed scorer active, pause model updates if the gate or database is suspect, preserve receipts and outbox rows, capture request IDs, and do not replay external callbacks until delivery IDs and signatures are reconciled. Disabled hooks cancel pending sends; dead letters are retained for investigation.
 
 The worker prunes 30-day-old logs in bounded transactions even during idle ingestion. Monitor the oldest retained time with `SELECT min(received_at) FROM log_entries`. The application log handler exposes `dropped` and `last_successful_flush` for in-process monitoring. Await `aclose()` during graceful shutdown. Synchronous `close()` schedules a drain on the owning event loop.

@@ -1,0 +1,1823 @@
+{
+  "scenario": "CDK-R02",
+  "evidence": "SIMULATED",
+  "fixture_seed": 42,
+  "input_manifest_sha256": "0e108bb8c09c989e62435dd22a44e0b363b2dc4218b70a824e3f73bafd791fb6",
+  "december_seeds": [
+    42,
+    43,
+    44
+  ],
+  "november": {
+    "bayshore": {
+      "bookings": 350,
+      "no_shows": 49
+    },
+    "ridgeline": {
+      "bookings": 350,
+      "no_shows": 49
+    }
+  },
+  "rows": [
+    {
+      "bookings": 350,
+      "shows": 300,
+      "workflow_shows": 300,
+      "group_attendance_rate": 0.8571428571428571,
+      "attendance_ci95": [
+        0.8165995843102674,
+        0.8899315294637269
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/bayshore",
+      "policy": "leave_alone",
+      "case_ids_sha256": "08925f11fe5ca56172d0f1cef7db01d78b115121291a01b4bb09fdfeb4e37fc6",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": -0.0028571428571428914,
+      "simulated_completed_ro_cents": 10734714,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.316445,
+        "days_since_last_visit": 0.072406,
+        "service_value": 0.055265,
+        "time_slot_risk": 0.024653,
+        "prior_show_rate": 0.003889,
+        "confirmation_status": 0.003333
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.12824699999999997,
+        "days_since_last_visit": 0.058702,
+        "service_value": 0.053207000000000004,
+        "time_slot_risk": 0.015579,
+        "prior_show_rate": -0.0012919999999999997,
+        "confirmation_status": -0.050535
+      },
+      "review_updates": 87,
+      "panel_size": 100,
+      "changed_recommendations": 52,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> leave_alone": 51,
+        "offer_better_slot -> offer_better_slot": 46,
+        "extra_confirm -> extra_confirm": 2,
+        "leave_alone -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 300,
+      "workflow_shows": 300,
+      "group_attendance_rate": 0.8571428571428571,
+      "attendance_ci95": [
+        0.8165995843102674,
+        0.8899315294637269
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.010856440716407817
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        1044.9324189542524
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.07333194515345953,
+          0.07333194515345953
+        ],
+        "modeled_incremental_usd": [
+          -7058.19972102048,
+          7058.19972102048
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/bayshore",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "08925f11fe5ca56172d0f1cef7db01d78b115121291a01b4bb09fdfeb4e37fc6",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": -0.0028571428571428914,
+      "simulated_completed_ro_cents": 10734714,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.316445,
+        "days_since_last_visit": 0.072406,
+        "service_value": 0.055265,
+        "time_slot_risk": 0.024653,
+        "prior_show_rate": 0.003889,
+        "confirmation_status": 0.003333
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.12824699999999997,
+        "days_since_last_visit": 0.058702,
+        "service_value": 0.053207000000000004,
+        "time_slot_risk": 0.015579,
+        "prior_show_rate": -0.0012919999999999997,
+        "confirmation_status": -0.050535
+      },
+      "review_updates": 0,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 97,
+        "extra_confirm -> extra_confirm": 2,
+        "leave_alone -> leave_alone": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 346,
+      "workflow_shows": 300,
+      "group_attendance_rate": 0.9885714285714285,
+      "attendance_ci95": [
+        0.9709876402615107,
+        0.9955469233813135
+      ],
+      "additional_shows": 46,
+      "attendance_change": 0.13142857142857142,
+      "attendance_change_ci95": [
+        0.09999932166585371,
+        0.17086056891938403
+      ],
+      "modeled_incremental_usd": 12650,
+      "modeled_incremental_usd_ci95": [
+        9624.934710338419,
+        16445.329758490712
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.08105611079778385,
+          0.1789473390710461
+        ],
+        "modeled_incremental_usd": [
+          7801.650664286696,
+          17223.681385588185
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/bayshore",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "08925f11fe5ca56172d0f1cef7db01d78b115121291a01b4bb09fdfeb4e37fc6",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": 0.12857142857142856,
+      "simulated_completed_ro_cents": 12590630,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "service_value": 0.188275,
+        "confirmation_status": 0.179913,
+        "prior_show_rate": 0.133189,
+        "days_since_last_visit": 0.115116,
+        "appointment_lead_time": 0.097013,
+        "time_slot_risk": 0.016049
+      },
+      "factor_importance_shift": {
+        "service_value": 0.186217,
+        "confirmation_status": 0.126045,
+        "prior_show_rate": 0.128008,
+        "days_since_last_visit": 0.101412,
+        "appointment_lead_time": -0.091185,
+        "time_slot_risk": 0.006975
+      },
+      "review_updates": 242,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 97,
+        "extra_confirm -> extra_confirm": 2,
+        "leave_alone -> leave_alone": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 342,
+      "workflow_shows": 300,
+      "group_attendance_rate": 0.9771428571428571,
+      "attendance_ci95": [
+        0.9555521643370591,
+        0.9883734036649973
+      ],
+      "additional_shows": 42,
+      "attendance_change": 0.12,
+      "attendance_change_ci95": [
+        0.09001592597897981,
+        0.1582349689654901
+      ],
+      "modeled_incremental_usd": 11550,
+      "modeled_incremental_usd_ci95": [
+        8664.032875476807,
+        15230.115762928423
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.06562063487333225,
+          0.1717738193547299
+        ],
+        "modeled_incremental_usd": [
+          6315.986106558229,
+          16533.230112892754
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/bayshore",
+      "policy": "rgi",
+      "case_ids_sha256": "08925f11fe5ca56172d0f1cef7db01d78b115121291a01b4bb09fdfeb4e37fc6",
+      "executed_actions": {
+        "offer_better_slot": 339,
+        "extra_confirm": 5,
+        "leave_alone": 6
+      },
+      "change_from_november": 0.1171428571428571,
+      "simulated_completed_ro_cents": 12442349,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.379581,
+        "confirmation_status": 0.309942,
+        "prior_show_rate": 0.113426,
+        "days_since_last_visit": 0.112257,
+        "service_value": 0.088109,
+        "time_slot_risk": 0.010794
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.191383,
+        "confirmation_status": 0.256074,
+        "prior_show_rate": 0.108245,
+        "days_since_last_visit": 0.098553,
+        "service_value": 0.086051,
+        "time_slot_risk": 0.0017199999999999993
+      },
+      "review_updates": 236,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 97,
+        "extra_confirm -> extra_confirm": 2,
+        "leave_alone -> leave_alone": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 307,
+      "workflow_shows": 307,
+      "group_attendance_rate": 0.8771428571428571,
+      "attendance_ci95": [
+        0.8386000630807968,
+        0.9074967930645412
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/bayshore",
+      "policy": "leave_alone",
+      "case_ids_sha256": "f82a716c3ea479e534e4b30c3d923d28f06fa8522f3e52a779276e8c56ef0164",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": 0.017142857142857126,
+      "simulated_completed_ro_cents": 10603396,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.300301,
+        "confirmation_status": 0.095447,
+        "days_since_last_visit": 0.02701,
+        "service_value": 0.024486,
+        "prior_show_rate": 0.019695,
+        "time_slot_risk": 0.009264
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.11210299999999998,
+        "confirmation_status": 0.041579000000000005,
+        "days_since_last_visit": 0.013306,
+        "service_value": 0.022428,
+        "prior_show_rate": 0.014514,
+        "time_slot_risk": 0.0001899999999999992
+      },
+      "review_updates": 75,
+      "panel_size": 100,
+      "changed_recommendations": 48,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> leave_alone": 48,
+        "leave_alone -> leave_alone": 3,
+        "offer_better_slot -> offer_better_slot": 49
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 307,
+      "workflow_shows": 307,
+      "group_attendance_rate": 0.8771428571428571,
+      "attendance_ci95": [
+        0.8386000630807968,
+        0.9074967930645412
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.010856440716407817
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        1044.9324189542524
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.06889672998374441,
+          0.06889672998374441
+        ],
+        "modeled_incremental_usd": [
+          -6631.310260935399,
+          6631.310260935399
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/bayshore",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "f82a716c3ea479e534e4b30c3d923d28f06fa8522f3e52a779276e8c56ef0164",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": 0.017142857142857126,
+      "simulated_completed_ro_cents": 10603396,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.300301,
+        "confirmation_status": 0.095447,
+        "days_since_last_visit": 0.02701,
+        "service_value": 0.024486,
+        "prior_show_rate": 0.019695,
+        "time_slot_risk": 0.009264
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.11210299999999998,
+        "confirmation_status": 0.041579000000000005,
+        "days_since_last_visit": 0.013306,
+        "service_value": 0.022428,
+        "prior_show_rate": 0.014514,
+        "time_slot_risk": 0.0001899999999999992
+      },
+      "review_updates": 4,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 97,
+        "leave_alone -> leave_alone": 3
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 344,
+      "workflow_shows": 307,
+      "group_attendance_rate": 0.9828571428571429,
+      "attendance_ci95": [
+        0.9631098729756703,
+        0.9921201928467701
+      ],
+      "additional_shows": 37,
+      "attendance_change": 0.10571428571428572,
+      "attendance_change_ci95": [
+        0.0776733519941101,
+        0.14231629839940005
+      ],
+      "modeled_incremental_usd": 10175,
+      "modeled_incremental_usd_ci95": [
+        7476.060129433097,
+        13697.943720942254
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.05561307991112907,
+          0.1535201297659733
+        ],
+        "modeled_incremental_usd": [
+          5352.758941446173,
+          14776.31248997493
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/bayshore",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "f82a716c3ea479e534e4b30c3d923d28f06fa8522f3e52a779276e8c56ef0164",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": 0.12285714285714289,
+      "simulated_completed_ro_cents": 11893985,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "service_value": 0.140153,
+        "days_since_last_visit": 0.132996,
+        "confirmation_status": 0.118702,
+        "appointment_lead_time": 0.075484,
+        "time_slot_risk": 0.031999,
+        "prior_show_rate": 0.00969
+      },
+      "factor_importance_shift": {
+        "service_value": 0.138095,
+        "days_since_last_visit": 0.11929200000000001,
+        "confirmation_status": 0.064834,
+        "appointment_lead_time": -0.11271400000000001,
+        "time_slot_risk": 0.022925,
+        "prior_show_rate": 0.004509000000000001
+      },
+      "review_updates": 259,
+      "panel_size": 100,
+      "changed_recommendations": 6,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 93,
+        "leave_alone -> offer_better_slot": 2,
+        "leave_alone -> leave_alone": 1,
+        "offer_better_slot -> leave_alone": 2,
+        "offer_better_slot -> extra_confirm": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 341,
+      "workflow_shows": 307,
+      "group_attendance_rate": 0.9742857142857143,
+      "attendance_ci95": [
+        0.9518595116718913,
+        0.9864138074199733
+      ],
+      "additional_shows": 34,
+      "attendance_change": 0.09714285714285714,
+      "attendance_change_ci95": [
+        0.07035069098188111,
+        0.13268221268105318
+      ],
+      "modeled_incremental_usd": 9350,
+      "modeled_incremental_usd_ci95": [
+        6771.254007006057,
+        12770.662970551368
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.04436271860735008,
+          0.1478137443391765
+        ],
+        "modeled_incremental_usd": [
+          4269.911665957446,
+          14227.072892645736
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/bayshore",
+      "policy": "rgi",
+      "case_ids_sha256": "f82a716c3ea479e534e4b30c3d923d28f06fa8522f3e52a779276e8c56ef0164",
+      "executed_actions": {
+        "offer_better_slot": 340,
+        "extra_confirm": 7,
+        "leave_alone": 3
+      },
+      "change_from_november": 0.11428571428571432,
+      "simulated_completed_ro_cents": 11784716,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.138634,
+        "days_since_last_visit": 0.110186,
+        "service_value": 0.103738,
+        "time_slot_risk": 0.034505,
+        "confirmation_status": 0.022809,
+        "prior_show_rate": 0.018736
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": -0.049564,
+        "days_since_last_visit": 0.09648200000000001,
+        "service_value": 0.10167999999999999,
+        "time_slot_risk": 0.025431000000000002,
+        "confirmation_status": -0.031059,
+        "prior_show_rate": 0.013555
+      },
+      "review_updates": 251,
+      "panel_size": 100,
+      "changed_recommendations": 8,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 91,
+        "leave_alone -> offer_better_slot": 2,
+        "offer_better_slot -> leave_alone": 4,
+        "leave_alone -> leave_alone": 1,
+        "offer_better_slot -> extra_confirm": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 291,
+      "workflow_shows": 291,
+      "group_attendance_rate": 0.8314285714285714,
+      "attendance_ci95": [
+        0.7886573321238065,
+        0.8670035414584601
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/bayshore",
+      "policy": "leave_alone",
+      "case_ids_sha256": "bfdb36059d9b1f74ac8aa8612a95a1d8bada45a5f1a622976969dd6dcd33b7e6",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": -0.02857142857142858,
+      "simulated_completed_ro_cents": 10385739,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.285983,
+        "confirmation_status": 0.039897,
+        "prior_show_rate": 0.024647,
+        "service_value": 0.023108,
+        "days_since_last_visit": 0.010842,
+        "time_slot_risk": 0.007748
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.09778499999999998,
+        "confirmation_status": -0.013970999999999997,
+        "prior_show_rate": 0.019465999999999997,
+        "service_value": 0.02105,
+        "days_since_last_visit": -0.002862,
+        "time_slot_risk": -0.0013260000000000008
+      },
+      "review_updates": 92,
+      "panel_size": 100,
+      "changed_recommendations": 50,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> leave_alone": 48,
+        "offer_better_slot -> offer_better_slot": 42,
+        "leave_alone -> leave_alone": 6,
+        "leave_alone -> extra_confirm": 2,
+        "extra_confirm -> extra_confirm": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 293,
+      "workflow_shows": 291,
+      "group_attendance_rate": 0.8371428571428572,
+      "attendance_ci95": [
+        0.794836775482356,
+        0.8721285959202949
+      ],
+      "additional_shows": 2,
+      "attendance_change": 0.005714285714285714,
+      "attendance_change_ci95": [
+        0.0015684645371749906,
+        0.020592473999616737
+      ],
+      "modeled_incremental_usd": 550,
+      "modeled_incremental_usd_ci95": [
+        150.96471170309286,
+        1982.025622463111
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.07216676597610416,
+          0.08347126379648839
+        ],
+        "modeled_incremental_usd": [
+          -6946.051225200025,
+          8034.109140412008
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/bayshore",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "bfdb36059d9b1f74ac8aa8612a95a1d8bada45a5f1a622976969dd6dcd33b7e6",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": -0.022857142857142798,
+      "simulated_completed_ro_cents": 10476395,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.301625,
+        "confirmation_status": 0.054188,
+        "service_value": 0.03049,
+        "prior_show_rate": 0.029659,
+        "days_since_last_visit": 0.017426,
+        "time_slot_risk": 0.006876
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.11342699999999997,
+        "confirmation_status": 0.00032000000000000084,
+        "service_value": 0.028432,
+        "prior_show_rate": 0.024478,
+        "days_since_last_visit": 0.0037220000000000013,
+        "time_slot_risk": -0.0021980000000000003
+      },
+      "review_updates": 0,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 90,
+        "leave_alone -> leave_alone": 8,
+        "extra_confirm -> extra_confirm": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 344,
+      "workflow_shows": 291,
+      "group_attendance_rate": 0.9828571428571429,
+      "attendance_ci95": [
+        0.9631098729756703,
+        0.9921201928467701
+      ],
+      "additional_shows": 53,
+      "attendance_change": 0.15142857142857144,
+      "attendance_change_ci95": [
+        0.117671492758245,
+        0.19275414019833642
+      ],
+      "modeled_incremental_usd": 14575,
+      "modeled_incremental_usd_ci95": [
+        11325.88117798108,
+        18552.58599408988
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.09610633151721015,
+          0.2034628607229636
+        ],
+        "modeled_incremental_usd": [
+          9250.234408531478,
+          19583.300344585245
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/bayshore",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "bfdb36059d9b1f74ac8aa8612a95a1d8bada45a5f1a622976969dd6dcd33b7e6",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": 0.12285714285714289,
+      "simulated_completed_ro_cents": 12158197,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.182235,
+        "service_value": 0.101113,
+        "confirmation_status": 0.065407,
+        "days_since_last_visit": 0.030968,
+        "time_slot_risk": 0.026798,
+        "prior_show_rate": 0.022287
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": -0.005962999999999996,
+        "service_value": 0.09905499999999999,
+        "confirmation_status": 0.011539000000000008,
+        "days_since_last_visit": 0.017264,
+        "time_slot_risk": 0.017723999999999997,
+        "prior_show_rate": 0.017106000000000003
+      },
+      "review_updates": 250,
+      "panel_size": 100,
+      "changed_recommendations": 5,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 88,
+        "leave_alone -> offer_better_slot": 3,
+        "offer_better_slot -> extra_confirm": 1,
+        "leave_alone -> leave_alone": 5,
+        "extra_confirm -> extra_confirm": 2,
+        "offer_better_slot -> leave_alone": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 339,
+      "workflow_shows": 291,
+      "group_attendance_rate": 0.9685714285714285,
+      "attendance_ci95": [
+        0.9446069990206366,
+        0.982361822250844
+      ],
+      "additional_shows": 48,
+      "attendance_change": 0.13714285714285715,
+      "attendance_change_ci95": [
+        0.10502374213886578,
+        0.1771406462667559
+      ],
+      "modeled_incremental_usd": 13200,
+      "modeled_incremental_usd_ci95": [
+        10108.535180865832,
+        17049.787203175256
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.07760345756217646,
+          0.1937044901270375
+        ],
+        "modeled_incremental_usd": [
+          7469.3327903594845,
+          18644.057174727357
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/bayshore",
+      "policy": "rgi",
+      "case_ids_sha256": "bfdb36059d9b1f74ac8aa8612a95a1d8bada45a5f1a622976969dd6dcd33b7e6",
+      "executed_actions": {
+        "offer_better_slot": 339,
+        "extra_confirm": 7,
+        "leave_alone": 4
+      },
+      "change_from_november": 0.10857142857142854,
+      "simulated_completed_ro_cents": 12082865,
+      "factor_association_november": {
+        "appointment_lead_time": 0.188198,
+        "confirmation_status": 0.053868,
+        "days_since_last_visit": 0.013704,
+        "time_slot_risk": 0.009074,
+        "prior_show_rate": 0.005181,
+        "service_value": 0.002058
+      },
+      "factor_association_december": {
+        "appointment_lead_time": 0.409663,
+        "prior_show_rate": 0.100831,
+        "service_value": 0.09962,
+        "time_slot_risk": 0.058322,
+        "confirmation_status": 0.042907,
+        "days_since_last_visit": 0.007617
+      },
+      "factor_importance_shift": {
+        "appointment_lead_time": 0.221465,
+        "prior_show_rate": 0.09565,
+        "service_value": 0.097562,
+        "time_slot_risk": 0.049248,
+        "confirmation_status": -0.010960999999999999,
+        "days_since_last_visit": -0.0060869999999999995
+      },
+      "review_updates": 240,
+      "panel_size": 100,
+      "changed_recommendations": 5,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "offer_better_slot -> offer_better_slot": 88,
+        "leave_alone -> offer_better_slot": 3,
+        "offer_better_slot -> extra_confirm": 1,
+        "leave_alone -> leave_alone": 5,
+        "extra_confirm -> extra_confirm": 2,
+        "offer_better_slot -> leave_alone": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 305,
+      "workflow_shows": 305,
+      "group_attendance_rate": 0.8714285714285714,
+      "attendance_ci95": [
+        0.8322874243048269,
+        0.9025049340201273
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/ridgeline",
+      "policy": "leave_alone",
+      "case_ids_sha256": "c740962721bf4d2ce3cbf2091556fd0c0cb797c3cc51609496b5367e2e82a780",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": 0.011428571428571455,
+      "simulated_completed_ro_cents": 10272889,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.484153,
+        "days_since_last_visit": 0.096385,
+        "prior_show_rate": 0.046454,
+        "service_value": 0.020339,
+        "appointment_lead_time": 0.012726,
+        "time_slot_risk": 0.002639
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.056767999999999985,
+        "days_since_last_visit": -0.004976000000000008,
+        "prior_show_rate": 0.028332000000000003,
+        "service_value": 0.013010999999999998,
+        "appointment_lead_time": 0.003962,
+        "time_slot_risk": -0.009231
+      },
+      "review_updates": 223,
+      "panel_size": 100,
+      "changed_recommendations": 5,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 77,
+        "extra_confirm -> extra_confirm": 17,
+        "extra_confirm -> leave_alone": 3,
+        "leave_alone -> extra_confirm": 2,
+        "offer_better_slot -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 343,
+      "workflow_shows": 305,
+      "group_attendance_rate": 0.98,
+      "attendance_ci95": [
+        0.9592988563864814,
+        0.990278960525767
+      ],
+      "additional_shows": 38,
+      "attendance_change": 0.10857142857142857,
+      "attendance_change_ci95": [
+        0.08012867774013566,
+        0.14551322156356644
+      ],
+      "modeled_incremental_usd": 10450,
+      "modeled_incremental_usd_ci95": [
+        7712.385232488056,
+        14005.647575493269
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.056793922366354055,
+          0.1579915362209401
+        ],
+        "modeled_incremental_usd": [
+          5466.415027761577,
+          15206.685361265483
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/ridgeline",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "c740962721bf4d2ce3cbf2091556fd0c0cb797c3cc51609496b5367e2e82a780",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": 0.12,
+      "simulated_completed_ro_cents": 11456086,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.294461,
+        "service_value": 0.101049,
+        "days_since_last_visit": 0.08738,
+        "prior_show_rate": 0.051458,
+        "time_slot_risk": 0.007962,
+        "appointment_lead_time": 0.005053
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.13292400000000004,
+        "service_value": 0.093721,
+        "days_since_last_visit": -0.013981000000000007,
+        "prior_show_rate": 0.033336,
+        "time_slot_risk": -0.003908,
+        "appointment_lead_time": -0.003710999999999999
+      },
+      "review_updates": 127,
+      "panel_size": 100,
+      "changed_recommendations": 11,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 69,
+        "extra_confirm -> extra_confirm": 19,
+        "leave_alone -> extra_confirm": 10,
+        "extra_confirm -> offer_better_slot": 1,
+        "offer_better_slot -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 305,
+      "workflow_shows": 305,
+      "group_attendance_rate": 0.8714285714285714,
+      "attendance_ci95": [
+        0.8322874243048269,
+        0.9025049340201273
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.010856440716407817
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        1044.9324189542524
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.07021750971530039,
+          0.07021750971530039
+        ],
+        "modeled_incremental_usd": [
+          -6758.435310097662,
+          6758.435310097662
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/ridgeline",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "c740962721bf4d2ce3cbf2091556fd0c0cb797c3cc51609496b5367e2e82a780",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": 0.011428571428571455,
+      "simulated_completed_ro_cents": 10272889,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.484153,
+        "days_since_last_visit": 0.096385,
+        "prior_show_rate": 0.046454,
+        "service_value": 0.020339,
+        "appointment_lead_time": 0.012726,
+        "time_slot_risk": 0.002639
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.056767999999999985,
+        "days_since_last_visit": -0.004976000000000008,
+        "prior_show_rate": 0.028332000000000003,
+        "service_value": 0.013010999999999998,
+        "appointment_lead_time": 0.003962,
+        "time_slot_risk": -0.009231
+      },
+      "review_updates": 0,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 79,
+        "extra_confirm -> extra_confirm": 20,
+        "offer_better_slot -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 337,
+      "workflow_shows": 305,
+      "group_attendance_rate": 0.9628571428571429,
+      "attendance_ci95": [
+        0.9374971622174597,
+        0.9781671612336369
+      ],
+      "additional_shows": 32,
+      "attendance_change": 0.09142857142857143,
+      "attendance_change_ci95": [
+        0.06550777509699679,
+        0.1262206307455536
+      ],
+      "modeled_incremental_usd": 8800,
+      "modeled_incremental_usd_ci95": [
+        6305.123353085941,
+        12148.735709259532
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.03499222819733239,
+          0.14587973692880996
+        ],
+        "modeled_incremental_usd": [
+          3368.0019639932425,
+          14040.924679397958
+        ]
+      },
+      "seed": 42,
+      "store": "pacific/ridgeline",
+      "policy": "rgi",
+      "case_ids_sha256": "c740962721bf4d2ce3cbf2091556fd0c0cb797c3cc51609496b5367e2e82a780",
+      "executed_actions": {
+        "leave_alone": 261,
+        "offer_better_slot": 2,
+        "extra_confirm": 87
+      },
+      "change_from_november": 0.10285714285714287,
+      "simulated_completed_ro_cents": 11302825,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.299703,
+        "prior_show_rate": 0.164601,
+        "days_since_last_visit": 0.117749,
+        "appointment_lead_time": 0.027969,
+        "time_slot_risk": 0.01232,
+        "service_value": 0.007356
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.12768200000000002,
+        "prior_show_rate": 0.146479,
+        "days_since_last_visit": 0.016388,
+        "appointment_lead_time": 0.019205,
+        "time_slot_risk": 0.000449999999999999,
+        "service_value": 2.799999999999938e-05
+      },
+      "review_updates": 310,
+      "panel_size": 100,
+      "changed_recommendations": 5,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 77,
+        "extra_confirm -> extra_confirm": 17,
+        "extra_confirm -> leave_alone": 2,
+        "extra_confirm -> offer_better_slot": 1,
+        "leave_alone -> extra_confirm": 2,
+        "offer_better_slot -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 298,
+      "workflow_shows": 298,
+      "group_attendance_rate": 0.8514285714285714,
+      "attendance_ci95": [
+        0.8103591292872876,
+        0.8848674866663229
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/ridgeline",
+      "policy": "leave_alone",
+      "case_ids_sha256": "b0c62601b19f166f25d22f08745abc6def24a19d1abba59231c5198139971240",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": -0.008571428571428563,
+      "simulated_completed_ro_cents": 11092949,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.48832,
+        "service_value": 0.076339,
+        "appointment_lead_time": 0.062967,
+        "days_since_last_visit": 0.043078,
+        "prior_show_rate": 0.012035,
+        "time_slot_risk": 0.002535
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.06093499999999996,
+        "service_value": 0.069011,
+        "appointment_lead_time": 0.054202999999999994,
+        "days_since_last_visit": -0.05828300000000001,
+        "prior_show_rate": -0.006086999999999999,
+        "time_slot_risk": -0.009335
+      },
+      "review_updates": 231,
+      "panel_size": 100,
+      "changed_recommendations": 8,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 74,
+        "extra_confirm -> leave_alone": 7,
+        "extra_confirm -> extra_confirm": 17,
+        "offer_better_slot -> offer_better_slot": 1,
+        "leave_alone -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 343,
+      "workflow_shows": 298,
+      "group_attendance_rate": 0.98,
+      "attendance_ci95": [
+        0.9592988563864814,
+        0.990278960525767
+      ],
+      "additional_shows": 45,
+      "attendance_change": 0.12857142857142856,
+      "attendance_change_ci95": [
+        0.09749506597987273,
+        0.16771257569517306
+      ],
+      "modeled_incremental_usd": 12375,
+      "modeled_incremental_usd_ci95": [
+        9383.90010056275,
+        16142.335410660407
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.07443136972015851,
+          0.17991983123847943
+        ],
+        "modeled_incremental_usd": [
+          7164.019335565256,
+          17317.283756703644
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/ridgeline",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "b0c62601b19f166f25d22f08745abc6def24a19d1abba59231c5198139971240",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": 0.12,
+      "simulated_completed_ro_cents": 12516368,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.389213,
+        "appointment_lead_time": 0.05724,
+        "days_since_last_visit": 0.04334,
+        "service_value": 0.016307,
+        "prior_show_rate": 0.009961,
+        "time_slot_risk": 0.002632
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.03817200000000004,
+        "appointment_lead_time": 0.048476,
+        "days_since_last_visit": -0.05802100000000001,
+        "service_value": 0.008978999999999997,
+        "prior_show_rate": -0.008161,
+        "time_slot_risk": -0.009238
+      },
+      "review_updates": 118,
+      "panel_size": 100,
+      "changed_recommendations": 14,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 63,
+        "extra_confirm -> extra_confirm": 22,
+        "offer_better_slot -> offer_better_slot": 1,
+        "leave_alone -> extra_confirm": 12,
+        "extra_confirm -> offer_better_slot": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 299,
+      "workflow_shows": 298,
+      "group_attendance_rate": 0.8542857142857143,
+      "attendance_ci95": [
+        0.8134770008387473,
+        0.8874018640250552
+      ],
+      "additional_shows": 1,
+      "attendance_change": 0.002857142857142857,
+      "attendance_change_ci95": [
+        0.0005045340416373594,
+        0.01600415558496241
+      ],
+      "modeled_incremental_usd": 275,
+      "modeled_incremental_usd_ci95": [
+        48.561401507595846,
+        1540.399975052632
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.07139048582757557,
+          0.07704273473776757
+        ],
+        "modeled_incremental_usd": [
+          -6871.334260904149,
+          7415.363218510129
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/ridgeline",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "b0c62601b19f166f25d22f08745abc6def24a19d1abba59231c5198139971240",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": -0.005714285714285672,
+      "simulated_completed_ro_cents": 11121275,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.50059,
+        "service_value": 0.074589,
+        "appointment_lead_time": 0.064728,
+        "days_since_last_visit": 0.043273,
+        "prior_show_rate": 0.012017,
+        "time_slot_risk": 0.003068
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.07320499999999996,
+        "service_value": 0.067261,
+        "appointment_lead_time": 0.05596399999999999,
+        "days_since_last_visit": -0.05808800000000001,
+        "prior_show_rate": -0.006104999999999999,
+        "time_slot_risk": -0.008802
+      },
+      "review_updates": 0,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 75,
+        "extra_confirm -> extra_confirm": 24,
+        "offer_better_slot -> offer_better_slot": 1
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 333,
+      "workflow_shows": 298,
+      "group_attendance_rate": 0.9514285714285714,
+      "attendance_ci95": [
+        0.9235990923914438,
+        0.969456235418885
+      ],
+      "additional_shows": 35,
+      "attendance_change": 0.1,
+      "attendance_change_ci95": [
+        0.07278409670846361,
+        0.13590105586466264
+      ],
+      "modeled_incremental_usd": 9625,
+      "modeled_incremental_usd_ci95": [
+        7005.469308189622,
+        13080.476626973777
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.03873160572512091,
+          0.15909710613159744
+        ],
+        "modeled_incremental_usd": [
+          3727.9170510428876,
+          15313.096465166253
+        ]
+      },
+      "seed": 43,
+      "store": "pacific/ridgeline",
+      "policy": "rgi",
+      "case_ids_sha256": "b0c62601b19f166f25d22f08745abc6def24a19d1abba59231c5198139971240",
+      "executed_actions": {
+        "leave_alone": 277,
+        "extra_confirm": 72,
+        "offer_better_slot": 1
+      },
+      "change_from_november": 0.09142857142857141,
+      "simulated_completed_ro_cents": 12118860,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.356739,
+        "appointment_lead_time": 0.060867,
+        "service_value": 0.038763,
+        "prior_show_rate": 0.017032,
+        "days_since_last_visit": 0.015592,
+        "time_slot_risk": 0.007449
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.07064600000000004,
+        "appointment_lead_time": 0.052103,
+        "service_value": 0.031435,
+        "prior_show_rate": -0.0010900000000000007,
+        "days_since_last_visit": -0.08576900000000001,
+        "time_slot_risk": -0.0044210000000000005
+      },
+      "review_updates": 303,
+      "panel_size": 100,
+      "changed_recommendations": 12,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 68,
+        "extra_confirm -> leave_alone": 4,
+        "extra_confirm -> extra_confirm": 19,
+        "offer_better_slot -> offer_better_slot": 1,
+        "leave_alone -> offer_better_slot": 1,
+        "extra_confirm -> offer_better_slot": 1,
+        "leave_alone -> extra_confirm": 6
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 302,
+      "workflow_shows": 302,
+      "group_attendance_rate": 0.8628571428571429,
+      "attendance_ci95": [
+        0.822859353733244,
+        0.8949762578611342
+      ],
+      "additional_shows": 0,
+      "attendance_change": 0.0,
+      "attendance_change_ci95": [
+        0.0,
+        0.0
+      ],
+      "modeled_incremental_usd": 0,
+      "modeled_incremental_usd_ci95": [
+        0.0,
+        0.0
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.0,
+          0.0
+        ],
+        "modeled_incremental_usd": [
+          0.0,
+          0.0
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/ridgeline",
+      "policy": "leave_alone",
+      "case_ids_sha256": "d1c412580be4e99778b756334d8dc92c703e9119ae0eb220ea3d0e65cad215df",
+      "executed_actions": {
+        "leave_alone": 350
+      },
+      "change_from_november": 0.0028571428571428914,
+      "simulated_completed_ro_cents": 11048241,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.495861,
+        "prior_show_rate": 0.050269,
+        "days_since_last_visit": 0.047666,
+        "service_value": 0.044743,
+        "appointment_lead_time": 0.027851,
+        "time_slot_risk": 0.009345
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.06847599999999998,
+        "prior_show_rate": 0.032147,
+        "days_since_last_visit": -0.05369500000000001,
+        "service_value": 0.037415,
+        "appointment_lead_time": 0.019087,
+        "time_slot_risk": -0.002525000000000001
+      },
+      "review_updates": 231,
+      "panel_size": 100,
+      "changed_recommendations": 7,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 72,
+        "extra_confirm -> leave_alone": 7,
+        "extra_confirm -> extra_confirm": 19,
+        "offer_better_slot -> offer_better_slot": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 342,
+      "workflow_shows": 302,
+      "group_attendance_rate": 0.9771428571428571,
+      "attendance_ci95": [
+        0.9555521643370591,
+        0.9883734036649973
+      ],
+      "additional_shows": 40,
+      "attendance_change": 0.11428571428571428,
+      "attendance_change_ci95": [
+        0.08505953822555015,
+        0.15188685889853587
+      ],
+      "modeled_incremental_usd": 11000,
+      "modeled_incremental_usd_ci95": [
+        8186.980554209202,
+        14619.110168984078
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.06057590647592492,
+          0.16551404993175323
+        ],
+        "modeled_incremental_usd": [
+          5830.430998307774,
+          15930.727305931248
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/ridgeline",
+      "policy": "extra_confirm",
+      "case_ids_sha256": "d1c412580be4e99778b756334d8dc92c703e9119ae0eb220ea3d0e65cad215df",
+      "executed_actions": {
+        "extra_confirm": 350
+      },
+      "change_from_november": 0.1171428571428571,
+      "simulated_completed_ro_cents": 12318703,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.309942,
+        "service_value": 0.128773,
+        "days_since_last_visit": 0.11464,
+        "appointment_lead_time": 0.053582,
+        "prior_show_rate": 0.011343,
+        "time_slot_risk": 0.006913
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.11744300000000002,
+        "service_value": 0.121445,
+        "days_since_last_visit": 0.013279,
+        "appointment_lead_time": 0.044818,
+        "prior_show_rate": -0.006778999999999999,
+        "time_slot_risk": -0.0049570000000000005
+      },
+      "review_updates": 119,
+      "panel_size": 100,
+      "changed_recommendations": 9,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 63,
+        "leave_alone -> extra_confirm": 9,
+        "extra_confirm -> extra_confirm": 26,
+        "offer_better_slot -> offer_better_slot": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 305,
+      "workflow_shows": 302,
+      "group_attendance_rate": 0.8714285714285714,
+      "attendance_ci95": [
+        0.8322874243048269,
+        0.9025049340201273
+      ],
+      "additional_shows": 3,
+      "attendance_change": 0.008571428571428572,
+      "attendance_change_ci95": [
+        0.0029192565898732183,
+        0.02489393085711046
+      ],
+      "modeled_incremental_usd": 825,
+      "modeled_incremental_usd_ci95": [
+        280.9784467752973,
+        2396.040844996882
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          -0.06268883355630728,
+          0.07964558028688329
+        ],
+        "modeled_incremental_usd": [
+          -6033.800229794575,
+          7665.887102612517
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/ridgeline",
+      "policy": "offer_better_slot",
+      "case_ids_sha256": "d1c412580be4e99778b756334d8dc92c703e9119ae0eb220ea3d0e65cad215df",
+      "executed_actions": {
+        "offer_better_slot": 350
+      },
+      "change_from_november": 0.011428571428571455,
+      "simulated_completed_ro_cents": 11154464,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.538798,
+        "prior_show_rate": 0.050279,
+        "days_since_last_visit": 0.046787,
+        "service_value": 0.046278,
+        "appointment_lead_time": 0.030978,
+        "time_slot_risk": 0.011291
+      },
+      "factor_importance_shift": {
+        "confirmation_status": 0.11141299999999998,
+        "prior_show_rate": 0.032157,
+        "days_since_last_visit": -0.054574000000000004,
+        "service_value": 0.03895,
+        "appointment_lead_time": 0.022213999999999998,
+        "time_slot_risk": -0.0005789999999999997
+      },
+      "review_updates": 0,
+      "panel_size": 100,
+      "changed_recommendations": 0,
+      "recommendation_changed": false,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 72,
+        "extra_confirm -> extra_confirm": 26,
+        "offer_better_slot -> offer_better_slot": 2
+      }
+    },
+    {
+      "bookings": 350,
+      "shows": 333,
+      "workflow_shows": 302,
+      "group_attendance_rate": 0.9514285714285714,
+      "attendance_ci95": [
+        0.9235990923914438,
+        0.969456235418885
+      ],
+      "additional_shows": 31,
+      "attendance_change": 0.08857142857142856,
+      "attendance_change_ci95": [
+        0.06309891089065377,
+        0.12297724604170464
+      ],
+      "modeled_incremental_usd": 8525,
+      "modeled_incremental_usd_ci95": [
+        6073.270173225425,
+        11836.559931514072
+      ],
+      "r01_marginal_wilson_envelope": {
+        "attendance_change": [
+          0.02862283453030956,
+          0.146596881685641
+        ],
+        "modeled_incremental_usd": [
+          2754.9478235422953,
+          14109.949862242947
+        ]
+      },
+      "seed": 44,
+      "store": "pacific/ridgeline",
+      "policy": "rgi",
+      "case_ids_sha256": "d1c412580be4e99778b756334d8dc92c703e9119ae0eb220ea3d0e65cad215df",
+      "executed_actions": {
+        "extra_confirm": 74,
+        "leave_alone": 275,
+        "offer_better_slot": 1
+      },
+      "change_from_november": 0.09142857142857141,
+      "simulated_completed_ro_cents": 11990215,
+      "factor_association_november": {
+        "confirmation_status": 0.427385,
+        "days_since_last_visit": 0.101361,
+        "prior_show_rate": 0.018122,
+        "time_slot_risk": 0.01187,
+        "appointment_lead_time": 0.008764,
+        "service_value": 0.007328
+      },
+      "factor_association_december": {
+        "confirmation_status": 0.318318,
+        "prior_show_rate": 0.066134,
+        "service_value": 0.064891,
+        "days_since_last_visit": 0.056716,
+        "time_slot_risk": 0.004936,
+        "appointment_lead_time": 0.001902
+      },
+      "factor_importance_shift": {
+        "confirmation_status": -0.10906700000000003,
+        "prior_show_rate": 0.048012,
+        "service_value": 0.057563,
+        "days_since_last_visit": -0.044645000000000004,
+        "time_slot_risk": -0.006934,
+        "appointment_lead_time": -0.006861999999999999
+      },
+      "review_updates": 305,
+      "panel_size": 100,
+      "changed_recommendations": 6,
+      "recommendation_changed": true,
+      "panel_transitions": {
+        "leave_alone -> leave_alone": 70,
+        "leave_alone -> extra_confirm": 2,
+        "extra_confirm -> leave_alone": 4,
+        "extra_confirm -> extra_confirm": 22,
+        "offer_better_slot -> offer_better_slot": 2
+      }
+    }
+  ],
+  "financial_basis": {
+    "label": "MODELED ILLUSTRATION",
+    "usd_per_additional_show": 275
+  },
+  "intervals": "95% Wilson score, conditional on the simulator and frozen policy. Paired attendance lift uses rescued visits / all visits; self-comparison is exact."
+}

@@ -199,5 +199,60 @@ class EntityHook(Wire):
     applies_to_epoch: bool
 
 
+DreamRuleType = Literal["stale_field_decay", "recompute"]
+DreamStatus = Literal["queued", "running", "completed", "failed", "cancelled", "skipped"]
+
+
+class DreamRuleCreate(Wire):
+    name: Name
+    rule_type: DreamRuleType
+    definition: dict[str, Any]
+
+
+class DreamRule(Wire):
+    id: UUID
+    space_id: UUID
+    name: Name
+    rule_version: int = Field(ge=1)
+    rule_type: DreamRuleType
+    definition: dict[str, Any]
+    status: Literal["active", "disabled"]
+
+
+class DreamRunCreate(Wire):
+    rule_id: UUID
+
+
+class DreamRun(Wire):
+    id: UUID
+    space_id: UUID
+    rule_id: UUID
+    rule_version: int = Field(ge=1)
+    epoch: int = Field(ge=0)
+    trigger: Literal["manual", "scheduled", "catchup"]
+    status: DreamStatus
+    scheduled_for: AwareDatetime | None = None
+    created_at: AwareDatetime | None = None
+
+
+class DreamScheduleCreate(Wire):
+    rule_id: UUID
+    interval_seconds: int = Field(ge=60, le=604800)
+    enabled: bool = False
+
+
+class DreamSchedule(Wire):
+    id: UUID
+    space_id: UUID
+    rule_id: UUID
+    interval_seconds: int = Field(ge=60, le=604800)
+    enabled: bool
+    next_run_at: AwareDatetime | None = None
+    revision: int = Field(ge=1)
+
+
 EpochPage = Page[Epoch]
 EntityHookPage = Page[EntityHook]
+DreamRulePage = Page[DreamRule]
+DreamRunPage = Page[DreamRun]
+DreamSchedulePage = Page[DreamSchedule]

@@ -81,6 +81,7 @@ decisions = Table("decisions", metadata,
     Column("category", Text, nullable=False), Column("factors", json_type),
     Column("entity_id", uuid_type),
     Column("agent_id", uuid_type),
+    Column("partition_agent_id", uuid_type),
     Column("entity_snapshot", json_type),
     Column("entity_map_revision", BigInteger),
     Column("epoch", Integer, nullable=False, server_default=text("0")),
@@ -162,6 +163,16 @@ entity_links = Table("entity_links", metadata,
 Index("entity_links_source_page", entity_links.c.source_entity_id, entity_links.c.id)
 Index("entity_links_target_page", entity_links.c.target_entity_id, entity_links.c.id)
 Index("entity_links_tenant_page", entity_links.c.tenant_id, entity_links.c.id)
+Index("edge_out_typed", entity_links.c.tenant_id, entity_links.c.source_entity_id, entity_links.c.link_type, entity_links.c.id)
+Index("edge_in_typed", entity_links.c.tenant_id, entity_links.c.target_entity_id, entity_links.c.link_type, entity_links.c.id)
+entity_dependencies = Table("entity_dependencies", metadata,
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="CASCADE"), primary_key=True),
+    Column("edge_id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id"), nullable=False),
+    Column("source_id", uuid_type, ForeignKey("entities.id"), nullable=False),
+    Column("source_revision", BigInteger, nullable=False),
+    Column("edge_revision", BigInteger, nullable=False))
+Index("dependency_subject", entity_dependencies.c.tenant_id, entity_dependencies.c.source_id, entity_dependencies.c.receipt_id)
 
 entity_config = Table("entity_config", metadata,
     Column("id", uuid_type, primary_key=True),
@@ -217,6 +228,81 @@ entity_hooks = Table("entity_hooks", metadata,
     UniqueConstraint("space_id", "source_receipt_id", "hook_type", name="uq_entity_hook_receipt_type"))
 Index("entity_hooks_entity_page", entity_hooks.c.entity_id, entity_hooks.c.created_at, entity_hooks.c.id)
 Index("entity_hooks_space_epoch", entity_hooks.c.space_id, entity_hooks.c.epoch, entity_hooks.c.id)
+entity_dream_rules = Table("entity_dream_rules", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("rule_version", Integer, nullable=False), Column("name", Text, nullable=False),
+    Column("rule_type", Text, nullable=False), Column("definition", json_type, nullable=False),
+    Column("status", Text, nullable=False, server_default=text("'active'")),
+    Column("created_by", Text, nullable=False, server_default=text("'owner'")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("space_id", "name", "rule_version", name="uq_dream_rule_version"),
+    CheckConstraint("rule_type IN ('stale_field_decay','recompute')", name="ck_dream_rule_type"),
+    CheckConstraint("status IN ('active','disabled')", name="ck_dream_rule_status"),
+    CheckConstraint("rule_version>0", name="ck_dream_rule_version_positive"))
+Index("dream_rules_space_status", entity_dream_rules.c.space_id, entity_dream_rules.c.status,
+      entity_dream_rules.c.name, entity_dream_rules.c.rule_version)
+entity_dream_schedules = Table("entity_dream_schedules", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("rule_id", uuid_type, ForeignKey("entity_dream_rules.id", ondelete="CASCADE"), nullable=False),
+    Column("interval_seconds", Integer, nullable=False), Column("enabled", Boolean, nullable=False, server_default=text("false")),
+    Column("next_run_at", timestamp), Column("last_scheduled_for", timestamp),
+    Column("revision", BigInteger, nullable=False, server_default=text("1")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("space_id", "rule_id", name="uq_dream_schedule_rule"),
+    CheckConstraint("interval_seconds>=60 AND interval_seconds<=604800", name="ck_dream_schedule_interval"),
+    CheckConstraint("revision>0", name="ck_dream_schedule_revision"))
+Index("dream_schedule_due", entity_dream_schedules.c.enabled, entity_dream_schedules.c.next_run_at,
+      entity_dream_schedules.c.id)
+entity_dream_runs = Table("entity_dream_runs", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("rule_id", uuid_type, ForeignKey("entity_dream_rules.id", ondelete="CASCADE"), nullable=False),
+    Column("rule_version", Integer, nullable=False), Column("epoch", Integer, nullable=False),
+    Column("trigger", Text, nullable=False), Column("scheduled_for", timestamp),
+    Column("status", Text, nullable=False, server_default=text("'queued'")),
+    Column("next_due_at", timestamp, nullable=False, server_default=func.now()),
+    Column("cursor_entity_id", uuid_type), Column("lease_until", timestamp), Column("lease_token", Text),
+    Column("worker_id", Text), Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("last_error", Text), Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()), Column("completed_at", timestamp),
+    UniqueConstraint("space_id", "id", name="uq_dream_run_space_id"),
+    CheckConstraint("trigger IN ('manual','scheduled','catchup')", name="ck_dream_run_trigger"),
+    CheckConstraint("status IN ('queued','running','completed','failed','cancelled','skipped')", name="ck_dream_run_status"),
+    CheckConstraint("attempts>=0", name="ck_dream_run_attempts"))
+Index("dream_runs_due", entity_dream_runs.c.status, entity_dream_runs.c.next_due_at,
+      entity_dream_runs.c.tenant_id, entity_dream_runs.c.id)
+Index("dream_runs_active_unique", entity_dream_runs.c.space_id, entity_dream_runs.c.epoch,
+      entity_dream_runs.c.rule_version, unique=True,
+      postgresql_where=entity_dream_runs.c.status.in_(("queued", "running")),
+      sqlite_where=entity_dream_runs.c.status.in_(("queued", "running")))
+entity_dream_items = Table("entity_dream_items", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("run_id", uuid_type, ForeignKey("entity_dream_runs.id", ondelete="CASCADE"), nullable=False),
+    Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("rule_version", Integer, nullable=False), Column("state", Text, nullable=False, server_default=text("'queued'")),
+    Column("attempts", Integer, nullable=False, server_default=text("0")), Column("lease_until", timestamp),
+    Column("lease_token", Text), Column("source_revision", BigInteger), Column("source_watermark", timestamp),
+    Column("result", json_type), Column("error_code", Text), Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    UniqueConstraint("run_id", "entity_id", "rule_version", name="uq_dream_item_identity"),
+    CheckConstraint("state IN ('queued','running','completed','failed','cancelled','skipped')", name="ck_dream_item_state"),
+    CheckConstraint("attempts>=0", name="ck_dream_item_attempts"))
+Index("dream_items_run_page", entity_dream_items.c.run_id, entity_dream_items.c.entity_id)
+Index("dream_items_expired_lease", entity_dream_items.c.lease_until, entity_dream_items.c.id)
+entity_dream_tenant_slots = Table("entity_dream_tenant_slots", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True),
+    Column("lease_until", timestamp), Column("lease_token", Text), Column("worker_id", Text),
+    Column("last_served_at", timestamp), Column("updated_at", timestamp, nullable=False, server_default=func.now()))
+Index("dream_tenant_slots_fairness", entity_dream_tenant_slots.c.last_served_at,
+      entity_dream_tenant_slots.c.tenant_id)
 entity_write_windows = Table("entity_write_windows", metadata,
     Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True),
     Column("minute", timestamp, primary_key=True), Column("used", Integer, nullable=False, server_default=text("0")),

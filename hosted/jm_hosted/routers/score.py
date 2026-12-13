@@ -17,7 +17,8 @@ from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.gate import autonomy, category_gate
 from jm_hosted.storage import flows
 from jm_hosted.routers.entities import _append_memory_event, _memory_entity
-from jm_hosted.storage.entity_snapshot import build_snapshot
+from jm_hosted.storage.entity_snapshot import build_snapshot, linked_specs
+from jm_hosted.entities.relationships import memory_edges, endpoints
 router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
@@ -31,6 +32,11 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
         except ScoreLimitExceeded as exc:
             prefix = request.url.path.partition("/v1/")[0]
             return JSONResponse(status_code=429, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
+    with request.app.state.write_lock:
+        return _score_memory(space_id, payload, request, tenant, idempotency_key)
+
+
+def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: str, idempotency_key: UUID) -> Score:
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")
@@ -42,7 +48,13 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
         if entity is None:
             raise HTTPException(404, "Entity not found")
         map_row = request.app.state.entity_maps.get((tenant, space_id))
-        snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=payload.entity_id,
+        peers = {}
+        for name, spec in linked_specs(map_row["definition"] if map_row else None, entity["entity_type"], payload.category).items():
+            _, end = endpoints(spec["direction"])
+            edges = memory_edges(request.app.state.entity_links.values(), tenant, str(payload.entity_id),
+                                 spec["relationship"], spec["direction"], spec["limit"] + 1)
+            peers[name] = [(e, _memory_entity(request, tenant, e[end])) for e in edges]
+        snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=payload.entity_id, peers=peers,
                                   category=payload.category, config=space.config, row=entity,
                                   provided_factors=payload.factors,
                                   map_definition=map_row.get("definition") if map_row else None,

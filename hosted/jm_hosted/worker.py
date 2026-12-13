@@ -17,7 +17,16 @@ from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.exc import DataError, IntegrityError
 
 from jm_hosted.billing.paddle import PaddleGateway, process_event
-from jm_hosted.db.models import billing_events, deliveries, decisions, observations, log_entries, pending_billing, spaces, public_rate_windows, rate_windows, webhook_configs
+from jm_hosted.db.models import (billing_events, deliveries, decisions, observations, log_entries,
+    pending_billing, spaces, public_rate_windows, rate_windows, webhook_configs,
+    entities, entity_dream_rules, entity_dream_runs, entity_dream_schedules, entity_dream_items,
+    entity_dream_tenant_slots, entity_epochs)
+from jm_hosted.billing.metering import current_plan
+from jm_hosted.storage.entity_dream import (
+    MAX_ATTEMPTS, PAGE_SIZE, DreamLeaseLost, claim_item, claim_runs, commit_item, enqueue_run,
+    evaluate_rule, page_entities, retry_delay,
+)
+from jm_hosted.safety.entity_keys import open_sealed
 from jm_hosted.safety.hook_keys import configured_keys, unwrap
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.webhook_destination import public_destination
@@ -83,6 +92,115 @@ async def _billing_tick(store: PostgresStore, gateway: PaddleGateway | None) -> 
 async def run_once(store: PostgresStore, gateway: PaddleGateway | None = None) -> None:
     await _billing_tick(store, gateway)
     await deliver_due(store)
+
+
+async def _schedule_dream_runs(store: PostgresStore, *, now: datetime) -> int:
+    """Materialize at most one coalesced run per due schedule."""
+    created = 0
+    async with store.sessions.begin() as session:
+        schedules = list((await session.execute(select(entity_dream_schedules).where(
+            entity_dream_schedules.c.enabled.is_(True), entity_dream_schedules.c.next_run_at.is_not(None),
+            entity_dream_schedules.c.next_run_at <= now).order_by(
+                entity_dream_schedules.c.next_run_at, entity_dream_schedules.c.tenant_id,
+                entity_dream_schedules.c.id).limit(16).with_for_update(skip_locked=True))).mappings())
+        for schedule in schedules:
+            plan = await current_plan(session, str(schedule["tenant_id"]), now)
+            rule = (await session.execute(select(entity_dream_rules).where(
+                entity_dream_rules.c.id == schedule["rule_id"], entity_dream_rules.c.status == "active"))).mappings().first()
+            if plan not in {"pro", "scale"} or rule is None:
+                # A downgrade disables future claims. Existing manual runs remain durable.
+                await session.execute(update(entity_dream_schedules).where(
+                    entity_dream_schedules.c.id == schedule["id"]).values(enabled=False, next_run_at=None,
+                                                                          revision=entity_dream_schedules.c.revision + 1,
+                                                                          updated_at=now))
+                continue
+            epoch = int((await session.scalar(select(entity_epochs.c.epoch).where(
+                entity_epochs.c.space_id == schedule["space_id"], entity_epochs.c.state == "active"
+            ).order_by(entity_epochs.c.epoch.desc()).limit(1))) or 0)
+            await enqueue_run(session, tenant_id=str(schedule["tenant_id"]), space_id=str(schedule["space_id"]),
+                              rule=dict(rule), epoch=epoch, trigger="catchup" if schedule["last_scheduled_for"] else "scheduled",
+                              scheduled_for=schedule["next_run_at"], now=now)
+            created += 1
+            # Coalesce all missed intervals into this one admitted run.
+            await session.execute(update(entity_dream_schedules).where(
+                entity_dream_schedules.c.id == schedule["id"]).values(
+                    last_scheduled_for=schedule["next_run_at"], next_run_at=now + timedelta(seconds=int(schedule["interval_seconds"])),
+                    updated_at=now))
+    return created
+
+
+def _entity_payload(row: dict[str, Any], tenant: str) -> dict[str, Any]:
+    state = row.get("state") or {}
+    if isinstance(state, dict) and state.get("alg"):
+        state = open_sealed(state, tenant, "entity.state")
+    return {**row, "state": state}
+
+
+async def _process_dream_run(store: PostgresStore, run: dict[str, Any], *, now: datetime) -> None:
+    """Claim one bounded item, compute outside SQL, and publish by CAS."""
+    async with store.sessions.begin() as session:
+        rows = await page_entities(session, run, limit=PAGE_SIZE)
+        if not rows:
+            await session.execute(update(entity_dream_runs).where(
+                entity_dream_runs.c.id == run["id"], entity_dream_runs.c.lease_token == run["lease_token"],
+                entity_dream_runs.c.lease_until > now).values(status="completed", lease_until=None,
+                    lease_token=None, completed_at=now, updated_at=now))
+            await session.execute(update(entity_dream_tenant_slots).where(
+                entity_dream_tenant_slots.c.tenant_id == run["tenant_id"],
+                entity_dream_tenant_slots.c.lease_token == run["lease_token"]).values(lease_until=None, lease_token=None,
+                                                                                        updated_at=now))
+            return
+        entity = rows[0]
+        rule = (await session.execute(select(entity_dream_rules).where(
+            entity_dream_rules.c.id == run["rule_id"], entity_dream_rules.c.rule_version == run["rule_version"]))).mappings().one()
+        item = await claim_item(session, run=run, entity_id=str(entity["id"]),
+                                source_revision=int(entity["revision"]) if entity.get("revision") is not None else None,
+                                source_watermark=entity.get("updated_at"), now=now)
+    if item["state"] == "completed":
+        return
+    if await store.entity_barrier_active(str(run["space_id"]), str(entity["id"])):
+        async with store.sessions.begin() as session:
+            await session.execute(update(entity_dream_items).where(entity_dream_items.c.id == item["id"]).values(
+                state="cancelled", lease_until=None, lease_token=None, error_code="erasure_fence"))
+        return
+    try:
+        result = evaluate_rule(str(rule["rule_type"]), rule["definition"],
+                               _entity_payload(entity, str(run["tenant_id"])), now=now,
+                               source_watermark=entity.get("updated_at"))
+        async with store.sessions.begin() as session:
+            await commit_item(session, run_id=str(run["id"]), item_id=str(item["id"]),
+                              lease_token=str(run["lease_token"]), entity_id=str(entity["id"]), result=result,
+                              next_cursor=str(entity["id"]), now=now)
+    except DreamLeaseLost:
+        logging.getLogger(__name__).info("Dream lease lost before publish", extra={"run_id": str(run["id"])})
+    except (ValueError, TypeError, KeyError) as exc:
+        attempts = int(item.get("attempts") or 1)
+        terminal = attempts >= MAX_ATTEMPTS
+        async with store.sessions.begin() as session:
+            await session.execute(update(entity_dream_items).where(
+                entity_dream_items.c.id == item["id"], entity_dream_items.c.lease_token == run["lease_token"]
+            ).values(state="failed" if terminal else "queued", error_code=type(exc).__name__,
+                     lease_until=None, lease_token=None))
+            await session.execute(update(entity_dream_runs).where(
+                entity_dream_runs.c.id == run["id"], entity_dream_runs.c.lease_token == run["lease_token"]
+            ).values(status="failed" if terminal else "queued",
+                     next_due_at=now + timedelta(seconds=retry_delay(attempts)),
+                     lease_until=None, lease_token=None, last_error=type(exc).__name__, updated_at=now))
+            await session.execute(update(entity_dream_tenant_slots).where(
+                entity_dream_tenant_slots.c.tenant_id == run["tenant_id"],
+                entity_dream_tenant_slots.c.lease_token == run["lease_token"]).values(
+                    lease_until=None, lease_token=None, updated_at=now))
+
+
+async def dream_tick(store: PostgresStore, *, worker_id: str = "worker", now: datetime | None = None) -> int:
+    """Run one Dream scheduling/claim pass; safe to call from both worker branches."""
+    current = now or datetime.now(timezone.utc)
+    await _schedule_dream_runs(store, now=current)
+    async with store.sessions.begin() as session:
+        runs = await claim_runs(session, worker_id=worker_id, now=current)
+    for run in runs[:2]:
+        await _process_dream_run(store, run, now=current)
+    return len(runs)
 
 
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=30),
@@ -209,8 +327,21 @@ async def main() -> None:
     store = PostgresStore(url, role="worker") if url.startswith("postgres") else PostgresStore(url)
     try:
         gateway = PaddleGateway() if not no_egress() and os.environ.get("PADDLE_API_KEY") else None
+        async def tick() -> None:
+            await run_once(store, gateway)
+            engine = getattr(store, "engine", None)
+            dialect_name = getattr(getattr(engine, "dialect", None), "name", None)
+            if isinstance(dialect_name, str) and os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
+                await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
         if not sending:
-            await _poll(lambda: run_once(store, gateway), 60)
+            engine = getattr(store, "engine", None)
+            dialect_name = getattr(getattr(engine, "dialect", None), "name", None)
+            if isinstance(dialect_name, str) and os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
+                async with asyncio.TaskGroup() as group:
+                    group.create_task(_poll(lambda: run_once(store, gateway), 60))
+                    group.create_task(_poll(lambda: dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker")), 15))
+            else:
+                await _poll(tick, 60)
             return
         # Connections target a pinned IP while TLS and Host identify the original domain.
         # Two distinct domains can share that IP, so never recycle a TLS session between sends.
@@ -220,6 +351,8 @@ async def main() -> None:
                 group.create_task(_poll(lambda: _billing_tick(store, gateway), 60))
                 for _ in range(4):
                     group.create_task(_poll(lambda: deliver_due(store, client=client), 1))
+                if os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
+                    group.create_task(_poll(lambda: dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker")), 15))
     finally:
         await store.close()
 

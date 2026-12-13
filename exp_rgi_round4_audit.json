@@ -1,0 +1,64 @@
+{
+  "command": "python audit_v4.py",
+  "cwd": "jm-service",
+  "started_utc": "2026-12-13T10:38:31.895655+00:00",
+  "finished_utc": "2026-12-13T10:39:02.113544+00:00",
+  "python": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "versions": {
+    "numpy": "1.26.4",
+    "scikit-learn": "1.9.1",
+    "graph-attention-engine": "0.11.0"
+  },
+  "scorer_sha256": "1c804ec9d7db87b5ca2124af5a0b516d241755f00b1c83a2b4b8d410c845a790",
+  "archive_sha256": "aa35fb917e8c5f38347c2203f540b43fbff1ab180777adc62c279d0618dc41c9",
+  "audit_sha256": "a3d86a4a85b604e9de56b6c9bd33414941f822c3628812e3ab80cb5afe9102d4",
+  "handoff_sha256": "672d1cb99d36dc2cb2ed17963d1fd63b6ac2baa3ead913d2ee2a050abba6f9db",
+  "note_sha256": "7bb172dd23629f57c7245593d3c57c736051160d5df58857549e8b37f0dfc48d",
+  "archive_input_hashes": {
+    "wine_arrays": "932e4c8989193eda69030e5c75b38d139ce21007b590879bf12176a16ca0eaad",
+    "exp_rgi_experiment_results.json": "ec4c1bfde1e3e611e82c5af202dcd050d1919f426a53ec0e5175754ed5fb4ab7",
+    "exp_rgi_fixes_and_exps_v1.py": "76605fceb1f7ca8fd3b3edb115fb7cdecc23324d6bbb653aed623596a801edbc",
+    "exp_rgi_round2_v1.py": "89a03de426e41f361021a9fe5c95456986ae1b379a5191f6dfff7ef377362e5e",
+    "gate.py": "0d21884c01d3cdfef7427bec36f1bcd4ee91825de4a538fc04d18b484e262135",
+    "profile_scorer.py": "1c804ec9d7db87b5ca2124af5a0b516d241755f00b1c83a2b4b8d410c845a790",
+    "glvq_scorer.py": "a58f7bae1b51bba3d566b24efb4e15599a07e2ceb1698c549db109ad5383c3ce",
+    "synthetic_clinical_200.json": "b8d55bb1cf942324fd4895d8461012808e157a106c3d5be6e8ea4b8167e33904",
+    "nhamcs_clinical_1000.json": "bf93360c27af16da4936fd8eb0ff303e36d9a53b8787d32dc09ef0ade8c14e05",
+    "synthetic_invoices_5k.csv": "2b0ffab992ce6dedb1ca126ef592c19cb8e424d77fb0d15f065a6b70fd911f44",
+    "exp_rgi_round3_v1.py": "19f9806cb12a74891af6f6c002e4115d04429f95ce2a79ab283a955aceb2d829",
+    "rgi_round2_initialization_check.py": "ecf38d8eb7d42b047f1c37e29066670b5e9f82aa250e3234c2ba0948ff34cb01",
+    "test_rgi_round3.py": "13d000508acddd4c1b522155588ca4bcf68ee386db23f4188fae61741e34014c",
+    "exp_rgi_round2_results.json": "d25e57d87ae8052d9dedc56d5db0117216052ba157aee6a41bfe0e25580763fc"
+  },
+  "exit_code": 0,
+  "matched_fresh": 3200,
+  "matched_delayed": 14000,
+  "fixed_rule_wins": {
+    "frozen": 98,
+    "binary": 87
+  },
+  "seed_protocol": {
+    "original": 73192,
+    "stress_samples": [
+      80000,
+      80099
+    ],
+    "fixed_rule": 17013,
+    "varied_rule": [
+      90000,
+      90099
+    ],
+    "delayed_original": [
+      63200,
+      63204
+    ],
+    "delayed_replication": [
+      94000,
+      94029
+    ]
+  },
+  "stdout": "means/explicit minus history/frozen macro pp 9.198 95% CI [ 4.763 13.39 ] fixed/new 53 19\nmeans/explicit minus history/explicit macro pp 0.106 95% CI [-4.373  4.544] fixed/new 38 39\nmeans/explicit minus means/frozen macro pp 3.704 95% CI [1.529 5.987] fixed/new 16 2\nmeans/explicit minus means/binary macro pp 1.986 95% CI [0.071 4.032] fixed/new 11 3\nhistory/explicit minus history/frozen macro pp 9.092 95% CI [ 4.047 14.371] fixed/new 68 33\nOriginal cohort verified {'history/frozen': [63.61701279370592, 258], 'history/binary': [73.46555552072174, 295], 'history/explicit': [72.70925737621346, 293], 'means/frozen': [69.11074361427872, 278], 'means/binary': [70.8292407377622, 284], 'means/explicit': [72.81484872730843, 292], 'means/stream_mean': [71.83975347194772, 288], 'means/pull_only': [74.29296123540729, 297]}\nVary rule False\nhistory/frozen mean macro and correct per 400 [ 58.459 235.35 ]\nhistory/binary mean macro and correct per 400 [ 63.222 253.93 ]\nhistory/explicit mean macro and correct per 400 [ 65.933 264.72 ]\nmeans/frozen mean macro and correct per 400 [ 61.38 246.62]\nmeans/binary mean macro and correct per 400 [ 62.952 252.96 ]\nmeans/explicit mean macro and correct per 400 [ 63.787 256.38 ]\nmeans/stream_mean mean macro and correct per 400 [ 67.198 269.8  ]\nmeans/pull_only mean macro and correct per 400 [ 65.482 262.95 ]\nmeans/frozen minus history/frozen mean pp 2.921 wins out of 100 82\nmeans/explicit minus history/explicit mean pp -2.147 wins out of 100 24\nmeans/stream_mean minus history/explicit mean pp 1.265 wins out of 100 67\nhistory/explicit minus history/frozen mean pp 7.474 wins out of 100 98\nhistory/explicit minus history/binary mean pp 2.711 wins out of 100 87\nmeans/explicit minus means/binary mean pp 0.834 wins out of 100 83\nVary rule True\nhistory/frozen mean macro and correct per 400 [ 58.322 234.75 ]\nhistory/binary mean macro and correct per 400 [ 63.089 253.99 ]\nhistory/explicit mean macro and correct per 400 [ 65.77 264.33]\nmeans/frozen mean macro and correct per 400 [ 60.93 244.38]\nmeans/binary mean macro and correct per 400 [ 62.372 250.13 ]\nmeans/explicit mean macro and correct per 400 [ 63.797 255.82 ]\nmeans/stream_mean mean macro and correct per 400 [ 67.103 268.57 ]\nmeans/pull_only mean macro and correct per 400 [ 65.514 262.61 ]\nmeans/frozen minus history/frozen mean pp 2.608 wins out of 100 80\nmeans/explicit minus history/explicit mean pp -1.973 wins out of 100 33\nmeans/stream_mean minus history/explicit mean pp 1.333 wins out of 100 63\nhistory/explicit minus history/frozen mean pp 7.448 wins out of 100 98\nhistory/explicit minus history/binary mean pp 2.681 wins out of 100 88\nmeans/explicit minus means/binary mean pp 1.425 wins out of 100 93\nfeature first seed 63200 streams 5 columns active / paused / selector\n400 600 accuracy [47.5 45.9 46.3] correct [475 459 463] costly misses [106 110 106]\n800 1000 accuracy [65.  46.6 64.9] correct [650 466 649] costly misses [ 88 121  87]\n400 1000 accuracy [55.6  45.57 54.9 ] correct [1668 1367 1647] costly misses [307 369 308]\n1000 1400 accuracy [62.4 71.  68.3] correct [1248 1420 1366] costly misses [177 133 158]\nfeature first seed 94000 streams 30 columns active / paused / selector\n400 600 accuracy [47.53 45.45 46.75] correct [2852 2727 2805] costly misses [690 725 695]\n800 1000 accuracy [60.88 43.2  60.47] correct [3653 2592 3628] costly misses [557 717 559]\n400 1000 accuracy [54.31 44.55 53.57] correct [9776 8019 9643] costly misses [1845 2123 1863]\n1000 1400 accuracy [65.25 72.42 69.15] correct [7830 8691 8298] costly misses [906 753 835]\nrule first seed 63200 streams 5 columns active / paused / selector\n400 600 accuracy [16.  12.3 16.2] correct [160 123 162] costly misses [179 184 180]\n800 1000 accuracy [44.2 12.9 44.2] correct [442 129 442] costly misses [139 180 139]\n400 1000 accuracy [29.13 11.9  28.87] correct [874 357 866] costly misses [490 565 493]\n1000 1400 accuracy [46.45 71.   65.2 ] correct [ 929 1420 1304] costly misses [245 133 174]\nrule first seed 94000 streams 30 columns active / paused / selector\n400 600 accuracy [12.9  10.92 12.37] correct [774 655 742] costly misses [1064 1083 1065]\n800 1000 accuracy [42.3  11.18 42.1 ] correct [2538  671 2526] costly misses [ 799 1074  804]\n400 1000 accuracy [26.47 10.99 25.86] correct [4765 1979 4654] costly misses [2879 3317 2900]\n1000 1400 accuracy [50.59 72.42 65.28] correct [6071 8691 7834] costly misses [1331  753  955]\n",
+  "stderr": "",
+  "discrepancies": []
+}

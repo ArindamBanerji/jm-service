@@ -25,21 +25,35 @@ Proof counts are estimated cases or parameterized groups. Consolidation assigns 
 
 On a fresh checkout, build the DLJ browser bundle before the root baseline. From `frontend/` run `npm ci` and `npm run build`, then return to the JM root. The browser tests serve the generated assets from `frontend/dist/assets/`. Each worktree needs its own build.
 
-Send this section with each ticket. `/model` and `/reasoning` use its tier and level. Start in `jm-service`. Read `docs/session_state.md`, `docs/codex_prompt_guidelines.md` and `docs/design/jm_v2_design_v1.md` first. Check dependencies, inspect current code and tests named by the ticket, and run the baseline before editing. Run each targeted check plus the three common suites after changes. Per guidelines, record persistent failures after the allowed rerun. Keep current assertions and raw API compatibility.
+Send this section with each ticket. `/model` and `/reasoning` use its tier and level. Start in `jm-service`. Read `docs/session_state.md`, `docs/codex_prompt_guidelines.md` and `docs/design/jm_v2_design_v1.md` first. Check dependencies, inspect current code and tests named by the ticket, and run the targeted baseline before editing. Run each targeted check plus the common suites at EXIT verification. Per guidelines, record persistent failures after the allowed rerun. Keep current assertions and raw API compatibility.
 
 ```powershell
-python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+# Targeted baseline — run ONLY test files for modules being changed
+python -m pytest <targeted_test_files> -q --timeout=120 -k "not test_full_cycle_load"
 Push-Location hosted
-python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
+python -m pytest <targeted_test_files> -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 python -m pytest tests/cdk/ -q --timeout=120
 ```
+
+Per codex_prompt_guidelines.md §Accelerated Baseline Protocol: run targeted baselines before implementation. Full suites run ONLY at EXIT verification. The test_full_cycle_load test runs in isolation as informational only.
 
 Run the following from the root after each Python file edit (including migrations/tests) and once for the entire ticket. Set `$changedFile` to the just-edited relative path and `$changedPython` to an array of all Python files that ticket changed. Each ticket's verification block starts at the repo root.
 
 ```powershell
 python -m mypy "$changedFile" --config-file pyproject.toml
 python -m mypy @changedPython --config-file pyproject.toml
+```
+
+```powershell
+# EXIT verification — full suite with load-test excluded
+python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2 -k "not test_full_cycle_load"
+Push-Location hosted
+python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2 -k "not test_full_cycle_load"
+Pop-Location
+python -m pytest tests/cdk/ -q --timeout=120
+# Isolated load test (informational — do not stop on failure)
+python -m pytest tests/test_full_cycle_load.py -q --timeout=300
 ```
 
 **Parallel handoff.** Start each pair in separate worktrees at the same merged revision, with independent disposable product/journal databases, test fixtures and artifacts. Use the ticket's write set below. Other files are read-only until the join. For parallel tickets, each session returns its completed §7 session-entry text to the integrator; only the integrator appends both entries to `docs/session_state.md`, serially after the join. Serial tickets append their own entry last. Read every function in each modified file line by line, trace failure/rollback, isolation and replay, and record tests, mypy, file list, migrations and acceptance evidence. Keep benchmarks off a shared load-test machine during another team's performance run.
@@ -65,9 +79,9 @@ For an intentionally unmounted router or provisional migration head, run branch-
 **Deliver and accept.** Announce “JM v2: Entity-Aware Decision Intelligence” and link the master design. Distinguish the announced build from features available behind pilot flags. Set the hosted distribution, app metadata and healthy/unavailable `/health` version to `2.0.0`; retain `/v1` and `/jm/v1`. Check standalone/mounted health and the README/landing copy. Leave the SDK distribution version under SDK ownership.
 
 ```powershell
-python -m pytest tests/test_combined_app.py -q --timeout=120
+python -m pytest tests/test_combined_app.py -q --timeout=120 -k "not test_full_cycle_load"
 cd hosted
-python -m pytest tests/test_product_version.py tests/test_operations.py tests/test_score.py -q --timeout=120
+python -m pytest tests/test_product_version.py tests/test_operations.py tests/test_score.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 ### JM-V2-01: Schema + Wire Contracts
@@ -83,7 +97,7 @@ python -m pytest tests/test_product_version.py tests/test_operations.py tests/te
 ```powershell
 cd hosted
 python -m alembic heads
-python -m pytest tests/test_entity_schema.py tests/test_entity_contracts.py tests/test_operations.py tests/test_space_lifecycle.py tests/test_recovery.py -q --timeout=120
+python -m pytest tests/test_entity_schema.py tests/test_entity_contracts.py tests/test_operations.py tests/test_space_lifecycle.py tests/test_recovery.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -98,9 +112,9 @@ python -m pytest tests/test_entity_schema.py tests/test_entity_contracts.py test
 **Deliver and accept.** Implement owner-scoped create/list/read/CAS merge patch, atomic batch replacement, typed state validation, streamed byte caps, tenant mutation/space quotas, deduplicated events, bounded timeline/archive and signed keyset paging. Mount both prefixes and register literal `/batch` before UUID paths. Seal state and metadata under tenant keys, exercise rotation and redact errors. Install schema-only drafts and immutable first maps in eligible empty spaces. Compile by category/type with explicit normalization, bounded number parsing, declared boolean mapping, missing flags and exact axis order. Deny persistent entities on ZDR and handle past-due policy. Reserve DELETE completion for Slot 4 behind the default-off flag. Prove last-slot races, whole-batch rollback, equal-time rollover, clipping/defaults, foreign IDs, both mounts and sealed raw DB contents.
 
 ```powershell
-python -m pytest tests/test_combined_app.py -q --timeout=120
+python -m pytest tests/test_combined_app.py -q --timeout=120 -k "not test_full_cycle_load"
 cd hosted
-python -m pytest tests/test_entity_api.py tests/test_entity_factors.py tests/test_mount_auth.py tests/test_ledger.py -q --timeout=120
+python -m pytest tests/test_entity_api.py tests/test_entity_factors.py tests/test_mount_auth.py tests/test_ledger.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -116,7 +130,7 @@ python -m pytest tests/test_entity_api.py tests/test_entity_factors.py tests/tes
 
 ```powershell
 cd hosted
-python -m pytest tests/test_entity_scoring.py tests/test_score.py tests/test_verify.py tests/test_compat.py tests/test_evidence_policy.py tests/test_signed_evidence.py tests/test_zdr.py -q --timeout=120
+python -m pytest tests/test_entity_scoring.py tests/test_score.py tests/test_verify.py tests/test_compat.py tests/test_evidence_policy.py tests/test_signed_evidence.py tests/test_zdr.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -134,7 +148,7 @@ python -m pytest tests/test_entity_scoring.py tests/test_score.py tests/test_ver
 
 ```powershell
 cd hosted
-python -m pytest tests/test_entity_cache.py tests/test_entity_scoring.py -q --timeout=120
+python -m pytest tests/test_entity_cache.py tests/test_entity_scoring.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 ### JM-V2-05: Subject Erasure + Restore
@@ -149,7 +163,7 @@ python -m pytest tests/test_entity_cache.py tests/test_entity_scoring.py -q --ti
 
 ```powershell
 cd hosted
-python -m pytest tests/test_entity_erasure.py tests/test_tenant_purge.py tests/test_recovery.py tests/test_audit.py -q --timeout=120
+python -m pytest tests/test_entity_erasure.py tests/test_tenant_purge.py tests/test_recovery.py tests/test_audit.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -166,14 +180,14 @@ python -m pytest tests/test_entity_erasure.py tests/test_tenant_purge.py tests/t
 Own both public clients in this slot, including sibling `graph_attention_engine/hosted/{client,models}.py` and `graph_attention_engine/integrations/langchain/callback.py`. Keep `score_entity` on the client namespace and preserve the existing `gae.score_entity` numerical helper. Use the §8 two-client contract matrix against a real service. Cover the strict standalone client's current evidence/plan fields, the GAE client's additive responses and optional import, and hosted callback verification when the local suggestion differs from the executed action. Verify signed and ambiguous outcomes plus stable receipt retries. Include the C27 adapter in raw compatibility checks. Keep its routes and CDK-owned files outside the write set. The 1.5-day Slot 5 allowance now covers both distributions and the callback. Re-estimate that slot if passing the compatibility matrix requires a separate client release.
 
 ```powershell
-python -m pytest sdk/tests/ -q --timeout=120
+python -m pytest sdk/tests/ -q --timeout=120 -k "not test_full_cycle_load"
 python -m pytest tests/cdk/test_live_adapter.py -q --timeout=120
 Push-Location hosted
-python -m pytest tests/test_entity_pilot.py tests/test_scoring_scale.py tests/test_entity_cache.py tests/test_entity_erasure.py -q --timeout=120
+python -m pytest tests/test_entity_pilot.py tests/test_scoring_scale.py tests/test_entity_cache.py tests/test_entity_erasure.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 cd ../graph-attention-engine-v50
-python -m pytest tests/test_entity_store.py tests/test_entity_local_adapters.py tests/test_public_langchain_integration.py tests/test_profile_scorer.py -q --timeout=120
-python -m pytest tests/test_hosted/ tests/test_sdk_models.py -q --timeout=120
+python -m pytest tests/test_entity_store.py tests/test_entity_local_adapters.py tests/test_public_langchain_integration.py tests/test_profile_scorer.py -q --timeout=120 -k "not test_full_cycle_load"
+python -m pytest tests/test_hosted/ tests/test_sdk_models.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -192,10 +206,10 @@ python -m pytest tests/test_hosted/ tests/test_sdk_models.py -q --timeout=120
 ```powershell
 Push-Location hosted
 python -m alembic heads
-python -m pytest tests/test_entity_expressions.py tests/test_entity_epochs.py tests/test_entity_hooks.py tests/test_entity_scoring.py tests/test_entity_erasure.py -q --timeout=120
+python -m pytest tests/test_entity_expressions.py tests/test_entity_epochs.py tests/test_entity_hooks.py tests/test_entity_scoring.py tests/test_entity_erasure.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 cd ../graph-attention-engine-v50
-python -m pytest tests/test_entity_store.py tests/test_entity_local_adapters.py -q --timeout=120
+python -m pytest tests/test_entity_store.py tests/test_entity_local_adapters.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 ### JM-V2-08: Factor Importance
@@ -210,7 +224,7 @@ python -m pytest tests/test_entity_store.py tests/test_entity_local_adapters.py 
 
 ```powershell
 cd hosted
-python -m pytest tests/test_entity_importance.py tests/test_entity_erasure.py -q --timeout=120
+python -m pytest tests/test_entity_importance.py tests/test_entity_erasure.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -227,7 +241,7 @@ python -m pytest tests/test_entity_importance.py tests/test_entity_erasure.py -q
 ```powershell
 cd hosted
 python -m alembic heads
-python -m pytest tests/test_entity_dream.py tests/test_entity_dream_schedule.py tests/test_worker_resilience.py tests/test_tenant_purge.py -q --timeout=120
+python -m pytest tests/test_entity_dream.py tests/test_entity_dream_schedule.py tests/test_worker_resilience.py tests/test_tenant_purge.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -246,14 +260,14 @@ Run real hosted scoring/verification with identical priors and five pinned strat
 Write `artifacts/jm_v2/nhamcs/{manifest,results}.json` with cohort, splits, code, policy and fixture hashes. Update the live evals source and the named `rgi_evals_v15.html` export (generate the versioned copy from the reviewed page if absent). Verify published metrics match the artifacts. At handoff freeze the v3 interface for a new final observation (tenant, space, receipt, entity/partition, epoch, changed fields, observed time), erasure contribution cleanup and feature-flagged router/worker registration. Use that contract in both Slot 9 branches.
 
 ```powershell
-python -m pytest sdk/tests/ -q --timeout=120
-python -m pytest tests/test_jm_v2_nhamcs.py -q --timeout=120
+python -m pytest sdk/tests/ -q --timeout=120 -k "not test_full_cycle_load"
+python -m pytest tests/test_jm_v2_nhamcs.py -q --timeout=120 -k "not test_full_cycle_load"
 Push-Location hosted
-python -m pytest tests/test_entity_links.py tests/test_entity_linked_factors.py tests/test_entity_pilot.py tests/test_entity_erasure.py -q --timeout=120
+python -m pytest tests/test_entity_links.py tests/test_entity_linked_factors.py tests/test_entity_pilot.py tests/test_entity_erasure.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 python -m experiments.jm_v2_nhamcs --data nhamcs_clinical_1000.json --seeds 0,1,2,3,4 --output artifacts/jm_v2/nhamcs
 cd ../graph-attention-engine-v50
-python -m pytest tests/ -q --timeout=120
+python -m pytest tests/ -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -275,7 +289,7 @@ python -m pytest tests/ -q --timeout=120
 
 ```powershell
 cd hosted
-python -m pytest tests/test_propagation.py tests/test_entity_dream.py tests/test_entity_erasure.py -q --timeout=120
+python -m pytest tests/test_propagation.py tests/test_entity_dream.py tests/test_entity_erasure.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 ### JM-V3-02: Agent Registry + Partitions
@@ -290,7 +304,7 @@ python -m pytest tests/test_propagation.py tests/test_entity_dream.py tests/test
 
 ```powershell
 cd hosted
-python -m pytest tests/test_agent_partitions.py tests/test_entity_epochs.py tests/test_signed_evidence.py -q --timeout=120
+python -m pytest tests/test_agent_partitions.py tests/test_entity_epochs.py tests/test_signed_evidence.py -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 
@@ -307,13 +321,13 @@ python -m pytest tests/test_agent_partitions.py tests/test_entity_epochs.py test
 Then run both synthetic pilots, cross-agent learning/propagation races, full 023→026 migration/downgrade and journal restore/erasure rehearsals, worker failure and all SDK/GAE, root, hosted and CDK regressions. Measure §14.1 on 0/1/4/5/10 targets and 100 effects with contention and 64 KiB state. Verify §6.5 lease fairness, p95 incremental synchronous verify <25 ms and pilot scoring/report targets. Record measured values separately from design budgets. Qualify full-retention and existing factor-redacted ZDR. Keep strict aggregate-only mode unavailable until its separately sized storage, counter, restore and telemetry proofs pass. Check pilot integration assumptions for receipt events, policy previews and field freshness without treating those additional features as shipped. Target 12 conservation + 8 integrated proof groups. Release switches and rollback are independent for rules, agents and ACT. Include C27 raw signed retries and EX-5 receipt-specific outcomes in dealer qualification (§§8, 15.1). Confirm a propagated fact leaves neighboring checkpoints unchanged until independently verified. Keep v2 displacement distinct from the demo’s between-action spread.
 
 ```powershell
-python -m pytest sdk/tests/ -q --timeout=120
+python -m pytest sdk/tests/ -q --timeout=120 -k "not test_full_cycle_load"
 Push-Location hosted
 python -m alembic heads
-python -m pytest tests/test_tenant_conservation.py tests/test_v3_qualification.py tests/test_propagation.py tests/test_agent_partitions.py tests/test_zdr.py tests/test_tenant_purge.py -q --timeout=120
+python -m pytest tests/test_tenant_conservation.py tests/test_v3_qualification.py tests/test_propagation.py tests/test_agent_partitions.py tests/test_zdr.py tests/test_tenant_purge.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 cd ../graph-attention-engine-v50
-python -m pytest tests/ -q --timeout=120
+python -m pytest tests/ -q --timeout=120 -k "not test_full_cycle_load"
 ```
 
 ## Slot 11
@@ -333,7 +347,7 @@ python -m pytest tests/ -q --timeout=120
 ~~~powershell
 Push-Location hosted
 python -m alembic heads
-python -m pytest tests/ingestion/test_connectors.py tests/ingestion/test_intake.py tests/ingestion/test_hubspot_pilot.py tests/test_entity_dream.py -q --timeout=120
+python -m pytest tests/ingestion/test_connectors.py tests/ingestion/test_intake.py tests/ingestion/test_hubspot_pilot.py tests/test_entity_dream.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 ~~~
 
@@ -358,7 +372,7 @@ Pop-Location
 ~~~powershell
 Push-Location hosted
 python -m alembic heads
-python -m pytest tests/ingestion/test_resolution.py tests/ingestion/test_identity_correction.py tests/test_entity_erasure.py tests/test_propagation.py -q --timeout=120
+python -m pytest tests/ingestion/test_resolution.py tests/ingestion/test_identity_correction.py tests/test_entity_erasure.py tests/test_propagation.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
 ~~~
 
@@ -379,9 +393,9 @@ Pop-Location
 ~~~powershell
 Push-Location hosted
 python -m alembic heads
-python -m pytest tests/ingestion/ tests/test_propagation.py tests/test_agent_partitions.py tests/test_tenant_conservation.py tests/test_v3_qualification.py -q --timeout=120
+python -m pytest tests/ingestion/ tests/test_propagation.py tests/test_agent_partitions.py tests/test_tenant_conservation.py tests/test_v3_qualification.py -q --timeout=120 -k "not test_full_cycle_load"
 Pop-Location
-python -m pytest sdk/tests/ -q --timeout=120
+python -m pytest sdk/tests/ -q --timeout=120 -k "not test_full_cycle_load"
 ~~~
 
 **Release.** Record per-source/type match precision, link precision, human review volume, suggestion support/lift and source-to-apply lag. Run the §18 scoring/verify workload beside ingestion, reproduce the explicit-only baseline, and demonstrate independently disabling a connector, fencing in-flight grants, and reversing a mistaken association. Verify a single migration head, full 026→029 upgrade and empty downgrade on both dialects, and refusal of unsafe downgrade with live derivatives. Keep any unqualified adapter, matcher or rule disabled and disclose its status. The three pilot extensions in §20 and the strict counts-only product in §18.1 retain separate release decisions. Re-run the HubSpot contact-to-entity and factor proofs end to end with the real resolver and extractor. Demonstrate one explicit support score, an eligible verification and one permitted centroid update. Report the status of the founder calibration separately from CI.

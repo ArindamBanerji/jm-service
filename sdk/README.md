@@ -47,6 +47,10 @@ with JMClient() as client:
 
 The reference ID and up to five tags are opaque identifiers: use only letters, digits, `_`, and `-`, with at most 64 characters each. Factor values must be between 0 and 1. Space configuration names must match the names used in scoring. The returned action is a recommendation; the returned tier indicates the gate's current autonomy level.
 
+Dream enrichment is available through `create_dream_rule`, `run_dream`,
+`set_dream_schedule`, and `toggle_dream_schedule`. Manual runs are available
+on Free; scheduled runs require Pro or Scale and return a durable run handle.
+
 ## Verification
 
 To submit an observed outcome, call `client.verify(space_id, receipt_id, evidence_id, observed_at, executed_action, signed_evidence=...)`. Use a verifier or owner key. `observed_at` must be a timezone-aware `datetime`. A final result is `CONFIRM` or `OVERRIDE`; pending, review, immature, and ambiguous evidence yields `NO_LABEL`. Retry the same observation unchanged. A later observation after `NO_LABEL` needs a new evidence ID.
