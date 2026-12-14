@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from math import isfinite
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
@@ -346,6 +346,35 @@ class JMClient:
     def gate(self, space_id: UUID | str) -> GateView:
         space = _uuid(space_id, "space_id")
         return GateView.model_validate(self._http.request("GET", f"/v1/spaces/{space}/gate"))
+
+    def feedback(self, space_id: UUID | str, receipt_id: UUID | str, correct_action: str) -> dict[str, Any]:
+        """Submit an explicit correction for a scored receipt."""
+        space, receipt = _uuid(space_id, "space_id"), _uuid(receipt_id, "receipt_id")
+        return self._http.request("POST", f"/v1/spaces/{space}/feedback",
+                                  json={"receipt_id": receipt, "correct_action": _name(correct_action, "correct_action")})
+
+    def implicit_feedback(self, space_id: UUID | str, receipt_id: UUID | str,
+                          signal_type: Literal["accepted", "overridden"],
+                          chosen_action: str | None = None) -> dict[str, Any]:
+        """Submit a weak usage signal; overrides may provide the chosen action."""
+        if signal_type not in {"accepted", "overridden"}:
+            raise _invalid("signal_type must be accepted or overridden")
+        space, receipt = _uuid(space_id, "space_id"), _uuid(receipt_id, "receipt_id")
+        body: dict[str, Any] = {"receipt_id": receipt, "signal_type": signal_type}
+        if chosen_action is not None:
+            body["chosen_action"] = _name(chosen_action, "chosen_action")
+        return self._http.request("POST", f"/v1/spaces/{space}/feedback/implicit", json=body)
+
+    def feedback_stats(self, space_id: UUID | str) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        return self._http.request("GET", f"/v1/spaces/{space}/feedback/stats")
+
+    def feedback_config(self, space_id: UUID | str, **kwargs: Any) -> dict[str, Any]:
+        allowed = {"implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled"}
+        if set(kwargs) - allowed:
+            raise _invalid("unknown feedback config field")
+        space = _uuid(space_id, "space_id")
+        return self._http.request("PUT", f"/v1/spaces/{space}/feedback/config", json=kwargs)
 
     def jev(self, space_id: UUID | str) -> Jev:
         space = _uuid(space_id, "space_id")

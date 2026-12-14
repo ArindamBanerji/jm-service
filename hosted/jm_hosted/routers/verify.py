@@ -20,6 +20,7 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.storage import flows
 from jm_hosted.routers.entities import _append_memory_event
 from jm_hosted.storage.entity_hooks import create_memory_hook
+from jm_hosted.routers.feedback import apply_queued_feedback
 
 router = APIRouter()
 
@@ -30,7 +31,9 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         raise HTTPException(422, "Sensitive data is not allowed in evidence identifiers")
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
-        return await flows.verify(request.app.state.store, tenant, space_id, payload, request)
+        result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
+        await apply_queued_feedback(request, tenant, space_id)
+        return result
     with request.app.state.write_lock:
         space = request.app.state.spaces.get((tenant, space_id))
         if space is None:
@@ -117,4 +120,5 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                         "payload": response.model_dump(mode="json"), "attempts": 0,
                         "due_at": now, "lease_until": None, "state": "pending",
                     }
+        await apply_queued_feedback(request, tenant, space_id)
         return response

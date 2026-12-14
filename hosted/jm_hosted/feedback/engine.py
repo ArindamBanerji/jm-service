@@ -114,13 +114,14 @@ class FeedbackEngine:
                             config.implicit_weight, gate_status)
 
     def batch_apply_queued(self, *, tenant_id: str, space_id: UUID,
-                           gate_status: str = "CLOSED") -> int:
+                           gate_status: str = "CLOSED", category: str | None = None) -> int:
         key = (tenant_id, space_id)
         self._last_gate[key] = gate_status
         config = self.config(tenant_id, space_id)
         if not config.enabled or gate_status != "OPEN":
             return 0
-        events = self._events.get(key, [])
+        events = [item for item in self._events.get(key, [])
+                  if category is None or item.context.category == category]
         if len(events) < config.min_feedback_before_update:
             return 0
         applied = 0
@@ -157,7 +158,9 @@ class FeedbackEngine:
         event = FeedbackEvent(event_id=uuid4(), receipt_id=context.receipt_id,
                               feedback_type=feedback_type, preferred_action=preferred,
                               rejected_action=rejected, weight=weight, created_at=now,
-                              context={"category": context.category, "gate_status": gate_status})
+                              context={"category": context.category, "category_index": context.category_index,
+                                       "gate_status": gate_status, "factors": list(context.factors),
+                                       "actions": list(context.actions)})
         stored = _StoredEvent(event=event, tenant_id=context.tenant_id,
                               space_id=context.space_id, context=context)
         key = (context.tenant_id, context.space_id)
@@ -168,7 +171,8 @@ class FeedbackEngine:
         if gate_status == "OPEN" and len(self._events[key]) >= config.min_feedback_before_update:
             applied = bool(self.batch_apply_queued(tenant_id=context.tenant_id,
                                                    space_id=context.space_id,
-                                                   gate_status=gate_status))
+                                                   gate_status=gate_status,
+                                                   category=context.category))
         return {"event_id": event.event_id, "applied": applied or stored.applied,
                 "gate_status": gate_status, "feedback_type": feedback_type}
 

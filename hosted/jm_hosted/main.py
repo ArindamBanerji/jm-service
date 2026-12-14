@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.storage.postgres import PostgresStore
@@ -68,6 +68,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_epochs = EpochRegistry()
     app.state.entity_hooks = {}
     app.state.connector_workers = {}
+    from jm_hosted.feedback.engine import FeedbackEngine
+    app.state.feedback_engine = FeedbackEngine()
+    app.state.feedback_config_cache = {}
     app.state.entity_write_windows = {}
     app.state.entity_feature_tenants = set()
     app.state.zdr_tenants = set()
@@ -130,6 +133,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(entity_epochs.router, prefix="/v1")
     app.include_router(entity_dream.router, prefix="/v1")
     app.include_router(connectors.router, prefix="/v1")
+    app.include_router(feedback.router, prefix="/v1")
     app.include_router(score.router, prefix="/v1")
     app.include_router(verify.router, prefix="/v1")
     app.include_router(gate.router, prefix="/v1")

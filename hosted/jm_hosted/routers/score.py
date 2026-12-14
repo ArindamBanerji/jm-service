@@ -28,7 +28,10 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
         if validate_no_pii({"reference": payload.reference.model_dump()}):
             raise HTTPException(422, "Sensitive data is not allowed in reference")
         try:
-            return await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+            result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+            if request.app.state.feedback_engine.config(tenant, space_id).enabled:
+                result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
+            return result
         except ScoreLimitExceeded as exc:
             prefix = request.url.path.partition("/v1/")[0]
             return JSONResponse(status_code=429, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
@@ -129,4 +132,7 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
                 else:
                     request.app.state.entity_timeline.pop(timeline_key, None)
             raise
+        if request.app.state.feedback_engine.config(tenant, space_id).enabled:
+            result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
+            request.app.state.scores[key]["response"] = result
         return result

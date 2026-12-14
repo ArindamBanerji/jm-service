@@ -148,6 +148,7 @@ class Score(Wire):
     category: Name
     tier: Literal["SHADOW", "PROPOSE", "ACT"]
     revision: int
+    feedback_url: str | None = None
 
 
 class Gate(Wire):

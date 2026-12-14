@@ -56,6 +56,7 @@ class Score(Wire):
     category: Name
     tier: Literal["SHADOW","PROPOSE","ACT"]
     revision: int
+    feedback_url: str | None = None
 class SignedEvidence(Wire):
     key_id: Opaque
     state: Literal["pending", "review", "immature", "ambiguous", "success"]
