@@ -10,14 +10,15 @@ import os
 import asyncio
 from collections import deque
 from datetime import datetime, timezone
-from queue import Empty, Queue
-from threading import RLock
+from queue import Empty, Full, Queue
+from threading import Event, RLock
 from typing import Any, Protocol
 from uuid import UUID, NAMESPACE_URL, uuid5
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
+from jm_sdk.errors import JMConnectionError, JMTimeoutError, JMServerError, JMError
 from jm_sdk import JMClient
 
 from .contracts import ACTIONS, CATEGORIES, FACTORS, Scenario, Vector
@@ -33,25 +34,53 @@ class HostedScoringClient:
     """Thin SDK bridge used only when live mode is explicitly enabled."""
 
     def __init__(self) -> None:
-        space = os.getenv("CDK_DEMO_SPACE_ID")
-        if not os.getenv("JM_API_KEY") or not space:
-            raise RuntimeError("JM_API_KEY and CDK_DEMO_SPACE_ID are required for live mode")
-        self.space_id = UUID(space)
         self.client = JMClient(api_key=os.environ["JM_API_KEY"], base_url=os.getenv("JM_BASE_URL"))
+        self.spaces: dict[str, UUID] = {}
+        self.lock = RLock()
+
+    def probe(self) -> None:
+        self.client.list_spaces(limit=1)
+
+    def space(self, kind: str) -> UUID:
+        with self.lock:
+            if kind in self.spaces:
+                return self.spaces[kind]
+            variable = "CDK_DEMO_SPACE_ID" if kind == "attendance" else "CDK_ACCEPTANCE_SPACE_ID"
+            pinned = os.getenv(variable)
+            name = f"cdk-fixed-ops-{kind}"
+            cursor = None
+            while True:
+                page = self.client.list_spaces(cursor=cursor)
+                for item in page.items:
+                    if (str(item.id) == pinned if pinned else item.config.name == name):
+                        if (item.config.factors != list(FACTORS[kind]) or
+                                item.config.actions != list(ACTIONS[kind]) or
+                                not set(CATEGORIES).issubset(item.config.categories)):
+                            raise HTTPException(409, "incompatible JM space axes")
+                        self.spaces[kind] = item.id
+                        return item.id
+                cursor = page.next_cursor
+                if not cursor:
+                    break
+            if pinned:
+                raise HTTPException(503, "configured JM space unavailable")
+            created = self.client.create_space(name, list(CATEGORIES), list(ACTIONS[kind]), list(FACTORS[kind]))
+            self.spaces[kind] = created.id
+            return created.id
 
     def score(self, **kwargs: Any) -> dict[str, Any]:
         factors = dict(zip(FACTORS[kwargs["kind"]], kwargs["factors"], strict=True))
         key = uuid5(NAMESPACE_URL, str(kwargs["idempotency_key"]))
         result = self.client.score(
-            self.space_id, kwargs["category"], factors,
+            self.space(kwargs["kind"]), kwargs["category"], factors,
             {"reference_id": str(kwargs["case_id"])[:64]}, idempotency_key=key,
         )
         return result.model_dump(mode="json")
 
     def verify(self, **kwargs: Any) -> dict[str, Any]:
         result = self.client.verify(
-            self.space_id, kwargs["receipt_id"], kwargs["outcome_ref"],
-            datetime.now(timezone.utc), kwargs["executed_action"],
+            self.space(kwargs["kind"]), kwargs["receipt_id"], kwargs["outcome_ref"],
+            kwargs["observed_at"], kwargs["executed_action"],
         )
         return result.model_dump(mode="json")
 
@@ -81,14 +110,17 @@ class FixedOpsAdapter:
     def __init__(self, *, replay: bool = True, client: ScoringClient | None = None) -> None:
         self.replay = replay
         self.client = client
-        if not replay and self.client is None and os.getenv("JM_API_KEY") and os.getenv("CDK_DEMO_SPACE_ID"):
+        if not replay and self.client is None and os.getenv("JM_API_KEY"):
             self.client = HostedScoringClient()
         self._receipts: dict[str, dict[str, Any]] = {}
         self._verifications: dict[str, dict[str, Any]] = {}
         self._spaces: dict[str, dict[str, Any]] = {}
         self._events: deque[dict[str, Any]] = deque(maxlen=1000)
-        self._connections: dict[int, tuple[str, str, Queue[dict[str, Any]]]] = {}
+        self._connections: dict[int, tuple[str, str, Queue[dict[str, Any]], Event]] = {}
         self._event_lock = RLock()
+        self._write_lock = RLock()
+        self._request_digests: dict[tuple[str, str], bytes] = {}
+        self._observations: dict[str, datetime] = {}
         self._sequence = 0
         self.evidence = load_envelopes()
 
@@ -113,14 +145,14 @@ class FixedOpsAdapter:
             # lightweight WebSocket consumers.
             event.update(payload)
             self._events.append(event)
-            for event_scenario, event_store, queue in self._connections.values():
+            for event_scenario, event_store, queue, overflow in self._connections.values():
                 if event_scenario == scenario and event_store == store:
                     try:
                         queue.put_nowait(event)
-                    except Exception:
-                        continue
+                    except Full:
+                        overflow.set()
 
-    def _replay_gate_rows(self, scenario: Scenario, kind: str) -> list[dict[str, Any]]:
+    def _replay_gate_rows(self, scenario: Scenario, kind: str, store: str) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         envelope = self.evidence["experiments"][scenario]
         result = envelope["result"]
@@ -130,18 +162,15 @@ class FixedOpsAdapter:
         if scenario == "CDK-08":
             stores = measured.get("stores", {}).get("value", [])
             if stores:
-                states = stores[0].get("gate", {})
-        elif scenario == "CDK-09":
-            recall_track = measured.get("tracks", {}).get("value", {}).get("recall", [])
-            states = next((item for item in recall_track if item.get("day") == 11), {})
+                states = next((row["gate"] for row in stores if store in (row["store"], row["alias"])), {})
         elif scenario == "CDK-11":
             checkpoints = measured.get("checkpoints", {}).get("value", [])
             states = checkpoints[-1].get("gate", {}) if checkpoints else {}
         for category in CATEGORIES:
-            if scenario == "CDK-09" and category != "recall":
-                status = "OPEN"
-            else:
-                status = states.get("state", "CLOSED")
+            if scenario == "CDK-09":
+                track = measured["tracks"]["value"][category]
+                states = next(row for row in track if row["day"] == 11)
+            status = states.get("state", "CLOSED")
             rows.append({
                 "category": category,
                 "status": status if status in {"OPEN", "CLOSED"} else "CLOSED",
@@ -155,7 +184,7 @@ class FixedOpsAdapter:
 
     def gates(self, scenario: Scenario, store: str, kind: str = "attendance") -> dict[str, Any]:
         return {"schema_version": "fixed-ops/1", "scenario": scenario, "store": store,
-                "mode": "replay" if self.replay else "live", "rows": self._replay_gate_rows(scenario, kind)}
+                "mode": "replay", "rows": self._replay_gate_rows(scenario, kind, store)}
 
     def factor_ranking(self, scenario: Scenario, store: str) -> dict[str, Any]:
         factors = FACTORS["acceptance" if scenario == "CDK-11" else "attendance"]
@@ -173,6 +202,8 @@ class FixedOpsAdapter:
 
     def ledger(self, store: str, period: str, category: str | None = None,
                cursor: str | None = None, limit: int = 15) -> dict[str, Any]:
+        if store != "callahan/central" or period != "2026-12":
+            raise HTTPException(404, "no ledger fixture for this store and period")
         if not 1 <= limit <= 100:
             raise HTTPException(status_code=422, detail="limit must be between 1 and 100")
         try:
@@ -227,22 +258,37 @@ class FixedOpsAdapter:
         return "offer_better_slot" if scenario == "CDK-06" else "extra_confirm"
 
     def score(self, request: ScoreInput) -> dict[str, Any]:
+        with self._write_lock:
+            return self._score(request)
+
+    def _bind_request_key(self, request: ScoreInput | VerifyInput) -> None:
+        key = (type(request).__name__, request.idempotency_key)
+        digest = hashlib.sha256(request.model_dump_json().encode()).digest()
+        if self._request_digests.setdefault(key, digest) != digest:
+            raise HTTPException(409, "idempotency key already bound to a different request")
+
+    def _score(self, request: ScoreInput) -> dict[str, Any]:
         if request.category not in CATEGORIES:
             raise HTTPException(status_code=422, detail="unknown category")
         expected_kind = "acceptance" if request.scenario == "CDK-11" else "attendance"
         if request.kind != expected_kind:
             raise HTTPException(status_code=422, detail="scenario and decision type disagree")
         self.get_or_create_space()
+        self._bind_request_key(request)
         key = request.idempotency_key
         if key in self._receipts:
             return self._receipts[key]
-        if not self.replay:
-            if not os.getenv("JM_API_KEY") or self.client is None:
-                raise HTTPException(status_code=503, detail="live scoring is not configured")
-            result = self.client.score(
-                scenario=request.scenario, store=request.store, kind=request.kind,
-                category=request.category, factors=request.factors, idempotency_key=key,
-            )
+        result = None
+        if not self.replay and self.client is not None:
+            try:
+                result = self.client.score(
+                    scenario=request.scenario, store=request.store, kind=request.kind,
+                    category=request.category, case_id=request.case_id, factors=request.factors,
+                    idempotency_key=key,
+                )
+            except (JMConnectionError, JMTimeoutError, JMServerError):
+                pass  # Return a separate replay receipt for this request.
+        if result is not None:
             receipt_id = result.get("receipt_id") or result.get("id")
             recommended = result.get("action") or result.get("recommended")
             # The upstream response is copied without credentials or request headers.
@@ -258,6 +304,15 @@ class FixedOpsAdapter:
         digest = hashlib.sha256(f"{request.scenario}|{request.store}|{request.case_id}|{key}".encode()).hexdigest()
         actions = ACTIONS[request.kind]
         oracle = self._oracle(request.scenario, request.kind)
+        measured = self.evidence["experiments"][request.scenario]["result"]["measured"]
+        if request.scenario == "CDK-06":
+            bookings = measured["same_booking"]["value"]
+            sample = next((r for r in bookings if r["case_id"] == request.case_id), bookings[0])
+            oracle = sample["seeded"]["action"]
+        elif request.scenario == "CDK-11":
+            aliases = measured["aliases"]["value"]
+            sample = next((r for r in aliases if r["flag"] == request.case_id), aliases[0])
+            oracle = sample["action"]
         ranked = [{"action": action, "confidence": round(1 / len(actions), 6)} for action in actions]
         response = {
             "mode": "replay", "replay": True, "receipt_id": "replay-" + digest,
@@ -271,11 +326,19 @@ class FixedOpsAdapter:
         return response
 
     def verify(self, request: VerifyInput) -> dict[str, Any]:
-        if request.idempotency_key in self._verifications:
-            return self._verifications[request.idempotency_key]
+        with self._write_lock:
+            return self._verify(request)
+
+    def _verify(self, request: VerifyInput) -> dict[str, Any]:
         receipt = next((r for r in self._receipts.values() if r.get("receipt_id") == request.receipt_id), None)
         if receipt is None:
             raise HTTPException(status_code=404, detail="receipt not found")
+        kind = "acceptance" if receipt["scenario"] == "CDK-11" else "attendance"
+        if request.executed_action not in ACTIONS[kind]:
+            raise HTTPException(422, "unknown executed action")
+        self._bind_request_key(request)
+        if request.idempotency_key in self._verifications:
+            return self._verifications[request.idempotency_key]
         oracle = receipt.get("oracle_action")
         verdict = "CONFIRM" if request.executed_action == oracle else "OVERRIDE"
         response = {
@@ -283,6 +346,16 @@ class FixedOpsAdapter:
             "receipt_id": request.receipt_id, "verdict": verdict, "learned": verdict == "CONFIRM",
             "gate": receipt.get("gate", "CLOSED"), "outcome_ref": request.outcome_ref,
         }
+        if receipt["mode"] == "live" and self.client is not None:
+            try:
+                upstream = self.client.verify(
+                    observed_at=self._observations.setdefault(request.idempotency_key, datetime.now(timezone.utc)),
+                    **request.model_dump(), kind=kind,
+                )
+            except (JMConnectionError, JMTimeoutError, JMServerError) as exc:
+                raise HTTPException(503, "JM verification pending") from exc
+            verdict = upstream["verdict"]
+            response.update(verdict=verdict, learned=upstream["learned"], gate=upstream.get("gate", receipt["gate"]))
         self._verifications[request.idempotency_key] = response
         self._record_event("verify", str(receipt.get("scenario", "CDK-06")), str(receipt.get("store", "unknown")),
                            str(receipt.get("category", "maintenance")), receipt_id=request.receipt_id,
@@ -292,19 +365,37 @@ class FixedOpsAdapter:
         return response
 
     def warmup(self, scenario: Scenario = "CDK-06") -> dict[str, Any]:
-        envelope = self.evidence["experiments"][scenario]["result"]
-        measured = envelope.get("measured", {})
-        return {"mode": "replay", "scenario": scenario, "replay": True,
-                "accuracy": measured.get("matched_no_show_rates", {}).get("value", [0.81])[0]
-                if scenario == "CDK-08" else 0.81,
-                "source": "D01-D04 result envelope"}
+        kind = "acceptance" if scenario == "CDK-11" else "attendance"
+        if isinstance(self.client, HostedScoringClient) and not self.replay:
+            try:
+                return {"mode": "live", "scenario": scenario, "replay": False,
+                        "space_id": str(self.client.space(kind))}
+            except (JMConnectionError, JMTimeoutError, JMServerError):
+                pass
+        self.get_or_create_space()
+        baseline = self.evidence["experiments"]["CDK-06"]["result"]["catalog"]["group_attendance_rate"]
+        return {"mode": "replay", "scenario": scenario, "replay": True, "accuracy": baseline["value"],
+                "metric": "modeled fleet attendance baseline", "source": baseline["source"]}
+
+    def health(self) -> dict[str, str]:
+        status = "disabled" if self.replay else "unconfigured"
+        if not self.replay and isinstance(self.client, HostedScoringClient):
+            try:
+                self.client.probe()
+                status = "reachable"
+            except JMError:
+                status = "unavailable"
+        return {"adapter": "ok", "jm": status}
 
 
-def create_app(adapter: FixedOpsAdapter | None = None) -> FastAPI:
+def create_app(adapter: FixedOpsAdapter | None = None) -> CORSMiddleware:
     service = adapter or FixedOpsAdapter(replay=os.getenv("REPLAY", "true").lower() != "false")
     app = FastAPI(title="CDK Fixed Operations Adapter")
     origin = os.getenv("CDK_FRONTEND_ORIGIN", "http://localhost:4173")
-    app.add_middleware(CORSMiddleware, allow_origins=[origin], allow_methods=["GET", "POST"], allow_headers=["*"])
+    if origin == "*":
+        raise ValueError("CDK_FRONTEND_ORIGIN must be an explicit origin")
+
+    app.get("/cdk/live/fixed-ops/health")(service.health)
 
     @app.post("/cdk/live/fixed-ops/score")
     def score(request: ScoreInput) -> dict[str, Any]:
@@ -365,21 +456,34 @@ def create_app(adapter: FixedOpsAdapter | None = None) -> FastAPI:
             except (ValueError, TypeError, KeyError, WebSocketDisconnect):
                 await websocket.close(code=4001)
                 return
+            queue: Queue[dict[str, Any]] = Queue(maxsize=1000)
+            overflow = Event()
             with service._event_lock:
-                oldest = service._events[0]["sequence"] if service._events else service.latest_sequence + 1
-                missed = [event for event in service._events if event["sequence"] > last_sequence and event["scenario"] == scenario and event["store"] == store]
-            if service._events and last_sequence < oldest - 1:
-                await websocket.send_json({"type": "snapshot_required", "latest_sequence": service.latest_sequence})
+                sequence = service.latest_sequence
+                oldest = service._events[0]["sequence"] if service._events else sequence + 1
+                expired = last_sequence < oldest - 1 or last_sequence > sequence
+                missed = [event for event in service._events if event["sequence"] > last_sequence
+                          and event["scenario"] == scenario and event["store"] == store]
+                if not expired:
+                    service._connections[connection_id] = (scenario, store, queue, overflow)
+            if expired:
+                await websocket.send_json({"type": "snapshot_required", "latest_sequence": sequence})
                 await websocket.close(code=4002)
                 return
-            queue: Queue[dict[str, Any]] = Queue(maxsize=1000)
-            with service._event_lock:
-                service._connections[connection_id] = (scenario, store, queue)
-            await websocket.send_json({"type": "accepted", "scenario": scenario, "store": store, "sequence": service.latest_sequence})
+            await websocket.send_json({"type": "accepted", "scenario": scenario, "store": store, "sequence": sequence})
             for event in missed:
                 await websocket.send_json(event)
             while True:
-                await asyncio.sleep(0.01)
+                try:
+                    message = await asyncio.wait_for(websocket.receive(), timeout=0.05)
+                    if message["type"] == "websocket.disconnect":
+                        return
+                except asyncio.TimeoutError:
+                    pass
+                if overflow.is_set():
+                    await websocket.send_json({"type": "snapshot_required", "latest_sequence": service.latest_sequence})
+                    await websocket.close(code=4002)
+                    return
                 while True:
                     try:
                         await websocket.send_json(queue.get_nowait())
@@ -391,7 +495,7 @@ def create_app(adapter: FixedOpsAdapter | None = None) -> FastAPI:
             with service._event_lock:
                 service._connections.pop(connection_id, None)
 
-    return app
+    return CORSMiddleware(app, allow_origins=[origin], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
 app = create_app()

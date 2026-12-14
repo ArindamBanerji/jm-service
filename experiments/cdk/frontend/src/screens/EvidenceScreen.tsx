@@ -157,8 +157,8 @@ export function EvidenceScreen() {
                   <div className="links">
                     {data.downloads.map((d) => (
                       <span key={d.panel}>
-                        <a href={asset(d.series)} download>
-                          Download series.json
+                        <a href={asset(d.series + (import.meta.env.PROD ? ".gz" : ""))} download>
+                          Download series.json{import.meta.env.PROD && ".gz"}
                           {data.downloads.length > 1 && " · " + d.panel}
                         </a>
                         {d.manifest && (

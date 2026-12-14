@@ -13,7 +13,7 @@ test("group mode controls local evidence and survives tab navigation", async ({
     page.getByRole("heading", { name: "Fleet Conservation Gate · OPEN" })
   ).toBeVisible();
   await expect(
-    page.getByText("New Toyota transfer", { exact: true })
+    page.getByRole("region", { name: "Transfer intelligence evidence" })
   ).toBeVisible();
   const requests: string[] = [];
   page.on("request", (r) => {
@@ -43,8 +43,8 @@ test("group mode controls local evidence and survives tab navigation", async ({
     );
     await expect(card.getByRole("row", { name: /Show rate/ })).toBeVisible();
   }
-  await page.getByRole("link", { name: "Evidence", exact: true }).click();
-  await page.getByRole("link", { name: "Five Rooftops", exact: true }).click();
+  await page.getByRole("combobox", {name: "Screen"}).selectOption("evidence");
+  await page.getByRole("combobox", {name: "Screen"}).selectOption("fleet");
   await expect(independent).toBeChecked();
   await shared.check();
   await expect(aggregate).toBeVisible();

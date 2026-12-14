@@ -18,12 +18,12 @@ test("all screens work with external requests blocked", async ({
   await page.goto("/cdk/");
   for (const label of [
     "The Gap",
-    "Five Rooftops",
+    "Fleet Overview",
     "Live Scoring",
     "Transfer",
     "Evidence",
   ]) {
-    await page.getByRole("navigation").getByText(label).click();
+    await page.getByRole(["The Gap", "Live Scoring"].includes(label) ? "link" : "tab", { name: label, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     if (label === "Live Scoring") {
       await page.getByRole("button", { name: "Score", exact: true }).click();
@@ -32,7 +32,7 @@ test("all screens work with external requests blocked", async ({
         page.getByText("REPLAY MODE", { exact: true })
       ).toBeVisible();
       await expect(page.locator(".live-output")).toContainText("CONFIRM");
-    } else if (["Five Rooftops", "Transfer", "Evidence"].includes(label)) {
+    } else if (["Fleet Overview", "Transfer", "Evidence"].includes(label)) {
       await expect(page.getByRole("table").first()).toBeVisible();
     }
     if (label === "Evidence") {

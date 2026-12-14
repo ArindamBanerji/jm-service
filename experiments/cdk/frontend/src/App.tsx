@@ -8,8 +8,12 @@ import { FixedOpsScreen } from "./screens/FixedOpsScreen";
 import { RecallScreen } from "./screens/RecallScreen";
 import { LedgerScreen } from "./screens/LedgerScreen";
 
-type Screen = TabId | "CDK-08" | "CDK-11";
+import { LiveScreen } from "./screens/LiveScreen";
+import { GapScreen } from "./screens/GapScreen";
+
+type Screen = TabId | "gap" | "live" | "CDK-08" | "CDK-09" | "CDK-10" | "CDK-11";
 const directRoutes: Record<string, Screen> = {
+  gap: "gap", live: "live", screen1: "fleet", screen3: "transfer", screen4: "evidence",
   fleet: "fleet",
   fixedops: "fixedops",
   "fixed-ops": "fixedops",
@@ -19,17 +23,21 @@ const directRoutes: Record<string, Screen> = {
   ledger: "ledger",
   "cdk-06": "fixedops",
   "cdk-08": "CDK-08",
-  "cdk-09": "recall",
-  "cdk-10": "ledger",
+  "cdk-09": "CDK-09",
+  "cdk-10": "CDK-10",
   "cdk-11": "CDK-11",
 };
 
 function route(): Screen {
-  return directRoutes[location.hash.slice(1).toLowerCase()] ?? "fleet";
+  const hash = location.hash.slice(1).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(directRoutes, hash) ? directRoutes[hash] : "fleet";
 }
 
-function activeTab(screen: Screen): TabId {
+function activeTab(screen: Screen): TabId | null {
   if (screen === "CDK-08" || screen === "CDK-11") return "fixedops";
+  if (screen === "CDK-09") return "recall";
+  if (screen === "CDK-10") return "ledger";
+  if (screen === "gap" || screen === "live") return null;
   return screen;
 }
 
@@ -44,12 +52,16 @@ export function App() {
 
   useEffect(() => {
     const selected = tabs.find((tab) => tab.id === activeTab(screen));
-    document.title = `${selected?.label ?? "Fleet Overview"} · CDK Fixed Operations Intelligence`;
+    document.title = `${selected?.label ?? (screen === "gap" ? "The Gap" : "Live Scoring")} · CDK Fixed Operations Intelligence`;
     window.scrollTo(0, 0);
   }, [screen]);
 
   let content;
   switch (screen) {
+    case "gap": content = <GapScreen />; break;
+    case "live": content = <LiveScreen />; break;
+    case "CDK-09":
+    case "CDK-10": content = <FixedOpsScreen scenarioId={screen} />; break;
     case "fleet":
       content = <FleetScreen mode={groupMode} onChange={setGroupMode} />;
       break;

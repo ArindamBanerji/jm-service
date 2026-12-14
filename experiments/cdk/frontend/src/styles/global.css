@@ -553,8 +553,8 @@ footer {
 .timeline { list-style:none; padding:0; margin:15px 0 0; display:grid; gap:12px; }
 .timeline li { display:grid; grid-template-columns:86px 1fr; gap:10px; padding:10px; background:var(--soft); border-radius:8px; }
 .timeline b { color:var(--accent); }
-.control-pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
-.control-pills span { border:1px solid var(--line); border-radius:999px; padding:6px 9px; color:var(--teal); font-size:12px; }
+.store-gate-pills, .control-pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.store-gate-pills span, .control-pills span { border:1px solid var(--line); border-radius:999px; padding:6px 9px; color:var(--teal); font-size:12px; }
 .gate-timeline { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin:20px 0; }
 .gate-timeline-header, .gate-track { display:grid; grid-template-columns:140px 1fr 90px; align-items:center; gap:14px; }
 .gate-timeline-header { color:var(--muted); font-size:12px; padding-bottom:10px; }

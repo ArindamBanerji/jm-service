@@ -1,3 +1,4 @@
+import fixedOps from "../data/fixed_ops.json";
 import type { ReactNode } from "react";
 import { meta } from "../data";
 
@@ -15,7 +16,7 @@ export function Layout({
   active,
   children,
 }: {
-  active: TabId;
+  active: TabId | null;
   children: ReactNode;
 }) {
   function navigate(tab: TabId) {
@@ -46,8 +47,8 @@ export function Layout({
           </a>
           <span className="divider" />
           <div className="demo-title"><strong>CDK Fixed Operations Intelligence</strong><small>Powered by RGI · Judgment Memory</small></div>
-          <span className="version-badge">Build {meta.code_revision?.split(", ")[0].slice(0, 7) ?? "local"}</span>
-          <span className="rooftops">Honda Dallas · BMW Scottsdale · Rural Chevy · New Toyota · Ridgeline Subaru</span>
+          <span className="version-badge">v{meta.version}</span>
+          <span className="rooftops">{fixedOps.storeGates.map(({ store }) => store).join(" \u00b7 ")}</span>
           <span className="sim">
             <i /> Simulation
           </span>
@@ -64,7 +65,7 @@ export function Layout({
               onClick={(event) => { event.preventDefault(); navigate(tab.id); }}
               aria-selected={tab.id === active}
               aria-current={tab.id === active ? "page" : undefined}
-              tabIndex={tab.id === active ? 0 : -1}
+              tabIndex={tab.id === (active ?? "fleet") ? 0 : -1}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
@@ -82,16 +83,18 @@ export function Layout({
         </div>
         <div className="wrap mobile-tab-select">
           <label htmlFor="screen-select">Screen</label>
-          <select id="screen-select" value={active} onChange={(event) => navigate(event.target.value as TabId)}>
+          <select id="screen-select" value={active ?? ""} onChange={(event) => navigate(event.target.value as TabId)}>
+            {!active && <option value="" disabled>Choose a screen</option>}
             {tabs.map((tab) => <option value={tab.id} key={tab.id}>{tab.label}</option>)}
           </select>
         </div>
       </nav>
-      <main className="wrap" id="content" tabIndex={-1} aria-labelledby={`tab-${active}`}>
+      <main className="wrap" id="content" tabIndex={-1} aria-labelledby={active ? `tab-${active}` : undefined}>
         {children}
       </main>
       <footer>
         <div className="wrap foot">
+          <a href="#gap">The Gap</a><a href="#live">Live Scoring</a>
           <span>Source · RGI simulation artifacts</span>
           <span>
             Run {meta.panels.join(", ") || "unavailable"} · Seeds{" "}

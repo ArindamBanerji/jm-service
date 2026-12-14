@@ -43,7 +43,7 @@ const displayNames: Record<string, string> = {
   tire_service: "Tire service",
 };
 const displayPattern = new RegExp(`\\b(${Object.keys(displayNames).join("|")})\\b`, "g");
-const stores = ["Honda Dallas", "BMW Scottsdale", "Rural Chevy", "Ford Midsize", "New Toyota"];
+const stores = rawFixedOps.storeGates.map(({ store }) => store);
 
 function displayText(value: string): string {
   return value.replace(displayPattern, (identifier) => displayNames[identifier] ?? identifier);
@@ -96,12 +96,15 @@ function ScenarioDetails({ scenario }: { scenario: Scenario }) {
         <div className="two-panel"><article className="card panel"><h3>Acquisition ramp</h3><div className="bar-list">{scenario.rampDecisions.map((n, index) => <div data-source={scenario.resultSource} key={n}><span>{n} decisions · {scenario.rampOpenCounts[index]} OPEN gates</span><i style={{ width: `${Math.max(3, ((n / Math.max(...scenario.rampDecisions)) * 100))}%` }} /></div>)}</div></article><article className="card panel"><h3>Cold start vs seeded</h3><p>Same booking panel, different priors. Local support is never borrowed into the gate.</p><div className="compare"><b>Cold start</b><b>Seeded fleet prior</b></div></article></div>
       </>;
     case "CDK-08": {
+      const noShowRate = (store: keyof typeof rawFixedOps.r02.stores) => {
+        const { no_shows, bookings } = rawFixedOps.r02.stores[store];
+        return `${(100 * no_shows / bookings).toFixed(0)}%`;
+      };
       const rankings = scenario.factorRankings as { bayshore: Ranking[]; ridgeline: Ranking[] };
-      return <div className="two-panel"><article className="card panel"><h3>Bayshore Chevy · high volume</h3><p data-source={`${scenario.source}#catalog.plateau`}>Matched plateau: {scenario.metrics[0][1].replace("OPEN · ", "")} no-show · gate {scenario.metrics[0][1]}.</p><RankingList ranking={rankings.bayshore} source={scenario.resultSource} /></article><article className="card panel"><h3>Ridgeline Ford · local pattern</h3><p data-source={`${scenario.source}#catalog.plateau`}>Matched plateau: {scenario.metrics[0][1].replace("OPEN · ", "")} no-show · gate {scenario.metrics[1][1]}.</p><RankingList ranking={rankings.ridgeline} source={scenario.resultSource} /></article></div>;
+      return <div className="two-panel"><article className="card panel"><h3>Bayshore Chevy · high volume</h3><p data-source={`${scenario.source}#catalog.plateau`}>Matched plateau: {noShowRate("bayshore")} no-show · gate {scenario.metrics[0][1]}.</p><RankingList ranking={rankings.bayshore} source={scenario.resultSource} /></article><article className="card panel"><h3>Ridgeline Ford · local pattern</h3><p data-source={`${scenario.source}#catalog.plateau`}>Matched plateau: {noShowRate("ridgeline")} no-show · gate {scenario.metrics[1][1]}.</p><RankingList ranking={rankings.ridgeline} source={scenario.resultSource} /></article></div>;
     }
     case "CDK-09":
-      return <><GateTimeline source={scenario.source + "#measured.tracks"} /><RecallScreen /><div className="two-panel"><article className="card panel"><h3>Gate event log</h3><ol className="timeline">{scenario.timeline!.map((event) => <li data-source={scenario.resultSource} key={event.day + "-" + event.label}><b>Day {event.day}</b><span>{event.label}</span></li>)}</ol></article><article className="card panel"><h3>Five control stores</h3><p>Maintenance, repair, warranty, diagnostic and {displayText("tire_service")} remain OPEN. Only the shocked recall stream closes.</p><div className="control-pills">{scenario.controlCategories!.map((x) => <span data-source={scenario.source + "#measured.tracks"} key={x}>OPEN · {displayText(x)}</span>)}</div></article></div></>;
-      return <div className="two-panel"><article className="card panel"><h3>Gate timeline</h3><ol className="timeline">{scenario.timeline!.map((event) => <li data-source={scenario.resultSource} key={`${event.day}-${event.label}`}><b>Day {event.day}</b><span>{event.label}</span></li>)}</ol></article><article className="card panel"><h3>Five control stores</h3><p>Maintenance, repair, warranty, diagnostic and {displayText("tire_service")} remain OPEN. Only the shocked recall stream closes.</p><div className="control-pills">{scenario.controlCategories!.map((x) => <span data-source={`${scenario.source}#measured.tracks`} key={x}>OPEN · {displayText(x)}</span>)}</div></article></div>;
+      return <><GateTimeline source={scenario.source + "#measured.tracks"} /><RecallScreen /><div className="two-panel"><article className="card panel"><h3>Gate timeline</h3><ol className="timeline">{scenario.timeline!.map((event) => <li data-source={scenario.resultSource} key={event.day + "-" + event.label}><b>Day {event.day}</b><span>{event.label}</span></li>)}</ol></article><article className="card panel"><h3>Five control categories</h3><p>Maintenance, repair, warranty, diagnostic and {displayText("tire_service")} remain OPEN. Only the shocked recall stream closes.</p><div className="control-pills">{scenario.controlCategories!.map((x) => <span data-source={scenario.source + "#measured.tracks"} key={x}>OPEN · {displayText(x)}</span>)}</div></article></div></>;
     case "CDK-10":
       return <LedgerScreen />;
     case "CDK-11": {

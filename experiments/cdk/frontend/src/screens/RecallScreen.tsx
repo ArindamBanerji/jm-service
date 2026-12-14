@@ -34,9 +34,9 @@ export function RecallScreen() {
       </article>
     </div>
     <article className="card panel">
-      <h2>Store gates at the end of the drift replay</h2>
+      <h2>Store gates in the fleet replay</h2>
       <p>Rooftop status remains tied to local evidence. The recall experiment reports category gates by seed.</p>
-      <div className="control-pills">
+      <div className="store-gate-pills">
         {rawFixedOps.storeGates.map((store) => <span key={store.store}>{store.store} · {store.state}</span>)}
       </div>
       <small>Drift source: three paired runs · seeds {runs.map((run) => run.seed).join(", ")} · 0 automated decisions while closed.</small>

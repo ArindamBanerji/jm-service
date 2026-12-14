@@ -7,7 +7,8 @@ under the `/cdk/` path of the `rgi-site` Cloudflare Pages project.
 cd experiments/cdk/frontend
 npm ci
 npm run build
-Copy-Item -Recurse -Force dist\* "$env:CLAUDE_RGI\cdk\"
+New-Item -ItemType Directory -Force "$env:CLAUDE_RGI\src\cdk" | Out-Null
+Copy-Item -Recurse -Force dist\* "$env:CLAUDE_RGI\src\cdk\"
 Set-Location $env:CLAUDE_RGI
 npx wrangler pages deploy src --project-name rgi
 ```
@@ -27,7 +28,7 @@ Verify `https://rgi.dakshineshwari.net/cdk/` after deployment:
 2. Arrow keys change the active desktop tab. Below 500px, the screen selector
    exposes all six destinations.
 3. The header shows the demo name, Judgment Memory subtitle, rooftops and
-   build revision.
+   version from the build metadata.
 4. Light and dark system themes render with the shared CSS color variables.
 5. Fleet transfer, fixed-operations scenarios, recall drift evidence and the
    three-month ledger render from replay data without external requests.
@@ -35,6 +36,7 @@ Verify `https://rgi.dakshineshwari.net/cdk/` after deployment:
    `index.html` and `assets/` from the built `dist/` directory.
 
 The checked-in `frontend/deployment_manifest.json` records the qualified file
-list, SHA-256 hashes, total size, `/cdk/` base path and D01–D06 build range.
+list, SHA-256 hashes, total size, `/cdk/` base path and build version and timestamp.
+Series downloads include the original experiment data compressed with gzip.
 The live adapter is optional; replay mode makes no JM API request.
 

@@ -11,7 +11,7 @@ const scenarios = [
 test("cold load renders the replay demo within three seconds", async ({ page }) => {
   const start = Date.now();
   await page.goto("/cdk/");
-  await expect(page.getByText("The Gap").first()).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Fleet Overview" })).toBeVisible();
   expect(Date.now() - start).toBeLessThan(3000);
 });
 
@@ -60,10 +60,10 @@ test("all screens fit a 400px viewport without horizontal scrolling", async ({ p
   }
 });
 
-test("replay remains usable with external requests blocked", async ({ page }) => {
+test("replay remains usable with external requests blocked", async ({ page, baseURL }) => {
   await page.route("**/*", async (route) => {
     const url = route.request().url();
-    if (url.startsWith("http://localhost:4173")) await route.continue();
+    if (new URL(url).origin === baseURL) await route.continue();
     else await route.abort();
   });
   for (const [hash, heading] of scenarios) {

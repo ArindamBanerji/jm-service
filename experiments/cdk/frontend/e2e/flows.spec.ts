@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const nav = (page: import("@playwright/test").Page) =>
-  page.getByRole("navigation", { name: "Pilot screens" });
+  page.getByRole("navigation", { name: "Demo screens" });
 
 async function openFleet(page: import("@playwright/test").Page) {
   await page.goto("/cdk/#fleet");
@@ -35,7 +35,7 @@ async function scoreReplay(
 test("score to fleet reflects the scored dealer", async ({ page }) => {
   await page.goto("/cdk/#live");
   await scoreReplay(page, "bmw_scottsdale");
-  await nav(page).getByRole("link", { name: "Five Rooftops" }).click();
+  await nav(page).getByRole("tab", { name: "Fleet Overview" }).click();
   await expect(page.getByRole("article", { name: "BMW Scottsdale" })).toBeVisible();
   await expect(page.getByRole("article", { name: "BMW Scottsdale" })).toContainText(
     "BMW Scottsdale"
@@ -50,7 +50,7 @@ test("dealer drill-down carries the selected rooftop across screens", async ({
   await expect(dealer).toBeVisible();
   await expect(dealer.locator("h3")).toHaveText("Honda Dallas");
   await scoreReplay(page, "honda_dallas");
-  await nav(page).getByRole("link", { name: "Transfer" }).click();
+  await nav(page).getByRole("tab", { name: "Transfer" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Day 1 Readiness"
   );
@@ -60,7 +60,7 @@ test("dealer drill-down carries the selected rooftop across screens", async ({
 
 test("evidence FAQ questions contain real charts or tables", async ({ page }) => {
   await page.goto("/cdk/#evidence");
-  const entries = page.locator("details.evidence-entry");
+  const entries = page.getByRole("region", {name: "Experiment questions"}).locator("details");
   await expect(entries).toHaveCount(8);
   for (const entry of await entries.all()) {
     if (!(await entry.evaluate((node) => (node as HTMLDetailsElement).open))) {
@@ -69,7 +69,7 @@ test("evidence FAQ questions contain real charts or tables", async ({ page }) =>
     await expect(entry.locator(".evidence-body")).toContainText(/\S+/);
     expect(await entry.locator("table, img, .chart").count()).toBeGreaterThan(0);
   }
-  await nav(page).getByRole("link", { name: "Five Rooftops" }).click();
+  await nav(page).getByRole("tab", { name: "Fleet Overview" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Five Fictional Dealerships"
   );
@@ -77,18 +77,18 @@ test("evidence FAQ questions contain real charts or tables", async ({ page }) =>
 
 test("full demo walkthrough keeps state after scoring", async ({ page }) => {
   await openFleet(page);
-  await expect(page.getByRole("article")).toHaveCount(5);
+  await expect(page.locator("article[aria-label]")).toHaveCount(5);
   await scoreReplay(page);
-  await nav(page).getByRole("link", { name: "Transfer" }).click();
+  await nav(page).getByRole("tab", { name: "Transfer" }).click();
   await expect(page.getByText("Transfer", { exact: true }).first()).toBeVisible();
-  await nav(page).getByRole("link", { name: "Evidence" }).click();
-  const first = page.locator("details.evidence-entry").first();
+  await nav(page).getByRole("tab", { name: "Evidence" }).click();
+  const first = page.getByRole("region", {name: "Experiment questions"}).locator("details").first();
   if (!(await first.evaluate((node) => (node as HTMLDetailsElement).open))) {
     await first.locator("summary").click();
   }
   await expect(first.locator(".evidence-body")).toBeVisible();
-  await nav(page).getByRole("link", { name: "Five Rooftops" }).click();
-  await expect(page.getByRole("article")).toHaveCount(5);
+  await nav(page).getByRole("tab", { name: "Fleet Overview" }).click();
+  await expect(page.locator("article[aria-label]")).toHaveCount(5);
 });
 
 test("dark mode remains readable across CDK screens", async ({ page }) => {
@@ -108,6 +108,6 @@ test("CDK screens remain usable at 400 pixels", async ({ page }) => {
     await page.goto("/cdk/#" + screen);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
-    await expect(nav(page).getByRole("link").first()).toBeVisible();
+    await expect(nav(page).getByRole("combobox")).toBeVisible();
   }
 });

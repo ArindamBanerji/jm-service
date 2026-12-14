@@ -40,9 +40,9 @@ const SCENARIOS = {
     eligible: 1240,
     holdout: 124,
     scored: 1116,
-    gross: "$9,075.00",
+    gross: "$20,638.85",
     fee: "$22.32",
-    net: "$9,052.68",
+    net: "$20,616.53",
   },
   "CDK-11": {
     hash: "cdk-11",
@@ -168,6 +168,7 @@ test.describe("CDK-08 Store Diagnosis full flow", () => {
 
   test("second turn: gate status and intervention recommendations", async ({ page }) => {
     await openScenario(page, s.hash, s.title);
+    await expect(page.getByText(/Matched plateau: 14% no-show/)).toHaveCount(2);
     // Both gate accuracy values visible in their panels
     await expect(page.getByText("OPEN · 79%").first()).toBeVisible();
     await expect(page.getByText("OPEN · 82%").first()).toBeVisible();
@@ -248,9 +249,9 @@ test.describe("CDK-10 CFO Holdout full flow", () => {
 
   test("setup: per-row reconciliation table with correct numbers", async ({ page }) => {
     await openScenario(page, s.hash, s.title);
-    await expect(page.getByText("Per-row reconciliation")).toBeVisible();
+    await expect(page.getByText("Monthly ledger")).toBeVisible();
     // Check numbers inside the table cells specifically
-    const table = page.locator(".mini-table");
+    const table = page.locator(".ledger-summary");
     const tableText = await table.innerText();
     expect(tableText).toContain("1,240");
     expect(tableText).toContain("124");
@@ -260,25 +261,27 @@ test.describe("CDK-10 CFO Holdout full flow", () => {
 
   test("first turn: gross, fee and net reconcile correctly", async ({ page }) => {
     await openScenario(page, s.hash, s.title);
-    const table = page.locator(".mini-table");
+    const table = page.locator(".ledger-summary");
     const tableText = await table.innerText();
     expect(tableText).toContain(s.gross);
     expect(tableText).toContain(s.fee);
     expect(tableText).toContain(s.net);
     // Verify arithmetic: net = gross - fee
-    expect(15400 - 22.32).toBeCloseTo(15377.68, 2);
+    const amounts = await table.locator("strong").allTextContents();
+    const [gross, fee, net] = amounts.slice(1).map(value => Number(value.replace(/[^0-9.]/g, "")));
+    expect(gross - fee).toBeCloseTo(net, 2);
   });
 
   test("second turn: January zero-week attribution visible", async ({ page }) => {
     await openScenario(page, s.hash, s.title);
-    await expect(page.getByRole("heading", { name: "January zero week" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Zero-dollar week" })).toBeVisible();
     // Attribution method labeled
-    await expect(page.locator("small").getByText(/MODELED/).first()).toBeVisible();
+    await expect(page.locator(".ledger-heading .evidence-tag")).toBeVisible();
   });
 
   test("reveal: holdout has no receipt, attribution method visible", async ({ page }) => {
     await openScenario(page, s.hash, s.title);
-    await expect(page.getByRole("cell", { name: /no receipt/i })).toBeVisible();
+    await expect(page.getByRole("cell", { name: /no receipt/i }).first()).toBeVisible();
     await openAndVerifyEvidence(page);
   });
 });

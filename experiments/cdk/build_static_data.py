@@ -355,7 +355,7 @@ def collect(artifact_root: Path, data_dir: Path, public: Path) -> None:
     seeds = sorted({seed for _, _, seed in selected})
     for filename, value in (("manifests", manifests), ("results", results), ("dealers", dealers), ("evidence", evidence)):
         write(data_dir / f"{filename}.json", value)
-    write(data_dir / "build_meta.json", {"timestamp": datetime.now(timezone.utc).isoformat(),
+    write(data_dir / "build_meta.json", {"version": read(Path(__file__).parent / "frontend/package.json")["version"], "timestamp": datetime.now(timezone.utc).isoformat(),
           "code_revision": ", ".join(sorted(revisions)) or None, "seeds": seeds, "panels": list(results),
           "hashes": hashes, "manifest_hashes": manifest_hashes})
 

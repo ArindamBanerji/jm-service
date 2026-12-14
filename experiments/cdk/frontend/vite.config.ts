@@ -1,4 +1,5 @@
-import { rmSync, readdirSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, rmSync, readdirSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
@@ -6,9 +7,6 @@ function compactProductionEvidence(): Plugin {
   return {
     name: "cdk-compact-production-evidence",
     closeBundle() {
-      // The full D01-D04 series remain in the repository and are used to build
-      // evidence. Production only needs a tiny, valid download stub for the
-      // legacy FAQ links; fixed-ops replay data is bundled by Vite.
       const evidence = resolve(process.cwd(), "dist/evidence");
       if (!existsSync(evidence)) return;
       for (const seed of readdirSync(evidence)) {
@@ -17,10 +15,12 @@ function compactProductionEvidence(): Plugin {
           const experimentDir = resolve(seedDir, experiment);
           if (!statSync(experimentDir).isDirectory()) continue;
           for (const file of readdirSync(experimentDir)) {
-            if (file !== "series.json") rmSync(resolve(experimentDir, file), { force: true, recursive: true });
-          }
-          if (/^EX-[1-8]$/.test(experiment)) {
-            writeFileSync(resolve(experimentDir, "series.json"), JSON.stringify({ experiment }) + "\n", "utf8");
+            if (file === "manifest.json") continue;
+            const path = resolve(experimentDir, file);
+            if (file === "series.json") {
+              writeFileSync(path + ".gz", gzipSync(readFileSync(path), { level: 9 }));
+            }
+            rmSync(path);
           }
         }
       }

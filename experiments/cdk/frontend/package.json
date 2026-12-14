@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build --configLoader native",
     "preview": "vite preview --configLoader native --host localhost --port 4173 --strictPort",
     "test:e2e": "playwright test",
+    "postbuild": "python bundle_manifest.py",
     "prebuild": "cd ../../.. && python -m experiments.cdk.build_static_data"
   },
   "dependencies": {

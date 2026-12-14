@@ -38,14 +38,14 @@ test("each top-level hash opens its matching screen", async ({ page }) => {
   ];
   for (const [hash, heading] of routes) {
     const deepLink = await page.context().newPage();
-    await deepLink.goto(`http://127.0.0.1:4173/cdk/#${hash}`);
+    await deepLink.goto(`/cdk/#${hash}`);
     await expect(deepLink.getByRole("main")).toContainText(heading);
     await deepLink.close();
   }
 });
 
 test("mobile viewport offers the screen selector with every destination", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("#fleet");
   await expect(page.getByRole("tablist")).toBeHidden();
   const select = page.getByLabel("Screen", { exact: true });
@@ -86,11 +86,11 @@ test("dark mode uses theme variables for screen colors", async ({ page }) => {
   expect(palette.hardcoded).toEqual([]);
 });
 
-test("the demo loads without external network requests", async ({ page }) => {
+test("the demo loads without external network requests", async ({ page, baseURL }) => {
   const external: string[] = [];
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (url.origin !== "http://127.0.0.1:4173") {
+    if (url.origin !== new URL(baseURL!).origin) {
       external.push(url.href);
       await route.abort();
       return;
@@ -111,3 +111,17 @@ test("the demo loads without external network requests", async ({ page }) => {
   expect(scripts.join("\n")).not.toMatch(/localhost|dlj\.dakshineshwari|api\.typesafe/i);
   expect(external).toEqual([]);
 });
+
+for (const width of [375, 768, 1440]) {
+  test(`each screen fits a ${width}px viewport with accessible controls`, async ({page}) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const hash of ["fleet", "fixed-ops", "evidence", "transfer", "recall", "ledger"]) {
+      await page.goto("#" + hash);
+      const main = page.getByRole("main");
+      await expect(main.locator("table:visible, .card:visible").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), hash).toBeLessThanOrEqual(width);
+      for (const image of await main.locator("img").all()) await expect(image).toHaveAttribute("alt", /.+/);
+      for (const button of await main.getByRole("button").all()) await expect(button).toHaveAccessibleName(/.+/);
+    }
+  });
+}

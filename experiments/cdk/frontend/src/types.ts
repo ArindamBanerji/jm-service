@@ -57,6 +57,7 @@ export type Evidence = {
   pairedRecoveries: number;
 };
 export type BuildMeta = {
+  version: string;
   timestamp: string;
   code_revision: string | null;
   seeds: number[];
