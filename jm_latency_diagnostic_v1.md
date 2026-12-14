@@ -1,94 +1,121 @@
 # JM latency diagnostic v1
 
-This report accompanies the diagnostic-only harness jm_latency_diagnostic.py.
-It wraps imported hosted functions at runtime and does not change the
-deployed service.
+Date: 2026-12-13 · Commit: `89ea7e1` · Diagnostic-only runtime wrappers; no
+hosted production files were changed.
 
-## Findings
+## Scope and limitations
 
-## Diagnostic run and waterfall
+The standalone harness ran against a disposable SQLite database with 30
+sequential raw-factor score requests per conservation mode, a separate
+30-request entity-id workload, propagation fan-outs of 0/1/4/10, five
+simultaneous four-target finalizations, five queued ten-target chains, and an
+expired-worker-lease recovery. PostgreSQL was not available in this run:
+`JM_DIAGNOSTIC_POSTGRES_URL` was not configured, and the harness refuses to
+probe a shared or remote database. The historical V3-03 qualification remains
+the only PostgreSQL comparison: clinical/dealer score p95 172.34/163.66 ms;
+SQLite pilot p95 315.93/318.67 ms. Those are not the same workload.
 
-The standalone harness was run on 13 December 2026 against a disposable
-SQLite database (30 sequential score requests per gate mode and 0/1/4/10
-propagation targets). PostgreSQL was **not configured**: the harness only
-accepts an explicitly disposable `JM_DIAGNOSTIC_POSTGRES_URL`, so it never
-uses the shared application or CI database. The SQLite output was:
+Segment timers are nested hosted-function timers. Their p95 values are
+independent contributions and must not be arithmetically added to the measured
+request p95. The residual is the non-attributed lower bound after subtracting
+the aligned timers; zero p50 means nested instrumentation consumed the whole
+observed request, not that parsing took zero time.
 
-| scoring mode | total p50 / p95 / p99 (ms) | auth p95 | scorer p95 | category gate p95 | conservation charge p95 | SQL statement p95 |
-|---|---:|---:|---:|---:|---:|---:|
-| gate enabled | 225.50 / 328.06 / 352.44 | 80.32 | 2.04 | 8.20 | 39.48 | 4.94 |
-| charge bypassed | 174.47 / 234.85 / 264.05 | 85.42 | 1.93 | 8.76 | 0.01 | 5.20 |
+## Scoring waterfall
 
-The request-residual bucket is the remaining request parsing, entity/map
-resolution (not exercised by this raw-factor workload), receipt/commit tail,
-and response serialization. Its p95 was 278.34 ms with the gate and 224.15 ms
-with charge bypassed. Thus the timing is a waterfall diagnostic, not a sum of
-independent nested wall clocks. The top three measured p95 contributors are
-the residual/commit tail, tenant lookup/auth, and conservation charge; the
-GAE scorer is not a tail contributor in this workload.
+Raw factors, conservation enabled; values are p50 / p95 / p99 milliseconds:
 
-The propagation run measured enqueue/drain on SQLite as follows:
+```text
+tenant lookup + auth              45.97 / 64.09 / 69.87
+factor extraction / map compile    0.10 /  0.17 /  0.19
+GAE scorer.score                   0.75 /  1.79 /  2.06
+category gate                      3.23 /  5.73 /  7.98
+tenant conservation charge        14.79 / 24.18 / 33.23
+receipt creation + DB write       78.35 /115.58 /146.38
+unattributed residual              0.00 /  2.54 /  5.78
+measured total                   139.36 /186.40 /219.68
+```
 
-| distinct targets | enqueue p95 (ms) | drain p95 (ms) | queue result | effects applied |
-|---:|---:|---:|---|---:|
-| 0 | 47.14 | 12.17 | completed | 0 |
-| 1 | 88.93 | 11.03 | completed | 1 |
-| 4 | 82.61 | 12.03 | completed | 4 |
-| 10 | 89.36 | 375.82 | queued then drained | 10 |
+Raw factors, conservation disabled, measured total: **130.90 / 149.35 /
+159.02 ms**. Its charge and category-gate timers were 0.00 / 0.00 / 0.00 ms.
+The enabled-minus-disabled p95 delta was **37.05 ms** in this run; the direct
+gate components were 24.18 ms charge plus 5.73 ms category-window p95. This
+difference is contention-sensitive and should not be treated as a stable
+causal estimate from one 30-request sample.
 
-The previously recorded V3-03 contention run remains the authoritative
-contention comparison: synchronous incremental p95 was 167.39 ms at one
-target and 118.74 ms at four targets, with lock/hold/commit p95 reaching
-427.55/563.80/160.64 ms. That establishes the contention dependence and is why
-the production policy defers non-empty fan-out. The diagnostic harness also
-passes the killed-worker/recovery regression: an expired work lease and tenant
-slot are reclaimed by a replacement worker and the effects apply exactly once.
+Entity-id workload, conservation enabled, measured total: **182.19 / 250.10 /
+262.28 ms**. Entity resolution was **5.75 / 12.43 / 12.84 ms**. The other
+important p95 segments were receipt/DB **161.33 ms**, tenant lookup/auth
+**64.86 ms**, rate-limit DB write **38.31 ms**, conservation charge **29.75
+ms**, category gate **7.37 ms**, and scorer **2.14 ms**.
 
-No entity-id request was included in the raw-factor scoring workload, so entity
-resolution and factor extraction are reported as not exercised rather than
-silently attributed to another segment. The harness records SQL statement
-count/time and reports this residual explicitly; a future entity workload can
-wrap `_cached_entity_snapshot` using the same interface.
+Top three p95 contributors in the raw enabled run were:
 
-The V3-03 measurements show two distinct costs. The PostgreSQL pilot score and
-report endpoints remained below 200 ms p95 in the reported run. Full
-verification and propagation are much slower under a contended shared runner.
-At one and four targets, incremental synchronous propagation exceeded the
-25 ms design budget. The production default therefore defers nonempty
-propagation chains.
+1. Receipt creation + DB write: 115.58 ms.
+2. Tenant lookup + authentication: 64.09 ms.
+3. Rate-limit DB write: 38.27 ms.
 
-The hosted full-cycle load result was 2,632.1 ms p95 against a 1,500 ms
-informational threshold. That workload includes five concurrent customers,
-HTTP startup and lifecycle work, ten-item batch requests, verification and
-export. It is a workload-level signal, not a scorer-only measurement.
+SQL cursor execution itself was only **1.40 / 4.00 / 6.69 ms** per statement
+in the raw enabled run. The larger receipt transaction timer includes waiting
+between statements and transaction/commit behavior; this is the relevant
+SQLite writer-serialization signal, not the cursor-execution percentile.
 
-The 2,632.1 ms result therefore cannot be explained by the ~93 ms local gate
-delta alone. It is dominated by lifecycle/batch contention and the hosted
-SQLite/shared-runner environment; the V3-03 PostgreSQL pilot scores remained
-172.34/163.66 ms p95 for the clinical/dealer pilots.
+## Propagation scaling
 
-| Finding | Classification | Reason |
+Each row is one diagnostic shape, so the p50/p95/p99 fields are the observed
+single-shape sample rather than a statistically meaningful distribution:
+
+| Targets | Enqueue ms | Drain ms | Completion ms | Page p95 ms | Per-target ms | Result |
+|---:|---:|---:|---:|---:|---:|---|
+| 0 | 19.30 | 4.75 | 49.94 | 0.00 | 0.00 | completed |
+| 1 | 42.94 | 4.47 | 76.55 | 16.25 | 16.25 | completed |
+| 4 | 54.45 | 4.83 | 85.27 | 24.13 | 6.03 | completed |
+| 10 | 217.83 | 124.46 | 372.22 | 37.14 | 3.71 | queued then drained |
+
+The five-way concurrent four-target run completed all five chains with no
+errors; latency was **266.95 / 349.09 / 349.09 ms**, with queue depth zero
+because four-target chains use the qualified synchronous path in this fixture.
+The sustained five-chain, ten-target run reached queue depth **5**, applied
+50 effects, and drained at **54.71 effects/second** after **362.43 ms** of
+enqueue work and **913.95 ms** of drain work.
+
+The enqueue itself is already above the 25 ms incremental budget at one and
+four targets in this SQLite probe. Under the five-way contention run, the
+dominant cost is the foreground transaction/DB path, not the scorer. Ten
+targets move work to the queue, where worker processing and SQLite write
+serialization dominate completion time.
+
+## Worker recovery
+
+The recovery probe claimed a queued five-target chain, expired its work and
+tenant-slot leases to model a killed worker, reclaimed it with a replacement
+worker, and applied all five effects exactly once. Recovery took **286.45 ms**
+in this SQLite run. Queued work is therefore recoverable after worker loss;
+it is not silently discarded.
+
+## Classifications
+
+| Finding | Classification | Evidence |
 |---|---|---|
-| Propagation fan-out in the verify transaction | ARCHITECTURAL | The effect graph is bounded and queued by design. The synchronous path cannot meet a 25 ms tail under row contention at one or four targets. |
-| Conservation work in issuance | OPTIMIZATION | Tenant policy, day rollup and member refresh are transactional correctness work. They can later use bounded snapshots or precomputed rollups without weakening the commit fence. |
-| SQLite write serialization | INFRASTRUCTURE | SQLite serializes writers. It is suitable for local rehearsal and restore tests, not a hosted concurrency target. |
-| PostgreSQL lock tail | INFRASTRUCTURE | The measured upper bound includes the deliberately held space row and pool contention. |
-| Full-cycle p95 above 1.5 seconds | OPTIMIZATION / INFRASTRUCTURE | Batch request overhead, concurrent tenant setup and export contribute to the workload tail. The isolated load test is informational. |
+| Synchronous fan-out misses 25 ms under contention | ARCHITECTURAL | Five-way four-target contention reached 349.09 ms p95; V3-03 already defers larger chains. |
+| Receipt/commit transaction dominates scoring | OPTIMIZATION + INFRASTRUCTURE | Receipt transaction p95 115.58 ms raw and 161.33 ms entity; SQLite cursor execution is much smaller. |
+| Conservation gate adds measurable per-issuance work | OPTIMIZATION | Direct charge/category components were about 29.91 ms p95; no cache layer was observed. |
+| SQLite write serialization | INFRASTRUCTURE | Transaction tails are much larger than individual SQL execution and vary sharply between runs. |
+| Queue drains after worker loss | ACCEPTABLE | Replacement claim recovered and applied all five effects exactly once. |
+| Full-cycle p95 2,632.1 ms vs 1,500 ms | INFRASTRUCTURE / OPTIMIZATION | V3-03 measured this as a workload-level result; it includes concurrent setup, batches, verification and export, not only scorer time. |
 
-The measured classifications are intentionally split: moving propagation
-effects out of the verify commit is architectural; caching or precomputing
-tenant rollups is an optimization; changing SQLite or pool topology is
-infrastructure. None of those classifications changes the correctness fence.
+## Conclusion and target
 
-## Realistic hosted target
+The latency is primarily in tenant admission/rate-limit and receipt/commit
+transactions, with entity resolution adding a smaller cost. The GAE scorer is
+not the bottleneck. Propagation is architectural once synchronous fan-out is
+contended; queueing is the correct production boundary, while transaction
+batching, rollups, rate-limit persistence and PostgreSQL pool/lock tuning are
+optimization or infrastructure work.
 
-Use p95 below 200 ms for an individual score request as the hosted API
-target on PostgreSQL with a declared pool and representative state. Use a
-separate p95 below 25 ms incremental verification budget only for zero-effect
-or explicitly qualified tiny chains. Propagation with one or more effects
-should be reported as asynchronous queue latency, with queue age and drain
-rate measured separately. The 1,500 ms full-cycle threshold is a load-test
-acceptance signal, not a per-request SLA.
-
-Capture the JSON output with backend URL, hardware, pool size, Python version
-and Git revision when comparing runs.
+A realistic hosted target is **p95 <200 ms for an individual PostgreSQL score
+request** with representative state and a declared pool. Treat propagation as
+an asynchronous queue-age/drain SLA. Keep the 25 ms target only for a
+qualified zero-effect or tiny synchronous path, and treat the 1,500 ms
+full-cycle threshold as a workload acceptance signal rather than a per-request
+API SLA.

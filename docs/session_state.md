@@ -4585,3 +4585,43 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - **Reproducibility.** Reran both experiments and reproduced all five generated artifacts byte for byte. Results SHA-256 `5db0384d645144c7ef9f3792b05b638d9a43b4f39f5a69ca0ff944327536999d`. All 80,000 archived Round 4 arm predictions at 100 matched. Independently reconciled the 400,000 held-out and 300,000 regime predictions, batch accuracy and cumulative costly misses. The three PNGs decode. Reviewed runner and tests. Targeted exit 16 passed and requested combined mypy clean.
 - **Files.** [Runner](../exp_rgi_compounding_v1.py), [tests](../tests/test_rgi_compounding.py), [case-level results](../exp_rgi_compounding_results.json), [three charts](../exp_rgi_compounding_charts/), [verdict and decision table](../exp_rgi_compounding_verdict.md), and this session record. Migrations: none.
 - **Exit status.** PASS for the experiments and all requested exit commands. Root 794 passed, one deselected, zero reruns. Isolated load passed with scoring-batch p95 of 955.1 ms. Additional hosted verification FAILED with 617 passed, four skipped and nine failed after nine reruns. Three representative failures reproduced separately. The shared hosted tree contains migration 030_connectors while its readiness constant and lifecycle assertion still expect 029_tenant_conservation. Health returned HTTP 503 after migration. These failures concern hosted migration readiness and related recovery/lifecycle tests. No hosted files were changed for this experiment.
+
+## JM-LATENCY-DIAGNOSTIC-V1 — Scoring and propagation latency breakdown
+
+- Date: 2026-12-13
+- Status: PASS
+- Pre-check: V3-03 commit `89ea7e1` present; Alembic head `029_tenant_conservation`; hosted conservation/propagation targeted tests `36 passed`.
+- Diagnostic run: disposable SQLite completed successfully. PostgreSQL was not run because `JM_DIAGNOSTIC_POSTGRES_URL` was not configured; the harness refuses shared/remote probing.
+- Findings: raw enabled scoring p95 186.40 ms; disabled 149.35 ms; entity scoring 250.10 ms; receipt/commit and tenant admission/rate-limit dominated; GAE scorer p95 stayed below 2.14 ms. Five-way four-target contention reached 349.09 ms p95. Five queued ten-target chains reached depth 5 and drained 50 effects at 54.71 effects/second. Expired worker leases recovered and applied five effects exactly once.
+- Classifications: synchronous propagation is ARCHITECTURAL under contention; receipt/commit and conservation work are OPTIMIZATION/INFRASTRUCTURE; queue recovery is ACCEPTABLE.
+- Root: `795 passed, 1 deselected` (load test excluded as requested; 0 reruns).
+- Hosted: targeted pre-check `36 passed`; full hosted suite not rerun after diagnostic-only changes.
+- Files modified: `jm_latency_diagnostic.py`, `tests/test_latency_diagnostic.py`, `jm_latency_diagnostic_v1.md`, `docs/session_state.md`.
+- Migrations: none. Production hosted code: unchanged.
+- Mypy: clean for `jm_latency_diagnostic.py` and `tests/test_latency_diagnostic.py`.
+- Final conclusion: target hosted PostgreSQL score p95 below 200 ms; measure propagation as asynchronous queue age/drain SLA; retain 25 ms only for a qualified tiny synchronous path and treat 1,500 ms as a workload threshold.
+
+## CDK-R06 — Evidence rebuild for R01–R05 (2026-12-14)
+
+**Status: FAIL for the complete verification gate.** Implemented R01–R05 evidence projections and surfaced the two-store, transfer, economics and recall/drift panels. Feature checks pass. Full root regression passed. CDK mypy reports four diagnostics in unchanged `experiments/cdk/fixed_ops/live_adapter.py` at line 307 due to Starlette middleware typing.
+
+- **Pre-checks:** HEAD was `89ea7e1`. Targeted CDK baseline passed, 141 tests.
+- **Frontend:** Fleet shows the three-seed transferred accuracy advantage and all six checkpoints from CDK-R03 data. Evidence shows December–February modeled net recovery and the holdout/scored no-show delta from CDK-R04. Recall Response shows EX-7 completion and CDK-09 drift gates for all three seeds, with per-store gate status. Aggregated R01–R05 evidence projections are in `fixed_ops.json`.
+- **Deployment:** Updated screen verification guidance and rebuilt the production bundle.
+- **Verification:** six new Playwright checks passed. TypeScript and Vite production build passed. CDK regression passed, 141. Root regression passed, 795 passed, one load test deselected, one rerun. CDK mypy failed with the four pre-existing middleware diagnostics described above. The original failing Playwright checkpoint assertion was corrected to match source data, which includes decision 0, and all six then passed.
+- **Files changed:** `experiments/cdk/DEPLOY.md`, frontend evidence screens and `RecallScreen.tsx`, `frontend/src/data/fixed_ops.json`, production `frontend/dist/`, `frontend/src/data/build_meta.json` and `frontend/e2e/cdk/r01-r05-evidence.spec.ts`. No migrations.
+- Other pre-existing worktree changes were present under `hosted/` and root latency diagnostics. They were not modified for CDK-R06.
+
+## JM-V3.1-01 — HubSpot Free connector scaffold and entity resolution foundation
+
+- Date: 2026-12-13
+- Status: COMPLETE
+- Recovery pre-check: V3-03 consolidated commit `89ea7e1` present; Alembic head was `029_tenant_conservation`; hosted entity/link baseline passed 7 tests.
+- Connector contract: added the provider-neutral `ConnectorBase` poll/normalize/health interface and exported the connector package primitives.
+- HubSpot mock adapter: fixture-backed contact, deal and company events; entity/timeline normalization; guarded future live mode; 100 requests per 10 seconds tracking with health counters.
+- Resolution: case-folded email deduplication, configurable normalized Levenshtein name matching (default 0.85), pending review candidates, HubSpot association links, partial-update preservation, and false-merge/false-link metrics.
+- Worker: default 60-second polling configuration, cursor progression, run-once and loop seams, idempotent successful event replay, isolated event errors, and in-memory entity/timeline/link persistence for the scaffold.
+- Migration: added `030_connectors` after `029_tenant_conservation` with `connector_config`, `connector_events`, and `resolution_candidates`; advanced hosted readiness to head 030 and updated migration-head assertions.
+- Line-by-line review: reviewed all connector package files, migration 030, connector tests, readiness revision changes, and worker/resolution/adapter diffs. No live provider calls or scoring/learning mutations are enabled.
+- Verification: connector suite 14 passed; focused hosted readiness/lifecycle set 28 passed; full hosted exit 626 passed, 4 skipped; root exit 795 passed, 1 deselected; connector mypy passed with zero diagnostics. `git diff --check` passed.
+- Files: `hosted/jm_hosted/connectors/`, `hosted/migrations/versions/030_connectors.py`, `hosted/tests/test_hubspot_connector.py`, plus hosted readiness assertions required by the new Alembic head. Existing unrelated worktree changes were preserved.

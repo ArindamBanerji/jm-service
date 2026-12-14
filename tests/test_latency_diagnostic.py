@@ -6,12 +6,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import types
+from typing import Any, cast
+from uuid import UUID
 
 import pytest
+from sqlalchemy import func, select
 
 from jm_latency_diagnostic import (
     Backend,
     Samples,
+    install_wrappers,
     instrumented_call,
     migrate,
     percentile,
@@ -43,6 +47,24 @@ def test_conservation_disabled_path_is_explicit() -> None:
 
 
 @pytest.mark.asyncio
+async def test_disabled_gate_wrapper_skips_database_gate_work() -> None:
+    import jm_hosted.conservation.budget as budget
+    import jm_hosted.storage.flows as flows
+
+    samples = Samples()
+    restore = install_wrappers(samples, gate_enabled=False)
+    try:
+        gate_window = cast(Any, flows._gate_window)
+        charge = cast(Any, budget.charge)
+        assert await gate_window(None, "tenant", UUID(int=1), "routine") == ([], {}, {})
+        assert await charge(None, "tenant", "space", "receipt", datetime.now(timezone.utc)) == "PROPOSE"
+    finally:
+        restore()
+    assert samples.counts["category gate"] == 1
+    assert samples.counts["tenant conservation charge"] == 1
+
+
+@pytest.mark.asyncio
 async def test_queue_recovery_after_worker_kill(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -56,7 +78,7 @@ async def test_queue_recovery_after_worker_kill(
     setattr(concurrency_fixture, "pg_schema", None)
     from test_propagation import FIELDS, Graph  # type: ignore[import]
     from jm_hosted.db.models import entity_dream_tenant_slots
-    from jm_hosted.propagation.schema_027 import work
+    from jm_hosted.propagation.schema_027 import effects, work
     from jm_hosted.propagation.worker import claim, process
     from jm_hosted.storage.postgres import PostgresStore
     from sqlalchemy import update
@@ -84,5 +106,12 @@ async def test_queue_recovery_after_worker_kill(
             assert recovered is not None
         async with store.sessions.begin() as session:
             await process(session, *recovered, FIELDS)
+        async with store.sessions() as session:
+            assert await session.scalar(select(work.c.status).where(work.c.id == graph.event)) == "completed"
+            assert await session.scalar(
+                select(func.count()).select_from(effects).where(
+                    effects.c.event == graph.event, effects.c.status == "applied"
+                )
+            ) == 5
     finally:
         await store.close()

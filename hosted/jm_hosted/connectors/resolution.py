@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher
 import re
 from typing import Any
 
@@ -81,11 +80,13 @@ class ResolutionPipeline:
     def __init__(self, *, threshold: float = 0.85, review_floor: float = 0.50) -> None:
         if not 0.0 < threshold <= 1.0:
             raise ValueError("threshold must be in (0, 1]")
+        if not 0.0 <= review_floor <= threshold:
+            raise ValueError("review_floor must be in [0, threshold]")
         self.threshold = threshold
         self.review_floor = review_floor
         self.entities: dict[str, dict[str, Any]] = {}
         self.source_index: dict[tuple[str, str], str] = {}
-        self.email_index: dict[str, str] = {}
+        self.email_index: dict[tuple[str, str], str] = {}
         self.candidates: list[ResolutionCandidate] = []
         self.links: list[dict[str, Any]] = []
         self.metrics_state = ResolutionMetrics()
@@ -98,12 +99,13 @@ class ResolutionPipeline:
             raise ValueError("normalized events require source_id and entity_type")
         existing = self.source_index.get((source, source_id))
         if existing is not None:
-            self.entities[existing].update(self._entity_patch(event))
+            self._update_entity(existing, event)
             links = tuple(self._resolve_links(event, existing))
             return ResolutionResult(existing, "updated", 1.0, "source_id", links=links)
 
         email = normalize_email(event.get("email"))
-        entity_id: str | None = self.email_index.get(email) if email else None
+        email_key = (entity_type, email)
+        entity_id: str | None = self.email_index.get(email_key) if email else None
         confidence = 1.0 if entity_id else 0.0
         method = "email" if entity_id else "new"
         candidate: ResolutionCandidate | None = None
@@ -125,11 +127,11 @@ class ResolutionPipeline:
             self.entities[entity_id] = self._entity_record(entity_id, event)
             self.metrics_state.created += 1
         else:
-            self.entities[entity_id].update(self._entity_patch(event))
+            self._update_entity(entity_id, event)
             self.metrics_state.merges += 1
         self.source_index[(source, source_id)] = entity_id
         if email:
-            self.email_index[email] = entity_id
+            self.email_index[email_key] = entity_id
         # Associations can arrive before their target object; replay all known
         # association hints whenever a new source binding becomes available.
         for record in self.entities.values():
@@ -143,6 +145,18 @@ class ResolutionPipeline:
                 self._resolve_links(related_event, str(record["id"]))
         links = tuple(self._resolve_links(event, entity_id))
         return ResolutionResult(entity_id, action, confidence, method, candidate, links)
+
+    def _update_entity(self, entity_id: str, event: Mapping[str, Any]) -> None:
+        """Apply an event without erasing fields absent from a partial update."""
+        entity = self.entities[entity_id]
+        old_email = normalize_email(entity.get("email"))
+        patch = self._entity_patch(event)
+        entity.update(patch)
+        if old_email and old_email != normalize_email(entity.get("email")):
+            self.email_index.pop((str(entity.get("entity_type", "")), old_email), None)
+        properties = dict(entity.get("metadata", {}).get("properties", {}))
+        properties.update(dict(event.get("properties") or {}))
+        entity.setdefault("metadata", {})["properties"] = properties
 
     def _name_match(self, entity_type: str, display_name: str) -> tuple[str | None, float, str]:
         best_id: str | None = None
@@ -160,7 +174,7 @@ class ResolutionPipeline:
         return {
             "id": entity_id,
             "entity_type": str(event.get("entity_type", "")),
-            "display_name": str(event.get("display_name", "")),
+            "display_name": str(event.get("display_name") or event.get("source_id") or "Unknown entity"),
             "email": normalize_email(event.get("email")) or None,
             "metadata": {"source": event.get("source", "hubspot"), "properties": dict(event.get("properties") or {})},
             "source_ids": [str(event.get("source_id", ""))],
@@ -170,13 +184,17 @@ class ResolutionPipeline:
     @staticmethod
     def _entity_patch(event: Mapping[str, Any]) -> dict[str, Any]:
         source_id = str(event.get("source_id", ""))
-        return {
-            "display_name": str(event.get("display_name", "")),
-            "email": normalize_email(event.get("email")) or None,
+        patch: dict[str, Any] = {
             "metadata": {"source": event.get("source", "hubspot"), "properties": dict(event.get("properties") or {})},
             "source_ids": [source_id],
-            "associations": dict(event.get("associations") or {}),
         }
+        if event.get("identity_fields_present", True) and event.get("display_name"):
+            patch["display_name"] = str(event["display_name"])
+        if normalize_email(event.get("email")):
+            patch["email"] = normalize_email(event.get("email"))
+        if event.get("associations"):
+            patch["associations"] = dict(event["associations"])
+        return patch
 
     def _resolve_links(self, event: Mapping[str, Any], source_entity_id: str) -> list[dict[str, Any]]:
         associations = event.get("associations") or {}
@@ -192,6 +210,8 @@ class ResolutionPipeline:
         for link_type, target_source_id, target_type in requested:
             target_id = self.source_index.get((source, target_source_id))
             if target_id is None or target_id == source_entity_id:
+                continue
+            if self.entities.get(target_id, {}).get("entity_type") != target_type:
                 continue
             row = {"source_entity_id": source_entity_id, "target_entity_id": target_id,
                    "link_type": link_type, "confidence": 1.0, "metadata": {"source": source}}

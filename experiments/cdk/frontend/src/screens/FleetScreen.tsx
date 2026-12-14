@@ -3,6 +3,7 @@ import { DealerCard } from "../components/DealerCard";
 import comparison from "../../../results/EX-6-weighted.json";
 import curve from "../../../results/EX-6-weighted.png";
 import resultsUrl from "../../../results/EX-6-weighted.json?url";
+import rawFixedOps from "../data/fixed_ops.json";
 import {
   DealerGroupToggle,
   type GroupMode,
@@ -73,6 +74,38 @@ export function FleetScreen({
             </tr>)}</tbody>
           </table>
           <a href={resultsUrl} download="EX-6-weighted.json">Download CDK-06 transfer evidence</a>
+        </section>
+      )}
+      {shared && (
+        <section className="card panel" aria-label="Transfer intelligence evidence">
+          <h2>Transfer intelligence · three target seeds</h2>
+          <p>
+            At decision 10, group-seeded New Toyota leads cold start by{" "}
+            <strong>{rawFixedOps.transferIntelligence.meanAdvantagePp[1].toFixed(1)} percentage points</strong>
+            . The simulated gap narrows as local evidence arrives. Local verification
+            still controls every gate.
+          </p>
+          <table>
+            <caption>Mean held-out seeded advantage by local decisions</caption>
+            <thead><tr><th>Decisions</th>{rawFixedOps.transferIntelligence.checkpoints.map(point => <th key={point}>{point}</th>)}</tr></thead>
+            <tbody><tr><th>Advantage</th>{rawFixedOps.transferIntelligence.meanAdvantagePp.map((gap, index) => <td key={index}>{gap.toFixed(1)} pp</td>)}</tr></tbody>
+          </table>
+          <p data-source="experiments/cdk/transfer/experiment.py · results/EX-6-weighted.json">
+            CDK-R03 transfer experiment · {rawFixedOps.transferIntelligence.seeds.length} paired seeds. Evidence is simulated.
+          </p>
+        </section>
+      )}
+      {shared && (
+        <section className="card panel" aria-label="Two store simulation evidence">
+          <h2>Two store simulation · matched attendance plateau</h2>
+          <p>Three follow-up seeds compare Bayshore and Ridgeline under the same 14% no-show baseline.</p>
+          <table>
+            <thead><tr><th>Store</th><th>Bookings</th><th>No-shows</th></tr></thead>
+            <tbody>{Object.entries(rawFixedOps.r02.stores).map(([store, row]) => <tr key={store}>
+              <th scope="row">{store === "bayshore" ? "Bayshore" : "Ridgeline"}</th><td>{row.bookings}</td><td>{row.no_shows}</td>
+            </tr>)}</tbody>
+          </table>
+          <small data-source={rawFixedOps.r02.source}>CDK-R02 · seeds {rawFixedOps.r02.seeds.join(", ")} · simulated.</small>
         </section>
       )}
       <section

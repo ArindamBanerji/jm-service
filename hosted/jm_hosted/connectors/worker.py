@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 import hashlib
 import json
+import time
 from typing import Any
 
 from .base import ConnectorBase, RawEvent
@@ -60,24 +61,45 @@ class ConnectorWorker:
         self.store = store or InMemoryEntityStore()
         self.apply_entity = apply_entity
         self.seen_event_ids: set[str] = set()
+        self.cursor: str | None = None
         self.stats = WorkerStats()
 
     def run_once(self, *, cursor: str | None = None, limit: int = 100) -> WorkerStats:
-        batch = self.connector.poll(cursor=cursor, limit=limit)
+        batch = self.connector.poll(cursor=cursor if cursor is not None else self.cursor, limit=limit)
         self.process_batch(batch)
+        if batch:
+            self.cursor = self._event_id(batch[-1])
         return self.stats
 
+    def run_forever(
+        self,
+        *,
+        stop: Callable[[], bool] | None = None,
+        limit: int = 100,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """Poll until ``stop`` returns true; useful for a dedicated worker process."""
+        should_stop = stop or (lambda: False)
+        while not should_stop():
+            self.run_once(limit=limit)
+            if not should_stop():
+                sleep(self.poll_interval_seconds)
+
     def process_batch(self, batch: Iterable[RawEvent]) -> WorkerStats:
-        for raw_event in batch:
-            event_id = self._event_id(raw_event)
+        for index, raw_event in enumerate(batch):
+            event_id = f"batch-item-{index}"
             if event_id in self.seen_event_ids:
                 self.stats.skipped_duplicates += 1
                 continue
-            self.seen_event_ids.add(event_id)
             try:
+                event_id = self._event_id(raw_event)
+                if event_id in self.seen_event_ids:
+                    self.stats.skipped_duplicates += 1
+                    continue
                 normalized = self.connector.normalize(raw_event)
                 result = self.resolver.resolve(normalized)
                 self._persist(normalized, result, event_id)
+                self.seen_event_ids.add(event_id)
                 self.stats.processed += 1
             except Exception as exc:  # one malformed provider event must not stop a batch
                 self.stats.errors += 1

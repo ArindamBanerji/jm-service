@@ -3,6 +3,7 @@ import { PricingCard } from "../components/PricingCard";
 import { ChartImage } from "../components/ChartImage";
 import { MetricRow } from "../components/MetricRow";
 import { ResultTable } from "../components/ResultTable";
+import rawFixedOps from "../data/fixed_ops.json";
 
 const questions = [
   [
@@ -192,6 +193,31 @@ export function EvidenceScreen() {
           <summary><span className="experiment">CDK-10</span><span><small>{name}</small><strong>{question}</strong></span></summary>
           <div className="evidence-body"><div><p>{answer}</p><p><b>Caveat</b> · {caveat}</p><a href="#cdk-10">Open decision ledger ↗</a></div></div>
         </details>)}
+      </section>
+      <section aria-label="Capacity economics evidence" className="card panel">
+        <h2>Capacity economics · modeled monthly net</h2>
+        <p>Holdout no-show rate {(rawFixedOps.economics.holdoutNoShow * 100).toFixed(2)}% · scored no-show rate {(rawFixedOps.economics.scoredNoShow * 100).toFixed(2)}% · delta {rawFixedOps.economics.deltaPp.toFixed(2)} percentage points.</p>
+        <table>
+          <caption>Seed-42 monthly recovery after scoring cost</caption>
+          <thead><tr><th>Month</th><th>Net recovery</th><th>Scored</th><th>Holdout</th><th>Evidence</th></tr></thead>
+          <tbody>{rawFixedOps.economics.months.map((month) => <tr key={month.month}>
+            <th scope="row">{month.month}</th><td>${month.net.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td><td>{month.scored.toLocaleString()}</td><td>{month.holdout.toLocaleString()}</td><td>MODELED</td>
+          </tr>)}</tbody>
+        </table>
+        <small data-source="artifacts/cdk/economics/result.json">Source: CDK-R04 economics ledger · simulated seed-42 fixtures.</small>
+      </section>
+      <section aria-label="Evidence reconciliation" className="card panel">
+        <h2>Evidence reconciliation · eight proof groups</h2>
+        <p>Action-label accuracy is separate from group attendance. Wilson intervals summarize attendance uncertainty.</p>
+        <table>
+          <thead><tr><th>Arm</th><th>Attendance</th><th>95% Wilson interval</th></tr></thead>
+          <tbody>{(["learning", "frozen"] as const).map((arm) => <tr key={arm}>
+            <th scope="row">{arm === "learning" ? "Learning" : "Frozen"}</th>
+            <td>{(rawFixedOps.r01.attendance[arm] * 100).toFixed(2)}%</td>
+            <td>{rawFixedOps.r01.confidenceIntervals[arm].map((bound) => `${(bound * 100).toFixed(2)}%`).join("–")}</td>
+          </tr>)}</tbody>
+        </table>
+        <small data-source={rawFixedOps.r01.source}>R01 financial figure $9,075 is a modeled illustration with an attendance effect interval from −4.3 to +10.2 percentage points.</small>
       </section>
       <PricingCard />
       <p className="method-note">

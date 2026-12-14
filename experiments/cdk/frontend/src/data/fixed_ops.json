@@ -8,4 +8,327 @@
     {"id":"CDK-10","title":"What the Month Owes You","headline":"A fixed holdout ledger reconciles every dollar to the cent.","modeled":"1,240 eligible · 124 holdout · 1,116 scored","metrics":[["Holdout no-show","16.9%"],["Scored no-show","16.4%"],["Gross","$20,638.85"],["Net","$20,616.53"]],"storeVerifiedCounts":[],"storeAccuracies":[],"storeGates":[],"rampDecisions":[],"rampOpenCounts":[],"rampAccuracy":[],"ledgerSummary":{"eligible":1240,"holdout":124,"scored":1116,"recovered":null,"grossCents":2063885,"feeCents":2232,"netCents":2061653,"feePerDecision":"$0.02/decision"},"resultSource":"artifacts/cdk/economics/result.json#months[0]","proof":"Decision receipts, holdout counterfactual and zero-dollar gate week","source":"artifacts/cdk/economics/result.json","drilldown":"row-level receipt, RO, attribution method and three-month modeled trend","factorRankings":{"bayshore":[],"ridgeline":[]},"learnerFrozen":[]},
     {"id":"CDK-11","title":"The Cabin Filter She Always Declines","headline":"Parts preparation distinguishes customer histories while every safety flag remains visible.","modeled":"340 non-safety flags · 228 used · 90 held/pending · 22 returned","metrics":[["Lisa Chen","stage_parts_now · 3/3 approvals"],["Dave Marsh","hold_parts_until_confirmed · 1/4 approvals"],["Safety bypass","Always visible"],["Restocking labor","$1,620 modeled"]],"storeVerifiedCounts":[],"storeAccuracies":[],"storeGates":[],"rampDecisions":[],"rampOpenCounts":[],"rampAccuracy":[],"shelf":{"flags":340,"used":228,"held":90,"returned":22,"restockingLaborCents":162000},"factorRankings":{"bayshore":[],"ridgeline":[]},"learnerFrozen":[[50,0.3275862069,0.1034482759],[100,0.1206896552,0.1034482759],[200,0.1034482759,0.1034482759],[340,0.1551724138,0.1034482759]],"resultSource":"CDK-11/result.json#measured.checkpoints.value","proof":"D03-3 safety rendering and D03-4 Lisa/Dave evidence","source":"CDK-11/result.json","drilldown":"learner/frozen curves, physical shelf movement and named RO lines"}
   ]
+,
+    "transferIntelligence": {
+      "source": "experiments/cdk/transfer/experiment.py",
+      "artifact": "experiments/cdk/results/EX-6-weighted.json",
+      "seeds": [
+        21,
+        42,
+        73
+      ],
+      "checkpoints": [
+        0,
+        10,
+        50,
+        100,
+        200,
+        350
+      ],
+      "meanAdvantagePp": [
+        36.666667,
+        36.666667,
+        29.333333,
+        18.0,
+        6.333333,
+        3.333333
+      ]
+    },
+    "economics": {
+      "source": "artifacts/cdk/economics/result.json",
+      "months": [
+        {
+          "month": "2026-12",
+          "net": 20616.53,
+          "scored": 1116,
+          "holdout": 124
+        },
+        {
+          "month": "2027-01",
+          "net": 21933.85,
+          "scored": 1116,
+          "holdout": 124
+        },
+        {
+          "month": "2027-02",
+          "net": 23690.42,
+          "scored": 1116,
+          "holdout": 124
+        }
+      ],
+      "holdoutNoShow": 0.1693548387096774,
+      "scoredNoShow": 0.1639784946236559,
+      "deltaPp": 0.5376344086021501
+    },
+    "drift": {
+      "source": "experiments/cdk/results/CDK-09-drift.json",
+      "runs": [
+        {
+          "seed": 21,
+          "checkpoints": [
+            {
+              "decision_index": 200,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 200,
+                  "verified": 74,
+                  "accuracy": 0.95,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            },
+            {
+              "decision_index": 220,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 220,
+                  "verified": 94,
+                  "accuracy": 0.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 240,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 240,
+                  "verified": 114,
+                  "accuracy": 0.05,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 260,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 260,
+                  "verified": 133,
+                  "accuracy": 1.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seed": 42,
+          "checkpoints": [
+            {
+              "decision_index": 200,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 200,
+                  "verified": 74,
+                  "accuracy": 0.95,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            },
+            {
+              "decision_index": 220,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 220,
+                  "verified": 94,
+                  "accuracy": 0.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 240,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 240,
+                  "verified": 114,
+                  "accuracy": 0.05,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 260,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 260,
+                  "verified": 133,
+                  "accuracy": 1.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seed": 73,
+          "checkpoints": [
+            {
+              "decision_index": 200,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 200,
+                  "verified": 74,
+                  "accuracy": 0.95,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            },
+            {
+              "decision_index": 220,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 220,
+                  "verified": 94,
+                  "accuracy": 0.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 240,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "CLOSED",
+                  "decision_index": 240,
+                  "verified": 114,
+                  "accuracy": 0.05,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "drift_detected"
+                }
+              }
+            },
+            {
+              "decision_index": 260,
+              "gates": {
+                "recall": {
+                  "category": "recall",
+                  "state": "OPEN",
+                  "decision_index": 260,
+                  "verified": 133,
+                  "accuracy": 1.0,
+                  "threshold": 0.75,
+                  "window": 20,
+                  "reason": "open"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "storeGates": [
+      {
+        "store": "Honda Dallas",
+        "state": "OPEN"
+      },
+      {
+        "store": "BMW Scottsdale",
+        "state": "OPEN"
+      },
+      {
+        "store": "Rural Chevy",
+        "state": "CLOSED"
+      },
+      {
+        "store": "Ford Midsize",
+        "state": "OPEN"
+      },
+      {
+        "store": "New Toyota",
+        "state": "OPEN"
+      }
+    ],
+    "r01": {
+      "source": "experiments/cdk/results/EX-1-reconciled.json",
+      "attendance": {
+        "learning": 0.8097333333333333,
+        "frozen": 0.7924666666666667
+      },
+      "confidenceIntervals": {
+        "learning": [
+          0.8033729588257766,
+          0.8159351047459876
+        ],
+        "frozen": [
+          0.7859023013638429,
+          0.7988812705021342
+        ]
+      },
+      "proofGroups": 8,
+      "financialClaim": {
+        "attendance_effect_ci_pp": [
+          -4.3,
+          10.2
+        ],
+        "ci_method": "Wilson score intervals; difference envelope reported in percentage points",
+        "label": "MODELED ILLUSTRATION",
+        "monthly_revenue_cents": 907500,
+        "monthly_revenue_usd": 9075.0,
+        "validated": false
+      }
+    },
+    "r02": {
+      "source": "artifacts/cdk/two_store_v1/result.json",
+      "stores": {
+        "bayshore": {
+          "bookings": 350,
+          "no_shows": 49
+        },
+        "ridgeline": {
+          "bookings": 350,
+          "no_shows": 49
+        }
+      },
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "rows": 24,
+      "evidence": "SIMULATED"
+    }
 }

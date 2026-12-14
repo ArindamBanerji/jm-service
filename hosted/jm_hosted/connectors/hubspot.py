@@ -43,6 +43,8 @@ class HubSpotMockAdapter(ConnectorBase):
         self._fixtures = [dict(item) for item in (fixtures if fixtures is not None else self.default_fixtures())]
         self._offset = 0
         self._request_times: list[datetime] = []
+        self._request_count = 0
+        self._rate_limit_hits = 0
         self._last_poll_at: datetime | None = None
         self._error_count = 0
         self._last_error: str | None = None
@@ -108,8 +110,10 @@ class HubSpotMockAdapter(ConnectorBase):
         if len(self._request_times) >= self.rate_limit:
             self._last_poll_at = now
             self._last_error = "HubSpot free-tier rate limit exceeded"
+            self._rate_limit_hits += 1
             return []
         self._request_times.append(now)
+        self._request_count += 1
         self._last_poll_at = now
         self._last_error = None
         start = self._offset if cursor is None else self._cursor_offset(cursor)
@@ -131,6 +135,12 @@ class HubSpotMockAdapter(ConnectorBase):
         properties = dict(raw_event.get("properties") or {})
         associations = dict(raw_event.get("associations") or {})
         entity_type = self._entity_types[object_type]
+        event_type = str(raw_event.get("event_type", "updated"))
+        change = dict(raw_event.get("change") or {})
+        field = change.get("field") or raw_event.get("propertyName")
+        old_value = change.get("old_value", raw_event.get("previousValue"))
+        new_value = change.get("new_value", raw_event.get("propertyValue"))
+        identity_fields_present = self._has_identity_fields(object_type, properties)
         normalized: NormalizedEvent = {
             "event_id": str(raw_event.get("event_id") or f"{object_type}:{raw_event.get('object_id')}"),
             "source": self.provider,
@@ -145,9 +155,8 @@ class HubSpotMockAdapter(ConnectorBase):
             "occurred_at": raw_event.get("occurred_at"),
             "raw": dict(raw_event),
             "kind": "entity",
+            "identity_fields_present": identity_fields_present,
         }
-        event_type = str(raw_event.get("event_type", ""))
-        change = dict(raw_event.get("change") or {})
         if event_type in {"deal.stage_changed", "contact.property_changed"} or change:
             normalized["kind"] = "timeline"
             normalized["timeline"] = {
@@ -156,9 +165,9 @@ class HubSpotMockAdapter(ConnectorBase):
                 "source_id": str(raw_event.get("object_id", "")),
                 "event_data": {
                     "provider_event": event_type,
-                    "field": change.get("field"),
-                    "old_value": change.get("old_value"),
-                    "new_value": change.get("new_value"),
+                    "field": field,
+                    "old_value": old_value,
+                    "new_value": new_value,
                     "properties": properties,
                 },
                 "created_at": raw_event.get("occurred_at"),
@@ -172,6 +181,12 @@ class HubSpotMockAdapter(ConnectorBase):
                             for key in ("firstname", "lastname") if properties.get(key))
             return name or str(properties.get("email") or raw.get("object_id") or "Unknown contact")
         return str(properties.get("name") or properties.get("dealname") or raw.get("object_id") or object_type)
+
+    @staticmethod
+    def _has_identity_fields(object_type: str, properties: Mapping[str, Any]) -> bool:
+        if object_type == "contact":
+            return any(properties.get(key) for key in ("firstname", "lastname", "name", "email"))
+        return any(properties.get(key) for key in ("name", "dealname"))
 
     def health(self) -> dict[str, Any]:
         now = self.clock()
@@ -187,8 +202,11 @@ class HubSpotMockAdapter(ConnectorBase):
             "error_count": self._error_count,
             "last_error": self._last_error,
             "requests_in_window": len(active),
+            "request_count": self._request_count,
+            "rate_limit_hits": self._rate_limit_hits,
             "rate_limit": self.rate_limit,
             "rate_window_seconds": self.rate_window_seconds,
+            "rate_limit_remaining": max(self.rate_limit - len(active), 0),
         }
 
 

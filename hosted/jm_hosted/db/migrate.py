@@ -1,11 +1,11 @@
-"""Hosted revision 024, invoked by the deployment's Alembic chain."""
+"""Hosted revision metadata shared by the deployment's Alembic chain."""
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
 from jm_hosted.storage.erasure import event_bindings
 
-HEAD = "029_tenant_conservation"
+HEAD = "030_connectors"
 
 
 def upgrade_019() -> None:
