@@ -7,16 +7,28 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
-from sqlalchemy import insert, select, update
+from sqlalchemy import Boolean, DateTime, Float, Integer, JSON, String, column, insert, select, table, update
 
 from jm_hosted.auth import require_role, tenant_id
-from jm_hosted.db.models import feedback_config, feedback_events
 from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackStats
 from jm_hosted.feedback.engine import (FeedbackDisabledError, FeedbackEngine, ReceiptContext)
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
 
 router = APIRouter()
+
+_feedback_config_meta = table(
+    "feedback_config", column("tenant_id", String), column("space_id", String),
+    column("implicit_weight", Float), column("explicit_weight", Float),
+    column("min_feedback_before_update", Integer), column("enabled", Boolean),
+    column("updated_at", DateTime))
+_feedback_events_meta = table(
+    "feedback_events", column("id", String), column("tenant_id", String), column("space_id", String),
+    column("receipt_id", String), column("feedback_type", String), column("preferred_action", String),
+    column("rejected_action", String), column("weight", Float), column("context", JSON),
+    column("applied", Boolean), column("created_at", DateTime))
+feedback_config = _feedback_config_meta
+feedback_events = _feedback_events_meta
 
 
 class ExplicitFeedbackIn(Wire):
