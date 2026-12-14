@@ -120,6 +120,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
         if getattr(request.state, "replay", False) and response.status_code == 201:
             response.status_code = 200
         return response
+    from jm_hosted.conservation.integration import routes as v3_routes
+    app.include_router(v3_routes(), prefix="/v1")
     app.include_router(health.router)
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")

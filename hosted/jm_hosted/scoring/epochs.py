@@ -200,6 +200,8 @@ async def activate_persisted_epoch(session: AsyncSession, *, tenant_id: str, spa
     await session.execute(insert(entity_checkpoints).values(
         id=str(uuid4()), tenant_id=tenant_id, space_id=space_id, epoch=int(target["epoch"]),
         geometry_hash=target["geometry_hash"], state=state, mac=mac))
+    from jm_hosted.conservation.budget import refresh_space
+    await refresh_space(session,tenant_id,space_id)
     return target
 
 

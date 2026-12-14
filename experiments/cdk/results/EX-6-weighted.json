@@ -1,0 +1,489 @@
+{
+  "scenario": "CDK-06",
+  "experiment": "EX-6",
+  "source_seed": 42,
+  "stores": [
+    {
+      "name": "Honda Dallas",
+      "store": "prestige/honda",
+      "first_open": 296,
+      "decisions": 540
+    },
+    {
+      "name": "BMW Scottsdale",
+      "store": "prestige/bmw",
+      "first_open": null,
+      "decisions": 330
+    },
+    {
+      "name": "Rural Chevy",
+      "store": "prestige/chevy",
+      "first_open": null,
+      "decisions": 180
+    },
+    {
+      "name": "Urban Honda",
+      "store": "prestige/urban-honda",
+      "first_open": null,
+      "decisions": 540
+    }
+  ],
+  "provenance": {
+    "target": "prestige/toyota",
+    "transferred_at": "2026-06-01T00:00:00+00:00",
+    "sources": [
+      {
+        "store": "prestige/bmw",
+        "verified": 330,
+        "centroid_hash": "926cc00278387ee63456d4d1856e22f6ce89f65cffcbdc7290d20c99a4b1e5ba"
+      },
+      {
+        "store": "prestige/chevy",
+        "verified": 180,
+        "centroid_hash": "51094386949b3eb31889b51e40bd62c983581474fe93f49074e3fb9259f4f217"
+      },
+      {
+        "store": "prestige/honda",
+        "verified": 540,
+        "centroid_hash": "f2af66bce71e9de96cfe9daaf8808f7e4c20042ce3b1e406354a974424f9c655"
+      },
+      {
+        "store": "prestige/urban-honda",
+        "verified": 540,
+        "centroid_hash": "110fc6b291fc8624a92f992e97fa5aec84b2adf384304768de1f0e3d5a875178"
+      }
+    ],
+    "prior_hash": "166c82ead62ff87f854feff342c6424f511f7aa0f4f027b72a8f269bdf110a21"
+  },
+  "runs": [
+    {
+      "seed": 21,
+      "arms": {
+        "cold": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 15,
+              "n": 100,
+              "accuracy": 0.15
+            },
+            {
+              "decisions": 10,
+              "correct": 15,
+              "n": 100,
+              "accuracy": 0.15
+            },
+            {
+              "decisions": 50,
+              "correct": 23,
+              "n": 100,
+              "accuracy": 0.23
+            },
+            {
+              "decisions": 100,
+              "correct": 38,
+              "n": 100,
+              "accuracy": 0.38
+            },
+            {
+              "decisions": 200,
+              "correct": 47,
+              "n": 100,
+              "accuracy": 0.47
+            },
+            {
+              "decisions": 350,
+              "correct": 57,
+              "n": 100,
+              "accuracy": 0.57
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        },
+        "seeded": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 52,
+              "n": 100,
+              "accuracy": 0.52
+            },
+            {
+              "decisions": 10,
+              "correct": 52,
+              "n": 100,
+              "accuracy": 0.52
+            },
+            {
+              "decisions": 50,
+              "correct": 53,
+              "n": 100,
+              "accuracy": 0.53
+            },
+            {
+              "decisions": 100,
+              "correct": 53,
+              "n": 100,
+              "accuracy": 0.53
+            },
+            {
+              "decisions": 200,
+              "correct": 58,
+              "n": 100,
+              "accuracy": 0.58
+            },
+            {
+              "decisions": 350,
+              "correct": 60,
+              "n": 100,
+              "accuracy": 0.6
+            }
+          ],
+          "first_open": 223,
+          "decisions": 350
+        },
+        "mismatched": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 40,
+              "n": 100,
+              "accuracy": 0.4
+            },
+            {
+              "decisions": 10,
+              "correct": 40,
+              "n": 100,
+              "accuracy": 0.4
+            },
+            {
+              "decisions": 50,
+              "correct": 39,
+              "n": 100,
+              "accuracy": 0.39
+            },
+            {
+              "decisions": 100,
+              "correct": 38,
+              "n": 100,
+              "accuracy": 0.38
+            },
+            {
+              "decisions": 200,
+              "correct": 49,
+              "n": 100,
+              "accuracy": 0.49
+            },
+            {
+              "decisions": 350,
+              "correct": 52,
+              "n": 100,
+              "accuracy": 0.52
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        }
+      },
+      "paired_difference_pp": [
+        37.0,
+        37.0,
+        30.0,
+        15.0,
+        11.0,
+        3.0
+      ]
+    },
+    {
+      "seed": 42,
+      "arms": {
+        "cold": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 11,
+              "n": 100,
+              "accuracy": 0.11
+            },
+            {
+              "decisions": 10,
+              "correct": 11,
+              "n": 100,
+              "accuracy": 0.11
+            },
+            {
+              "decisions": 50,
+              "correct": 28,
+              "n": 100,
+              "accuracy": 0.28
+            },
+            {
+              "decisions": 100,
+              "correct": 28,
+              "n": 100,
+              "accuracy": 0.28
+            },
+            {
+              "decisions": 200,
+              "correct": 48,
+              "n": 100,
+              "accuracy": 0.48
+            },
+            {
+              "decisions": 350,
+              "correct": 51,
+              "n": 100,
+              "accuracy": 0.51
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        },
+        "seeded": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 48,
+              "n": 100,
+              "accuracy": 0.48
+            },
+            {
+              "decisions": 10,
+              "correct": 48,
+              "n": 100,
+              "accuracy": 0.48
+            },
+            {
+              "decisions": 50,
+              "correct": 50,
+              "n": 100,
+              "accuracy": 0.5
+            },
+            {
+              "decisions": 100,
+              "correct": 50,
+              "n": 100,
+              "accuracy": 0.5
+            },
+            {
+              "decisions": 200,
+              "correct": 56,
+              "n": 100,
+              "accuracy": 0.56
+            },
+            {
+              "decisions": 350,
+              "correct": 53,
+              "n": 100,
+              "accuracy": 0.53
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        },
+        "mismatched": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 29,
+              "n": 100,
+              "accuracy": 0.29
+            },
+            {
+              "decisions": 10,
+              "correct": 29,
+              "n": 100,
+              "accuracy": 0.29
+            },
+            {
+              "decisions": 50,
+              "correct": 29,
+              "n": 100,
+              "accuracy": 0.29
+            },
+            {
+              "decisions": 100,
+              "correct": 32,
+              "n": 100,
+              "accuracy": 0.32
+            },
+            {
+              "decisions": 200,
+              "correct": 42,
+              "n": 100,
+              "accuracy": 0.42
+            },
+            {
+              "decisions": 350,
+              "correct": 41,
+              "n": 100,
+              "accuracy": 0.41
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        }
+      },
+      "paired_difference_pp": [
+        37.0,
+        37.0,
+        22.0,
+        22.0,
+        8.0,
+        2.0
+      ]
+    },
+    {
+      "seed": 73,
+      "arms": {
+        "cold": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 14,
+              "n": 100,
+              "accuracy": 0.14
+            },
+            {
+              "decisions": 10,
+              "correct": 14,
+              "n": 100,
+              "accuracy": 0.14
+            },
+            {
+              "decisions": 50,
+              "correct": 14,
+              "n": 100,
+              "accuracy": 0.14
+            },
+            {
+              "decisions": 100,
+              "correct": 37,
+              "n": 100,
+              "accuracy": 0.37
+            },
+            {
+              "decisions": 200,
+              "correct": 56,
+              "n": 100,
+              "accuracy": 0.56
+            },
+            {
+              "decisions": 350,
+              "correct": 55,
+              "n": 100,
+              "accuracy": 0.55
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        },
+        "seeded": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 50,
+              "n": 100,
+              "accuracy": 0.5
+            },
+            {
+              "decisions": 10,
+              "correct": 50,
+              "n": 100,
+              "accuracy": 0.5
+            },
+            {
+              "decisions": 50,
+              "correct": 50,
+              "n": 100,
+              "accuracy": 0.5
+            },
+            {
+              "decisions": 100,
+              "correct": 54,
+              "n": 100,
+              "accuracy": 0.54
+            },
+            {
+              "decisions": 200,
+              "correct": 56,
+              "n": 100,
+              "accuracy": 0.56
+            },
+            {
+              "decisions": 350,
+              "correct": 60,
+              "n": 100,
+              "accuracy": 0.6
+            }
+          ],
+          "first_open": 148,
+          "decisions": 350
+        },
+        "mismatched": {
+          "curve": [
+            {
+              "decisions": 0,
+              "correct": 34,
+              "n": 100,
+              "accuracy": 0.34
+            },
+            {
+              "decisions": 10,
+              "correct": 34,
+              "n": 100,
+              "accuracy": 0.34
+            },
+            {
+              "decisions": 50,
+              "correct": 34,
+              "n": 100,
+              "accuracy": 0.34
+            },
+            {
+              "decisions": 100,
+              "correct": 36,
+              "n": 100,
+              "accuracy": 0.36
+            },
+            {
+              "decisions": 200,
+              "correct": 40,
+              "n": 100,
+              "accuracy": 0.4
+            },
+            {
+              "decisions": 350,
+              "correct": 44,
+              "n": 100,
+              "accuracy": 0.44
+            }
+          ],
+          "first_open": null,
+          "decisions": 350
+        }
+      },
+      "paired_difference_pp": [
+        36.0,
+        36.0,
+        36.0,
+        17.0,
+        0.0,
+        5.0
+      ]
+    }
+  ],
+  "gate_policy": "Priors accelerate learning. Gates still start CLOSED.",
+  "gate_schedule": "End of each UTC event day. Null means no opening through follow-up.",
+  "outcome": "Held-out synthetic oracle action accuracy on 100 appointments per seed.",
+  "mismatch": "Source cohorts emphasize confirmation status.",
+  "mean_difference_pp": [
+    36.666667,
+    36.666667,
+    29.333333,
+    18.0,
+    6.333333,
+    3.333333
+  ]
+}

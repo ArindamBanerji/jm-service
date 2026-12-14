@@ -1,5 +1,8 @@
 import { dealers, evidence, meta, number, value } from "../data";
 import { DealerCard } from "../components/DealerCard";
+import comparison from "../../../results/EX-6-weighted.json";
+import curve from "../../../results/EX-6-weighted.png";
+import resultsUrl from "../../../results/EX-6-weighted.json?url";
 import {
   DealerGroupToggle,
   type GroupMode,
@@ -45,6 +48,33 @@ export function FleetScreen({
         </p>
       </div>
       <DealerGroupToggle mode={mode} onChange={onChange} />
+      {shared && (
+        <section className="card panel" aria-label="Acquisition transfer comparison">
+          <h2>The Store You Bought on Friday · New Toyota</h2>
+          <p>{comparison.gate_policy} Lines show mean held-out action accuracy.
+            Shading spans the three simulated seeds.</p>
+          <img src={curve} style={{maxWidth: "100%"}} alt="Group-seeded accuracy leads cold start at decisions 10, 50 and 100, with a narrowing gap." />
+          <table>
+            <caption>Source stores · seed 42</caption>
+            <thead><tr><th>Store supplying priors</th><th>Verified decisions</th><th>Decisions to first gate open</th></tr></thead>
+            <tbody>{comparison.stores.map(store => <tr key={store.store}>
+              <th scope="row">{store.name}</th>
+              <td>{comparison.provenance.sources.find(s => s.store === store.store)?.verified}</td>
+              <td>{store.first_open ?? `Closed through ${store.decisions}`}</td>
+            </tr>)}</tbody>
+          </table>
+          <table>
+            <caption>New Toyota · decisions to first gate open</caption>
+            <thead><tr><th>Target seed</th><th>Cold start</th><th>Group-seeded</th></tr></thead>
+            <tbody>{comparison.runs.map(run => <tr key={run.seed}>
+              <th scope="row">{run.seed}</th>
+              {[run.arms.cold, run.arms.seeded].map((arm, i) =>
+                <td key={i}>{arm.first_open ?? `Closed through ${arm.decisions}`}</td>)}
+            </tr>)}</tbody>
+          </table>
+          <a href={resultsUrl} download="EX-6-weighted.json">Download CDK-06 transfer evidence</a>
+        </section>
+      )}
       <section
         className="card panel group-view"
         aria-label={
@@ -68,7 +98,7 @@ export function FleetScreen({
               value against BMW’s local outcomes.
             </p>
             <p>
-              <b>New Toyota transfer</b> · Four rooftops supply a starting
+              <b>Earlier EX-6 comparison · equal store weights</b> · Four rooftops supply a starting
               prior.
               {finalDifference !== null && (
                 <>

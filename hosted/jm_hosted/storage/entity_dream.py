@@ -12,7 +12,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
+from sqlalchemy.dialects.postgresql import Insert as PGInsert, insert as pg_insert
+from sqlalchemy.dialects.sqlite import Insert as SQLiteInsert, insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import (
@@ -164,34 +166,32 @@ async def claim_runs(session: AsyncSession, *, worker_id: str, now: datetime | N
     current = now or datetime.now(timezone.utc)
     expired = (entity_dream_runs.c.status == "running") & (entity_dream_runs.c.lease_until <= current)
     ready = ((entity_dream_runs.c.status == "queued") | expired) & (entity_dream_runs.c.next_due_at <= current)
-    rows = list((await session.execute(select(entity_dream_runs).select_from(
-        entity_dream_runs.outerjoin(entity_dream_tenant_slots,
-                                    entity_dream_tenant_slots.c.tenant_id == entity_dream_runs.c.tenant_id)
-    ).where(ready).order_by(
-        entity_dream_tenant_slots.c.last_served_at.nullsfirst(), entity_dream_runs.c.next_due_at,
-        entity_dream_runs.c.tenant_id, entity_dream_runs.c.id
-    ).limit(MAX_TENANTS_PER_POLL).with_for_update(skip_locked=True))).mappings())
+    runs, slots = entity_dream_runs, entity_dream_tenant_slots
+    # Rank tenants before limiting candidates so one backlog cannot occupy every slot.
+    candidates = select(runs.c.id, slots.c.last_served_at, func.row_number().over(
+        partition_by=runs.c.tenant_id, order_by=(runs.c.next_due_at, runs.c.id)).label("position")
+    ).select_from(runs.outerjoin(slots, slots.c.tenant_id == runs.c.tenant_id)).where(
+        ready, slots.c.lease_until.is_(None) | (slots.c.lease_until <= current)).subquery()
+    rows = list((await session.execute(select(runs).join(candidates, candidates.c.id == runs.c.id)
+        .where(candidates.c.position == 1).order_by(candidates.c.last_served_at.nullsfirst(),
+            runs.c.next_due_at, runs.c.tenant_id, runs.c.id).limit(MAX_TENANTS_PER_POLL)
+        .with_for_update(skip_locked=True, of=runs))).mappings())
     claimed: list[dict[str, Any]] = []
     tenants: set[str] = set()
     for candidate in rows:
         tenant = str(candidate["tenant_id"])
         if tenant in tenants or len(claimed) >= limit:
             continue
-        slot = (await session.execute(select(entity_dream_tenant_slots).where(
-            entity_dream_tenant_slots.c.tenant_id == tenant).with_for_update())).mappings().first()
-        if slot is not None and _compare_utc(slot["lease_until"], current) > current:
-            continue
         token = str(uuid4())
         lease = current + timedelta(seconds=LEASE_SECONDS)
-        if slot is None:
-            await session.execute(insert(entity_dream_tenant_slots).values(
-                tenant_id=tenant, lease_until=lease, lease_token=token, worker_id=worker_id,
-                last_served_at=current, updated_at=current))
-        else:
-            await session.execute(update(entity_dream_tenant_slots).where(
-                entity_dream_tenant_slots.c.tenant_id == tenant).values(
-                    lease_until=lease, lease_token=token, worker_id=worker_id,
-                    last_served_at=current, updated_at=current))
+        acquire: PGInsert | SQLiteInsert = pg_insert(slots) if session.get_bind().dialect.name == "postgresql" else sqlite_insert(slots)
+        values = dict(lease_until=lease, lease_token=token, worker_id=worker_id,
+                      last_served_at=current, updated_at=current)
+        if await session.scalar(acquire.values(tenant_id=tenant, **values).on_conflict_do_update(
+            index_elements=[slots.c.tenant_id], set_=values,
+            where=slots.c.lease_until.is_(None) | (slots.c.lease_until <= current)
+        ).returning(slots.c.tenant_id)) is None:
+            continue
         changed = (await session.execute(update(entity_dream_runs).where(
             entity_dream_runs.c.id == candidate["id"], ready).values(
                 status="running", lease_until=lease, lease_token=token, worker_id=worker_id,

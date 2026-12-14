@@ -1,0 +1,40 @@
+{
+  "evidence": "MODELED",
+  "scenario": "CDK-10",
+  "baselineMethod": "10% holdout no-show rate",
+  "summary": {
+    "month": "2026-12",
+    "totalAppointments": 1240,
+    "holdoutCount": 124,
+    "scoredCount": 1116,
+    "holdoutNoShowRate": 0.1693548387,
+    "scoredNoShowRate": 0.1639784946,
+    "noShowDelta": 0.0053763441,
+    "grossAttributedDollars": 20638.85,
+    "scoringCostDollars": 22.32,
+    "netAttributedDollars": 20616.53
+  },
+  "trend": [
+    {"month":"2026-12","gross":20638.85,"cost":22.32,"net":20616.53},
+    {"month":"2027-01","gross":21956.17,"cost":22.32,"net":21933.85},
+    {"month":"2027-02","gross":23712.74,"cost":22.32,"net":23690.42}
+  ],
+  "zeroDollarWeek": {"week":"2026-12-W3","gateState":"CLOSED","gross":0,"cost":0,"net":0},
+  "rows": [
+    {"date":"2026-12-01","receiptId":null,"category":"repair","action":"holdout","outcome":"show","roNumber":"#399c768b5f4d59b20be35340","attributed":0,"method":"Holdout baseline"},
+    {"date":"2026-12-03","receiptId":"R-0002","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#a9d65923f771345b39bbb911","attributed":21.47,"method":"Slot improvement"},
+    {"date":"2026-12-01","receiptId":"R-0003","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#79d7f28e3e82c5c82ded8436","attributed":65.64,"method":"Slot improvement"},
+    {"date":"2026-12-02","receiptId":"R-0004","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#d38eb1b4e3b72b54c81175af","attributed":18.71,"method":"Slot improvement"},
+    {"date":"2026-12-04","receiptId":"R-0005","category":"recall","action":"offer_better_slot","outcome":"no_show","roNumber":null,"attributed":0,"method":"Scoring cost"},
+    {"date":"2026-12-06","receiptId":null,"category":"maintenance","action":"holdout","outcome":"show","roNumber":"#221459e7255a692a5228e8b3","attributed":0,"method":"Holdout baseline"},
+    {"date":"2026-12-05","receiptId":"R-0007","category":"diagnostic","action":"offer_better_slot","outcome":"show","roNumber":"#8639d4e277c70f8a0c1e3096","attributed":64.35,"method":"Slot improvement"},
+    {"date":"2026-12-01","receiptId":"R-0008","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#623d2f28628fde04300a7096","attributed":87.67,"method":"Slot improvement"},
+    {"date":"2026-12-02","receiptId":"R-0009","category":"repair","action":"offer_better_slot","outcome":"show","roNumber":"#c10a5693cf07473cb73380cf","attributed":21.06,"method":"Slot improvement"},
+    {"date":"2026-12-01","receiptId":"R-0010","category":"diagnostic","action":"offer_better_slot","outcome":"no_show","roNumber":null,"attributed":0,"method":"Scoring cost"},
+    {"date":"2026-12-08","receiptId":"R-0011","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#ff88ba5fdddbe06062bef815","attributed":73,"method":"Slot improvement"},
+    {"date":"2026-12-08","receiptId":"R-0012","category":"recall","action":"offer_better_slot","outcome":"show","roNumber":"#886a9f3854e2118ae4f35108","attributed":23.68,"method":"Slot improvement"},
+    {"date":"2026-12-03","receiptId":"R-0013","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#3e642d28628fde043be6775f","attributed":32.02,"method":"Slot improvement"},
+    {"date":"2026-12-07","receiptId":"R-0014","category":"maintenance","action":"offer_better_slot","outcome":"show","roNumber":"#23c33a3e3a83aa738be6775f","attributed":90.34,"method":"Slot improvement"},
+    {"date":"2026-12-09","receiptId":"R-0015","category":"maintenance","action":"offer_better_slot","outcome":"no_show","roNumber":null,"attributed":0,"method":"Scoring cost"}
+  ]
+}

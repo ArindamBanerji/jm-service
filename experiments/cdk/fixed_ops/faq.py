@@ -142,6 +142,26 @@ def build_faq(root: Path | None = None, seed: int = 42) -> dict[str, Any]:
         "manifest_hash": evidence["manifest_hash"],
         "unsupported_claims": evidence["unsupported_claims"],
         "entries": entries,
+        "transfer_questions": [
+            {"question": "How do the four source stores contribute?",
+             "short_answer": "Each centroid vector is weighted by its store's verified count. A store with zero verified decisions contributes no weight.",
+             "evidence_source": evidence["supplemental_evidence"]["CDK-06"]},
+            {"question": "When can the acquired store open a gate?",
+             "short_answer": "Priors accelerate learning. Gates still start CLOSED. New Toyota qualifies each category using its own verified outcomes.",
+             "evidence_source": evidence["supplemental_evidence"]["CDK-06"]},
+        ],
+        "gate_questions": [
+            {
+                "question": "Which gate closes during the recall flood?",
+                "short_answer": "Only recall closes. The measured transition is decision 218 at 10% sliding-window accuracy.",
+                "evidence_source": evidence["supplemental_evidence"]["CDK-09"],
+            },
+            {
+                "question": "When does the recall gate reopen?",
+                "short_answer": "It reopens at decision 259 after 20 new verified recovery outcomes lift the window above the 75% threshold.",
+                "evidence_source": evidence["supplemental_evidence"]["CDK-09"],
+            },
+        ],
         "evidence_manifest": evidence,
     }
 

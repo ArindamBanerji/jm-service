@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime, timezone
+from enum import Enum
 from math import isfinite
 from typing import Any
 from fastapi import HTTPException
@@ -421,6 +422,10 @@ async def apply_page(s: AsyncSession, chain: Any, fields: Fields) -> None:
     )
 
 
+class _ReceiptScope(Enum):
+    LEGACY = 0
+
+
 async def on_final(
     s: AsyncSession,
     tenant: str,
@@ -431,6 +436,7 @@ async def on_final(
     fields: Fields,
     *,
     target_cap: int = 10,
+    partition_agent: str | None | _ReceiptScope = _ReceiptScope.LEGACY,
     estimated_ms: float | None = None,
 ) -> str:
     """Invoke inside verify after the new final is inserted. Caller supplies effective field grants."""
@@ -450,7 +456,8 @@ async def on_final(
                     observations.c.id == observation,
                     observations.c.verdict != "NO_LABEL",
                     observations.c.epoch == decisions.c.epoch,
-                    decisions.c.agent_id.is_(None),
+                    (decisions.c.agent_id.is_(None) if partition_agent is _ReceiptScope.LEGACY
+                     else decisions.c.partition_agent_id == partition_agent),
                 )
             )
         )

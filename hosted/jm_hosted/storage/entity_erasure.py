@@ -43,6 +43,9 @@ async def barrier(session: AsyncSession, space_id: str, entity_id: str | None = 
 
 async def purge_db(session: AsyncSession, tenant_id: str, space_id: str, entity_id: str) -> dict[str, int]:
     """Delete subject-owned rows while preserving shared space aggregates and quota."""
+    from jm_hosted.propagation.engine import retract
+    from jm_hosted.conservation.budget import refresh_space
+    await retract(session,tenant_id,space_id,entity_id)
     receipt_ids = select(decisions.c.receipt_id).where(
         decisions.c.tenant_id == tenant_id, decisions.c.space_id == space_id,
         or_(decisions.c.entity_id == entity_id, decisions.c.receipt_id.in_(select(entity_dependencies.c.receipt_id)
@@ -73,6 +76,7 @@ async def purge_db(session: AsyncSession, tenant_id: str, space_id: str, entity_
     for table, predicate in ordered:
         result = await session.execute(delete(table).where(predicate))
         counts[table.name] = int(cast(CursorResult[Any], result).rowcount or 0)
+    await refresh_space(session,tenant_id,space_id)
     return counts
 
 

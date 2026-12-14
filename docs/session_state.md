@@ -4425,3 +4425,163 @@ Propagation implementation commit `1b6558f` is on `jm-v3-01-propagation`, based 
 - Files created: experiments/cdk/METRICS.md, experiments/cdk/evidence_reconciliation.py, tests/cdk/test_evidence_reconciliation.py, experiments/cdk/results/EX-1-reconciled.json, experiments/cdk/results/manifest.json
 - Migrations: none
 - mypy: clean — `experiments/cdk/evidence_reconciliation.py` and `tests/cdk/test_evidence_reconciliation.py`
+
+## RGI Round 4 — Verified answers, initialization and matched learning
+
+2026-12-13 · Offline experiments and editorial proposal complete. The required combined type check has two diagnostics in the verbatim audit. Initial checkout `1b6558f95334c5baef8a0cedd6bea8e58f32903b`. During the run the shared checkout advanced to `9eb88ee91a189b2ac6fecade0df28be574edd47e`. The audit rechecked the archived inputs. No migrations or deployment.
+
+### Reproduction and design
+
+- Python 3.11.4, NumPy 1.26.4, scikit-learn 1.9.1, graph-attention-engine 0.11.0. Archived Round 3 SHA-256 `aa35fb917e8c5f38347c2203f540b43fbff1ab180777adc62c279d0618dc41c9`. ProfileScorer SHA-256 `1c804ec9d7db87b5ca2124af5a0b516d241755f00b1c83a2b4b8d410c845a790`.
+- The supplied audit matched all 3,200 fresh prediction entries (eight arms on the same 400 cases) and all 14,000 delayed-feedback entries (two shifts, five streams, 1,400 cases). On 100 fixed-rule streams explicit answers won in macro recall 98 times against frozen and 87 times against binary. A second audit run reproduced the recorded stdout.
+- Six nested history windows of 0, 50, 100, 250, 500 and 1,000 cases shared the same 100-case feedback stream and 400-case future panel per sample. Five batches of 20 issued before outcome release. The JSON contains case predictions, confusion matrices, per-action recalls, weighted loss, checkpoints and receipt-level update records. Ordinary misses cost one, missed escalation costs five. Paired 95% intervals resample 2,000 whole streams.
+- Development seeds 80000–80049 selected logistic C=10 on separate development validation cases. Designated confirmation used 80050–80099. The audit had already used both sample ranges, so an additional 100 independent sample seeds 100000–100099 tested history 100 under the same law. A different-rule sensitivity reused the original sensor draws.
+
+### Corrected findings
+
+| Matched comparison | Result | Interpretation |
+|---|---|---|
+| Replay+explicit, binary, frozen, 100 audited streams | 264.72, 253.93, 235.35 correct / 400. Explicit gains +10.79 [9.13, 12.43] over binary and +29.37 [26.95, 31.71] over frozen. | Publish as a simulated scorer comparison. |
+| Additional independent streams, same order | 264.42, 254.75, 236.62. Gains +9.67 [7.73, 11.61] and +27.80 [24.62, 30.77] correct / 400. | The feedback result replicated. |
+| Empirical+explicit vs replay+explicit, 50 confirmation streams | At 500 history +0.38 [−0.14, 0.88] pp macro, at 1,000 +0.27 [−0.20, 0.72]. | Both comparisons are inconclusive. |
+| Empirical+explicit vs empirical frozen, same streams | At 500 history +0.51 [0.19, 0.82] pp, at 1,000 +0.19 [−0.15, 0.51]. | The archived high-history loss did not replicate. The third old estimate, −1.84 at 5,000, lies outside this sweep. |
+| Matched batch logistic vs replay+explicit | On additional streams, 282.85 vs 264.42 correct / 400, +18.43 [15.99, 20.75]. Running means gained +4.29 [2.31, 6.35]. | Logistic cleared the offline criteria in both confirmation cohorts. Running means cleared them in the additional cohort only. |
+| Adapting vs paused under feature inversion | Five streams, +301 correct / 3,000 changed cases, then −172 / 2,000 return cases. In 30 further streams the selector gained 3.90 pp on return after input inversion and 14.69 pp after a rule change. It lost 0.74 and 0.62 pp during the changes, using unrounded counts. | Publish both phases. Keep the selector in research. |
+
+Preserved the original primary result (+2.73 pp, 95% CI −1.26 to +6.59) and the earlier synthetic sequential accuracy difference (+19.29 pp, 309 vs 174 correct over 700 overlapping appearances). Retired the +17–26 pp selection generalization, NHAMCS savings, zero-ACT safety and empirical-start release claims. The [claims table](../exp_rgi_round4_claims.md) records populations and comparators. The [proposed page edits](../exp_rgi_evals_diff_v1.md) distinguish simulation, observational, scripted and operational evidence.
+
+### Verification and files
+
+- Accelerated targeted baseline 17 passed. Targeted exit 24 passed, including all seven new controls. Round 3's existing test is at repository root, `test_rgi_round3.py`.
+- Root excluding load: 738 passed, one deselected and one PostgreSQL connection error during setup of `test_expired_request_key_accepts_new_entities[True]`. Its first isolated retry passed, covering all 739 selected tests across the two invocations. The separate load test passed on its first run. Hosted: 584 passed, four skipped.
+- Combined mypy with the project config reported precisely two `var-annotated` errors in the user-supplied audit at lines 145–146, for `pending` and `snapshots`. The audit is verbatim. The runner and test file produced zero diagnostics; checking those two with silent imported-module diagnostics passed.
+- Independently reconciled all 3,500,000 stream and panel prediction entries, costs, receipts and fixed panels. Repeated sweeps matched the SHA-256 of the serialized history and independent runs, `e5f566ca53cff5bb71de30933c2034e5848f3b7876c4e4359ce9545eba8a9ef2`. Final results file SHA-256 `aa5096cafcd6db20805563b8c1317d91605e5f95cceacc30edba1608d3f5513d`. Verified report links, current runner hash, audit hash and source evals page checksum.
+- Files delivered: `audit_v4.py`, `exp_rgi_round4_audit.json`, `exp_rgi_round4_v1.py`, `exp_rgi_round4_results.json`, `tests/test_rgi_round4.py`, `exp_rgi_round4_claims.md`, `exp_rgi_evals_diff_v1.md`. Session record appended here.
+
+**Decisions.** Publish the synthetic value of verified answers with its denominator and paired intervals. In Round 4B, compare logistic and running means on dated operational replay and test version selection with randomized shift timing and incomplete feedback. Hold scorer-default changes, autonomous authorization, empirical initialization rollout and customer savings claims pending operational evidence.
+
+## CDK-R04: Capacity economics decision-level ledger
+
+- Date: 2026-12-13
+- Status: PASS for CDK-R04. The requested root run had one unrelated transient database connection failure, and its isolated retry passed.
+- CDK baseline: 112 passed before implementation. Exit: 132 passed, 264 warnings.
+- Root exit: 773 passed, 1 deselected, 1 failed after 2,845.66 seconds. The failure was `test_historical_prediction_reads_and_project_scoped_withdrawal` with SQLSTATE 08003 during `UPDATE label_content`. Isolated retry: 1 passed.
+- Findings fixed: added cent-accounted decision receipts; separated gross attribution from scoring expense; implemented backfill, extra-confirm, slot-improvement and scoring-cost methods; reconciled 1,240 appointments as 124 holdout plus 1,116 scored; added holdout and scored no-show rates and delta; added zero-dollar closed-gate weeks; generated a three-month modeled trend; linked CDK-10 evidence and FAQ entries; added a sortable dark-mode ledger screen.
+- Economics: December modeled gross $20,638.85, scoring cost $22.32, net $20,616.53. January net $21,933.85. February net $23,690.42. Holdout no-show rate 16.94%, scored no-show rate 16.40%, delta 0.54 percentage points.
+- Proofs: 10 economics tests passed. Coverage includes arithmetic reconciliation, all attribution methods, closed-gate zeros, no double subtraction, row gross sums, unique receipts and ROs, cost arithmetic, modeled labels, three-month trend and receipt schema.
+- Review: Read every function in the new ledger engine, experiment, test file and frontend ledger component line by line. Checked the CDK-10 scenario integration, FAQ, responsive styles, generated result envelope and production frontend build.
+- Files created: experiments/cdk/economics/__init__.py, experiments/cdk/economics/ledger.py, experiments/cdk/economics/experiment.py, experiments/cdk/frontend/src/data/ledger.json, experiments/cdk/frontend/src/screens/LedgerScreen.tsx, artifacts/cdk/economics/result.json, tests/cdk/test_economics.py.
+- Files modified: experiments/cdk/frontend/src/data/fixed_ops.json, experiments/cdk/frontend/src/screens/FixedOpsScreen.tsx, experiments/cdk/frontend/src/screens/EvidenceScreen.tsx, experiments/cdk/frontend/src/styles/global.css, docs/session_state.md.
+- Migrations: none.
+- Mypy: clean on `experiments/cdk/economics/` and `tests/cdk/test_economics.py`.
+- Frontend: `npm run build` passed with TypeScript and Vite production build.
+
+## JM-V3-03 — Tenant Conservation and Qualification
+
+2026-12-13. Base `9eb88ee91a189b2ac6fecade0df28be574edd47e`. Alembic moved from `028_agent_registry` to sole head `029_tenant_conservation`. Functional pilots passed on PostgreSQL and SQLite. **Hold production qualification for synchronous propagation.** The serving path queues all nonempty chains. Propagation and agent flags default off, and ACT requires a separate space allowlist.
+
+### Build and correctness
+
+- Revision 029 adds tenant policies and permissions, replayable CAS changes, disjoint current-epoch evidence and member windows, UTC tenant/space day totals and immutable authorization attributes on receipts. The migration backfills surviving receipts and prevents an existing tenant from using an incomplete cutover day for ACT. Readiness and both migration/downgrade rehearsals cover the new head.
+- Issuance checks the local gates before applying the tenant ceiling. Under a tenant lock the next authorization must satisfy `(authorized + 1) × 1,000,000 ≤ (issued + 1) × rate_ppm`. Receipt, count and response commit together. Replay returns the stamped decision. Verification changes one eligible scorer partition. Permissions, audited policy CAS/replay, deterministic closure ties, reopening hysteresis, midnight rollover and weighted paginated reports have regression coverage.
+- The clinical referral and dealer repair-order pilots use the hosted HTTP score/verify/report routes, bound agent credentials, receipt-specific evidence and the real worker. A verified fact changes the peer's next recommendation while that peer's checkpoint stays at revision zero. Narrowing its read grant denies the derived score. Retrying verification preserves the original result. Subject deletion retracts derived facts and dependent receipts. SQLite product-backup restoration replays the external journal. PostgreSQL covers subject and tenant erasure. Existing factor-redacted ZDR runs raw issuance and replay. Strict aggregate-only ZDR is unavailable.
+- Dream's tenant-first claim query and conditional lease acquisition were exercised with two PostgreSQL replicas and backlogs of 20/1/1, including takeover after expiry. The SQLite writer fence also covers propagation claims and pages. Targeted C27 and EX-5 coverage passed 18 tests, including signed raw retries and receipt-specific outcomes.
+- Added the migration, `hosted/jm_hosted/conservation/{schema,budget,api,actor_api,partitions,integration,__init__}.py` and `hosted/tests/{test_tenant_conservation,test_v3_qualification}.py`. Shared integration touches both app mounts, settings, readiness, credential scope, score/verify, epoch transitions, graph processing, Dream and purge. The two readiness assertions track revision 029.
+
+### Measurements against design budgets
+
+Pilot HTTP requests, 12 observations per metric per scenario. Design target for each p95 is <200 ms. PostgreSQL clinical score/report p95 was **172.34/58.93 ms** and dealer **163.66/58.70 ms**. SQLite clinical was **315.93/119.85 ms** and dealer **318.67/86.33 ms**. Earlier concurrent PostgreSQL runs exceeded 200 ms on scoring. These are shared-runner samples, insufficient for a deployment latency guarantee.
+
+Section 14.1 used five paired PostgreSQL samples per shape with approximately 64 KiB of state and a concurrent writer deliberately holding the space row for 4 ms. The full transaction comparisons include commit. With propagation enabled, production verification durably queues nonempty chains. A separate probe exercises the proposed synchronous cutoff at one and four targets. The table records the second, more heavily contended run. The design budget for the incremental synchronous path is **p95 <25 ms**.
+
+| Targets / applied effects | Full verify off p95 ms | Full verify on p95 ms | Paired increment p50 / p95 / p99 ms | Candidate hook increment p95 ms | Foreground SQL statements | Hook lock SQL / hold upper bound / commit p95 ms | Immediate worker drain p95 ms |
+|---|---:|---:|---|---:|---:|---|---:|
+| 0 / 0 | 1193.53 | 239.45 | 127.01 / 153.19 / 155.69 | 80.76 | 12 | 54.32 / 183.68 / 11.66 | 30.14 |
+| 1 / 1 | 241.18 | 323.37 | 143.48 / 167.39 / 171.61 | 334.36 | 25 | 52.43 / 427.55 / 160.64 | 20.74 |
+| 4 / 4 | 277.02 | 327.90 | 61.99 / 118.74 / 128.03 | 509.71 | 25 | 48.07 / 563.80 / 89.63 | 19.93 |
+| 5 / 5 | 508.69 | 863.77 | 83.77 / 459.58 / 471.14 | 265.72 | 14 | 80.11 / 269.07 / 37.06 | 6874.16 |
+| 10 / 10 | 1745.80 | 576.52 | 72.82 / 242.94 / 251.27 | 166.79 | 14 | 44.43 / 200.66 / 18.24 | 5626.59 |
+| 10 / 100 at depth 3 | 401.70 | 1009.71 | 259.03 / 608.01 / 636.09 | 485.94 | 29 | 42.24 / 616.66 / 22.12 | 5428.92 |
+
+Paired increments are percentiles of within-pair differences. Peak foreground pool occupancy was two connections for every shape. An earlier hook run measured 28.48 / 106.18 / 152.46 / 42.24 / 37.87 / 137.03 ms p95 respectively. Both runs missed the sync budget at one and four targets. Immediate worker drain measures claiming and processing after an explicit poll. Scheduled queue age, production pool capacity and latency during concurrent erasure remain unqualified.
+
+### Verification
+
+- Targeted entry baseline, 43 passed. Reference checkout counts supplied at dispatch were root 732 passed and one deselected, hosted 584 passed and four skipped, CDK 112 passed.
+- Final conservation/propagation/agent tests, 48 passed. The two live retention paths each authorized one of four receipts with the 25% ceiling. The dual-dialect upgrade/downgrade replay also preserved and counted a populated 028 ACT receipt. The six full-transaction contention cases passed. Mypy passed on all 26 changed Python files.
+- Root broad suite, 774 passed, one deselected, one rerun. Combined mounts, six passed. CDK, 132 passed. Standalone SDK, 51 passed. GAE, 1,526 passed and one skipped. Other work in this shared checkout increased the root and CDK totals independently of Slot 10.
+- Isolated informational root load test measured scoring-batch p95 **2,632.1 ms** against its 1,500 ms threshold. The assertion failed. This benchmark is separate from the hosted pilot and propagation timings.
+- The first broad hosted qualification found an extra zero-valued partition count in the legacy purge audit response. The audit now adds that field when partition rows are actually removed. The entire purge module then passed (eight passed, two skipped). The broad process subsequently reached the ZDR admitted-update test and its 120-second Windows pytest watchdog terminated the run before a final summary.
+- The ZDR and purge rerun passed 28 tests with two skips. The fresh full hosted exit run on the corrected files passed **612 tests, four skipped, zero failed** in 32 min 49 s. This is 28 more passing hosted tests than the supplied baseline. Regression and migration checks pass. Release qualification for synchronous propagation remains on hold.
+
+## CDK-R03 · Transfer Intelligence (2026-12-13)
+
+On the CDK-06 simulation, New Toyota inherited only attendance centroids. Donor weight was proportional to the number of verified decisions across six simulated weeks at each store. Honda Dallas contributed 540, BMW Scottsdale 330, Rural Chevy 180 and Urban Honda 540. Urban Honda used an independent seed-42 cohort with the existing urban Honda profile. The experiment recorded the UTC transfer time, store identities, counts and centroid hashes. Each target started with zero receipts, zero verified decisions and all gates CLOSED.
+
+Each arm issued the same 350 local appointments chronologically and observed feedback at its source timestamp. Gates were evaluated at the end of each UTC event day. Each accuracy measurement used the same held-out 100-appointment panel within a seed. The table gives group-seeded minus cold-start accuracy in percentage points.
+
+| Target seed | Decision 10 | Decision 50 | Decision 100 | Seeded first gate open |
+| --- | ---: | ---: | ---: | --- |
+| 21 | +37 | +30 | +15 | 223 |
+| 42 | +37 | +22 | +22 | Closed through 350 |
+| 73 | +36 | +36 | +17 | 148 |
+| Mean | +36.7 | +29.3 | +18.0 | |
+
+All three cold arms stayed closed through 350 decisions. The mean accuracy gap at decision 350 was +3.3 pp. The published JSON includes per-arm counts and a sensitivity run with donor outcomes driven primarily by confirmation status.
+
+**Verification.** Baseline 112 CDK tests passed. All 10 new tests passed, including comparison of the regenerated results with the published JSON. The CDK exit run had 121 passes and one input checksum failure. A full CDK retry passed 132 tests after concurrent additions to the checkout. The initial root run had 754 passes, three CDK qualification failures, seven browser setup errors and one deselected load test. The browser screen selection passed all nine on retry. The full root recheck passed 772 with one deselected, one webhook dispatch failure and one scoring-scale setup error. Both remaining cases passed together on retry. Mypy passed for the four requested Python files and the two evidence modules. The fleet frontend passed TypeScript and the Vite production build. Chromium rendered the built chart, donor table and target gate timings from the packaged assets.
+
+**Status.** CDK-R03 passed its feature and CDK checks. The root suite passed across the full run and targeted retries.
+
+**Files.** Added experiments/cdk/transfer/{__init__,engine,experiment}.py, tests/cdk/test_transfer.py and experiments/cdk/results/{.gitignore,EX-6-weighted.json,EX-6-weighted.png}. Updated experiments/cdk/fixed_ops/{evidence,faq}.py, experiments/cdk/frontend/src/screens/FleetScreen.tsx and docs/session_state.md. Reviewed the changed functions, including source immutability, target reset, event ordering and evidence paths. No migrations.
+
+## RGI Round 4B — Versioned Judgment Memory, authorization exposure and NHAMCS review budgets
+
+2026-12-13. Starting HEAD `9eb88ee91a189b2ac6fecade0df28be574edd47e`. The [claims addendum](../exp_rgi_round4b_claims.md) reports the comparisons, denominators, 95% paired intervals and publish/hold decisions. The [result archive](../exp_rgi_round4b_results.json) includes the locked protocol, predictions and authorization receipts.
+
+### Version selection
+
+- All issue predictions for the simple selector, adapting scorer and diagnostic clone matched the Round 4A reference on 30 streams per condition. Selection gained 3.90 and 14.69 percentage points after the feature and action rule changes reversed. During those changes it lost 0.74 and 0.62 points respectively.
+- On randomized change timing, each of 30 independent seeds contributed paired results from five shifted environments and a stationary control. Whole-stream weighted benefit per 1,000 issues versus always learning was −9.13 [−12.98, −5.51] for simple selection, −0.31 [−1.75, +1.26] for three protected snapshots and −1.14 [−2.88, +0.71] for six. Each missed escalation cost five units. The six-snapshot selector's return effect was +0.00 [−0.16, +0.17] pp. Its stationary benefit was −8.19 [−10.83, −5.79], missing the prespecified −10 lower-bound margin. Its weakest action's lower recall bound was 59.32%.
+- Of 150 shifted trajectories, 117 had an unrecovered episode with six protected snapshots. Among episodes that recovered, median recovery took 180 decisions. Across the first 100 issues after each transition it made 7,932/18,000 correct decisions during change and 9,938/15,000 on return. The diagnostic clone's privileged boundary timing confines it to analysis.
+- Another 864 trajectories crossed six fresh seeds and six environments with three feedback delays, four review schedules and two arrival orders. Full-population scores were available for every simulation. Uniform random verification widens sampling intervals. Uncertainty-only review can bias estimates based solely on reviewed labels. Peak resident geometry and prediction rings used 3,024 or 6,048 bytes for the bounded banks, excluding interpreter objects and the independent audit archive.
+
+### Authorization exposure
+
+- The native gate reproduced 12 errors among 25 authorized deterioration decisions. On the separate 800-case shifted panel, per-action selection achieved 75.97% accuracy and 7.42% costly errors. Pooled selection achieved 75.13% and 7.33%. Both missed the 80% accuracy and 5% costly-error targets.
+- Across the original script the native policy authorized 163 decisions with 12 errors. Freshness plus cap 5 authorized 123 with zero observed errors, costing 28 correct completions and 40 extra reviews. Freshness plus cap 10 or 20 authorized 128 with zero observed errors, costing 23 correct completions and 35 extra reviews. Freshness alone produced the same counts as caps 10 and 20 with freshness. Caps 5/10/20 by themselves allowed 4/7/12 errors. On the second script, combined policies retained 83.4–87.2% of baseline correct completions. No combined policy both reduced exposure and retained 95% on both scripts. Authorized accuracy is unmeasured at zero ACT.
+- Version epochs require fresh support even when revisiting an older geometry. A category's outstanding exposure includes earlier versions' unresolved ACT decisions. Logs capture the evidence window, issue action/version, outstanding counts, oldest unresolved issue and transition reason. Publish these as scripted results only.
+
+### NHAMCS and review costs
+
+Five splits of 1,000 NHAMCS records yielded 1,000 test appearances and 685 distinct panel cases. Each split kept calibration, history, incoming cases, guard and test disjoint. GLVQ arms shared a calibrated start. Rollback consumed 100 extra guard labels. Intervals cluster repeated cases. Chronology was simulated.
+
+| History cases | 5% uncertainty minus equal-cost random, macro recall pp |
+|---:|---:|
+| 50 | −1.19 [−3.76, +0.68] |
+| 100 | −2.55 [−4.19, −1.06] |
+| 250 | −0.32 [−1.59, +1.00] |
+| 500 | +2.49 [+1.11, +4.03] |
+
+No strategy at any tested budget demonstrated the locked quality floors against both the initial state and full review. Monitoring recall was frequently zero. The study measured review counts. It contained no observed labor costs.
+
+### Verification and files
+
+- Created `exp_rgi_round4b_v1.py`, `tests/test_rgi_round4b.py`, `exp_rgi_round4b_results.json` and `exp_rgi_round4b_claims.md`. Appended this session record. The experiment used existing scorers and native gate functions and made no production or migration changes.
+- Independently decoded all 1,044 randomized trajectories and reconciled 10,231,200 predictions with outcomes, weighted losses and selected versions. Verified snapshot geometry hashes, reconstructed six-bank choices from mature receipts on two seeds, and checked authorization totals, evidence scopes, clinical split disjointness, confusion totals and reviewer budgets.
+- SHA-256 results `b31c7429b573840397b6a542cf7d3fdd56066e194e7dd43ce93b29d60f37c5d4`, runner `3ff9c115dbbdd3fb845df4c214be10a97ad1b48e7d48e77963c963668ef7eabf`, tests `c4246bf78775126e8f9b91f6afd152327195c7a3f4d286da16dee11840d340cb`, claims `20f2ba48a0bb9d25a8e98fb12501153e5bb8ead84f0d30dda37d61fadf687222`.
+- Reviewed the runner and tests and checked the results-derived addendum. Combined mypy clean on both changed Python files. Accelerated targeted baseline 7 passed. Targeted exit 22 passed, including 15 new tests. Root exit 774 passed, 1 deselected, 1 rerun; a preliminary run had timed out during asynchronous teardown under memory pressure.
+- Isolated load test passed on its first run. Hosted exit had 610 passed, 4 skipped and 2 failures after retries. The tenant purge test observed an extra `agent_partitions` audit count, and Uvicorn telemetry failed its local server startup check. Both passed in a separate two-test run with local socket access. Thus 612 hosted tests passed across the two runs. An earlier concurrent hosted run stopped with a pytest `MemoryError`. The shared checkout had unrelated hosted edits during verification.
+
+**Decisions.** Publish the fixed-timing two-phase replication and hold version selection for research. Recommend version-specific support with a category-wide pending count for shadow evaluation and retain the existing production gate. Keep the NHAMCS review-savings claim withdrawn.
+
+## RGI compounding — held-out stream length and adaptation under regime changes
+
+2026-12-13. Recovered the existing experiment runner and artifacts. Round 4 results matched the recorded SHA-256 `aa5096cafcd6db20805563b8c1317d91605e5f95cceacc30edba1608d3f5513d`. Round 4 claims and Round 4B results were present. Audit and GAE imports passed, including GLVQScorer. The targeted Round 4 baseline passed all seven tests.
+
+- **Held-out verdict.** Mean confirmation accuracy gaps at 100, 200, 500, 1,000 and 2,000 learning decisions were 7.20, 10.04, 13.21, 14.90 and 16.19 pp. The endpoint gained 64.76 correct per 400, paired 95% interval 60.74–68.52. Development ended at 16.40 pp. Both cohorts cleared the requested 15 pp magnitude band. Neither reached 19 pp at any measured checkpoint. A logarithmic curve won on AIC in each cohort. The power exponents were 0.224 [0.201, 0.249] and 0.238 [0.207, 0.268]. The evidence supports diminishing marginal gains under this synthetic law.
+- **Regime changes.** The learning, frozen and diagnostic checkpoint arms averaged 1,077.10, 937.40 and 1,033.76 correct per 2,000. Learning gained 139.70 [127.54, 151.62] over frozen. Extra correct per 100 in successive phases averaged +7.63, +18.07, +3.60, +12.66 and −7.04. Both disruptions increased the rate of gain and both returns reduced it. The final return eroded part of the cumulative advantage.
+- **Design decisions.** Seed 73192 anchors the reproduction. The original 5,900 draws are preserved per stream, with independent continuation draws for later training and panels. Separate 50-stream cohorts share one law. Both seed ranges had appeared in Round 4. The five specified periods imply two disruptions and two returns. The diagnostic starts frozen at history and receives two copies of the learner with only matured feedback. Recovery uses the first complete trailing 100 decisions matching the preceding phase’s last 100, assessed every 20. The verdict reports recovery denominators.
+- **Reproducibility.** Reran both experiments and reproduced all five generated artifacts byte for byte. Results SHA-256 `5db0384d645144c7ef9f3792b05b638d9a43b4f39f5a69ca0ff944327536999d`. All 80,000 archived Round 4 arm predictions at 100 matched. Independently reconciled the 400,000 held-out and 300,000 regime predictions, batch accuracy and cumulative costly misses. The three PNGs decode. Reviewed runner and tests. Targeted exit 16 passed and requested combined mypy clean.
+- **Files.** [Runner](../exp_rgi_compounding_v1.py), [tests](../tests/test_rgi_compounding.py), [case-level results](../exp_rgi_compounding_results.json), [three charts](../exp_rgi_compounding_charts/), [verdict and decision table](../exp_rgi_compounding_verdict.md), and this session record. Migrations: none.
+- **Exit status.** PASS for the experiments and all requested exit commands. Root 794 passed, one deselected, zero reruns. Isolated load passed with scoring-batch p95 of 955.1 ms. Additional hosted verification FAILED with 617 passed, four skipped and nine failed after nine reruns. Three representative failures reproduced separately. The shared hosted tree contains migration 030_connectors while its readiness constant and lifecycle assertion still expect 029_tenant_conservation. Health returned HTTP 503 after migration. These failures concern hosted migration readiness and related recovery/lifecycle tests. No hosted files were changed for this experiment.

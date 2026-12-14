@@ -69,7 +69,7 @@ def test_health_unavailable_when_database_is_unreachable(client: TestClient) -> 
 
 
 def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
-    cast(Any, client.app).state.store = _RevisionStore("028_agent_registry")
+    cast(Any, client.app).state.store = _RevisionStore("029_tenant_conservation")
     assert client.get("/health").json()["status"] == "ok"
     cast(Any, client.app).state.store = _RevisionStore("010_self_serve_auth")
     response = client.get("/health")

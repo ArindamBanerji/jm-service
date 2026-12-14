@@ -108,6 +108,8 @@ async def dlj_access_logging(request: Request, call_next: Any) -> Any:
             )
 
 
+from jm_hosted.conservation.integration import routes as v3_routes
+app.include_router(v3_routes(), prefix="/jm/v1")
 app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")

@@ -195,12 +195,15 @@ async def _process_dream_run(store: PostgresStore, run: dict[str, Any], *, now: 
 async def dream_tick(store: PostgresStore, *, worker_id: str = "worker", now: datetime | None = None) -> int:
     """Run one Dream scheduling/claim pass; safe to call from both worker branches."""
     current = now or datetime.now(timezone.utc)
+    from jm_hosted.conservation.integration import maintenance
+    from jm_hosted.config import Settings
+    propagated = await maintenance(store, Settings(), worker_id, current)
     await _schedule_dream_runs(store, now=current)
     async with store.sessions.begin() as session:
-        runs = await claim_runs(session, worker_id=worker_id, now=current)
+        runs = await claim_runs(session, worker_id=worker_id, now=current, limit=2-propagated)
     for run in runs[:2]:
         await _process_dream_run(store, run, now=current)
-    return len(runs)
+    return len(runs)+propagated
 
 
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=30),

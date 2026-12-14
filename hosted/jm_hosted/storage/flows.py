@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
+from jm_hosted.conservation import budget, partitions, integration
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
@@ -38,11 +39,13 @@ ENGINE_VERSION = "gae-0.8.0"
 
 
 async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
-                       category: str, epoch: int | None = None
+                       category: str, epoch: int | None = None, *, partition: str | None = None, isolated: bool = False
                        ) -> tuple[list[Issuance], dict[UUID, str], dict[UUID, Any]]:
     """Resolve the 100 latest category receipts and their finals at one statement snapshot."""
     c = decisions.c
     issued_scope = [c.tenant_id == tenant, c.space_id == str(space_id), c.category == category]
+    if isolated:
+        issued_scope.append(c.partition_agent_id == partition)
     if epoch is not None:
         issued_scope.append(c.epoch == epoch)
     window = select(c.receipt_id, c.scored_at).where(*issued_scope).order_by(
@@ -200,6 +203,8 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
             tensor_cold=scorer.mu.flatten(order="C").tolist(), tensor=scorer.mu.flatten(order="C").tolist(),
             revision=0, engine_version=ENGINE_VERSION, scorer_runtime=initial,
             checkpoint_mac=mac(initial, tenant, space_id, request.app.state.settings.zdr_master_key.encode())))
+        await session.execute(update(budget.policy).where(budget.policy.c.tenant_id == tenant)
+            .values(seq=budget.policy.c.seq + 1))
     return Space(id=UUID(space_id), config=payload, revision=0,
                  evidence_policy=payload.evidence_policy)
 
@@ -222,7 +227,8 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
         if space is None:
             raise HTTPException(404, "Space not found")
         config = SpaceCreate.model_validate(space["config"])
-        windows = {name: await _gate_window(session, tenant, space_id, name)
+        active = await get_active_epoch(session, str(space_id))
+        windows = {name: await _gate_window(session, tenant, space_id, name, active["epoch"] if active else None)
                    for name in config.categories}
     return GateView(revision=space["revision"],
                     categories=[category_gate(name, windows[name][0],
@@ -236,6 +242,10 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:
+        if settings.jm_v3_agents or settings.jm_v3_propagation or str(space_id) in settings.jm_v3_act_spaces:
+            from jm_hosted.entities.relationships import lock_graph
+            await lock_graph(session,tenant,writing=False)
+            await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id==tenant,spaces.c.id==str(space_id)).with_for_update())
         tenant_row = (await session.execute(select(tenants.c.id, tenants.c.zdr)
             .where(tenants.c.id == tenant))).mappings().first()
         if tenant_row is None:
@@ -250,6 +260,11 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         config = SpaceCreate.model_validate(row["config"])
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
+        claimed = str(payload.agent_id) if payload.agent_id else None
+        actor = await partitions.actor(session,tenant,str(space_id),getattr(request.state,"key_id",None),
+            claimed,payload.category,enabled=settings.jm_v3_agents)
+        if actor and tenant_row["zdr"]:
+            raise HTTPException(403,"Agent partitions unavailable for ZDR")
         entity_snapshot = None
         cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
         if payload.entity_id is not None:
@@ -275,6 +290,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                           tenant_secret=_secret(settings, key_version), factor_order=config.factors)
             return hashlib.sha256(json.dumps(payload.model_dump(mode="json", exclude_none=True), sort_keys=True, allow_nan=False).encode()).hexdigest()
 
+        if actor:
+            await partitions.check_inputs(session, tenant, str(space_id), actor, entity_snapshot, payload.factors)
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
@@ -283,17 +300,33 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
-        ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
-                                              factors, config.categories.index(payload.category))
+        part = None
+        if actor:
+            part,prior,live = await partitions.partition(session,config,actor,active,
+                entity_snapshot.map_revision if entity_snapshot else None,settings,create=True)
+            axis = config.categories.index(payload.category)
+            ranked,cold = score_factors(live,factors,axis),score_factors(prior,factors,axis)[0].action
+        else:
+            ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
+                                                  factors, config.categories.index(payload.category))
         window, finals, _ = await _gate_window(session, tenant, space_id, payload.category,
-                                               active_epoch_number if entity_snapshot is not None else None)
+                                               active_epoch_number)
         gate = category_gate(payload.category, window, finals)
         confirmed = sum(value == "CONFIRM" for value in finals.values())
-        tier = autonomy(gate, confirmed, bool(row["config"].get("admin_act_enabled", False)))
+        act_enabled = str(space_id) in settings.jm_v3_act_spaces
+        tier = autonomy(gate,confirmed,act_enabled)
+        if actor:
+            issued,verified,basis = await _gate_window(session,tenant,space_id,payload.category,active_epoch_number,
+                partition=claimed,isolated=True)
+            ag = category_gate(payload.category,issued,verified,basis)
+            agent_tier = autonomy(ag,sum(v=="CONFIRM" for v in verified.values()),act_enabled)
+            if ag.verified < actor["gate_overrides"].get(payload.category,20):
+                agent_tier = "SHADOW"
+            tier = min((tier,agent_tier),key=("SHADOW","PROPOSE","ACT").index)
         receipt = str(uuid4())
         result = Score(receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
                        confidence=ranked[0].probability, category=payload.category, tier=tier,
-                       revision=row["revision"])
+                       revision=part["scorer_revision"] if part else row["revision"])
         # Audit, quota, and month-close share a tenant fence. Hold it only for
         # the commit tail; centroid scoring above uses plain reads.
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
@@ -322,12 +355,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
             entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
             agent_id=str(payload.agent_id) if payload.agent_id is not None else None,
+            partition_agent_id=claimed if actor else None,
             entity_snapshot=seal_snapshot(entity_snapshot, tenant) if entity_snapshot is not None else None,
-            entity_map_revision=entity_snapshot.map_revision if entity_snapshot is not None else None,
-            epoch=active_epoch_number if entity_snapshot is not None and active_epoch_number is not None else 0,
+            entity_map_revision=part["map_revision"] if part else (entity_snapshot.map_revision if entity_snapshot else None),
+            epoch=active_epoch_number if active_epoch_number is not None else 0,
             epoch_id=str(active["id"]) if entity_snapshot is not None and active is not None else None,
             action=result.action, cold_action=cold, score_response=result.model_dump(mode="json"),
-            revision=row["revision"], scored_at=now).on_conflict_do_nothing(
+            revision=result.revision, scored_at=now).on_conflict_do_nothing(
                 index_elements=["space_id", "request_key"]).returning(decisions.c.receipt_id))).scalar_one_or_none()
         if inserted is None:
             old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
@@ -336,11 +370,19 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        tier_committed = await budget.charge(session,tenant,str(space_id),receipt,now)
+        result = result.model_copy(update={"tier":tier_committed})
+        if part:
+            await session.execute(update(partitions.parts).where(partitions.parts.c.id==part["id"])
+                .values(issued_count=partitions.parts.c.issued_count+1))
         if entity_snapshot and entity_snapshot.dependencies:
             from jm_hosted.db.models import entity_dependencies
             await session.execute(insert(entity_dependencies), [
                 dict(receipt_id=receipt, edge_id=edge, tenant_id=tenant, source_id=peer,
                      source_revision=revision, edge_revision=1) for edge, peer, revision in entity_snapshot.dependencies])
+        if entity_snapshot:
+            await integration.record_lineage(session, tenant, str(space_id), receipt,
+                {str(entity_snapshot.entity_id), *(source for _, source, _ in entity_snapshot.dependencies)})
         if payload.entity_id is not None:
             await session.execute(insert(entity_timeline).values(
                 id=str(uuid4()), entity_id=str(payload.entity_id), receipt_id=receipt, event_type="scored",
@@ -360,6 +402,9 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:
+        if settings.jm_v3_propagation:
+            from jm_hosted.entities.relationships import lock_graph
+            await lock_graph(session,tenant)
         space = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                           spaces.c.id == str(space_id)).with_for_update(
                                                               key_share=True))).mappings().first()
@@ -374,6 +419,15 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             raise HTTPException(404, "Receipt not found")
         active = await get_active_epoch(session, str(space_id))
         active_epoch_number = int(active["epoch"]) if active is not None else None
+        partition_id = row["partition_agent_id"]
+        if getattr(request.state,"key_role",None)=="owner" and partition_id:
+            actor = (await session.execute(select(partitions.registry).filter_by(tenant_id=tenant,space_id=str(space_id),
+                agent_id=partition_id))).mappings().first()
+            if not settings.jm_v3_agents or not actor:
+                raise HTTPException(403,"Partition verification unavailable")
+        else:
+            actor = await partitions.actor(session,tenant,str(space_id),getattr(request.state,"key_id",None),
+                partition_id,row["category"],enabled=settings.jm_v3_agents,verify=True)
         decision = _decision(row, tenant)
         evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
                                                      space["evidence_policy"])
@@ -420,17 +474,33 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
         window_rows, finals, sources = await _gate_window(
             session, tenant, space_id, decision.category,
-            active_epoch_number if row["entity_id"] is not None else None)
+            active_epoch_number)
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
         current_gate = category_gate(decision.category, window_rows, finals,
                                      sources, empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                      else "reported")
-        epoch_matches = row["entity_id"] is None or (active_epoch_number is not None and int(row["epoch"] or 0) == active_epoch_number)
+        epoch_matches = int(row["epoch"] or 0) == (active_epoch_number or 0) and (
+            row["entity_id"] is None or active_epoch_number is not None)
+        partition_row = None
+        agent_scorer = None
+        if actor:
+            epoch_matches = (active_epoch_number==row["epoch"] and actor["status"]=="active"
+                             and decision.category in actor["allowed_categories"])
+            window_rows, finals, sources = await _gate_window(session,tenant,space_id,decision.category,
+                row["epoch"],partition=partition_id,isolated=True)
+            if verdict!="NO_LABEL":
+                finals[payload.receipt_id],sources[payload.receipt_id] = verdict,evidence_source
+            agent_gate = category_gate(decision.category,window_rows,finals,sources)
+            if epoch_matches:
+                partition_row,_,agent_scorer = await partitions.partition(session,config,actor,active,
+                    row["entity_map_revision"],settings,create=False)
         learned = (verdict != "NO_LABEL" and any(issued.receipt_id == payload.receipt_id for issued in window_rows)
                    and current_gate.status == "OPEN" and epoch_matches)
-        revision = space["revision"]
+        if actor:
+            learned = learned and agent_gate.status=="OPEN" and agent_gate.verified>=actor["gate_overrides"].get(decision.category,20)
+        revision = partition_row["scorer_revision"] if partition_row else space["revision"]
         if learned:
             if row["tenant_zdr"]:
                 if payload.factors is None:
@@ -445,19 +515,22 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 factors = vector(config, payload.factors)
             else:
                 factors = np.asarray(row["factors"], dtype=np.float64)
-            scorer = _scorer(space, tenant, _checkpoint_secret(settings, space))
+            scorer = agent_scorer if partition_row else _scorer(space, tenant, _checkpoint_secret(settings, space))
             scorer.update(factors, category_index=config.categories.index(decision.category),
                           action_index=config.actions.index(decision.recommended_action),
                           correct=verdict == "CONFIRM",
                           gt_action_index=config.actions.index(resolved) if resolved is not None else None,
                           confidence=decision.confidence)
-            revision += 1
-            state = capture(scorer, revision)
-            state["key_version"] = version
-            await session.execute(update(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
-                                                       spaces.c.id == str(space_id))
-                                  .values(revision=revision, tensor=scorer.mu.flatten(order="C").tolist(),
-                                          scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
+            if partition_row:
+                revision = await partitions.learn(session,partition_row,scorer,settings)
+            else:
+                revision += 1
+                state = capture(scorer, revision)
+                state["key_version"] = version
+                await session.execute(update(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
+                                                           spaces.c.id == str(space_id))
+                                      .values(revision=revision, tensor=scorer.mu.flatten(order="C").tolist(),
+                                              scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)
@@ -477,6 +550,13 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             evidence_source=evidence_source,
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json"), epoch=int(row["epoch"] or 0)))
+        if verdict != "NO_LABEL":
+            if partition_row:
+                await session.execute(update(partitions.parts).where(partitions.parts.c.id==partition_row["id"])
+                    .values(verified_count=partitions.parts.c.verified_count+1))
+            await budget.refresh(session,tenant,str(space_id),row["category"])
+            if not actor or epoch_matches:
+                await integration.final(session,settings,row,observation_id,verdict,resolved)
         if verdict != "NO_LABEL" and row["entity_id"]:
             await create_final_hook(
                 session, tenant_id=tenant, space_id=str(space_id), entity_id=str(row["entity_id"]),

@@ -5,6 +5,8 @@ from __future__ import annotations
 import hmac
 import hashlib
 import ipaddress
+import re
+from sqlalchemy import select
 from datetime import datetime, timezone
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
@@ -55,6 +57,17 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     now = datetime.now(timezone.utc)
     async with store.sessions() as session:
         snapshot = await usage_snapshot(session, principal.tenant_id, now)
+        if principal.role in {"scorer", "verifier"}:
+            from jm_hosted.conservation.partitions import credentials
+            binding = (await session.execute(select(credentials).filter_by(
+                tenant_id=principal.tenant_id, key_id=principal.key_id).limit(1))).mappings().first()
+            if binding:
+                # Bound keys may only use endpoints that enforce the registry field/category grants.
+                path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|agents/([^/]+)/(?:gate|importance))", route_path)
+                if (not binding["active"] or not request.app.state.settings.jm_v3_agents
+                        or path is None or path[1] != binding["space_id"]
+                        or (path[3] is not None and path[3] != binding["agent_id"])):
+                    return JSONResponse({"detail": "Agent credential outside permitted scope"}, status_code=403)
     cidrs = snapshot.allowed_cidrs
     if cidrs:
         try:

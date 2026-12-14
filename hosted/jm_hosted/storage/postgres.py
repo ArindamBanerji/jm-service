@@ -345,6 +345,10 @@ class PostgresStore:
                                   .values(active=False))
             await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id,
                 billing_accounts.c.writable_space == space_id).values(writable_space=None))
+            from jm_hosted.conservation import budget
+            await budget.refresh_space(session, tenant_id, space_id)
+            await session.execute(update(budget.policy).where(budget.policy.c.tenant_id == tenant_id)
+                .values(seq=budget.policy.c.seq + 1))
         return True
 
     async def space(self, tenant_id: str, space_id: str) -> Mapping[str, Any] | None:

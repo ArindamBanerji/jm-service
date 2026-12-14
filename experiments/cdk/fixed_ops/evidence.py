@@ -303,6 +303,14 @@ def build_manifest(root: Path | None = None, seed: int = 42) -> dict[str, Any]:
         },
         "unsupported_claims": unsupported,
         "modeled_claims": modeled,
+        "supplemental_evidence": {
+            "CDK-06": {"experiment": "EX-6", "source_seed": 42,
+                       "results": "experiments/cdk/results/EX-6-weighted.json"}
+            ,
+            "CDK-09": {"experiment": "CDK-09", "seeds": [21, 42, 73],
+                       "results": "experiments/cdk/results/CDK-09-drift.json",
+                       "transition_contract": "recall closes at 218 and reopens at 259"}
+        },
     }
 
 

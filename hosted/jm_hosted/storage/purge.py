@@ -80,6 +80,13 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
         entity_hooks: entity_hooks.c.space_id.in_(space_ids),
         entity_write_windows: entity_write_windows.c.tenant_id == tenant_id,
     }
+    # Agent partitions reference both map and epoch; remove these children first.
+    from jm_hosted.conservation.partitions import parts
+    if await session.run_sync(lambda sync: inspect(sync.connection()).has_table("agent_partitions")):
+        result = await session.execute(delete(parts).where(parts.c.tenant_id == tenant_id))
+        partitions_removed = cast(CursorResult[Any], result).rowcount
+        if partitions_removed:
+            counts["agent_partitions"] = partitions_removed
     # Reverse FK order keeps ownership joins available until the children are gone.
     for table in reversed(metadata.sorted_tables):
         if table is not billing_events and table is not billing_batches:

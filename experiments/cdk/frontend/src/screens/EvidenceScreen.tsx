@@ -64,6 +64,11 @@ const context = [
   "Honda Dallas and its peers keep mandatory notices fixed and vary supplemental outreach.",
   "BMW Scottsdale and its peers compare a continuing policy with a fresh prior after a break.",
 ];
+const ledgerFaq = [
+  ["Holdout accountability", "How do you know the scored customer would not have shown anyway?", "The 10% unscored holdout is the baseline. Its no-show rate is compared with the 1,116 scored decisions.", "Both populations and all dollar figures are MODELED on seed-42 fixtures."],
+  ["RO traceability", "Can the CFO follow a dollar to a repair order?", "Each scored receipt carries its outcome, RO number, attributed amount and attribution method. The ledger keeps gross recovery separate from the $0.02 scoring cost.", "A modeled ledger demonstrates the accounting path. It is not a measured dealer result."],
+  ["Accountable zero", "What happens when a gate is closed?", "The category produces a zero-dollar week and no scoring cost while automation is paused. The zero stays visible alongside open-category recovery.", "Gate closure and weekly economics are simulated for the demo."],
+];
 export function EvidenceScreen() {
   return (
     <>
@@ -181,6 +186,12 @@ export function EvidenceScreen() {
             </details>
           );
         })}
+      </section>
+      <section aria-label="CDK-10 ledger questions" className="faq ledger-faq-list">
+        {ledgerFaq.map(([name, question, answer, caveat]) => <details className="card evidence-entry" key={name}>
+          <summary><span className="experiment">CDK-10</span><span><small>{name}</small><strong>{question}</strong></span></summary>
+          <div className="evidence-body"><div><p>{answer}</p><p><b>Caveat</b> · {caveat}</p><a href="#cdk-10">Open decision ledger ↗</a></div></div>
+        </details>)}
       </section>
       <PricingCard />
       <p className="method-note">
