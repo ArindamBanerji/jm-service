@@ -399,3 +399,32 @@ python -m pytest sdk/tests/ -q --timeout=120 -k "not test_full_cycle_load"
 ~~~
 
 **Release.** Record per-source/type match precision, link precision, human review volume, suggestion support/lift and source-to-apply lag. Run the §18 scoring/verify workload beside ingestion, reproduce the explicit-only baseline, and demonstrate independently disabling a connector, fencing in-flight grants, and reversing a mistaken association. Verify a single migration head, full 026→029 upgrade and empty downgrade on both dialects, and refusal of unsafe downgrade with live derivatives. Keep any unqualified adapter, matcher or rule disabled and disclose its status. The three pilot extensions in §20 and the strict counts-only product in §18.1 retain separate release decisions. Re-run the HubSpot contact-to-entity and factor proofs end to end with the real resolver and extractor. Demonstrate one explicit support score, an eligible verification and one permitted centroid update. Report the status of the founder calibration separately from CI.
+
+## v3.3 roadmap slots
+
+The historical v3.1 implementation remains documented in Slots 11–13 above. The following are the logical v3.3 release slots requested for the roadmap after the v3.2 feedback and temporal-query work; they are labeled 11–12 by release track to preserve the product roadmap numbering without deleting the shipped v3.1 execution record.
+
+## Release Slot 11 (v3.3 backend)
+
+### V3.3-01: Calendar + Slack connectors
+
+**Parallel, two Codex sessions.** Build the Calendar/Google Meet connector and Slack connector in parallel. Both use `ConnectorBase` from V3.1-01 and the same contract, fixture, cursor, idempotency, erasure and qualification pattern as HubSpot.
+
+- **V3.3-01a: Google Calendar/Meet connector** — one prompt, Spark/high. List events, attendees and recurrence through Calendar API v3; ingest available Meet transcripts; create meeting timelines and decision/attendance links; extract meeting factors; enforce tenant OAuth grants and cursor/backoff behavior.
+- **V3.3-01b: Slack connector** — one prompt, Spark/high. Ingest channels, users, messages and threads; map reactions to implicit feedback; resolve action-concluding threads into decisions; extract message/thread factors; use OAuth2, batching and cursor pagination under Tier 2 limits.
+
+### V3.3-02: Dream worker enrichment
+
+**One prompt, Spark/high.** Add cross-entity pattern discovery and stale-entity detection after the existing replay phase. Depends on V3.3-01 because it needs entities and verified decisions from multiple sources. Preserve evidence, attribution, review state and the rule that stale entities are surfaced for review rather than auto-archived.
+
+## Release Slot 12 (v3.3 frontend)
+
+The dashboard prompts run sequentially on main, with no branching:
+
+- **V3.3-FE-01:** Space overview + gate status dashboard — one prompt.
+- **V3.3-FE-02:** Entity explorer + temporal view — one prompt.
+- **V3.3-FE-03:** Connector status + feedback queue — one prompt.
+
+Use Vite + React and serve the dashboard at `/jm/dashboard/`. Keep the first release read-only except for merge-candidate resolution, and authenticate with the existing tenant API key model.
+
+**Estimated:** six prompts, eight–ten working days.

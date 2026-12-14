@@ -184,6 +184,25 @@ and does not block completion. mypy must be clean.
 
 ## 7. Session State Protocol
 
+## Auto-Commit Rule (MANDATORY)
+
+Every Codex prompt's FINAL STEP must end with an automatic commit:
+
+```powershell
+git add -A
+git status
+git commit -m "<PROMPT-ID>: <one-line summary of what changed>"
+```
+
+Example: `git commit -m "JM-V3.2-01: expert feedback loop, preference learning, migration 031"`
+
+Codex commits its own work. The user should NOT need to commit manually between prompts.
+
+WHY: Every prompt's pre-check verifies the working tree is clean. If the prior prompt's
+results sit uncommitted, the next prompt fails its pre-check and wastes a Codex slot.
+This occurred 4 times in this project (V3-03, R06, V3.1-02, CDK-R07). Each required
+manual recovery. The fix: Codex commits before the session ends, not the user after.
+
 FINAL STEP of every prompt:
 
 1. Read every function in every modified file line by line.
@@ -202,6 +221,14 @@ FINAL STEP of every prompt:
 - Files created: list
 - Migrations: revision number or "none"
 - mypy: clean/errors
+```
+
+3. After the line-by-line review and session-state append, commit as the LAST action:
+
+```powershell
+git add -A
+git status
+git commit -m "<PROMPT-ID>: <one-line summary of what changed>"
 ```
 
 ---

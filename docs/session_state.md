@@ -4653,3 +4653,18 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Tests: added 15 live connector/router test groups; the combined connector suite passed `29 passed`. The tests cover mocked API pages, all object normalization, associations, deduplication thresholds, backoff, idempotency, candidate decisions and auth.
 - Verification: hosted exit passed `641 passed, 4 skipped`; root exit passed `795 passed, 1 deselected`; connector mypy passed with zero diagnostics across 7 source files. Focused verification after final hardening passed `29 passed` and mypy remained clean. `git diff --check` passed.
 - Line-by-line review: reviewed the connector contract, live/mock adapter, resolution state transitions and metrics, worker persistence/error paths, router auth and candidate lifecycle, app mounting, tests, dependency declaration, and the final diff. No live HubSpot calls were made during verification; all API tests use mocked responses.
+
+## JM-V3.3-DOCS — Roadmap, temporal surface, dashboard and competitive positioning
+
+- Date: 2026-12-14
+- Status: PASS (documentation-only)
+- Pre-checks: required documents read; clean worktree at `65c4c9e` (`JM-V3.2-01`).
+- Findings fixed: added design §§23–26 for v3.3 ingestion and Dream enrichment, temporal queries, frontend strategy and competitive positioning; added v3.3 backend/frontend roadmap slots; added the mandatory Codex auto-commit rule and §7 commit template.
+- Decisions made: preserved the historical v3.1 Slots 11–13 and labeled the new roadmap as logical release Slots 11–12 to avoid deleting execution history; kept Email deferred to v3.4 and dashboard writes limited to merge-candidate resolution.
+- Root: not run (documentation-only).
+- Hosted: not run (documentation-only).
+- Files modified: `docs/codex_prompt_guidelines.md`, `docs/design/jm_v2_design_v1.md`, `docs/design/jm_v2_execution_plan_v1.md`, `docs/session_state.md`.
+- Files created: none.
+- Migrations: none.
+- Verification: `git diff --check` passed; `python -m mypy docs/ --config-file pyproject.toml` skipped as markdown-only.
+- Line-by-line review: reviewed every changed line in all four documentation files for section numbering, roadmap consistency, §7 protocol placement and scope; no code files changed.

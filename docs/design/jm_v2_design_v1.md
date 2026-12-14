@@ -902,3 +902,119 @@ Reuse §6.5's tenant lease, fairness, backoff and erasure fence. Dream schedules
 Add tenant/space-scoped connector grants and checkpoints, intake/dedup and lease records, token/identity memberships and review operations, candidate-edge evidence, extractor versions and field-contribution lineage in successive hosted migrations (§19). Index claims by due time and lineage by subject, source, edge and target. Store secret references only. Keep subject-linked projections encrypted, expire pending/review material on the enrollment TTL, and retain minimum lineage while derivatives live. Enforce erasure at read, commit, restore and replay, including staged envelopes. If an unresolved source cannot be attributed safely during erasure, discard the affected enrollment backlog and resume only from a reconciled post-erasure source snapshot. Require source-side deletion/suppression and cursors before backfill can reintroduce erased subjects. Both retention-restricted ZDR profiles reject connector enrollment and ingestion before persistence.
 
 **Pilot acceptance.** From an empty full-retention space, enroll a source, discover a typed subject, observe a versioned fact, score explicitly, verify an independently observed outcome and inspect one permitted downstream effect. Repeat with ingestion off, an ambiguous identity, an unqualified edge, permission revocation, duplicate deliveries, a corrected merge and a restored pre-erasure backup. Compare counts/checkpoint hashes before and after intake alone. Measure identity precision and review volume, edge precision and retractions, ingestion lag under a noisy neighbor, and the §18 score/verify latency budgets. Publish decision accuracy over time beside the frozen comparator with denominators, outcome maturity and gate coverage. Qualification is per adapter and granted source scope.
+
+## 23. JM v3.3: Ingestion Sprint + Dream Enrichment
+
+### 23.1 Thesis
+
+The “brain of a firm” requires data flowing in from where the firm works. One connector (HubSpot) is a proof of concept; three connectors are a platform. The v3.3 ingestion sprint adds Calendar/Google Meet and Slack using the `ConnectorBase` scaffold from V3.1-01. Each connector remains tenant-scoped, source-attributed, reviewable and subject to the same admission, erasure and conservation boundaries as HubSpot.
+
+### 23.2 Calendar/Google Meet Connector (V3.3-01a)
+
+- Use Google Calendar API v3 to list events, attendees and recurring patterns.
+- When available, process Google Meet transcripts to extract mentioned entities and decisions.
+- Map an event to `entity(type=meeting)` and timeline events for `scheduled`, `completed` or `cancelled`.
+- Map attendee associations to `link(rel=attended)`.
+- Map decision mentions in transcripts to `entity(type=decision)` and `link(rel=discussed_in)`.
+- Extract duration, participant count, recurrence and topic keywords from meeting metadata.
+- Google Calendar’s 1M-query/day rate limit is not expected to constrain the initial deployment; cursors, backoff and tenant fairness still apply.
+
+### 23.3 Slack Connector (V3.3-01b)
+
+- Use the Slack Web API methods `conversations.history`, `conversations.list` and `users.list`.
+- Map each message to a timeline event on its channel/thread entity.
+- Treat 👍/👎 reactions as implicit feedback signals, aligned with V3.2-01 `implicit_accept`/`override`.
+- Detect a thread that concludes with an action and create `entity(type=decision)` for the resolved decision.
+- Extract message sentiment, thread length, participant count and response time as factors.
+- Respect Slack Tier 2 limits (20 requests/minute) with batching and cursor pagination.
+- Use an OAuth2 app-installation flow with tenant-scoped grants, revocation and source-side deletion handling.
+
+### 23.4 Email Connector (V3.3-01c, deferred to v3.4)
+
+Email remains deferred until Calendar and Slack prove the connector pattern at scale. Gmail API or IMAP integration has higher complexity because of PII exposure, threading and attachment handling. The deferred connector must inherit the same raw-data exclusion, retention, erasure and review controls before enrollment.
+
+### 23.5 Dream Worker Enrichment (V3.3-02)
+
+The current Dream worker (V2-09) performs batch replay of pending verifications. V3.3 adds two verified phases after replay:
+
+- **Phase 2 — cross-entity pattern discovery.** Scan entities linked by two or more verified decisions, identify shared factor patterns across departments or teams, and surface statements such as “Entity A and Entity B share the same judgment pattern on category X.” This is the “one decision in procurement updates judgment across linked suppliers” story. Every surfaced pattern carries evidence, attribution and review state; discovery does not silently mutate scores.
+- **Phase 3 — stale entity detection.** Flag entities with no timeline events in a configurable window, defaulting to 90 days. Surface them for review and do not auto-archive them: conservation means not losing knowledge merely because activity has stopped.
+
+The design is inspired by GBrain’s eight-phase overnight cycle, but JM requires verification, lineage and applicable gates at every phase.
+
+## 24. Temporal Query Surface (V3.2-02 addition)
+
+### 24.1 Why
+
+Temporal fact validity is near-table-stakes for an “enterprise brain.” CTOs ask what happens when a supplier changes ownership and why Q3 pricing differs from Q4. JM already stores epochs, timelines and revision history, but it needs a temporal query API that exposes those facts without requiring consumers to reconstruct them from internal tables.
+
+### 24.2 API
+
+- `GET /jm/v1/spaces/{space_id}/timeline?from={iso}&to={iso}` returns entities created, modified, linked or unlinked in the window. Each event carries `entity_id`, `event_type`, `timestamp`, `before_state` and `after_state`. The response is paginated and tenant-scoped.
+- `GET /jm/v1/entities/{entity_id}/validity` returns the time ranges in which each relationship was active: `{ relationship_id, linked_entity_id, rel_type, valid_from, valid_to }`, where `valid_to: null` means current.
+- `GET /jm/v1/spaces/{space_id}/diff?from={iso}&to={iso}` returns a summary of entities added/removed, relationships changed, accuracy shifts per category and gate-status changes. This is the “show me what the system learned this quarter” endpoint.
+
+### 24.3 Implementation
+
+Build these queries on the existing epoch system (V2-07) and entity timelines (V2-01). No new migration is required initially: use time filters over the existing tables, with tenant and space scope enforced before returning rows. Add `client.timeline()`, `client.entity_validity()` and `client.space_diff()` to the SDK. Preserve before/after snapshots and revision identifiers so a later correction cannot rewrite the historical explanation of a change.
+
+## 25. Frontend Strategy
+
+### 25.1 JM Dashboard (v3.3)
+
+JM is an API-first product, but the “brain of a firm” vision needs a face. The JM Dashboard is a lightweight web app that surfaces:
+
+- Space overview: categories, per-category gate status and accuracy trends.
+- Entity explorer: entity search, timelines and linked entities.
+- Feedback queue: pending merge candidates from resolution and pending corrections.
+- Temporal view: what changed this week, month or quarter, visualizing the §24.2 diff endpoint.
+- Connector status: sync health, event counts and error rates per connector.
+- Conservation monitor: gate-status history, including when gates opened or closed and why.
+
+### 25.2 Implementation approach
+
+- Build a Vite + React SPA, using the same stack as the CDK and Trmeric demos.
+- Serve it from the FastAPI hosted app at `/jm/dashboard/`.
+- Authenticate with the same tenant API key.
+- Keep v3.3 read-only initially; merge-candidate resolution is the first write action.
+- Make it mobile-responsive and support dark mode.
+
+### 25.3 Relationship to demos
+
+- The CDK demo is domain-specific: automotive fixed operations, five fictional rooftops and replay-first workflows.
+- The Trmeric demo is domain-specific: transformation management and three fictional companies.
+- The JM Dashboard is domain-agnostic, works with any JM space and shows real data.
+- The dashboard is the product; the demos are the sales tools.
+
+### 25.4 Build sequence
+
+- `V3.3-FE-01`: Space overview + gate status (one prompt).
+- `V3.3-FE-02`: Entity explorer + temporal view (one prompt).
+- `V3.3-FE-03`: Connector status + feedback queue (one prompt).
+
+Total: three frontend prompts after the backend ingestion sprint.
+
+## 26. Competitive Positioning
+
+### 26.1 Positioning table
+
+| Platform | What it does | What it can’t do |
+|---|---|---|
+| GBrain | Remembers what you said | Learn whether you were right |
+| Mem0 | Extracts memories from conversations | Verify or propagate them |
+| Zep/Graphiti | Temporal knowledge graph | Conservation-bound automation |
+| Letta (MemGPT) | Tiered memory for LLM context | Learn from verified outcomes |
+| Graphon.ai | Enterprise knowledge graph | Per-category safety gates |
+| **JM** | **Learns from verified outcomes, propagates judgment, gates automation by evidence** | Needs more connectors (v3.3) |
+
+### 26.2 The differentiator stack
+
+1. **Conservation gate** — mathematically bounded automation risk; no competitor has this combination.
+2. **Verified propagation** — one decision updates linked entities with attribution; no competitor provides this as a governed learning primitive.
+3. **Expert feedback** — preference learning from corrections, not just logging (v3.2).
+4. **Temporal validity** — query what changed and when (v3.2).
+5. **Multi-source ingestion** — CRM + Calendar + Slack (v3.3).
+
+### 26.3 One-line positioning
+
+“GBrain remembers what you said. JM learns whether you were right — and propagates that judgment across every linked decision.”
