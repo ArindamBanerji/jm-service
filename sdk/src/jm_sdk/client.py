@@ -376,6 +376,44 @@ class JMClient:
         space = _uuid(space_id, "space_id")
         return self._http.request("PUT", f"/v1/spaces/{space}/feedback/config", json=kwargs)
 
+    def regimes(self, space_id: UUID | str) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        return self._http.request("GET", f"/v1/spaces/{space}/regimes")
+
+    def resolve_regime(self, space_id: UUID | str, regime_id: UUID | str, resolution: str) -> dict[str, Any]:
+        space, regime = _uuid(space_id, "space_id"), _uuid(regime_id, "regime_id")
+        if resolution not in {"adapted", "reverted", "acknowledged"}:
+            raise _invalid("resolution must be adapted, reverted or acknowledged")
+        return self._http.request("POST", f"/v1/spaces/{space}/regimes/{regime}/resolve",
+                                  json={"resolution": resolution})
+
+    def timeline(self, space_id: UUID | str, from_dt: datetime, to_dt: datetime, *,
+                 limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        if (not isinstance(from_dt, datetime) or from_dt.tzinfo is None
+                or not isinstance(to_dt, datetime) or to_dt.tzinfo is None):
+            raise _invalid("from_dt and to_dt must be timezone-aware datetimes")
+        params: dict[str, Any] = {"from": from_dt.isoformat(), "to": to_dt.isoformat(), "limit": _limit(limit)}
+        if cursor is not None:
+            params["cursor"] = cursor
+        return self._http.request("GET", f"/v1/spaces/{space}/timeline", params=params)
+
+    def entity_validity(self, entity_id: UUID | str) -> dict[str, Any]:
+        entity = _uuid(entity_id, "entity_id")
+        return self._http.request("GET", f"/v1/entities/{entity}/validity")
+
+    def space_diff(self, space_id: UUID | str, from_dt: datetime, to_dt: datetime) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        if (not isinstance(from_dt, datetime) or from_dt.tzinfo is None
+                or not isinstance(to_dt, datetime) or to_dt.tzinfo is None):
+            raise _invalid("from_dt and to_dt must be timezone-aware datetimes")
+        return self._http.request("GET", f"/v1/spaces/{space}/diff",
+                                  params={"from": from_dt.isoformat(), "to": to_dt.isoformat()})
+
+    def qualification_status(self, space_id: UUID | str) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        return self._http.request("GET", f"/v1/spaces/{space}/qualification")
+
     def jev(self, space_id: UUID | str) -> Jev:
         space = _uuid(space_id, "space_id")
         try:

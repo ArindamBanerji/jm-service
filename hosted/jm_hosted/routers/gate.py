@@ -26,5 +26,7 @@ async def get_gate(space_id: UUID, request: Request, tenant: str = Depends(tenan
                    if saved["response"].verdict != "NO_LABEL"}
         return GateView(revision=space.revision,
                         categories=[category_gate(c, scoped, request.app.state.finals, sources,
+                                                  forced_closed=(tenant, space_id, c) in request.app.state.regime_closed or
+                                                  not request.app.state.qualification_engine.gate_allowed(tenant, space_id),
                                                   empty_basis="attested" if space.evidence_policy == "attested_only"
                                                   else "reported") for c in space.config.categories])

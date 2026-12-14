@@ -107,7 +107,11 @@ def _memory_gate(request: Request, context: ReceiptContext) -> str:
     sources = {receipt: saved["response"].evidence_source
                for (receipt, _), saved in request.app.state.observations.items()
                if saved["response"].verdict != "NO_LABEL"}
-    return category_gate(context.category, decisions, request.app.state.finals, sources).status
+    return category_gate(context.category, decisions, request.app.state.finals, sources,
+                         forced_closed=((context.tenant_id, context.space_id, context.category)
+                                        in request.app.state.regime_closed or
+                                        not request.app.state.qualification_engine.gate_allowed(
+                                            context.tenant_id, context.space_id))).status
 
 
 async def _gate_status(request: Request, context: ReceiptContext) -> str:

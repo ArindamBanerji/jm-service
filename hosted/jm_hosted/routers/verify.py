@@ -21,6 +21,7 @@ from jm_hosted.storage import flows
 from jm_hosted.routers.entities import _append_memory_event
 from jm_hosted.storage.entity_hooks import create_memory_hook
 from jm_hosted.routers.feedback import apply_queued_feedback
+from jm_hosted.regime.integration import record_verification
 
 router = APIRouter()
 
@@ -78,6 +79,8 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             sources[payload.receipt_id] = evidence_source
         scoped = [d for d in request.app.state.decisions.values() if d.tenant == tenant and d.space_id == space_id]
         current_gate = category_gate(decision.category, scoped, candidate_finals, sources,
+                                     forced_closed=(tenant, space_id, decision.category) in request.app.state.regime_closed or
+                                     not request.app.state.qualification_engine.gate_allowed(tenant, space_id),
                                      empty_basis="attested" if space.evidence_policy == "attested_only"
                                      else "reported")
         window = sorted((d for d in scoped if d.category == decision.category),
@@ -96,6 +99,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             space.revision += 1
         if verdict != "NO_LABEL":
             request.app.state.finals[payload.receipt_id] = verdict
+            record_verification(request, tenant, space_id, decision, verdict, payload.executed_action)
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)

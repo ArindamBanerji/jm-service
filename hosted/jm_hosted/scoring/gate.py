@@ -20,7 +20,7 @@ class Issuance(NamedTuple):
 
 def category_gate(category: str, decisions: Iterable[Decision | Issuance], finals: Mapping[UUID, str],
                   sources: Mapping[UUID, EvidenceSource] | None = None,
-                  *, empty_basis: EvidenceSource = "reported") -> Gate:
+                  *, empty_basis: EvidenceSource = "reported", forced_closed: bool = False) -> Gate:
     window = sorted((d for d in decisions if d.category == category), key=lambda d: (d.scored_at, d.receipt_id))[-100:]
     issued = len(window)
     final_decisions = [d for d in window if d.receipt_id in finals]
@@ -45,7 +45,7 @@ def category_gate(category: str, decisions: Iterable[Decision | Issuance], final
     theta = float(compute_theta_min(alpha, v))
     check = check_conservation(alpha, q, v, theta)
     return Gate(category=category, verified=v, alpha=alpha, q=q, signal=float(check.signal), theta=theta,
-                status="OPEN" if v >= 20 and check.passed else "CLOSED", evidence_basis=basis,
+                status="OPEN" if v >= 20 and check.passed and not forced_closed else "CLOSED", evidence_basis=basis,
                 reported_count=reported_count, attested_count=attested_count)
 
 

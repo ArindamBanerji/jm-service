@@ -92,7 +92,9 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         cold = score_factors(build_scorer(space.config), factors, category_index)[0].action
         scoped = [d for d in request.app.state.decisions.values()
                   if d.tenant == tenant and d.space_id == space_id and d.category == payload.category]
-        prior_gate = category_gate(payload.category, scoped, request.app.state.finals)
+        prior_gate = category_gate(payload.category, scoped, request.app.state.finals,
+                                   forced_closed=(tenant, space_id, payload.category) in request.app.state.regime_closed or
+                                   not request.app.state.qualification_engine.gate_allowed(tenant, space_id))
         window = sorted(scoped, key=lambda d: (d.scored_at, d.receipt_id))[-100:]
         confirmed = sum(request.app.state.finals.get(d.receipt_id) == "CONFIRM" for d in window)
         tier = autonomy(prior_gate, confirmed, request.app.state.admin_act_enabled.get((tenant, space_id), False))
