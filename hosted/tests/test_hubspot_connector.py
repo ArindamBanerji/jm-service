@@ -87,7 +87,7 @@ def test_low_confidence_merge_candidate_is_surfaced_for_review() -> None:
     resolver = ResolutionPipeline(threshold=0.90)
     adapter = HubSpotMockAdapter()
     resolver.resolve(adapter.normalize(event("1", "contact", "c1", name="Jon Smith")))
-    result = resolver.resolve(adapter.normalize(event("2", "contact", "c2", name="Jane Smith")))
+    result = resolver.resolve(adapter.normalize(event("2", "contact", "c2", name="Jon Smyth")))
     assert result.candidate is not None
     assert result.candidate.status == "pending"
     assert result.action == "created_with_candidate"

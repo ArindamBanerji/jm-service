@@ -99,10 +99,10 @@ def test_build_meta_has_required_fields(built: Path) -> None:
     assert all(item["seeds"] == meta["seeds"] for item in load(built, "evidence").values())
 
 
-def test_five_screen_routes_and_gap_sources() -> None:
+def test_six_screen_routes_and_gap_sources() -> None:
     frontend = ROOT / "experiments/cdk/frontend/src"
     layout = (frontend / "components/Layout.tsx").read_text(encoding="utf-8")
-    for route in ("gap", "fleet", "live", "transfer", "evidence"):
+    for route in ("fleet", "fixedops", "evidence", "transfer", "recall", "ledger"):
         assert f'id: "{route}"' in layout
     gap = (frontend / "screens/GapScreen.tsx").read_text(encoding="utf-8")
     for domain in ("www.cdkglobal.com", "news.dealershipguy.com", "www.nada.org", "www.solera.com", "tekion.com"):

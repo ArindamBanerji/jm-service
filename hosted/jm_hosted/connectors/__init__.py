@@ -6,8 +6,8 @@ small :class:`ConnectorBase` contract.
 """
 
 from .base import ConnectorBase
-from .hubspot import HubSpotMockAdapter
+from .hubspot import HubSpotLiveAdapter, HubSpotMockAdapter
 from .resolution import ResolutionPipeline
 from .worker import ConnectorWorker
 
-__all__ = ["ConnectorBase", "HubSpotMockAdapter", "ResolutionPipeline", "ConnectorWorker"]
+__all__ = ["ConnectorBase", "HubSpotLiveAdapter", "HubSpotMockAdapter", "ResolutionPipeline", "ConnectorWorker"]

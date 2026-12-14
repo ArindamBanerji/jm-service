@@ -14,6 +14,7 @@ from jm_hosted.middleware.auth import authenticate
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
     spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
+    connectors,
 )
 from jm_service import app as dlj_app
 
@@ -116,6 +117,7 @@ app.include_router(spaces.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(entity_epochs.router, prefix="/jm/v1")
 app.include_router(entity_dream.router, prefix="/jm/v1")
+app.include_router(connectors.router, prefix="/jm/v1")
 app.include_router(score.router, prefix="/jm/v1")
 app.include_router(verify.router, prefix="/jm/v1")
 app.include_router(gate.router, prefix="/jm/v1")

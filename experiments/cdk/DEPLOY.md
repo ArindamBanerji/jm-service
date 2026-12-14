@@ -13,12 +13,26 @@ npx wrangler pages deploy src --project-name rgi
 ```
 
 The build uses Vite `base: "/cdk/"`; do not serve the bundle at the site
-root. Verify `https://rgi.dakshineshwari.net/cdk/` after deployment:
+root.
 
-1. The five fixed-operations routes (`#cdk-06` through `#cdk-11`) render, including transfer intelligence, economics and recall/drift evidence on their Fleet, Evidence and Recall screens.
-2. Each evidence drill-down opens and shows its manifest hash.
-3. The legacy Gap, Rooftops, Live, Transfer and Evidence routes remain usable. Fleet reads CDK-R03 transfer checkpoints, Evidence reads CDK-R04 monthly economics, and Recall Response reads CDK-09/R05 drift checkpoints.
-4. Dark mode and a 400px viewport have no blank panels or horizontal overflow.
+The six top-level screens appear in this order: Fleet Overview, Fixed Ops,
+Evidence, Transfer, Recall and Ledger. The landing screen is Fleet Overview.
+Each screen uses bundled replay evidence from `fixed_ops.json` and the other
+checked-in static data files. The live adapter is outside the six-screen
+navigation flow.
+
+Verify `https://rgi.dakshineshwari.net/cdk/` after deployment:
+
+1. Each of the six navigation tabs opens its screen and hash deep links work.
+2. Arrow keys change the active desktop tab. Below 500px, the screen selector
+   exposes all six destinations.
+3. The header shows the demo name, Judgment Memory subtitle, rooftops and
+   build revision.
+4. Light and dark system themes render with the shared CSS color variables.
+5. Fleet transfer, fixed-operations scenarios, recall drift evidence and the
+   three-month ledger render from replay data without external requests.
+6. All assets resolve below `/cdk/`, and the deployment root contains
+   `index.html` and `assets/` from the built `dist/` directory.
 
 The checked-in `frontend/deployment_manifest.json` records the qualified file
 list, SHA-256 hashes, total size, `/cdk/` base path and D01–D06 build range.

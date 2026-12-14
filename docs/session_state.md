@@ -4625,3 +4625,31 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Line-by-line review: reviewed all connector package files, migration 030, connector tests, readiness revision changes, and worker/resolution/adapter diffs. No live provider calls or scoring/learning mutations are enabled.
 - Verification: connector suite 14 passed; focused hosted readiness/lifecycle set 28 passed; full hosted exit 626 passed, 4 skipped; root exit 795 passed, 1 deselected; connector mypy passed with zero diagnostics. `git diff --check` passed.
 - Files: `hosted/jm_hosted/connectors/`, `hosted/migrations/versions/030_connectors.py`, `hosted/tests/test_hubspot_connector.py`, plus hosted readiness assertions required by the new Alembic head. Existing unrelated worktree changes were preserved.
+
+## CDK-R07 — Final demo assembly
+
+- Date: 2026-12-14
+- Status: PASS.
+- Pre-checks: HEAD `834fcba` (CDK-R06) verified; `tests/cdk/` baseline 141 passed; TypeScript check clean.
+- Findings fixed: assembled Fleet Overview, Fixed Ops, Evidence, Transfer, Recall and Ledger screens; added responsive navigation, keyboard tab movement, hash routes, demo header and dark theme colors via CSS variables. Fixed a missing `fixedops` hash alias and a switch fall-through that rendered Ledger for Recall. Removed inline hardcoded document background colors.
+- Decisions made: retained legacy CDK-06/08/11 scenario hashes and mapped CDK-09/10 to Recall/Ledger; mobile navigation uses a labeled selector below 500px.
+- Verification: CDK pytest 141 passed; assembly Playwright 6 passed; combined-app focused suite 6 passed; `npx tsc --noEmit` and production build passed; dist contains `index.html` and `assets/`; forbidden external/API URL grep returned no matches. The first root run found the connector route mismatch (794 passed, 1 failed, 1 deselected); after wiring the existing connector router into `combined_app`, the full root suite passed: 795 passed, 1 deselected, zero reruns in 1256.08s.
+- Root failure fixed: `tests/test_combined_app.py::test_jm_routes_are_prefixed_and_dlj_stays_mounted` found five HubSpot connector routes in `jm_app` missing from `combined_app`. Added the connector router under `/jm/v1`; the focused combined-app tests and full root suite then passed.
+- Hosted suite: not run. mypy: not requested.
+- Files modified for this task: `combined_app.py`, `experiments/cdk/DEPLOY.md`, `experiments/cdk/frontend/index.html`, `experiments/cdk/frontend/src/App.tsx`, `experiments/cdk/frontend/src/components/Layout.tsx`, `experiments/cdk/frontend/src/styles/global.css`, `experiments/cdk/frontend/src/data/build_meta.json`, `experiments/cdk/frontend/dist/`, `tests/cdk/test_static_screens.py`, `tests/cdk/demo_assembly.spec.ts`, `experiments/cdk/frontend/playwright.assembly.config.ts`, and this session record.
+- Files created: `tests/cdk/demo_assembly.spec.ts`, `experiments/cdk/frontend/playwright.assembly.config.ts`.
+- Migrations: none.
+- Review: read every changed line in task files and reviewed all modified functions, route handling, test assertions, generated asset paths, combined-app route wiring and deployment instructions. `git diff --check` passed. Unrelated existing hosted and latency-diagnostic changes were preserved.
+
+## JM-V3.1-02 — Live HubSpot wiring, resolution tuning and connector router
+
+- Date: 2026-12-14
+- Status: COMPLETE
+- Pre-checks: Alembic head `030_connectors`; existing connector scaffold files present; pre-existing connector suite passed 14 tests. The current worktree contains the expected prior V3.1-01 scaffold and unrelated CDK changes; those were preserved.
+- Live adapter: extended the HubSpot adapter with opt-in CRM v3 transport when `HUBSPOT_API_KEY` is present, contacts/deals/companies property selections, association batch reads, cursor pagination, free/pro request windows, 429 exponential backoff with jitter, request/error health counters, and deterministic fixture fallback when no key is configured.
+- Normalization: mapped contact/deal/company objects to JM entities, created/property/stage timeline events, and `works_at`/`owned_by` links. Generic HubSpot update payloads carrying contact-property or deal-stage fields are normalized to the corresponding timeline event.
+- Resolution: exact folded-and-trimmed email auto-merges; normalized Levenshtein scores at or above 0.90 auto-merge, 0.80–0.89 create review candidates, and lower scores remain separate. Candidate acceptance/rejection, per-batch false-merge/false-link metrics, and pending-candidate stats are exposed.
+- Router and worker: mounted tenant-authenticated sync, status, resolution stats, candidate listing and candidate decision endpoints. Worker poll interval and batch size are environment-configurable, with per-tenant workers, last-sync timestamps, idempotent event IDs, and isolated malformed events.
+- Tests: added 15 live connector/router test groups; the combined connector suite passed `29 passed`. The tests cover mocked API pages, all object normalization, associations, deduplication thresholds, backoff, idempotency, candidate decisions and auth.
+- Verification: hosted exit passed `641 passed, 4 skipped`; root exit passed `795 passed, 1 deselected`; connector mypy passed with zero diagnostics across 7 source files. Focused verification after final hardening passed `29 passed` and mypy remained clean. `git diff --check` passed.
+- Line-by-line review: reviewed the connector contract, live/mock adapter, resolution state transitions and metrics, worker persistence/error paths, router auth and candidate lifecycle, app mounting, tests, dependency declaration, and the final diff. No live HubSpot calls were made during verification; all API tests use mocked responses.

@@ -102,6 +102,37 @@ Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c
 Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
 
+feedback_config = Table("feedback_config", metadata,
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("implicit_weight", Float, nullable=False, server_default=text("0.3")),
+    Column("explicit_weight", Float, nullable=False, server_default=text("1.0")),
+    Column("min_feedback_before_update", Integer, nullable=False, server_default=text("5")),
+    Column("enabled", Boolean, nullable=False, server_default=text("false")),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    PrimaryKeyConstraint("tenant_id", "space_id", name="pk_feedback_config"),
+    CheckConstraint("implicit_weight >= 0 AND implicit_weight <= 1", name="ck_feedback_implicit_weight"),
+    CheckConstraint("explicit_weight >= 0 AND explicit_weight <= 1", name="ck_feedback_explicit_weight"),
+    CheckConstraint("min_feedback_before_update >= 1", name="ck_feedback_min_count"))
+Index("feedback_config_space_page", feedback_config.c.tenant_id, feedback_config.c.space_id)
+
+feedback_events = Table("feedback_events", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="CASCADE"), nullable=False),
+    Column("feedback_type", String(32), nullable=False),
+    Column("preferred_action", String(128), nullable=False), Column("rejected_action", String(128)),
+    Column("weight", Float, nullable=False), Column("context", json_type, nullable=False, server_default=text("'{}'")),
+    Column("applied", Boolean, nullable=False, server_default=text("false")),
+    Column("created_at", timestamp, nullable=False, server_default=func.now()),
+    CheckConstraint("feedback_type IN ('explicit_correction','implicit_accept','implicit_override')",
+                    name="ck_feedback_type"),
+    CheckConstraint("weight >= 0 AND weight <= 1", name="ck_feedback_weight"))
+Index("feedback_events_scope_page", feedback_events.c.tenant_id, feedback_events.c.space_id,
+      feedback_events.c.created_at, feedback_events.c.id)
+Index("feedback_events_receipt", feedback_events.c.tenant_id, feedback_events.c.receipt_id)
+
 entities = Table("entities", metadata,
     Column("id", uuid_type, primary_key=True),
     Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),

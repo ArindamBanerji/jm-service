@@ -2,8 +2,9 @@
 from fastapi import Header, HTTPException, Request
 
 async def tenant_id(request: Request, x_api_key: str | None = Header(default=None)) -> str:  # type: ignore[type-arg]
-    if hasattr(request.state, "tenant_id"):
-        return str(request.state.tenant_id)
+    scoped_tenant = getattr(request.state, "tenant_id", None)
+    if scoped_tenant is not None:
+        return str(scoped_tenant)
     if getattr(request.app.state, "store", None) is not None:
         raise HTTPException(status_code=401, detail="Invalid API key")
     if request.app.state.settings.jm_env != "development":

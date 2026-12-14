@@ -7,9 +7,10 @@ the same decisions to ``resolution_candidates`` in V3.1-02.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import re
 from typing import Any
+from uuid import uuid4
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,8 @@ class ResolutionCandidate:
     confidence: float
     match_method: str
     status: str = "pending"
+    candidate_id: str = field(default_factory=lambda: str(uuid4()))
+    new_entity_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,7 +80,7 @@ def normalized_levenshtein(left: str, right: str) -> float:
 class ResolutionPipeline:
     """Resolve normalized events and maintain cross-entity links."""
 
-    def __init__(self, *, threshold: float = 0.85, review_floor: float = 0.50) -> None:
+    def __init__(self, *, threshold: float = 0.90, review_floor: float = 0.80) -> None:
         if not 0.0 < threshold <= 1.0:
             raise ValueError("threshold must be in (0, 1]")
         if not 0.0 <= review_floor <= threshold:
@@ -90,6 +93,8 @@ class ResolutionPipeline:
         self.candidates: list[ResolutionCandidate] = []
         self.links: list[dict[str, Any]] = []
         self.metrics_state = ResolutionMetrics()
+        self._batch_baseline: dict[str, int] | None = None
+        self.last_batch_metrics: dict[str, float | int] = {}
 
     def resolve(self, event: Mapping[str, Any]) -> ResolutionResult:
         source_id = str(event.get("source_id", ""))
@@ -115,17 +120,24 @@ class ResolutionPipeline:
             if entity_id is not None:
                 if confidence >= self.threshold:
                     action = "merged"
-                else:
+                elif confidence >= self.review_floor:
                     candidate = ResolutionCandidate(source_id, entity_id, confidence, "name")
                     self.candidates.append(candidate)
                     self.metrics_state.candidates += 1
                     action = "created_with_candidate"
+                    entity_id = None
+                else:
+                    action = "created"
+                    method = "new"
                     entity_id = None
 
         if entity_id is None:
             entity_id = f"{source}:{entity_type}:{source_id}"
             self.entities[entity_id] = self._entity_record(entity_id, event)
             self.metrics_state.created += 1
+            if candidate is not None:
+                candidate = replace(candidate, new_entity_id=entity_id)
+                self.candidates[-1] = candidate
         else:
             self._update_entity(entity_id, event)
             self.metrics_state.merges += 1
@@ -141,6 +153,7 @@ class ResolutionPipeline:
                     "source_id": source_key,
                     "entity_type": record.get("entity_type"),
                     "associations": record.get("associations", {}),
+                    "links": record.get("links", []),
                 }
                 self._resolve_links(related_event, str(record["id"]))
         links = tuple(self._resolve_links(event, entity_id))
@@ -179,6 +192,7 @@ class ResolutionPipeline:
             "metadata": {"source": event.get("source", "hubspot"), "properties": dict(event.get("properties") or {})},
             "source_ids": [str(event.get("source_id", ""))],
             "associations": dict(event.get("associations") or {}),
+            "links": list(event.get("links") or []),
         }
 
     @staticmethod
@@ -194,6 +208,8 @@ class ResolutionPipeline:
             patch["email"] = normalize_email(event.get("email"))
         if event.get("associations"):
             patch["associations"] = dict(event["associations"])
+        if event.get("links"):
+            patch["links"] = list(event["links"])
         return patch
 
     def _resolve_links(self, event: Mapping[str, Any], source_entity_id: str) -> list[dict[str, Any]]:
@@ -201,6 +217,13 @@ class ResolutionPipeline:
         requested: list[tuple[str, str, str]] = []
         entity_type = str(event.get("entity_type", ""))
         source = str(event.get("source", "hubspot"))
+        for link in event.get("links") or []:
+            if not isinstance(link, Mapping):
+                continue
+            target_source_id = link.get("target_source_id") or link.get("target_id")
+            if target_source_id:
+                requested.append((str(link.get("rel") or link.get("link_type") or "related"),
+                                  str(target_source_id), str(link.get("target_type") or "")))
         if entity_type == "contact" and associations.get("associatedCompanyId"):
             requested.append(("company", str(associations["associatedCompanyId"]), "company"))
         if entity_type == "deal":
@@ -228,11 +251,58 @@ class ResolutionPipeline:
     def record_false_link(self) -> None:
         self.metrics_state.false_links += 1
 
-    def metrics(self) -> dict[str, float | int]:
+    def metrics(self) -> dict[str, Any]:
         state = self.metrics_state
         return {"merges": state.merges, "created": state.created, "candidates": state.candidates,
                 "links": state.links, "false_merges": state.false_merges, "false_links": state.false_links,
-                "false_merge_rate": state.false_merge_rate, "false_link_rate": state.false_link_rate}
+                "false_merge_rate": state.false_merge_rate, "false_link_rate": state.false_link_rate,
+                "last_batch": self.last_batch_metrics}  # type: ignore[dict-item]
+
+    def begin_batch(self) -> None:
+        self._batch_baseline = {"merges": self.metrics_state.merges, "created": self.metrics_state.created,
+                                "candidates": self.metrics_state.candidates, "links": self.metrics_state.links,
+                                "false_merges": self.metrics_state.false_merges, "false_links": self.metrics_state.false_links}
+
+    def end_batch(self) -> dict[str, float | int]:
+        baseline = self._batch_baseline or {key: 0 for key in ("merges", "created", "candidates", "links", "false_merges", "false_links")}
+        merges = self.metrics_state.merges - baseline["merges"]
+        links = self.metrics_state.links - baseline["links"]
+        self.last_batch_metrics = {
+            "merges": merges, "created": self.metrics_state.created - baseline["created"],
+            "candidates": self.metrics_state.candidates - baseline["candidates"], "links": links,
+            "false_merges": self.metrics_state.false_merges - baseline["false_merges"],
+            "false_links": self.metrics_state.false_links - baseline["false_links"],
+            "false_merge_rate": (self.metrics_state.false_merges - baseline["false_merges"]) / merges if merges else 0.0,
+            "false_link_rate": (self.metrics_state.false_links - baseline["false_links"]) / links if links else 0.0,
+        }
+        self._batch_baseline = None
+        return self.last_batch_metrics
+
+    def accept_candidate(self, candidate_id: str) -> dict[str, Any]:
+        candidate = next((item for item in self.candidates if item.candidate_id == candidate_id), None)
+        if candidate is None:
+            raise KeyError(candidate_id)
+        target = self.entities.get(candidate.candidate_entity_id)
+        source = self.entities.get(candidate.new_entity_id or "")
+        if target is None or source is None:
+            raise ValueError("candidate entity is no longer available")
+        target["source_ids"] = list(dict.fromkeys(target.get("source_ids", []) + source.get("source_ids", [])))
+        target["metadata"] = {**target.get("metadata", {}), **source.get("metadata", {})}
+        for key, value in list(self.source_index.items()):
+            if value == source["id"]:
+                self.source_index[key] = target["id"]
+        if source.get("email"):
+            self.email_index[(str(source.get("entity_type")), normalize_email(source["email"]))] = target["id"]
+        self.entities.pop(source["id"], None)
+        self.candidates.remove(candidate)
+        return {"candidate_id": candidate_id, "status": "accepted", "entity_id": target["id"]}
+
+    def reject_candidate(self, candidate_id: str) -> dict[str, Any]:
+        candidate = next((item for item in self.candidates if item.candidate_id == candidate_id), None)
+        if candidate is None:
+            raise KeyError(candidate_id)
+        self.candidates.remove(candidate)
+        return {"candidate_id": candidate_id, "status": "rejected", "entity_id": candidate.new_entity_id}
 
     def pending_candidates(self) -> list[ResolutionCandidate]:
         return list(self.candidates)

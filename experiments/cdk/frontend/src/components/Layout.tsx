@@ -2,19 +2,26 @@ import type { ReactNode } from "react";
 import { meta } from "../data";
 
 export const tabs = [
-  { id: "gap", label: "The Gap", icon: "▥" },
-  { id: "fleet", label: "Five Rooftops", icon: "▦" },
-  { id: "live", label: "Live Scoring", icon: "▷" },
-  { id: "transfer", label: "Transfer", icon: "⇄" },
-  { id: "evidence", label: "Evidence", icon: "✓" },
+  { id: "fleet", label: "Fleet Overview" },
+  { id: "fixedops", label: "Fixed Ops" },
+  { id: "evidence", label: "Evidence" },
+  { id: "transfer", label: "Transfer" },
+  { id: "recall", label: "Recall" },
+  { id: "ledger", label: "Ledger" },
 ] as const;
+export type TabId = (typeof tabs)[number]["id"];
+
 export function Layout({
   active,
   children,
 }: {
-  active: string;
+  active: TabId;
   children: ReactNode;
 }) {
+  function navigate(tab: TabId) {
+    if (location.hash !== `#${tab}`) location.hash = tab;
+  }
+
   return (
     <>
       <a
@@ -29,7 +36,7 @@ export function Layout({
       </a>
       <header className="mast">
         <div className="wrap mast-inner">
-          <a href="#gap" className="brand" aria-label="RGI dealer pilot home">
+          <a href="#fleet" className="brand" aria-label="CDK Fixed Operations Intelligence home">
             <span className="brand-mark" aria-hidden="true">
               <i />
               <i />
@@ -38,29 +45,49 @@ export function Layout({
             RGI
           </a>
           <span className="divider" />
-          <span className="pilot">RGI Fixed Ops · Simulated Dealer Group</span>
+          <div className="demo-title"><strong>CDK Fixed Operations Intelligence</strong><small>Powered by RGI · Judgment Memory</small></div>
+          <span className="version-badge">Build {meta.code_revision?.split(", ")[0].slice(0, 7) ?? "local"}</span>
+          <span className="rooftops">Honda Dallas · BMW Scottsdale · Rural Chevy · New Toyota · Ridgeline Subaru</span>
           <span className="sim">
             <i /> Simulation
           </span>
         </div>
       </header>
-      <nav aria-label="Pilot screens">
-        <div className="wrap tabbar">
+      <nav className="screen-navigation" aria-label="Demo screens">
+        <div className="wrap tabbar" role="tablist" aria-label="Demo screens">
           {tabs.map((tab) => (
             <a
               key={tab.id}
+              id={`tab-${tab.id}`}
               href={"#" + tab.id}
+              role="tab"
+              onClick={(event) => { event.preventDefault(); navigate(tab.id); }}
+              aria-selected={tab.id === active}
               aria-current={tab.id === active ? "page" : undefined}
+              tabIndex={tab.id === active ? 0 : -1}
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const index = tabs.findIndex((item) => item.id === event.currentTarget.id.slice(4));
+                const next = event.key === "Home" ? 0
+                  : event.key === "End" ? tabs.length - 1
+                  : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                navigate(tabs[next].id);
+                document.querySelector<HTMLAnchorElement>(`.tabbar a[href="#${tabs[next].id}"]`)?.focus();
+              }}
             >
-              <span aria-hidden="true" className="nav-icon">
-                {tab.icon}
-              </span>
               {tab.label}
             </a>
           ))}
         </div>
+        <div className="wrap mobile-tab-select">
+          <label htmlFor="screen-select">Screen</label>
+          <select id="screen-select" value={active} onChange={(event) => navigate(event.target.value as TabId)}>
+            {tabs.map((tab) => <option value={tab.id} key={tab.id}>{tab.label}</option>)}
+          </select>
+        </div>
       </nav>
-      <main className="wrap" id="content" tabIndex={-1}>
+      <main className="wrap" id="content" tabIndex={-1} aria-labelledby={`tab-${active}`}>
         {children}
       </main>
       <footer>

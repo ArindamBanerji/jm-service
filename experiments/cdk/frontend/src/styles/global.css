@@ -18,6 +18,9 @@
   --tint: #e6eff8;
   --shadow: 0 2px 5px #102c4810;
 }
+html {
+  background: var(--bg);
+}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -68,9 +71,10 @@ summary:focus-visible {
 }
 .mast-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
-  min-height: 63px;
+  padding-block: 12px;
 }
 .brand {
   display: flex;
@@ -105,8 +109,27 @@ summary:focus-visible {
   background: var(--mast-muted);
   opacity: 0.4;
 }
-.pilot {
-  font-weight: 550;
+.demo-title {
+  display: grid;
+  line-height: 1.25;
+}
+.demo-title strong {
+  font-size: 17px;
+}
+.demo-title small,
+.rooftops {
+  color: var(--mast-muted);
+}
+.rooftops {
+  flex: 1 1 100%;
+  font-size: 12px;
+}
+.version-badge {
+  padding: 3px 8px;
+  border: 1px solid var(--mast-muted);
+  border-radius: 999px;
+  color: var(--mast-ink);
+  font-size: 11px;
 }
 .sim {
   margin-left: auto;
@@ -142,6 +165,27 @@ nav {
 .tabbar a[aria-current] {
   color: var(--accent);
   border-color: var(--accent);
+}
+.tabbar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.mobile-tab-select {
+  display: none;
+}
+.mobile-tab-select label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mobile-tab-select select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
 }
 .intro {
   padding: 42px 0 26px;
@@ -667,9 +711,6 @@ footer {
   .service-line {
     padding-top: 14px;
   }
-  .pilot {
-    font-size: 14px;
-  }
   .panel table {
     font-size: 12px;
   }
@@ -820,6 +861,29 @@ button:disabled {
     display: block;
     margin: 0 0 4px;
     font-size: 17px;
+  }
+}
+
+@media (max-width: 500px) {
+  .screen-navigation .tabbar {
+    display: none;
+  }
+  .mobile-tab-select {
+    display: grid;
+    gap: 5px;
+    padding-block: 8px;
+  }
+  .mast-inner {
+    gap: 8px 12px;
+  }
+  .demo-title {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .demo-title strong {
+    font-size: 15px;
+  }
+  .divider {
+    display: none;
   }
 }
 
