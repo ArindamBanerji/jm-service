@@ -4832,3 +4832,20 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Files created: `hosted/jm_hosted/middleware/request_log.py`, `hosted/jm_hosted/dashboard/src/screens/EntitiesScreen.tsx`, `hosted/tests/test_dashboard_entities.py`.
 - Migrations: none.
 - Line-by-line review: reviewed all changed Python, TypeScript, HTML, CSS, tests, combined-app mount code, generated bundle entry and session-state lines. Verified `git diff --check`, tenant filtering, auth behavior, ring-buffer bounds, health/static exclusions, hash navigation, responsive overflow, SVG viewBox usage, production asset paths and the final test/type/build results.
+
+## JM-V3.3-FE-03 — Connector status, feedback queue and merge candidates
+
+- Date: 2026-12-15
+- Status: PASS
+- Pre-check: session state, prompt guidelines, dashboard, connector, feedback, registry, Dream scheduler and entity-resolution modules were reviewed. The targeted baseline passed `84 passed, 168 warnings` before implementation.
+- Findings fixed: added dashboard connector cards with live/mock health, guarded Sync Now actions, Dream worker status and manual trigger; added tenant-scoped feedback and merge-candidate queues with confirm/override/skip and merge/reject/defer actions; added the final Connectors dashboard tab with responsive/dark-mode styling and API-key fetch wrappers. A first merge-resolution assertion exposed the existing resolver's internal `accepted` status; the dashboard now presents the user-facing `merged` status while preserving the resolver result and synchronizing its in-memory entity store after a merge.
+- Decisions: connector status reuses existing `ConnectorWorker.health()` and the registered connector registry, so no parallel health model or migration was introduced. Sync-in-progress is an in-process tenant/provider guard and the UI disables only the active connector action. Feedback and merge resolution overlays are dashboard projection state keyed by tenant and item ID; they do not mutate scorer, conservation-gate, or preference-learning semantics. Merge approval creates a `resolution_merge` link in the existing in-memory link store and refreshes the resolver store.
+- Root: not run (hosted-only dashboard change).
+- Hosted: focused regression passed `97 passed, 194 warnings`; the new FE-03 suite passed `13 passed, 26 warnings`; final non-load suite passed `764 passed, 4 skipped, 1538 warnings` in `1765.42s`.
+- Frontend: `npx tsc --noEmit` passed; `npm run build` passed after an initial sandbox access-denied retry with repository filesystem access. The generated production `dist/` entry and hashed CSS/JS assets were refreshed.
+- Mypy: clean for `hosted/jm_hosted/routers/dashboard.py` and `hosted/tests/test_dashboard_connectors.py`.
+- Files modified: `hosted/jm_hosted/routers/dashboard.py`, `hosted/jm_hosted/dashboard/src/App.tsx`, `hosted/jm_hosted/dashboard/src/api.ts`, `hosted/jm_hosted/dashboard/src/styles.css`, `hosted/jm_hosted/dashboard/src/types.ts`, generated `hosted/jm_hosted/dashboard/dist/` assets, `docs/session_state.md`.
+- Files created: `hosted/jm_hosted/dashboard/src/screens/ConnectorsScreen.tsx`, `hosted/tests/test_dashboard_connectors.py`.
+- Migrations: none.
+- Verification: `git diff --check` passed. The final source review covered every changed backend, TypeScript, CSS, test and generated-bundle entry; endpoint authentication/tenant scoping, connector sync guards, queue empty states, resolver link creation, tab hash routing, responsive grid behavior and production asset paths were checked.
+- Line-by-line review: complete; no unrelated work was changed.

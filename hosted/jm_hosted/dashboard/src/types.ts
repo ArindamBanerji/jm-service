@@ -119,3 +119,43 @@ export interface RequestLogEntry {
   latency_ms: number;
   tenant_id: string | null;
 }
+
+export interface ConnectorStatus {
+  name: string;
+  label: string;
+  status: string;
+  mode: "live" | "mock" | string;
+  last_sync: string | null;
+  event_count: number;
+  error_count: number;
+  last_error: string | null;
+  syncing: boolean;
+}
+
+export interface DreamStatus {
+  tenant_id: string;
+  last_run: string | null;
+  queue_depth: number;
+  events_processed: number;
+  entities_enriched: number;
+  patterns_found: number;
+}
+
+export interface FeedbackQueueItem {
+  id: string;
+  receipt_id: string;
+  category: string | null;
+  action: string | null;
+  preferred_action: string;
+  confidence: number | null;
+  created_at: string | null;
+}
+
+export interface MergeCandidate {
+  id: string;
+  entity_a: { id: string; name: string };
+  entity_b: { id: string; name: string };
+  confidence: number;
+  source: string;
+  match_method: string;
+}

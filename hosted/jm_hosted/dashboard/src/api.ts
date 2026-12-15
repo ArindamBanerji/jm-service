@@ -1,4 +1,4 @@
-import type { CategoryAccuracy, DashboardOverview, EntityDetail, EntityListItem, EntityTimelineEvent, GatePoint, RecentDecision, RequestLogEntry } from "./types";
+import type { CategoryAccuracy, ConnectorStatus, DashboardOverview, DreamStatus, EntityDetail, EntityListItem, EntityTimelineEvent, FeedbackQueueItem, GatePoint, MergeCandidate, RecentDecision, RequestLogEntry } from "./types";
 
 const apiKey = (): string => window.localStorage.getItem("jm_api_key") ?? "";
 
@@ -19,3 +19,20 @@ export const getEntities = (search = "", limit = "50") => get<{ items: EntityLis
 export const getEntityDetail = (entityId: string) => get<EntityDetail>(`entities/${entityId}/detail`);
 export const getEntityTimeline = (entityId: string) => get<{ items: EntityTimelineEvent[] }>(`entities/${entityId}/timeline`, { limit: "100" });
 export const getRequestLog = (filter = "") => get<{ items: RequestLogEntry[] }>("request-log", { filter, limit: "50" });
+export const getConnectorStatuses = () => get<{ items: ConnectorStatus[] }>("connectors");
+export const syncConnector = (name: string) => post<{ connector: ConnectorStatus }>(`connectors/${name}/sync`);
+export const getDreamStatus = () => get<DreamStatus>("dream");
+export const triggerDream = () => post<DreamStatus>("dream/trigger");
+export const getFeedbackQueue = () => get<{ items: FeedbackQueueItem[] }>("feedback-queue", { limit: "20" });
+export const resolveFeedback = (id: string, action: "confirm" | "override" | "skip") => post(`feedback/${id}/resolve`, { action });
+export const getMergeCandidates = () => get<{ items: MergeCandidate[] }>("merge-candidates", { limit: "20" });
+export const resolveMerge = (id: string, action: "merge" | "reject" | "defer") => post(`merge/${id}/resolve`, { action });
+
+async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/v1/dashboard/${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json", ...(apiKey() ? { "X-API-Key": apiKey() } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
+  return (await response.json()) as T;
+}

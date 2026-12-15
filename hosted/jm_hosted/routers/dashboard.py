@@ -7,9 +7,11 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
 from jm_hosted.auth import tenant_id
+from jm_hosted.connectors import CONNECTOR_REGISTRY
 from jm_hosted.db.models import decisions, entities as entity_table, entity_links, entity_timeline, observations, spaces
 from jm_hosted.models import Space, SpaceCreate
 from jm_hosted.scoring.gate import category_gate
@@ -18,6 +20,16 @@ from jm_hosted.scoring.oracle import Decision
 from jm_hosted.middleware.request_log import RequestLogBuffer
 
 router = APIRouter()
+
+
+class FeedbackResolution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["confirm", "override", "skip"]
+
+
+class MergeResolution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["merge", "reject", "defer"]
 
 
 def _now() -> datetime:
@@ -483,6 +495,215 @@ async def dashboard_request_log(request: Request, tenant: str = Depends(tenant_i
         entries = [entry for entry in entries if any(term in entry.path.casefold() for term in terms[filter])]
     items = [entry.as_dict() for entry in entries[:limit]]
     return {"items": items, "limit": limit, "count": len(items), "filter": filter}
+
+
+def _dashboard_worker(request: Request, tenant: str, provider: str) -> Any:
+    if provider not in CONNECTOR_REGISTRY:
+        raise HTTPException(404, "Connector not found")
+    from jm_hosted.routers.connectors import _worker
+    return _worker(request, tenant, provider)
+
+
+def _connector_label(provider: str) -> str:
+    return {"hubspot": "HubSpot", "google_calendar": "Google Calendar", "slack": "Slack"}.get(
+        provider, provider.replace("_", " ").title())
+
+
+def _connector_item(request: Request, tenant: str, provider: str) -> dict[str, Any]:
+    worker = _dashboard_worker(request, tenant, provider)
+    health = worker.health()
+    sync_key = f"{tenant}:{provider}"
+    event_count = health.get("worker_processed", health.get("message_count", 0))
+    last_sync = health.get("last_synced_at") or health.get("last_poll_at")
+    return {
+        "name": provider,
+        "label": _connector_label(provider),
+        "status": str(health.get("status", "idle")).lower(),
+        "mode": str(health.get("mode", "mock")),
+        "last_sync": last_sync,
+        "event_count": int(event_count or 0),
+        "error_count": int(health.get("worker_errors", health.get("error_count", 0)) or 0),
+        "last_error": health.get("last_error"),
+        "syncing": sync_key in getattr(request.app.state, "dashboard_connector_syncing", set()),
+        "health": health,
+    }
+
+
+@router.get("/connectors")
+async def dashboard_connectors(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    items = [_connector_item(request, tenant, provider) for provider in CONNECTOR_REGISTRY]
+    return {"tenant_id": tenant, "items": items, "count": len(items)}
+
+
+@router.post("/connectors/{provider}/sync")
+async def dashboard_connector_sync(provider: str, request: Request,
+                                   tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    worker = _dashboard_worker(request, tenant, provider)
+    syncing: set[str] = getattr(request.app.state, "dashboard_connector_syncing", set())
+    request.app.state.dashboard_connector_syncing = syncing
+    sync_key = f"{tenant}:{provider}"
+    if sync_key in syncing:
+        raise HTTPException(409, "Connector sync already in progress")
+    syncing.add(sync_key)
+    try:
+        worker.run_once()
+    finally:
+        syncing.discard(sync_key)
+    return {"tenant_id": tenant, "connector": _connector_item(request, tenant, provider),
+            "processed": worker.stats.processed, "errors": worker.stats.errors}
+
+
+def _dashboard_scheduler(request: Request, tenant: str) -> Any:
+    from jm_hosted.routers.connectors import _dream_scheduler, _feed_dream_scheduler
+    scheduler = _dream_scheduler(request, tenant)
+    _feed_dream_scheduler(request, tenant, scheduler)
+    return scheduler
+
+
+@router.get("/dream")
+async def dashboard_dream_status(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    scheduler = _dashboard_scheduler(request, tenant)
+    return scheduler.status()
+
+
+@router.post("/dream/trigger")
+async def dashboard_dream_trigger(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    from jm_hosted.auth import require_role
+    require_role(request, {"owner"})
+    scheduler = _dashboard_scheduler(request, tenant)
+    result = scheduler.trigger()
+    from jm_hosted.routers.connectors import _ack_dream_events
+    _ack_dream_events(request, tenant, scheduler.worker.last_processed_event_ids)
+    return result
+
+
+def _feedback_items(request: Request, tenant: str) -> list[dict[str, Any]]:
+    resolutions = getattr(request.app.state, "dashboard_feedback_resolutions", {})
+    engine = request.app.state.feedback_engine
+    items: list[dict[str, Any]] = []
+    for (owner, space_id), stored_events in getattr(engine, "_events", {}).items():
+        if owner != tenant:
+            continue
+        for stored in stored_events:
+            event = stored.event
+            event_id = str(event.event_id)
+            if stored.applied or (tenant, event_id) in resolutions:
+                continue
+            context = dict(event.context or {})
+            items.append({
+                "id": event_id,
+                "event_id": event_id,
+                "receipt_id": str(event.receipt_id),
+                "space_id": str(space_id),
+                "category": context.get("category"),
+                "score": context.get("score"),
+                "confidence": context.get("confidence"),
+                "action": context.get("scored_action") or event.rejected_action,
+                "preferred_action": event.preferred_action,
+                "feedback_type": event.feedback_type,
+                "created_at": _iso(event.created_at),
+                "status": "pending",
+            })
+    return sorted(items, key=lambda item: item["created_at"] or "", reverse=True)
+
+
+@router.get("/feedback-queue")
+async def dashboard_feedback_queue(request: Request, tenant: str = Depends(tenant_id),
+                                   limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
+    items = _feedback_items(request, tenant)[:limit]
+    return {"tenant_id": tenant, "items": items, "count": len(items), "limit": limit}
+
+
+@router.post("/feedback/{feedback_id}/resolve")
+async def dashboard_feedback_resolve(feedback_id: UUID, payload: FeedbackResolution, request: Request,
+                                     tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    pending = {item["id"] for item in _feedback_items(request, tenant)}
+    if str(feedback_id) not in pending:
+        raise HTTPException(404, "Feedback item not found")
+    resolutions = getattr(request.app.state, "dashboard_feedback_resolutions", {})
+    request.app.state.dashboard_feedback_resolutions = resolutions
+    resolutions[(tenant, str(feedback_id))] = payload.action
+    return {"tenant_id": tenant, "id": str(feedback_id), "status": payload.action}
+
+
+def _merge_items(request: Request, tenant: str) -> list[dict[str, Any]]:
+    resolutions = getattr(request.app.state, "dashboard_merge_resolutions", {})
+    items: list[dict[str, Any]] = []
+    for provider in CONNECTOR_REGISTRY:
+        worker = _dashboard_worker(request, tenant, provider)
+        entities = worker.resolver.entities
+        for candidate in worker.resolver.pending_candidates():
+            candidate_id = str(candidate.candidate_id)
+            if (tenant, candidate_id) in resolutions:
+                continue
+            left = entities.get(str(candidate.new_entity_id or candidate.source_id), {})
+            right = entities.get(str(candidate.candidate_entity_id), {})
+            items.append({
+                "id": candidate_id,
+                "candidate_id": candidate_id,
+                "entity_a": {"id": str(left.get("id", candidate.new_entity_id or candidate.source_id)),
+                              "name": str(left.get("display_name", candidate.source_id))},
+                "entity_b": {"id": str(right.get("id", candidate.candidate_entity_id)),
+                              "name": str(right.get("display_name", candidate.candidate_entity_id))},
+                "confidence": candidate.confidence,
+                "source": provider,
+                "match_method": candidate.match_method,
+                "status": "pending",
+            })
+    return items
+
+
+@router.get("/merge-candidates")
+async def dashboard_merge_candidates(request: Request, tenant: str = Depends(tenant_id),
+                                     limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
+    items = _merge_items(request, tenant)[:limit]
+    return {"tenant_id": tenant, "items": items, "count": len(items), "limit": limit}
+
+
+@router.post("/merge/{candidate_id}/resolve")
+async def dashboard_merge_resolve(candidate_id: str, payload: MergeResolution, request: Request,
+                                  tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    from jm_hosted.connectors.resolution import ResolutionCandidate
+    target_worker: Any = None
+    candidate: ResolutionCandidate | None = None
+    for provider in CONNECTOR_REGISTRY:
+        worker = _dashboard_worker(request, tenant, provider)
+        match = next((item for item in worker.resolver.pending_candidates()
+                      if str(item.candidate_id) == candidate_id), None)
+        if match is not None:
+            target_worker, candidate = worker, match
+            break
+    if target_worker is None or candidate is None:
+        raise HTTPException(404, "Merge candidate not found")
+    resolutions = getattr(request.app.state, "dashboard_merge_resolutions", {})
+    request.app.state.dashboard_merge_resolutions = resolutions
+    if payload.action == "defer":
+        resolutions[(tenant, candidate_id)] = payload.action
+        return {"tenant_id": tenant, "candidate_id": candidate_id, "status": "deferred"}
+    try:
+        result = (target_worker.resolver.accept_candidate(candidate_id) if payload.action == "merge"
+                  else target_worker.resolver.reject_candidate(candidate_id))
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if payload.action == "merge":
+        source_id = str(candidate.new_entity_id or candidate.source_id)
+        target_id = str(candidate.candidate_entity_id)
+        link = {"id": uuid4(), "tenant_id": tenant, "source_entity_id": source_id,
+                "target_entity_id": target_id, "link_type": "resolution_merge",
+                "confidence": candidate.confidence, "metadata": {"source": "dashboard"},
+                "created_at": _now()}
+        if request.app.state.store is None:
+            request.app.state.entity_links[link["id"]] = link
+        target_worker.store.add_link(link)
+        current_entities = {str(entity["id"]): entity for entity in target_worker.resolver.iter_entities()}
+        for entity_id in list(target_worker.store.entities):
+            if entity_id not in current_entities:
+                target_worker.store.entities.pop(entity_id, None)
+        for entity in current_entities.values():
+            target_worker.store.upsert(entity)
+    resolutions[(tenant, candidate_id)] = payload.action
+    return {"tenant_id": tenant, "candidate_id": candidate_id, **result,
+            "status": "merged" if payload.action == "merge" else "rejected"}
 
 
 __all__ = ["router"]

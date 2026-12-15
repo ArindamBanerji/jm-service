@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { OverviewScreen } from "./screens/OverviewScreen";
 import { EntitiesScreen } from "./screens/EntitiesScreen";
+import { ConnectorsScreen } from "./screens/ConnectorsScreen";
 
 type Tab = "Overview" | "Entities" | "Connectors";
 const tabs: Tab[] = ["Overview", "Entities", "Connectors"];
@@ -42,10 +43,7 @@ export function App() {
         <button className={tab === item ? "tab active" : "tab"} key={item} type="button" onClick={() => selectTab(item)}>{item}</button>)}
     </nav>
     <main className="content">
-      {tab === "Overview" ? <OverviewScreen /> : tab === "Entities" ? <EntitiesScreen /> : <section className="empty-state panel">
-        <span className="section-kicker">Coming next</span><h1>{tab}</h1>
-        <p>This dashboard surface is being prepared for the next JM release.</p>
-      </section>}
+      {tab === "Overview" ? <OverviewScreen /> : tab === "Entities" ? <EntitiesScreen /> : <ConnectorsScreen />}
     </main>
   </div>;
 }
