@@ -4873,3 +4873,12 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
   - Hosted tests (`hosted/tests/`): `test_concurrency.py`, `test_dashboard_connectors.py`, `test_entity_linked_factors.py`, `test_google_calendar_connector.py`, `test_health.py`, `test_hubspot_live.py`, `test_ledger.py`, `test_product_version.py`, `test_scoring_scale.py`, `test_signed_evidence.py`, `test_slack_connector.py`, `test_store.py`, `test_temporal.py`, `test_zdr.py`.
   - Other hosted files (`hosted/`): `common/tests/test_common.py`, `docs/runbook.md`, `pyproject.toml`.
 - Review: inspected changed source and test diffs, the generated bundle entry and hashed asset, the operator instructions and the findings table. Verified the diff for whitespace errors. The unrelated untracked product roadmap is outside this commit.
+
+## JM-ROADMAP-REVIEW · Product roadmap and execution plan
+
+- Date: 2026-12-15. Documentation review passed against `f55c93a`. The live pilot release hold remains open.
+- Corrected the feedback, temporal, connector and dashboard descriptions against the hosted code. Put durable verification parity first and restored workforce access, audit export and measured recovery to the enterprise pilot gates. Separated the replay demonstration, supervised live qualification and paid conversion.
+- Reconciled 25 completed implementation/documentation prompts with main-branch commits. Three broader v3.1 design briefs were superseded and retain explicit outstanding proofs. The active plan has eight v3.3.1 P0 and six v3.4 P1 prompts. Shared migrations and integration files have a serial owner.
+- Verified 112 documented method/path pairs across 97 paths from generated OpenAPI and 33 numbered migrations with one head, `032_regime`. Checked 41 local links/anchors, 68 distinct paths in the active dispatch instructions, 25 referenced ancestor commits and an acyclic P0 dependency graph. Both documents agree on the active prompt IDs and count.
+- Verification was documentation-only. Root and hosted suites and mypy were not run. Prior JM-SWEEP results remain 800 root passed, one deselected, and 778 hosted passed, one skipped. No product code, deployment or migration changed.
+- Files: reviewed and added `docs/design/jm_product_roadmap_v1.md`, updated `docs/design/jm_v2_execution_plan_v1.md`, and appended this entry. Reviewed the changed lines against the source review, design contracts, current code and release audit.
