@@ -24,7 +24,8 @@ def test_key_create_lookup_revoke(migrated_url: str) -> None:
         store = PostgresStore(migrated_url)
         tenant_id = await store.create_tenant("owner@example.test", False)
         key_id = await store.create_key(tenant_id, "digest-1", "owner")
-        assert (await store.key_by_hash("digest-1"))["tenant_id"] == tenant_id
+        key = await store.key_by_hash("digest-1")
+        assert key is not None and key["tenant_id"] == tenant_id
         assert await store.revoke_key(tenant_id, key_id)
         assert await store.key_by_hash("digest-1") is None
         assert not await store.revoke_key(tenant_id, key_id)

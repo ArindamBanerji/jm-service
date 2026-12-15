@@ -103,8 +103,10 @@ def test_auth_uses_injected_key_repositories_and_secrets() -> None:
         jm = Keys("jm-pepper", "jm-tenant")
         dlj.add("same-token")
         jm.add("same-token", "scorer")
-        assert (await auth.resolve_principal("Bearer same-token", dlj.pepper, dlj)).tenant_id == "dlj-tenant"
-        assert (await auth.resolve_principal("Bearer same-token", jm.pepper, jm)).role == "scorer"
+        dlj_user = await auth.resolve_principal("Bearer same-token", dlj.pepper, dlj)
+        assert dlj_user is not None and dlj_user.tenant_id == "dlj-tenant"
+        jm_user = await auth.resolve_principal("Bearer same-token", jm.pepper, jm)
+        assert jm_user is not None and jm_user.role == "scorer"
         assert auth.hash_key("same-token", dlj.pepper) != auth.hash_key("same-token", jm.pepper)
         dlj.rows[auth.hash_key("same-token", dlj.pepper)]["revoked_at"] = "now"
         assert await auth.resolve_principal("Bearer same-token", dlj.pepper, dlj) is None

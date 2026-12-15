@@ -12,6 +12,10 @@ from sqlalchemy.engine import make_url
 from jm_hosted.config import Settings
 from jm_hosted.purge import run_queue
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.storage.entity_snapshot import receipt_factors
+from jm_hosted.storage.seal_legacy import seal_legacy
+from jm_hosted.db.models import decisions
+from sqlalchemy import select, update
 import pytest
 
 
@@ -69,6 +73,23 @@ def test_durable_linked_receipt_and_erasure(db_client: Any, migrated_url: str, t
             assert conn.execute(text("SELECT source_revision, edge_revision FROM entity_dependencies "
                 "WHERE receipt_id=:rid AND source_id=:peer"), {"rid": rid, "peer": b}).one() == (2, 1)
             assert '"ct"' in conn.scalar(text("SELECT metadata FROM entity_links WHERE id=:edge"), {"edge": edge})
+        with engine.begin() as conn:
+            stored = conn.scalar(select(decisions.c.factors).where(decisions.c.receipt_id == rid))
+            assert isinstance(stored, list) and isinstance(stored[0], dict) and "ct" in stored[0]
+            issued = receipt_factors(stored, owner, rid)
+            assert issued is not None and len(issued) == 1
+            conn.execute(update(decisions).where(decisions.c.receipt_id == rid).values(factors=issued))
+        async def reseal() -> None:
+            store = PostgresStore(migrated_url)
+            try:
+                assert await seal_legacy(store) == (1, 0)
+                assert await seal_legacy(store) == (0, 0)
+            finally:
+                await store.engine.dispose()
+        asyncio.run(reseal())
+        with engine.connect() as conn:
+            restored = conn.scalar(select(decisions.c.factors).where(decisions.c.receipt_id == rid))
+            assert isinstance(restored, list) and isinstance(restored[0], dict) and receipt_factors(restored, owner, rid) == issued
         assert db_client.delete(f"/v1/entities/{a}/links/{edge}", headers=headers).is_success
         backup = tmp_path / "restored.db"
         with sqlite3.connect(str(make_url(migrated_url).database)) as live, sqlite3.connect(backup) as copy:

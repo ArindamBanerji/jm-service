@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from jm_hosted.connectors.resolution import ResolutionCandidate
@@ -11,6 +12,19 @@ from jm_hosted.main import create_app
 
 
 HEADERS = {"X-API-Key": "demo-owner-a"}
+
+
+def test_provider_credentials_are_bound_to_one_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JM_CONNECTOR_TENANT_ID", "tenant-a")
+    monkeypatch.setenv("HUBSPOT_API_KEY", "fixture-token")
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "fixture-token")
+    monkeypatch.setenv("GOOGLE_CALENDAR_CREDENTIALS", '{"access_token":"fixture-access"}')
+    with TestClient(create_app(in_memory=True)) as client:
+        for key, expected in [("demo-owner-b", "mock"), ("demo-owner-a", "live")]:
+            result = client.get("/v1/dashboard/connectors", headers={"X-API-Key": key})
+            assert result.status_code == 200
+            modes = {item["name"]: item["mode"] for item in result.json()["items"]}
+            assert modes["hubspot"] == modes["google_calendar"] == modes["slack"] == expected
 
 
 def test_connector_status_returns_all_registered_connectors() -> None:

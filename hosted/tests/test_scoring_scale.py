@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, event, insert, select, update
 
@@ -53,6 +54,7 @@ def seeded(db_client: TestClient, migrated_url: str) -> Iterator[tuple[TestClien
 
 def _sql(client: TestClient, action: Callable[[], object]) -> list[str]:
     statements: list[str] = []
+    assert isinstance(client.app, FastAPI)
     engine = client.app.state.store.engine.sync_engine
 
     def capture(conn, cursor, statement, parameters, context, executemany):

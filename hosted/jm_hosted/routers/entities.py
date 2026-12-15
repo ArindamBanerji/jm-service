@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import entity_config, entity_links, entity_maps, entity_timeline, entities, spaces
@@ -47,7 +48,7 @@ def _feature_enabled(request: Request, tenant: str) -> bool:
 
 
 def _zdr(request: Request, tenant: str) -> bool:
-    return tenant in getattr(request.app.state, "zdr_tenants", set())
+    return bool(getattr(request.state, "zdr", False)) or tenant in getattr(request.app.state, "zdr_tenants", set())
 
 
 def _allow_persistent(request: Request, tenant: str) -> None:
@@ -188,6 +189,14 @@ def _entity_values(payload: EntityCreate, tenant: str, entity_id: UUID, now: dat
             "revision": 1, "last_seq": 0, "created_at": now, "updated_at": now}
 
 
+async def _require_spaces(session: AsyncSession, tenant: str, ids: set[str]) -> None:
+    if ids:
+        owned = await session.scalars(select(spaces.c.id).where(
+            spaces.c.tenant_id == tenant, spaces.c.id.in_(ids), spaces.c.deleted_at.is_(None)).with_for_update(read=True))
+        if set(owned) != ids:
+            raise HTTPException(404, "Space not found")
+
+
 @router.post("/entities/batch", response_model=BatchOut, status_code=200)
 async def batch_entities(payload: BatchIn, request: Request,
                          tenant: str = Depends(tenant_id)) -> BatchOut:
@@ -226,10 +235,11 @@ async def batch_entities(payload: BatchIn, request: Request,
                 request.app.state.entity_timeline = timeline_snapshot
                 raise
     async with request.app.state.store.space_write(tenant) as session:
+        await _require_spaces(session, tenant, {str(item.space_id) for item in payload.items if item.space_id})
         counts = [0, 0, 0]
         for item in payload.items:
             found = (await session.execute(select(entities).where(
-                entities.c.tenant_id == tenant, entities.c.space_id == str(item.space_id),
+                entities.c.tenant_id == tenant, entities.c.space_id == (str(item.space_id) if item.space_id else None),
                 entities.c.entity_type == item.entity_type,
                 entities.c.external_id == str(item.external_id)).with_for_update())).mappings().first()
             if found is None:
@@ -266,6 +276,8 @@ async def create_entity(payload: EntityCreate, request: Request,
             _append_memory_event(request, tenant, entity_id, "created", {}, "api")
             return _entity_response(request, tenant, values)
     async with request.app.state.store.space_write(tenant) as session:
+        if payload.space_id is not None:
+            await _require_spaces(session, tenant, {str(payload.space_id)})
         try:
             await session.execute(insert(entities).values(**values))
             await session.execute(insert(entity_timeline).values(id=str(uuid4()), entity_id=str(entity_id),

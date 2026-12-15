@@ -160,3 +160,18 @@ def test_google_calendar_router_sync_and_status(monkeypatch: pytest.MonkeyPatch)
     assert sync.json()["processed"] == 10
     assert status.status_code == 200
     assert status.json()["event_count"] == 10
+
+
+def test_live_all_day_revisions_and_cancellation_keep_the_meeting_identity() -> None:
+    adapter = GoogleCalendarConnector(mode="mock")
+    first = {"id": "meeting-a", "etag": "v1", "start": {"date": "2026-12-15"},
+             "end": {"date": "2026-12-16"}}
+    scheduled = adapter.normalize(first)
+    revised = adapter.normalize({**first, "etag": "v2"})
+    tombstone = adapter.normalize({"id": "meeting-a", "status": "cancelled"})
+    assert scheduled["factors"]["duration_minutes"] == 1440
+    assert scheduled["source_id"] == revised["source_id"] == tombstone["source_id"] == "meeting-a"
+    assert len({event["event_id"] for event in (scheduled, revised, tombstone)}) == 3
+    assert adapter.normalize(first)["event_id"] == scheduled["event_id"]
+    assert tombstone["timeline"]["event_type"] == "meeting_cancelled"
+    assert tombstone["occurred_at"] is None

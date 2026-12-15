@@ -6,10 +6,10 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 
 from jm_hosted.auth import tenant_id
-from jm_hosted.db.models import decisions, entities, entity_links, entity_timeline, observations
+from jm_hosted.db.models import decisions, entities, entity_links, entity_timeline, observations, spaces
 
 router = APIRouter()
 PAGE_MAX = 100
@@ -24,13 +24,19 @@ def _parse_window(from_dt: datetime, to_dt: datetime) -> tuple[datetime, datetim
 def _cursor_key(cursor: str) -> tuple[datetime, str]:
     try:
         stamp, event_id = cursor.split("|", 1)
-        return datetime.fromisoformat(stamp).astimezone(timezone.utc), event_id
-    except (ValueError, TypeError):
-        return datetime.min.replace(tzinfo=timezone.utc), cursor
+        parsed = datetime.fromisoformat(stamp)
+        if parsed.tzinfo is None:
+            raise ValueError("Cursor requires timezone")
+        return parsed.astimezone(timezone.utc), str(UUID(event_id))
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise HTTPException(422, "Invalid timeline cursor") from exc
 
 
 def _cursor_value(row: Any) -> str:
-    return f"{row['created_at'].astimezone(timezone.utc).isoformat()}|{row['id']}"
+    stamp = row["created_at"]
+    if stamp.tzinfo is None:  # SQLite stores the UTC timestamp without an offset.
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return f"{stamp.astimezone(timezone.utc).isoformat()}|{row['id']}"
 
 
 def _memory_space(request: Request, tenant: str, space_id: UUID) -> Any:
@@ -73,15 +79,9 @@ async def timeline(space_id: UUID, request: Request, from_dt: datetime = Query(a
         return {"items": [_timeline_item(row, request.app.state.entities.get((tenant, row["entity_id"])))
                           for row in page], "next_cursor": next_cursor}
     async with request.app.state.store.sessions() as session:
-        space = (await session.execute(select(entities.c.id).where(
-            entities.c.tenant_id == tenant, entities.c.space_id == str(space_id)).limit(1))).first()
-        if space is None:
-            # A space without entities is still valid; the decisions table is the
-            # authoritative scope check for persistent installations.
-            from jm_hosted.db.models import spaces
-            if (await session.execute(select(spaces.c.id).where(
+        if (await session.execute(select(spaces.c.id).where(
                 spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None)))).first() is None:
-                raise HTTPException(404, "Space not found")
+            raise HTTPException(404, "Space not found")
         query = select(entity_timeline).join(entities, entities.c.id == entity_timeline.c.entity_id).where(
             entities.c.tenant_id == tenant, entities.c.space_id == str(space_id),
             entity_timeline.c.created_at >= start, entity_timeline.c.created_at < end)
@@ -122,22 +122,6 @@ async def entity_validity(entity_id: UUID, request: Request,
                        "valid_to": None} for row in rows]}
 
 
-def _accuracy_rows(decisions_rows: list[Any], observations_by_receipt: dict[str, Any], start: datetime,
-                   end: datetime) -> list[dict[str, Any]]:
-    grouped: dict[str, list[bool]] = {}
-    for decision in decisions_rows:
-        stamp = decision.get("scored_at")
-        if stamp is None or not start <= stamp < end:
-            continue
-        observation = observations_by_receipt.get(str(decision["receipt_id"]))
-        if observation is None or observation.get("verdict") == "NO_LABEL":
-            continue
-        grouped.setdefault(str(decision["category"]), []).append(observation["verdict"] == "CONFIRM")
-    return [{"category": category, "verified": len(values),
-             "accuracy": sum(values) / len(values) if values else None}
-            for category, values in sorted(grouped.items())]
-
-
 @router.get("/spaces/{space_id}/diff")
 async def space_diff(space_id: UUID, request: Request, from_dt: datetime = Query(alias="from"),
                      to_dt: datetime = Query(alias="to"), tenant: str = Depends(tenant_id)) -> dict[str, Any]:
@@ -153,8 +137,11 @@ async def space_diff(space_id: UUID, request: Request, from_dt: datetime = Query
                 added.append(str(entity_id))
             elif start <= entity.get("updated_at", start) < end:
                 changed.append(str(entity_id))
+        scoped_ids = {str(entity_id) for (owner, entity_id), entity in request.app.state.entities.items()
+                      if owner == tenant and str(entity.get("space_id")) == str(space_id)}
         relationships = [str(row["id"]) for row in request.app.state.entity_links.values()
-                         if row["tenant_id"] == tenant and start <= row.get("created_at", start) < end]
+                         if row["tenant_id"] == tenant and str(row["source_entity_id"]) in scoped_ids
+                         and start <= row.get("created_at", start) < end]
         decisions_rows = [row for row in request.app.state.decisions.values()
                           if row.tenant == tenant and row.space_id == space_id]
         observations_by_receipt = {str(receipt): saved["response"] for (receipt, _), saved in request.app.state.observations.items()
@@ -171,21 +158,25 @@ async def space_diff(space_id: UUID, request: Request, from_dt: datetime = Query
         return {"entities_added": added, "entities_removed": [], "relationships_changed": relationships,
                 "accuracy_shifts": accuracy, "gate_status_changes": [], "regime_events": regimes}
     async with request.app.state.store.sessions() as session:
-        from jm_hosted.db.models import spaces
         if (await session.execute(select(spaces.c.id).where(
                 spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None)))).first() is None:
             raise HTTPException(404, "Space not found")
-        entity_rows = list((await session.execute(select(entities).where(
+        entity_rows = list((await session.execute(select(entities.c.id).where(
             entities.c.tenant_id == tenant, entities.c.space_id == str(space_id),
             entities.c.created_at >= start, entities.c.created_at < end))).mappings())
-        relationship_rows = list((await session.execute(select(entity_links).where(
+        relationship_rows = list((await session.execute(select(entity_links.c.id).join(
+            entities, entities.c.id == entity_links.c.source_entity_id).where(
+            entities.c.tenant_id == tenant, entities.c.space_id == str(space_id),
             entity_links.c.tenant_id == tenant, entity_links.c.created_at >= start,
             entity_links.c.created_at < end))).mappings())
-        decision_rows = list((await session.execute(select(decisions).where(
-            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))).mappings())
-        observation_rows = list((await session.execute(select(observations).where(
-            observations.c.receipt_id.in_([row["receipt_id"] for row in decision_rows])))).mappings()) if decision_rows else []
-    accuracy = _accuracy_rows(decision_rows, {str(row["receipt_id"]): row for row in observation_rows}, start, end)
+        counts = await session.execute(select(
+            decisions.c.category, func.count(), func.sum(case((observations.c.verdict == "CONFIRM", 1), else_=0))
+        ).join(observations, observations.c.receipt_id == decisions.c.receipt_id).where(
+            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+            decisions.c.scored_at >= start, decisions.c.scored_at < end,
+            observations.c.verdict != "NO_LABEL").group_by(decisions.c.category).order_by(decisions.c.category))
+        accuracy = [{"category": category, "verified": total, "accuracy": confirmed / total}
+                    for category, total, confirmed in counts]
     return {"entities_added": [str(row["id"]) for row in entity_rows], "entities_removed": [],
             "relationships_changed": [str(row["id"]) for row in relationship_rows],
             "accuracy_shifts": accuracy, "gate_status_changes": [], "regime_events": []}

@@ -10,7 +10,8 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-_PREFIX = "jm-entity-v1"
+_LEGACY = "jm-entity-v1"
+_FORMAT = "jm-entity-v2"
 
 
 def _key_material(tenant: str, key: str) -> bytes:
@@ -21,27 +22,38 @@ def _key_material(tenant: str, key: str) -> bytes:
 def _keys(tenant: str) -> list[bytes]:
     current = os.environ.get("ZDR_MASTER_KEY", "")
     previous = os.environ.get("ZDR_PREVIOUS_KEYS", "")
-    values = [current, *(item.strip() for item in previous.split(",") if item.strip())]
-    return [_key_material(tenant, value) for value in values] or [_key_material(tenant, "")]
+    if previous.lstrip().startswith("{"):
+        previous_values = json.loads(previous).values()  # Settings uses a JSON version-to-key mapping.
+    else:
+        previous_values = previous.split(",")  # Legacy standalone callers.
+    values = [current, *(item.strip() for item in previous_values if item.strip())]
+    return [_key_material(tenant, value) for value in values]
+
+
+def _context_key(key: bytes, context: str) -> bytes:
+    return base64.urlsafe_b64encode(hmac.digest(key, b"jm:entity:v2:" + context.encode(), "sha256"))
 
 
 def seal(value: dict[str, Any], tenant: str, context: str) -> dict[str, str]:
     raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                      allow_nan=False).encode()
-    token = Fernet(_keys(tenant)[0]).encrypt(raw).decode()
-    return {"alg": _PREFIX, "ctx": hashlib.sha256(context.encode()).hexdigest()[:16], "ct": token}
+    token = Fernet(_context_key(_keys(tenant)[0], context)).encrypt(raw).decode()
+    return {"alg": _FORMAT, "ctx": hashlib.sha256(context.encode()).hexdigest()[:16], "ct": token}
 
 
 def open_sealed(value: Any, tenant: str, context: str) -> dict[str, Any]:
-    if not isinstance(value, dict) or value.get("alg") != _PREFIX:
+    if not isinstance(value, dict) or "alg" not in value:
         return dict(value or {})
+    if value["alg"] not in (_FORMAT, _LEGACY):
+        raise ValueError("Unknown sealed entity format")
     expected = hashlib.sha256(context.encode()).hexdigest()[:16]
     if not hmac.compare_digest(str(value.get("ctx", "")), expected):
         raise ValueError("sealed entity context mismatch")
     token = str(value.get("ct", ""))
     for key in _keys(tenant):
         try:
-            decoded = json.loads(Fernet(key).decrypt(token.encode()).decode())
+            cipher_key = _context_key(key, context) if value['alg'] == _FORMAT else key
+            decoded = json.loads(Fernet(cipher_key).decrypt(token.encode()).decode())
             if not isinstance(decoded, dict):
                 raise ValueError("sealed entity payload is not an object")
             return decoded

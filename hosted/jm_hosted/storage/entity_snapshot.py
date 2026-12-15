@@ -105,6 +105,24 @@ def build_snapshot(*, tenant: str, space_id: UUID, entity_id: UUID, category: st
                           state=state, metadata=metadata, dependencies=tuple(sorted(deps)), linked=bool(linked))
 
 
+def seal_receipt_factors(factors: list[float], tenant: str, receipt: str) -> list[dict[str, str]]:
+    return [seal({"receipt": receipt, "factors": factors}, tenant, "decision.factors")]
+
+
+def receipt_factors(value: Any, tenant: str, receipt: str) -> list[float] | None:
+    """Read both legacy numeric arrays and authenticated entity-receipt envelopes."""
+    if value is None:
+        return None
+    if isinstance(value, list) and len(value) == 1 and isinstance(value[0], dict):
+        if not value[0].get("alg") or not value[0].get("ct"):
+            raise ValueError("Invalid receipt envelope")
+        payload = open_sealed(value[0], tenant, "decision.factors")
+        if payload.get("receipt") != receipt or not isinstance(payload.get("factors"), list):
+            raise ValueError("Invalid receipt factor binding")
+        value = payload["factors"]
+    return [float(item) for item in value]
+
+
 def seal_snapshot(snapshot: EntitySnapshot, tenant: str) -> dict[str, str]:
     return seal(snapshot.as_payload(), tenant, "decision.entity_snapshot")
 

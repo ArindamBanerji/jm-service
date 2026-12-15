@@ -95,6 +95,30 @@ def test_space_diff_summarizes_entities_and_relationships() -> None:
     assert len(result.json()["entities_added"]) == 2 and len(result.json()["relationships_changed"]) == 1
 
 
+def test_diff_excludes_relationships_owned_by_another_space() -> None:
+    with TestClient(create_app(in_memory=True)) as client:
+        headers = {"X-API-Key": "demo-owner-a"}
+        owner = _space(client, headers)
+        def create_entity(kind: str) -> str:
+            response = client.post("/v1/entities", headers=headers, json={
+                "space_id": owner, "entity_type": kind, "state": {}})
+            assert response.status_code == 201
+            return str(response.json()["id"])
+
+        source, target = create_entity("project"), create_entity("person")
+        link = client.post(f"/v1/entities/{source}/links", headers=headers,
+                           json={"target_entity_id": target, "link_type": "member"})
+        assert link.status_code == 201
+        assert client.delete(f"/v1/spaces/{owner}", headers=headers).status_code == 204
+        other = _space(client, headers)
+        assert owner != other
+        start, end = _window()
+        result = client.get(f"/v1/spaces/{other}/diff", headers=headers,
+                            params={"from": start, "to": end})
+        assert result.status_code == 200
+        assert result.json()["relationships_changed"] == []
+
+
 def test_temporal_routes_are_tenant_scoped() -> None:
     app = create_app(in_memory=True)
     with TestClient(app) as client:

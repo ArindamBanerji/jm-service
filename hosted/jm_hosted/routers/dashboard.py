@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from jm_hosted.auth import tenant_id
+from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.connectors import CONNECTOR_REGISTRY
 from jm_hosted.db.models import decisions, entities as entity_table, entity_links, entity_timeline, observations, spaces
 from jm_hosted.models import Space, SpaceCreate
@@ -18,6 +18,8 @@ from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.entity_importance import importance_from_scorer
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.middleware.request_log import RequestLogBuffer
+
+from jm_hosted.storage.entity_snapshot import receipt_factors
 
 router = APIRouter()
 
@@ -124,11 +126,14 @@ async def _db_context(request: Request, tenant: str, space_id: UUID | None) -> t
         selected_id = str(space["id"])
         decision_rows = list((await session.execute(select(decisions).where(
             decisions.c.tenant_id == tenant, decisions.c.space_id == selected_id))).mappings())
-        observation_rows = list((await session.execute(select(observations).where(
-            observations.c.receipt_id.in_([row["receipt_id"] for row in decision_rows])))).mappings()) if decision_rows else []
+        observation_rows = list((await session.execute(select(
+            observations.c.receipt_id, observations.c.verdict
+        ).join(decisions, decisions.c.receipt_id == observations.c.receipt_id).where(
+            decisions.c.tenant_id == tenant, decisions.c.space_id == selected_id,
+            observations.c.verdict != "NO_LABEL"))).mappings())
     converted: list[Decision] = []
     for row in decision_rows:
-        factors = row.get("factors") or []
+        factors = receipt_factors(row.get("factors"), tenant, str(row["receipt_id"])) or []
         converted.append(Decision(tenant=tenant, space_id=UUID(str(row["space_id"])), receipt_id=UUID(str(row["receipt_id"])),
                                  reference_id=str(row["reference_id"]), scored_at=row["scored_at"], category=str(row["category"]),
                                  factors=tuple(float(value) for value in factors), recommended_action=str(row["action"]),
@@ -286,9 +291,10 @@ async def _entity_context(request: Request, tenant: str) -> tuple[list[Any], lis
             entity_table.c.tenant_id == tenant))).mappings())
         decisions_for_tenant = list((await session.execute(select(decisions).where(
             decisions.c.tenant_id == tenant))).mappings())
-        receipts = [row["receipt_id"] for row in decisions_for_tenant]
-        observation_rows = list((await session.execute(select(observations).where(
-            observations.c.receipt_id.in_(receipts)))).mappings()) if receipts else []
+        observation_rows = list((await session.execute(select(
+            observations.c.receipt_id, observations.c.verdict
+        ).join(decisions, decisions.c.receipt_id == observations.c.receipt_id).where(
+            decisions.c.tenant_id == tenant, observations.c.verdict != "NO_LABEL"))).mappings())
     finals = {UUID(str(row["receipt_id"])): str(row["verdict"])
               for row in observation_rows if row["verdict"] != "NO_LABEL"}
     return rows, decisions_for_tenant, finals
@@ -538,17 +544,10 @@ async def dashboard_connectors(request: Request, tenant: str = Depends(tenant_id
 @router.post("/connectors/{provider}/sync")
 async def dashboard_connector_sync(provider: str, request: Request,
                                    tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     worker = _dashboard_worker(request, tenant, provider)
-    syncing: set[str] = getattr(request.app.state, "dashboard_connector_syncing", set())
-    request.app.state.dashboard_connector_syncing = syncing
-    sync_key = f"{tenant}:{provider}"
-    if sync_key in syncing:
-        raise HTTPException(409, "Connector sync already in progress")
-    syncing.add(sync_key)
-    try:
-        worker.run_once()
-    finally:
-        syncing.discard(sync_key)
+    from jm_hosted.routers.connectors import sync_worker
+    await sync_worker(request, tenant, provider, worker)
     return {"tenant_id": tenant, "connector": _connector_item(request, tenant, provider),
             "processed": worker.stats.processed, "errors": worker.stats.errors}
 
@@ -568,7 +567,6 @@ async def dashboard_dream_status(request: Request, tenant: str = Depends(tenant_
 
 @router.post("/dream/trigger")
 async def dashboard_dream_trigger(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    from jm_hosted.auth import require_role
     require_role(request, {"owner"})
     scheduler = _dashboard_scheduler(request, tenant)
     result = scheduler.trigger()
@@ -617,6 +615,7 @@ async def dashboard_feedback_queue(request: Request, tenant: str = Depends(tenan
 @router.post("/feedback/{feedback_id}/resolve")
 async def dashboard_feedback_resolve(feedback_id: UUID, payload: FeedbackResolution, request: Request,
                                      tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner", "verifier"})
     pending = {item["id"] for item in _feedback_items(request, tenant)}
     if str(feedback_id) not in pending:
         raise HTTPException(404, "Feedback item not found")
@@ -663,6 +662,7 @@ async def dashboard_merge_candidates(request: Request, tenant: str = Depends(ten
 @router.post("/merge/{candidate_id}/resolve")
 async def dashboard_merge_resolve(candidate_id: str, payload: MergeResolution, request: Request,
                                   tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     from jm_hosted.connectors.resolution import ResolutionCandidate
     target_worker: Any = None
     candidate: ResolutionCandidate | None = None

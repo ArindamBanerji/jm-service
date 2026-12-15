@@ -19,6 +19,8 @@ from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.db.models import decisions, ledger_events, observations, spaces
 from jm_hosted.models import LedgerEntry, LedgerPage, Score, Verification
 
+from jm_hosted.storage.entity_snapshot import receipt_factors
+
 router = APIRouter()
 SortKey = tuple[AwareDatetime, str, Literal["score", "verification"]]
 
@@ -109,7 +111,7 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
             window = window.where(tuple_(*order) > position.last)
         # Limit the index range before joining the potentially large JSON payloads.
         page = window.order_by(*order).limit(limit + 1).subquery()
-        rows = (await session.execute(select(page.c.at, page.c.event_id, page.c.kind,
+        rows = (await session.execute(select(page.c.at, page.c.event_id, page.c.kind, page.c.receipt_id,
             decisions.c.reference_id, decisions.c.reference_tags,
             case((page.c.observation_id.is_(None), decisions.c.factors)).label("factors"),
             case((page.c.observation_id.is_(None), decisions.c.score_response),
@@ -124,7 +126,7 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
         is_score = row.kind == "score"
         entry = LedgerEntry(at=_utc(row.at), event_id=row.event_id, kind=row.kind,
             reference_id=row.reference_id, reference_tags=row.reference_tags,
-            factors=row.factors if is_score else None,
+            factors=receipt_factors(row.factors, tenant, str(row.receipt_id)) if is_score else None,
             data=Score.model_validate(row.data) if is_score else Verification.model_validate(row.data))
         item = entry.model_dump(mode="json")
         if entry.factors is None:

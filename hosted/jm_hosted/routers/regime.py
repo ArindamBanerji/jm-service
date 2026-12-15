@@ -6,18 +6,19 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import DateTime, JSON, String, column, insert, select, table, update
+from sqlalchemy import String, column, insert, select, table, update
 
-from jm_hosted.auth import tenant_id
+from jm_hosted.db.models import uuid_type, json_type, timestamp
+from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.models import Wire
 
 router = APIRouter()
 PAGE_MAX = 100
 
 _regime_meta = table(
-    "regime_events", column("id", String), column("tenant_id", String), column("space_id", String),
-    column("detected_at", DateTime), column("regime_type", String), column("severity", String),
-    column("evidence", JSON), column("resolved_at", DateTime), column("resolution", String),
+    "regime_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
+    column("detected_at", timestamp), column("regime_type", String), column("severity", String),
+    column("evidence", json_type), column("resolved_at", timestamp), column("resolution", String),
     column("category", String))
 
 
@@ -25,10 +26,12 @@ class RegimeResolutionIn(Wire):
     resolution: Literal["adapted", "reverted", "acknowledged"]
 
 
-def _space(request: Request, tenant: str, space_id: UUID) -> None:
+async def _space(request: Request, tenant: str, space_id: UUID) -> None:
     if request.app.state.store is None:
         if (tenant, space_id) not in request.app.state.spaces:
             raise HTTPException(404, "Space not found")
+    elif await request.app.state.store.space(tenant, str(space_id)) is None:
+        raise HTTPException(404, "Space not found")
 
 
 async def _persist_event(request: Request, event: dict[str, Any]) -> None:
@@ -44,7 +47,7 @@ async def _persist_event(request: Request, event: dict[str, Any]) -> None:
 @router.get("/spaces/{space_id}/regimes")
 async def list_regimes(space_id: UUID, request: Request, limit: int = Query(default=50, ge=1, le=PAGE_MAX),
                        tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    _space(request, tenant, space_id)
+    await _space(request, tenant, space_id)
     if request.app.state.store is None:
         items = request.app.state.regime_detector.events(tenant, space_id)
         return {"items": items[:limit], "next_cursor": None}
@@ -58,7 +61,7 @@ async def list_regimes(space_id: UUID, request: Request, limit: int = Query(defa
 @router.get("/spaces/{space_id}/regimes/{regime_id}")
 async def get_regime(space_id: UUID, regime_id: UUID, request: Request,
                      tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    _space(request, tenant, space_id)
+    await _space(request, tenant, space_id)
     if request.app.state.store is None:
         event = next((row for row in request.app.state.regime_detector.events(tenant, space_id)
                       if row["id"] == regime_id), None)
@@ -76,7 +79,8 @@ async def get_regime(space_id: UUID, regime_id: UUID, request: Request,
 @router.post("/spaces/{space_id}/regimes/{regime_id}/resolve")
 async def resolve_regime(space_id: UUID, regime_id: UUID, payload: RegimeResolutionIn, request: Request,
                          tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    _space(request, tenant, space_id)
+    require_role(request, {"owner"})
+    await _space(request, tenant, space_id)
     if request.app.state.store is None:
         event = request.app.state.regime_detector.resolve(tenant, space_id, regime_id, payload.resolution)
         if event is None:
@@ -97,7 +101,7 @@ async def resolve_regime(space_id: UUID, regime_id: UUID, payload: RegimeResolut
 @router.get("/spaces/{space_id}/qualification")
 async def qualification_status(space_id: UUID, request: Request,
                                tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    _space(request, tenant, space_id)
+    await _space(request, tenant, space_id)
     return request.app.state.qualification_engine.status(tenant, space_id)
 
 

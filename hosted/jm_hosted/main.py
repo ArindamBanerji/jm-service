@@ -75,7 +75,6 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.dream_gate_status = {}
     from jm_hosted.feedback.engine import FeedbackEngine
     app.state.feedback_engine = FeedbackEngine()
-    app.state.feedback_config_cache = {}
     from jm_hosted.regime.detector import RegimeDetector
     from jm_hosted.regime.qualification import QualificationEngine
     app.state.regime_detector = RegimeDetector()
@@ -163,6 +162,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(ledger.router, prefix="/v1")
     app.include_router(webhooks.router, prefix="/v1")
     app.include_router(dashboard.router, prefix="/v1/dashboard")
+    # The same static build targets the public JM prefix in both deployment topologies.
+    app.include_router(dashboard.router, prefix="/jm/v1/dashboard", include_in_schema=False)
     dashboard_dist = os.path.join(os.path.dirname(__file__), "dashboard", "dist")
     if os.path.isdir(dashboard_dist):
         app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")

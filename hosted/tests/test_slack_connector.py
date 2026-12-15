@@ -170,3 +170,25 @@ def test_health_reports_poll_timestamp_and_message_count() -> None:
     assert health["last_poll_at"] is not None
     assert health["message_count"] == 2
     assert health["rate_limit_remaining"] == 50
+
+
+def test_live_channel_backlogs_resume_independently() -> None:
+    connector = SlackConnector(bot_token="test-only", channels=["A", "B"])
+    replies: list[dict[str, Any]] = [
+        {"messages": [{"ts": "10.0"}], "response_metadata": {"next_cursor": "older-A"}},
+        {"messages": [{"ts": "2.0"}]},
+        {"messages": [{"ts": "5.0"}]},
+        {"messages": []},
+        {"messages": []},
+    ]
+    with patch("jm_hosted.connectors.slack.requests.get",
+               side_effect=[FakeResponse(body=reply) for reply in replies]) as get:
+        worker = ConnectorWorker(connector, batch_size=1)
+        for _ in range(4):
+            worker.run_once()
+    assert worker.stats.processed == 3
+    params = [call.kwargs["params"] for call in get.call_args_list]
+    assert [item["channel"] for item in params] == ["A", "B", "A", "B", "A"]
+    assert "oldest" not in params[1]
+    assert params[2]["cursor"] == "older-A"
+    assert [item["oldest"] for item in params[3:]] == ["2.0", "10.0"]

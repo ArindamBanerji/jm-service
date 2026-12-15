@@ -62,6 +62,9 @@ class GoogleCalendarConnector(ConnectorBase):
         self._client_id = ""
         self._client_secret = ""
         self.connector_config: dict[str, Any] = {"provider": self.provider, "calendar_id": calendar_id}
+        if mode == "mock":
+            self.mode = "mock"
+            return
         loaded = dict(credentials or self._load_credentials())
         self.mode = self._select_mode(mode, loaded)
         self._configure_credentials(loaded)
@@ -71,8 +74,7 @@ class GoogleCalendarConnector(ConnectorBase):
         value = os.environ.get("GOOGLE_CALENDAR_CREDENTIALS", "")
         if not value:
             return {}
-        path = Path(value)
-        raw = path.read_text(encoding="utf-8") if path.is_file() else value
+        raw = value if value.lstrip().startswith("{") else Path(value).read_text(encoding="utf-8")
         parsed = json.loads(raw)
         if not isinstance(parsed, Mapping):
             raise ValueError("GOOGLE_CALENDAR_CREDENTIALS must contain a JSON object")
@@ -154,7 +156,7 @@ class GoogleCalendarConnector(ConnectorBase):
                                           "maxResults": min(2500, limit - len(events))}
                 if page_token:
                     params["pageToken"] = page_token
-                elif sync_token:
+                if sync_token:
                     params["syncToken"] = sync_token
                 body = self._request_json(params)
                 rows = body.get("items", [])
@@ -195,7 +197,13 @@ class GoogleCalendarConnector(ConnectorBase):
             if status == 410:
                 raise RuntimeError("Google Calendar sync token expired")
             if status == 429 and attempt < self.max_retries:
-                self.sleep(float(getattr(response, "headers", {}).get("Retry-After", 1)))
+                try:
+                    wait = float(response.headers.get("Retry-After", 1))
+                except (TypeError, ValueError):
+                    wait = 1.0
+                if not 0 <= wait <= 60:
+                    raise RuntimeError("Google Calendar rate limit requires a later sync")
+                self.sleep(wait)
                 continue
             if status >= 400:
                 raise RuntimeError(f"Google Calendar API returned HTTP {status}")
@@ -245,6 +253,20 @@ class GoogleCalendarConnector(ConnectorBase):
         if not source_id:
             self._error_count += 1
             raise ValueError("Google Calendar event has no id")
+        revision = raw_event.get("etag") or raw_event.get("updated")
+        cancelled = raw_event.get("status") == "cancelled"
+        if cancelled and not revision:
+            revision = "cancelled"
+        event_id = f"{source_id}:{revision}" if revision and not raw_event.get("event_id") else source_id
+        if cancelled and (not raw_event.get("start") or not raw_event.get("end")):
+            when = raw_event.get("updated")
+            return {"event_id": event_id, "source": self.provider, "source_id": source_id,
+                    "object_type": "meeting", "operation": "cancelled", "entity_type": "meeting",
+                    "display_name": source_id, "properties": {"status": "cancelled"}, "factors": {},
+                    "entity_hints": [], "occurred_at": when, "raw": dict(raw_event), "kind": "timeline",
+                    "identity_fields_present": False, "timeline": {"event_id": event_id,
+                    "event_type": "meeting_cancelled", "source": self.provider, "source_id": source_id,
+                    "created_at": when, "event_data": {"provider_status": "cancelled"}}}
         start = self._event_time(raw_event.get("start"), "start")
         end = self._event_time(raw_event.get("end"), "end")
         if end < start:
@@ -262,14 +284,14 @@ class GoogleCalendarConnector(ConnectorBase):
         properties = {"summary": str(raw_event.get("summary") or source_id), "factors": factors,
                       "attendees": hints, "status": raw_event.get("status")}
         return {
-            "event_id": source_id, "source": self.provider, "source_id": source_id,
+            "event_id": event_id, "source": self.provider, "source_id": source_id,
             "object_type": "meeting", "operation": event_type.removeprefix("meeting_"),
             "entity_type": "meeting", "display_name": str(raw_event.get("summary") or source_id),
             "email": None, "properties": properties, "associations": {}, "links": [],
             "entity_hints": hints, "entity_candidates": [item["email"] for item in attendees],
             "factors": factors, "occurred_at": start.isoformat(), "raw": dict(raw_event),
             "kind": "timeline", "identity_fields_present": True,
-            "timeline": {"event_id": source_id, "event_type": event_type, "source": self.provider,
+            "timeline": {"event_id": event_id, "event_type": event_type, "source": self.provider,
                           "source_id": source_id, "entity_type": "meeting", "created_at": start.isoformat(),
                           "event_data": {"start": start.isoformat(), "end": end.isoformat(), "factors": factors,
                                          "entity_hints": hints, "provider_status": raw_event.get("status")}},
@@ -287,7 +309,7 @@ class GoogleCalendarConnector(ConnectorBase):
 
     @staticmethod
     def _event_time(value: Any, field: str) -> datetime:
-        candidate = value.get("dateTime") if isinstance(value, Mapping) else value
+        candidate = (value.get("dateTime") or value.get("date")) if isinstance(value, Mapping) else value
         if not isinstance(candidate, str):
             raise ValueError(f"Google Calendar event has no {field} timestamp")
         try:

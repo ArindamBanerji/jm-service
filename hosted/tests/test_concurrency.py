@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator, Mapping
+from typing import Any
 import os
 from time import perf_counter
 from dataclasses import dataclass
@@ -15,16 +17,22 @@ from alembic.config import Config
 from fastapi import HTTPException, Request
 from sqlalchemy import create_engine, event, func, select, update
 from sqlalchemy.engine import make_url
+from sqlalchemy.pool import QueuePool
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from jm_hosted.db.models import decisions, ledger_events, meter_outbox, monthly_usage, observations
 from jm_hosted.models import Reference, ScoreIn, SpaceCreate, VerifyIn
-from jm_hosted.scoring.oracle import TrustedEvidence
+from jm_hosted.scoring.oracle import EvidenceState, TrustedEvidence
 from jm_hosted.storage import flows
 from jm_hosted.config import Settings
 from jm_hosted.storage.postgres import PostgresStore
 
 pytestmark = pytest.mark.timeout(30)
+
+
+def required_row(row: Mapping[str, Any] | None) -> Mapping[str, Any]:
+    assert row is not None
+    return row
 
 
 @dataclass(frozen=True)
@@ -39,7 +47,7 @@ class PgSchema:
 
 
 @pytest.fixture(scope="module")
-def pg_schema() -> PgSchema:
+def pg_schema() -> Iterator[PgSchema]:
     raw = os.environ.get("JM_TEST_POSTGRES_URL") or os.environ.get("DLJ_DATABASE_URL")
     if not raw:
         pytest.skip("Set JM_TEST_POSTGRES_URL or DLJ_DATABASE_URL to a PostgreSQL test database")
@@ -129,7 +137,7 @@ async def _tenant_observations(store: PostgresStore, tenant: str) -> int:
 
 
 async def _verification(store: PostgresStore, tenant: str, space: UUID, receipt: UUID,
-                        *, evidence_id: str | None = None, state: str = "success",
+                        *, evidence_id: str | None = None, state: EvidenceState = "success",
                         action: str | None = None) -> tuple[VerifyIn, Request]:
     row = await store.decision(tenant, str(receipt))
     assert row is not None
@@ -163,7 +171,7 @@ async def test_c2_same_key_replays_once(pg_schema: PgSchema) -> None:
         assert sum(bool(getattr(request.state, "replay", False)) for request in requests) == 9
         assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 1
         assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
-        assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
+        assert required_row(await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
     finally:
         await store.close()
 
@@ -196,7 +204,7 @@ async def test_c1_fifty_distinct_scores_same_space(pg_schema: PgSchema) -> None:
         assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 50
         assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
         assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 50
-        assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
+        assert required_row(await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
     finally:
         await store.close()
 
@@ -212,14 +220,14 @@ async def test_c4_concurrent_final_verifications_preserve_revision(pg_schema: Pg
             payload, request = await _verification(store, tenant, space, scored.receipt_id)
             result = await _verify(store, tenant, space, payload, request)
             assert result.verdict == "CONFIRM"
-        before = (await store.space(tenant, str(space)))["revision"]
+        before = required_row(await store.space(tenant, str(space)))["revision"]
         scored = [await _score(store, tenant, space) for _ in range(10)]
         prepared = [await _verification(store, tenant, space, item.receipt_id) for item in scored]
         results = await _race(*(lambda payload=payload, request=request:
                                 _verify(store, tenant, space, payload, request)
                                 for payload, request in prepared))
         assert all(not isinstance(result, BaseException) for result in results), results
-        after = (await store.space(tenant, str(space)))["revision"]
+        after = required_row(await store.space(tenant, str(space)))["revision"]
         assert all(result.learned for result in results)
         assert after - before == 10
         assert await _tenant_observations(store, tenant) == 30
@@ -238,7 +246,7 @@ async def test_c5_concurrent_identical_evidence_replays_once(pg_schema: PgSchema
         assert all(not isinstance(result, BaseException) for result in results), results
         assert all(result == results[0] for result in results)
         assert await _count(store, observations, observations.c.receipt_id == str(scored.receipt_id)) == 1
-        assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["verified"] == 1
+        assert required_row(await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["verified"] == 1
     finally:
         await store.close()
 
@@ -300,7 +308,7 @@ async def test_c7_first_of_month_score_creates_usage(pg_schema: PgSchema) -> Non
         assert await store.usage(tenant, month) is None
         scored = await _score(store, tenant, space)
         assert scored.receipt_id
-        assert (await store.usage(tenant, month))["scored"] == 1
+        assert required_row(await store.usage(tenant, month))["scored"] == 1
         assert await _count(store, monthly_usage, monthly_usage.c.tenant_id == tenant,
                             monthly_usage.c.month == month) == 1
         assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
@@ -325,7 +333,7 @@ async def test_c8_ten_first_of_month_scores_one_usage_row(pg_schema: PgSchema) -
         assert len({result.receipt_id for result in results}) == 10
         assert await _count(store, monthly_usage, monthly_usage.c.tenant_id == tenant,
                             monthly_usage.c.month == month) == 1
-        assert (await store.usage(tenant, month))["scored"] == 10
+        assert required_row(await store.usage(tenant, month))["scored"] == 10
         assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
     finally:
         await store.close()
@@ -342,7 +350,7 @@ async def test_c9_ninety_verified_then_five_concurrent_verifications(pg_schema: 
             assert (await _verify(store, tenant, space, payload, request)).verdict == "CONFIRM"
         scored = [await _score(store, tenant, space) for _ in range(5)]
         prepared = [await _verification(store, tenant, space, item.receipt_id) for item in scored]
-        before = (await store.space(tenant, str(space)))["revision"]
+        before = required_row(await store.space(tenant, str(space)))["revision"]
         results = await _race(*(lambda payload=payload, request=request:
                                 _verify(store, tenant, space, payload, request)
                                 for payload, request in prepared))
@@ -353,7 +361,7 @@ async def test_c9_ninety_verified_then_five_concurrent_verifications(pg_schema: 
         assert gate.categories[0].verified == 95
         assert gate.categories[0].alpha == pytest.approx(1.0)
         assert all(result.learned for result in results)
-        assert (await store.space(tenant, str(space)))["revision"] == before + 5
+        assert required_row(await store.space(tenant, str(space)))["revision"] == before + 5
         assert await _tenant_observations(store, tenant) == 95
         assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 190
     finally:
@@ -407,12 +415,14 @@ def test_c11_fifty_scores_with_five_connections(pg_schema: PgSchema) -> None:
         engine = create_async_engine(pg_schema.url,
             connect_args={"server_settings": {"search_path": pg_schema.schema}},
             pool_size=5, max_overflow=0)
+        pool = engine.pool
+        assert isinstance(pool, QueuePool)
         peak = 0
 
         @event.listens_for(engine.sync_engine, "checkout")
         def record_checkout(_dbapi_connection, _connection_record, _connection_proxy) -> None:
             nonlocal peak
-            peak = max(peak, engine.pool.checkedout())
+            peak = max(peak, pool.checkedout())
 
         store = PostgresStore(pg_schema.url, engine=engine)
         try:
@@ -423,11 +433,11 @@ def test_c11_fifty_scores_with_five_connections(pg_schema: PgSchema) -> None:
             assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 50
             assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
             assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 50
-            assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
-            assert engine.pool.size() == 5
-            assert engine.pool.overflow() == 0
+            assert required_row(await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 50
+            assert pool.size() == 5
+            assert pool.overflow() == 0
             assert 1 < peak <= 5
-            assert engine.pool.checkedout() == 0
+            assert pool.checkedout() == 0
         finally:
             await store.close()
 
@@ -453,7 +463,7 @@ def test_c12_concurrent_valid_invalid_score_rollback(pg_schema: PgSchema) -> Non
             assert await _count(store, decisions, decisions.c.tenant_id == tenant) == 1
             assert await _count(store, meter_outbox, meter_outbox.c.tenant_id == tenant) == 0
             assert await _count(store, ledger_events, ledger_events.c.space_id == str(space)) == 1
-            assert (await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
+            assert required_row(await store.usage(tenant, datetime.now(timezone.utc).date().replace(day=1)))["scored"] == 1
         finally:
             await store.close()
 

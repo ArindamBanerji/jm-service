@@ -48,6 +48,21 @@ For master-secret rotation, drain old binaries, advance `ZDR_KEY_VERSION` from i
 
 ## Database and restore
 
+For the v3.3.0 upgrade, drain old API and worker processes before enabling new writers. Entity ciphertext written by v3.3.0 binds the usage context cryptographically. Deploy the matching readers together. A rollback that encounters new envelopes requires compatible readers or a verified pre-upgrade restore.
+
+With the normal hosted database configuration, current `ZDR_MASTER_KEY` and rotation keys, run `python -m jm_hosted.storage.seal_legacy` from `hosted/` during the maintenance window. It rewrites historical numeric entity receipt vectors and plaintext expert feedback contexts in transactions of up to 128 records. A second run should report zero rewrites. Test this on an isolated restore first. Existing numeric non-entity receipts keep the legacy representation. Expire historical backups under the retention policy and repeat the conversion after restoring an older backup.
+
+Set `JM_CONNECTOR_TENANT_ID` to the tenant UUID authorized to use the deployment's HubSpot, Slack or Google Calendar credentials. Other tenants use fixtures. Zero-data-retention tenants also use fixtures. Restart API and worker processes when changing the tenant binding or provider credentials. The sync endpoints require an owner key. Trigger sync before Dream enrichment to supply normalized live events.
+
+During upgrade rehearsal, check whether an older writer admitted persistent entities for a zero-data-retention tenant. Run the following aggregate in the hosted schema with read-only access. A positive count requires remediation through the existing entity erasure and backup replay procedure before restoring traffic. Review connector credential bindings and historical ingestion with the affected operator. [Erasure and restore procedure](tenant-erasure.md)
+
+```sql
+SELECT COUNT(*)
+FROM entities
+JOIN tenants ON tenants.id = entities.tenant_id
+WHERE tenants.zdr;
+```
+
 Take encrypted daily backups plus point-in-time WAL retention. Before migration, record the current revision and test a restore into an isolated database. Restore to a fresh database, run `alembic upgrade head`, then run the erasure replay before enabling API reads, worker jobs or external callbacks. Compare surviving tenant and space counts, checkpoint tensor digests, revisions, ledger totals and outbox states before cutover. [Restore and erasure procedure](tenant-erasure.md)
 
 ## Monitoring and incidents

@@ -104,9 +104,10 @@ def test_signature_binds_request_and_stored_context(
         modified = {**body, "signed_evidence": {**body["signed_evidence"], "signature": wrong["signed_evidence"]["signature"]}}
         response = client.post(path, headers=headers, json=modified)
         assert response.status_code == 422, field
-    for changes in ({"key_id": "unknown"}, {"state": "success", "successful_action": None},
+    invalid_cases: tuple[dict[str, Any], ...] = ({"key_id": "unknown"}, {"state": "success", "successful_action": None},
                     {"state": "pending"}, {"successful_action": "other"},
-                    {"observed_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(timespec="microseconds")}):
+                    {"observed_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(timespec="microseconds")})
+    for changes in invalid_cases:
         assert client.post(path, headers=headers, json=_body(key, {**claims, **changes})).status_code == 422
     assert client.post(path, headers=headers, json=body).json()["verdict"] == "CONFIRM"
 

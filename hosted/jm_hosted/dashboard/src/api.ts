@@ -1,11 +1,16 @@
 import type { CategoryAccuracy, ConnectorStatus, DashboardOverview, DreamStatus, EntityDetail, EntityListItem, EntityTimelineEvent, FeedbackQueueItem, GatePoint, MergeCandidate, RecentDecision, RequestLogEntry } from "./types";
 
-const apiKey = (): string => window.localStorage.getItem("jm_api_key") ?? "";
+function authHeaders(): Record<string, string> {
+  const key = window.localStorage.getItem("jm_api_key");
+  if (!key) return {};
+  if (key === "demo-owner-a" || key === "demo-owner-b") return { "X-API-Key": key };
+  return { Authorization: `Bearer ${key}` };
+}
 
 async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams(params).toString();
-  const response = await fetch(`/v1/dashboard/${path}${query ? `?${query}` : ""}`, {
-    headers: apiKey() ? { "X-API-Key": apiKey() } : {},
+  const response = await fetch(`/jm/v1/dashboard/${path}${query ? `?${query}` : ""}`, {
+    headers: authHeaders(),
   });
   if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
   return (await response.json()) as T;
@@ -29,8 +34,8 @@ export const getMergeCandidates = () => get<{ items: MergeCandidate[] }>("merge-
 export const resolveMerge = (id: string, action: "merge" | "reject" | "defer") => post(`merge/${id}/resolve`, { action });
 
 async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/v1/dashboard/${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json", ...(apiKey() ? { "X-API-Key": apiKey() } : {}) },
+  const response = await fetch(`/jm/v1/dashboard/${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);

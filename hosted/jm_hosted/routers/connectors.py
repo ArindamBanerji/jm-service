@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from functools import partial
+import os
 from typing import Any, Literal
 
+from anyio import to_thread
+from requests.exceptions import RequestException  # type: ignore[import-untyped]
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
@@ -28,8 +32,15 @@ def _worker(request: Request, tenant: str, provider: str = "hubspot") -> Connect
     key = tenant if provider == "hubspot" else f"{tenant}:{provider}"
     worker = workers.get(key)
     if worker is None:
-        connector = (HubSpotMockAdapter() if provider == "hubspot" else
-                     GoogleCalendarConnector() if provider == "google_calendar" else SlackConnector())
+        # Process-level provider credentials belong to one operator-bound tenant.
+        live_allowed = os.getenv("JM_CONNECTOR_TENANT_ID") == tenant and not getattr(request.state, "zdr", False)
+        mode = None if live_allowed else "mock"
+        try:
+            connector = (HubSpotMockAdapter(mode=mode, api_key="" if mode == "mock" else None) if provider == "hubspot" else
+                         GoogleCalendarConnector(mode=mode) if provider == "google_calendar" else
+                         SlackConnector(mode=mode, channels=() if mode == "mock" else None))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Connector configuration unavailable") from exc
         worker = ConnectorWorker(connector, tenant_id=tenant)
         workers[key] = worker
     return worker
@@ -54,7 +65,9 @@ def _dream_scheduler(request: Request, tenant: str) -> DreamScheduler:
     connectors: dict[str, Any] = {}
     for key, connector_worker in request.app.state.connector_workers.items():
         if key == tenant or key.startswith(f"{tenant}:"):
-            connectors[connector_worker.connector.provider] = connector_worker.connector
+            # Live workers own their provider cursors. Dream consumes their normalized queue.
+            if getattr(connector_worker.connector, "mode", "mock") != "live":
+                connectors[connector_worker.connector.provider] = connector_worker.connector
             entities.update({str(entity_id): dict(row) for entity_id, row in connector_worker.resolver.entities.items()})
             links.extend(dict(link) for link in connector_worker.store.links)
     for (owner, entity_id), row in request.app.state.entities.items():
@@ -88,10 +101,30 @@ def _ack_dream_events(request: Request, tenant: str, event_ids: list[str]) -> No
             connector_worker.ack_events(event_ids)
 
 
+async def sync_worker(request: Request, tenant: str, provider: str, worker: ConnectorWorker) -> None:
+    """Serialize provider polling per tenant without blocking unrelated requests."""
+    syncing: set[str] = getattr(request.app.state, "dashboard_connector_syncing", set())
+    request.app.state.dashboard_connector_syncing = syncing
+    key = f"{tenant}:{provider}"
+    if key in syncing:
+        raise HTTPException(409, "Connector sync already in progress")
+    syncing.add(key)
+    try:
+        poll = partial(worker.connector.poll, cursor=worker.cursor, limit=worker.batch_size)
+        try:
+            batch = await to_thread.run_sync(poll)
+        except (RequestException, RuntimeError, ValueError) as exc:
+            raise HTTPException(502, "Connector provider unavailable") from exc
+        worker.finish_poll(batch)
+    finally:
+        syncing.discard(key)
+
+
 @router.post("/connectors/hubspot/sync")
 async def sync_hubspot(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     worker = _worker(request, tenant)
-    worker.run_once()
+    await sync_worker(request, tenant, worker.connector.provider, worker)
     return {"tenant_id": tenant, "status": worker.health(), "processed": worker.stats.processed,
             "errors": worker.stats.errors, "skipped_duplicates": worker.stats.skipped_duplicates}
 
@@ -107,8 +140,9 @@ async def hubspot_status(request: Request, tenant: str = Depends(tenant_id)) -> 
 
 @router.post("/connectors/slack/sync")
 async def sync_slack(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     worker = _worker(request, tenant, "slack")
-    worker.run_once()
+    await sync_worker(request, tenant, worker.connector.provider, worker)
     return {"tenant_id": tenant, "status": worker.health(), "processed": worker.stats.processed,
             "errors": worker.stats.errors, "skipped_duplicates": worker.stats.skipped_duplicates}
 
@@ -124,8 +158,9 @@ async def slack_status(request: Request, tenant: str = Depends(tenant_id)) -> di
 
 @router.post("/connectors/google_calendar/sync")
 async def sync_google_calendar(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     worker = _worker(request, tenant, "google_calendar")
-    worker.run_once()
+    await sync_worker(request, tenant, worker.connector.provider, worker)
     return {"tenant_id": tenant, "status": worker.health(), "processed": worker.stats.processed,
             "errors": worker.stats.errors, "skipped_duplicates": worker.stats.skipped_duplicates}
 
@@ -183,6 +218,7 @@ async def resolution_candidates(request: Request, tenant: str = Depends(tenant_i
 @router.post("/connectors/resolution/candidates/{candidate_id}/resolve")
 async def resolve_candidate(candidate_id: str, payload: CandidateDecision, request: Request,
                             tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
     worker = _worker(request, tenant)
     try:
         result = (worker.resolver.accept_candidate(candidate_id) if payload.decision == "accept"

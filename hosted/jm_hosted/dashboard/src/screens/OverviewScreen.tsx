@@ -19,7 +19,7 @@ function AccuracyChart({ items }: { items: CategoryAccuracy[] }) {
       return <g key={item.category}><text className="chart-label" x="0" y={y + 16}>{item.category}</text>
         <rect className="bar-track" x="150" y={y} width="500" height="22" rx="11" />
         <rect className="bar-fill" x="150" y={y} width={amount * 5} height="22" rx="11" />
-        <text className="chart-value" x="672" y={y + 16}>{percent(item.accuracy)}</text></g>;
+        <text className="chart-value" x="672" y={y + 16}>{percent(item.accuracy_pct)}</text></g>;
     })}
   </svg>;
 }
@@ -64,7 +64,7 @@ export function OverviewScreen() {
   if (!overview) return <section className="panel loading-state"><span className="spinner" aria-hidden="true" /><p>Loading space overview…</p></section>;
 
   return <><section className="page-heading"><div><span className="section-kicker">Space overview</span><h1>Space: {overview.space.name}</h1></div><span className={`status-pill ${overview.space.status.toLowerCase()}`}>● {overview.space.status}</span></section>
-    <section className="stat-grid" aria-label="Space statistics"><StatCard label="Total decisions" value={overview.total_decisions} /><StatCard label="Accuracy" value={percent(overview.accuracy)} tone="accent" /><StatCard label="Conservation" value={overview.conservation} tone={overview.conservation.toLowerCase()} /><StatCard label="Gate status" value={overview.gate_status} tone={overview.gate_status.toLowerCase()} /></section>
+    <section className="stat-grid" aria-label="Space statistics"><StatCard label="Total decisions" value={overview.total_decisions} /><StatCard label="Accuracy" value={percent(overview.accuracy_pct)} tone="accent" /><StatCard label="Conservation" value={overview.conservation} tone={overview.conservation.toLowerCase()} /><StatCard label="Gate status" value={overview.gate_status} tone={overview.gate_status.toLowerCase()} /></section>
     <section className="panel chart-panel"><div className="panel-heading"><div><span className="section-kicker">Evidence mix</span><h2>Accuracy by category</h2></div><span className="muted">Confirmed / verified</span></div>{categoryItems.length ? <AccuracyChart items={categoryItems} /> : <p className="empty-copy">No category decisions yet.</p>}</section>
     <section className="panel chart-panel"><div className="panel-heading"><div><span className="section-kicker">Last 100 decisions</span><h2>Gate timeline</h2></div><div className="legend"><span><i className="legend-line accuracy" />Accuracy</span><span><i className="legend-line theta" />theta_min</span></div></div>{timeline.length ? <GateChart points={timeline} /> : <p className="empty-copy">Score decisions to see the learning and gate trend.</p>}</section>
     <section className="panel recent-panel"><div className="panel-heading"><div><span className="section-kicker">Audit trail</span><h2>Recent decisions</h2></div><span className="muted">Last {recent.length}</span></div><div className="table-wrap"><table><thead><tr><th>Time</th><th>Category</th><th>Action</th><th>Verified</th><th>Correct</th></tr></thead><tbody>{recent.map((item) => <tr key={item.receipt_id}><td>{date(item.timestamp)}</td><td>{item.category}</td><td><span className="action-chip">{item.action}</span></td><td>{item.verified ? "Yes" : "Pending"}</td><td>{item.correct == null ? "—" : item.correct ? "Yes" : "No"}</td></tr>)}</tbody></table></div>{!recent.length && <p className="empty-copy">No decisions recorded yet.</p>}</section>

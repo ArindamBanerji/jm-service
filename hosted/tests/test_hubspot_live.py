@@ -47,7 +47,7 @@ def test_live_contacts_fetch_and_worker_create_two_entities() -> None:
         {"id": "c1", "properties": {"email": "one@example.com", "firstname": "One", "lastname": "A"}},
         {"id": "c2", "properties": {"email": "two@example.com", "firstname": "Two", "lastname": "B"}},
     ])
-    with patch("jm_hosted.connectors.hubspot.requests.get", side_effect=responses):
+    with patch("jm_hosted.connectors.hubspot.requests.request", side_effect=responses):
         worker = ConnectorWorker(live_adapter(responses))
         worker.run_once()
     assert len(worker.store.entities) == 2
@@ -69,7 +69,7 @@ def test_company_association_creates_works_at_link() -> None:
         companies=[{"id": "co1", "properties": {"name": "Acme"}}],
         contact_company=[{"from": {"id": "c1"}, "to": [{"id": "co1"}]}],
     )
-    with patch("jm_hosted.connectors.hubspot.requests.get", side_effect=responses):
+    with patch("jm_hosted.connectors.hubspot.requests.request", side_effect=responses):
         worker = ConnectorWorker(live_adapter(responses))
         worker.run_once()
     assert any(link["link_type"] == "works_at" for link in worker.store.links)
@@ -81,7 +81,7 @@ def test_deal_association_creates_owned_by_link() -> None:
         deals=[{"id": "d1", "properties": {"dealname": "Renewal", "dealstage": "open"}}],
         deal_contacts=[{"from": {"id": "d1"}, "to": [{"id": "c1"}]}],
     )
-    with patch("jm_hosted.connectors.hubspot.requests.get", side_effect=responses):
+    with patch("jm_hosted.connectors.hubspot.requests.request", side_effect=responses):
         worker = ConnectorWorker(live_adapter(responses))
         worker.run_once()
     assert any(link["link_type"] == "owned_by" for link in worker.store.links)
@@ -126,7 +126,7 @@ def test_429_retries_with_backoff() -> None:
     responses.insert(0, FakeResponse({}, 429, {"Retry-After": "0"}))
     delays: list[float] = []
     adapter = HubSpotMockAdapter(mode="live", api_key="token", sleep=delays.append)
-    with patch("jm_hosted.connectors.hubspot.requests.get", side_effect=responses):
+    with patch("jm_hosted.connectors.hubspot.requests.request", side_effect=responses):
         adapter.poll()
     assert delays and adapter.health()["rate_limit_hits"] >= 1
 
@@ -139,10 +139,12 @@ def test_pagination_cursor_fetches_all_pages() -> None:
         FakeResponse({"results": []}), FakeResponse({"results": []}), FakeResponse({"results": []}),
         FakeResponse({"results": []}),
     ]
-    with patch("jm_hosted.connectors.hubspot.requests.get", side_effect=responses) as request:
+    with patch("jm_hosted.connectors.hubspot.requests.request", side_effect=responses) as request:
         events = live_adapter(responses).poll()
     assert {item["object_id"] for item in events} == {"c1", "c2"}
     assert request.call_count == 5
+    assert [call.args[0] for call in request.call_args_list] == ["GET", "GET", "GET", "GET", "POST"]
+    assert request.call_args.kwargs["json"] == {"inputs": [{"id": "c1"}, {"id": "c2"}]}
 
 
 def test_idempotent_resync_does_not_duplicate_entities() -> None:

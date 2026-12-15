@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jm-hosted"
-version = "2.0.0"
+version = "3.3.0"
 requires-python = ">=3.11,<3.12"
 dependencies = ["dakshineshwari-common==0.1.0", "graph-attention-engine==0.8.0", "numpy==1.26.4", "fastapi==0.163.1", "pydantic==2.14.2", "pydantic-settings==2.16.2", "sqlalchemy[asyncio]>=2.0,<2.1", "alembic>=1.17,<2", "asyncpg>=0.32,<1", "paddle-python-sdk==1.20.0", "cryptography>=42", "httpx==0.28.1", "requests>=2.31,<3", "uvicorn==0.54.0"]
 

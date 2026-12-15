@@ -27,7 +27,7 @@ function FactorBars({ detail }: { detail: EntityDetail }) {
 function EntityTable({ items, selected, onSelect }: { items: EntityListItem[]; selected: string | null; onSelect: (id: string) => void }) {
   return <div className="table-wrap"><table className="entity-table"><thead><tr><th>Name</th><th>Type</th><th>Decisions</th><th>Accuracy</th><th>Last activity</th></tr></thead><tbody>{items.map((item) =>
     <tr className={selected === item.id ? "selected-row" : "clickable-row"} key={item.id} onClick={() => onSelect(item.id)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") onSelect(item.id); }}>
-      <td><strong>{item.name}</strong></td><td>{item.entity_type}</td><td>{item.decisions}</td><td>{percent(item.accuracy)}</td><td>{date(item.last_activity)}</td>
+      <td><strong>{item.name}</strong></td><td>{item.entity_type}</td><td>{item.decisions}</td><td>{percent(item.accuracy_pct)}</td><td>{date(item.last_activity)}</td>
     </tr>)}{!items.length && <tr><td colSpan={5}><span className="empty-copy">No entities match this search.</span></td></tr>}</tbody></table></div>;
 }
 

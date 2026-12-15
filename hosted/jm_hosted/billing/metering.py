@@ -30,6 +30,7 @@ class UsageSnapshot:
     verified: int
     allowed_cidrs: tuple[str, ...]
     active_spaces: int
+    zdr: bool = False
 
 
 async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
@@ -46,7 +47,7 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
                          billing_accounts.c.pending_plan != "free"),
                      billing_accounts.c.account_status != "pending_checkout")
     plan = case((effective, billing_accounts.c.pending_plan), else_=func.coalesce(inherited, "free"))
-    query = select(plan.label("plan"), billing_accounts.c.account_status,
+    query = select(plan.label("plan"), tenants.c.zdr, billing_accounts.c.account_status,
                    billing_accounts.c.allowed_cidrs, monthly_usage.c.scored,
                    monthly_usage.c.verified).select_from(
         tenants.outerjoin(billing_accounts, billing_accounts.c.tenant_id == tenants.c.id)
@@ -61,7 +62,7 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
     if row is None:
         return UsageSnapshot("free", "active", 0, 0, (), 0)
     return UsageSnapshot(cast(PlanName, row["plan"]), row["account_status"] or "active", row["scored"] or 0,
-                         row["verified"] or 0, tuple(row["allowed_cidrs"] or ()), row.get("active_spaces", 0))
+                         row["verified"] or 0, tuple(row["allowed_cidrs"] or ()), row.get("active_spaces", 0), bool(row["zdr"]))
 
 
 async def current_plan(session: AsyncSession, tenant_id: str, now: datetime) -> str:

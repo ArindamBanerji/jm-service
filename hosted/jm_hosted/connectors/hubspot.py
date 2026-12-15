@@ -47,7 +47,7 @@ class HubSpotMockAdapter(ConnectorBase):
         if requested_mode not in {"mock", "live"}:
             raise ValueError("mode must be 'mock' or 'live'")
         self.mode = "live" if requested_mode == "live" and token else "mock"
-        self.api_key = token
+        self.api_key = token if self.mode == "live" else ""
         tier_value = tier or os.environ.get("HUBSPOT_TIER") or "free"
         self.tier = tier_value.casefold()
         if self.tier not in {"free", "pro"}:
@@ -59,6 +59,8 @@ class HubSpotMockAdapter(ConnectorBase):
         self.sleep = sleep
         self._fixtures = [dict(item) for item in (fixtures if fixtures is not None else self.default_fixtures())]
         self._offset = 0
+        self._pages: dict[str, str | None] = {}
+        self._next_type = 0
         self._request_times: list[datetime] = []
         self._request_count = 0
         self._rate_limit_hits = 0
@@ -112,18 +114,30 @@ class HubSpotMockAdapter(ConnectorBase):
     def _poll_live(self, *, cursor: str | None, limit: int) -> list[RawEvent]:
         self._last_poll_at = self.clock()
         events: list[RawEvent] = []
-        for object_type, properties in self._properties.items():
-            try:
-                events.extend(self._fetch_objects(object_type, properties, cursor=cursor, limit=limit))
-            except Exception as exc:
-                self._error_count += 1
-                self._last_error = str(exc)
-                raise
-        self._attach_live_associations(events)
+        pages = self._pages.copy()
+        kinds = tuple(self._properties)
+        next_type = self._next_type
+        try:
+            for _ in kinds:
+                kind = kinds[next_type]
+                next_type = (next_type + 1) % len(kinds)
+                # Worker cursors are event IDs. Provider page tokens are scoped to the object type.
+                initial = cursor if kind == "contacts" and cursor and not cursor.startswith("hs-") else None
+                batch, pages[kind] = self._fetch_objects(kind, self._properties[kind],
+                    cursor=pages.get(kind, initial), limit=limit - len(events))
+                events.extend(batch)
+                if len(events) >= limit:
+                    break
+            self._attach_live_associations(events)
+        except Exception as exc:
+            self._error_count += 1
+            self._last_error = type(exc).__name__
+            raise
+        self._pages, self._next_type = pages, next_type
         self._last_error = None
-        return events[:limit]
+        return events
 
-    def _fetch_objects(self, object_type: str, properties: str, *, cursor: str | None, limit: int) -> list[RawEvent]:
+    def _fetch_objects(self, object_type: str, properties: str, *, cursor: str | None, limit: int) -> tuple[list[RawEvent], str | None]:
         after = cursor
         collected: list[RawEvent] = []
         singular_type = {"contacts": "contact", "deals": "deal", "companies": "company"}[object_type]
@@ -137,7 +151,7 @@ class HubSpotMockAdapter(ConnectorBase):
                     continue
                 object_id = str(item.get("id", ""))
                 collected.append({
-                    "event_id": f"hs-{object_type}-{object_id}",
+                    "event_id": f"hs-{object_type}-{object_id}" + (f":{item['updatedAt']}" if item.get("updatedAt") else ""),
                     "event_type": f"{singular_type}.created",
                     "object_type": singular_type,
                     "object_id": object_id,
@@ -149,7 +163,7 @@ class HubSpotMockAdapter(ConnectorBase):
             after = str(next_page.get("after")) if next_page.get("after") is not None else None
             if not after or not body.get("results"):
                 break
-        return collected
+        return collected, after
 
     def _attach_live_associations(self, events: list[RawEvent]) -> None:
         contacts = [str(item.get("object_id")) for item in events if item.get("object_type") == "contact"]
@@ -171,11 +185,8 @@ class HubSpotMockAdapter(ConnectorBase):
     def _fetch_association_map(self, from_type: str, to_type: str, ids: list[str]) -> dict[str, list[str]]:
         if not ids:
             return {}
-        try:
-            body = self._request_json(f"/crm/v3/associations/{from_type}/{to_type}/batch/read",
-                                      params={"ids": ",".join(ids)})
-        except Exception:
-            return {}
+        body = self._request_json(f"/crm/v3/associations/{from_type}/{to_type}/batch/read",
+                                  body={"inputs": [{"id": item} for item in ids]})
         output: dict[str, list[str]] = {}
         for row in body.get("results", []):
             if not isinstance(row, Mapping):
@@ -190,7 +201,8 @@ class HubSpotMockAdapter(ConnectorBase):
                 output[source_id] = values
         return output
 
-    def _request_json(self, path: str, *, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    def _request_json(self, path: str, *, params: Mapping[str, Any] | None = None,
+                      body: Mapping[str, Any] | None = None) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"}
         for attempt in range(self.max_retries + 1):
             now = self.clock()
@@ -199,8 +211,8 @@ class HubSpotMockAdapter(ConnectorBase):
                 self._rate_limit_hits += 1
                 raise RuntimeError("HubSpot rate limit exhausted")
             self._record_request(now)
-            response = requests.get(f"{self.base_url}{path}", headers=headers,
-                                    params=dict(params or {}), timeout=30)
+            response = requests.request("POST" if body is not None else "GET", f"{self.base_url}{path}",
+                                        headers=headers, params=params, json=body, timeout=30)
             status = int(getattr(response, "status_code", 200))
             if status == 429:
                 self._rate_limit_hits += 1
@@ -210,6 +222,8 @@ class HubSpotMockAdapter(ConnectorBase):
                     retry_after = float(response.headers.get("Retry-After", 0))
                 except (AttributeError, TypeError, ValueError):
                     retry_after = 0.0
+                if not 0 <= retry_after <= 60:
+                    raise RuntimeError("HubSpot rate limit requires a later sync")
                 self.sleep(max(retry_after, min(2.0 ** attempt, 30.0)) + random.uniform(0.0, 0.25))
                 continue
             if status >= 400:

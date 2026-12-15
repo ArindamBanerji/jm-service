@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -8,7 +9,7 @@ import pytest
 
 from jm_hosted.models import Reference, ScoreIn
 from jm_hosted.safety.zdr import canonical_score, compute_commitment, verify_commitment
-from jm_hosted.scoring.oracle import TrustedEvidence
+from jm_hosted.scoring.oracle import EvidenceState, TrustedEvidence
 from tests.p3_helpers import tenant, space, score
 
 
@@ -28,10 +29,10 @@ def test_commitment_deterministic(value: float) -> None:
 def test_commitment_binds_scope_and_input(changed: str) -> None:
     original = compute_commitment("tenant", "space", "request", _input(), 1,
                                   tenant_secret=b"secret", factor_order=["age"])
-    args = {"tenant": "tenant", "space": "space", "request": "request", "key": 1, "factor": 0.5}
-    args[changed] = 0.6 if changed == "factor" else (2 if changed == "key" else "other")
-    modified = compute_commitment(args["tenant"], args["space"], args["request"], _input(args["factor"]),
-                                  args["key"], tenant_secret=b"secret", factor_order=["age"])
+    modified = compute_commitment(
+        "other" if changed == "tenant" else "tenant", "other" if changed == "space" else "space",
+        "other" if changed == "request" else "request", _input(0.6 if changed == "factor" else 0.5),
+        2 if changed == "key" else 1, tenant_secret=b"secret", factor_order=["age"])
     assert original != modified
 
 
@@ -107,13 +108,13 @@ def test_zdr_cross_tenant_denied(db_client) -> None:
 
 
 def _verify(db_client, tid: str, headers: dict[str, str], sid: str, receipt: str,
-            reference_id: str, *, state: str = "success", factors: dict[str, float] | None = None):
+            reference_id: str, *, state: EvidenceState = "success", factors: dict[str, float] | None = None):
     now = datetime.now(timezone.utc)
     evidence_id = str(uuid4())
     db_client.app.state.evidence[(tid, UUID(receipt), evidence_id)] = TrustedEvidence(
         tenant=tid, receipt_id=UUID(receipt), reference_id=reference_id,
         evidence_id=evidence_id, observed_at=now, state=state, successful_action="do" if state == "success" else None)
-    body = {"receipt_id": receipt, "evidence_id": evidence_id, "observed_at": now.isoformat(), "executed_action": "do"}
+    body: dict[str, Any] = {"receipt_id": receipt, "evidence_id": evidence_id, "observed_at": now.isoformat(), "executed_action": "do"}
     if factors is not None:
         body["factors"] = factors
     return db_client.post(f"/v1/spaces/{sid}/verify", headers=headers, json=body)
@@ -177,9 +178,10 @@ def test_zdr_admitted_update_requires_matching_factors(db_client) -> None:
     assert saved["factors"] is None
     from fastapi.testclient import TestClient
     from jm_hosted.main import create_app
-    with TestClient(create_app()) as restarted:
+    fresh_app = create_app()
+    with TestClient(fresh_app) as restarted:
         next_receipt = score(restarted, headers, sid, 0.6)["receipt_id"]
-        next_row = asyncio.run(restarted.app.state.store.decision(tid, next_receipt))
+        next_row = asyncio.run(fresh_app.state.store.decision(tid, next_receipt))
         next_result = _verify(restarted, tid, headers, sid, next_receipt, next_row["reference_id"], factors={"age": 0.6})
         assert next_result.status_code == 200 and next_result.json()["revision"] == 2
         assert next_result.json()["learned"] is True

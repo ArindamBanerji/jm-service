@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, event, select, update
 
@@ -128,6 +129,7 @@ def test_snapshot_excludes_later_equal_and_regressing_writes(
         if "FROM ledger_events" in statement:
             sql.append((statement, parameters))
 
+    assert isinstance(db_client.app, FastAPI)
     async_engine = db_client.app.state.store.engine.sync_engine
     event.listen(async_engine, "before_cursor_execute", capture)
     try:

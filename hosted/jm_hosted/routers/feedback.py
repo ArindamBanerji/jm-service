@@ -7,26 +7,30 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
-from sqlalchemy import Boolean, DateTime, Float, Integer, JSON, String, column, insert, select, table, update
+from sqlalchemy import Boolean, Float, Integer, String, case, column, func, insert, select, table, update
 
+from jm_hosted.db.models import uuid_type, json_type, timestamp
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackStats
 from jm_hosted.feedback.engine import (FeedbackDisabledError, FeedbackEngine, ReceiptContext)
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
 
+from jm_hosted.safety.entity_keys import seal
+from jm_hosted.storage.entity_snapshot import receipt_factors
+
 router = APIRouter()
 
 _feedback_config_meta = table(
-    "feedback_config", column("tenant_id", String), column("space_id", String),
+    "feedback_config", column("tenant_id", uuid_type), column("space_id", uuid_type),
     column("implicit_weight", Float), column("explicit_weight", Float),
     column("min_feedback_before_update", Integer), column("enabled", Boolean),
-    column("updated_at", DateTime))
+    column("updated_at", timestamp))
 _feedback_events_meta = table(
-    "feedback_events", column("id", String), column("tenant_id", String), column("space_id", String),
-    column("receipt_id", String), column("feedback_type", String), column("preferred_action", String),
-    column("rejected_action", String), column("weight", Float), column("context", JSON),
-    column("applied", Boolean), column("created_at", DateTime))
+    "feedback_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
+    column("receipt_id", uuid_type), column("feedback_type", String), column("preferred_action", String),
+    column("rejected_action", String), column("weight", Float), column("context", json_type),
+    column("applied", Boolean), column("created_at", timestamp))
 feedback_config = _feedback_config_meta
 feedback_events = _feedback_events_meta
 
@@ -84,7 +88,7 @@ async def _db_context(request: Request, tenant: str, space_id: UUID, receipt_id:
     if space_row is None:
         raise HTTPException(404, "Space not found")
     config = SpaceCreate.model_validate(space_row["config"])
-    factors = row.get("factors")
+    factors = receipt_factors(row.get("factors"), tenant, str(receipt_id))
     if factors is None:
         raise HTTPException(403, "Feedback learning is unavailable for ZDR receipts")
     ranked = tuple(item["action"] for item in row["score_response"].get("ranked", []))
@@ -123,31 +127,39 @@ async def _gate_status(request: Request, context: ReceiptContext) -> str:
 
 
 async def _db_config(request: Request, tenant: str, space_id: UUID) -> FeedbackConfig:
-    row = request.app.state.feedback_config_cache.get((tenant, space_id))
-    if row is not None:
-        return row
     async with request.app.state.store.sessions() as session:
         result = (await session.execute(select(feedback_config).where(
             feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)))).mappings().first()
     config = (FeedbackConfig.model_validate({key: result[key] for key in (
         "implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled")})
               if result is not None else FeedbackConfig())
-    request.app.state.feedback_config_cache[(tenant, space_id)] = config
     return config
 
 
-async def _save_db_config(request: Request, tenant: str, space_id: UUID, config: FeedbackConfig) -> None:
-    async with request.app.state.store.sessions.begin() as session:
-        existing = (await session.execute(select(feedback_config.c.tenant_id).where(
-            feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)))).first()
-        values = {"tenant_id": tenant, "space_id": str(space_id), **config.model_dump()}
+async def _save_db_config(request: Request, tenant: str, space_id: UUID,
+                          patch: FeedbackConfigPatch) -> FeedbackConfig:
+    from jm_hosted.db.models import spaces
+
+    async with request.app.state.store.space_write(tenant) as session:
+        space = await session.scalar(select(spaces.c.id).where(
+            spaces.c.id == str(space_id), spaces.c.tenant_id == tenant,
+            spaces.c.deleted_at.is_(None)).with_for_update())
+        if space is None:
+            raise HTTPException(404, "Space not found")
+        scope = (feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id))
+        existing = (await session.execute(select(feedback_config).where(*scope))).mappings().first()
+        values = FeedbackConfig().model_dump()
+        if existing is not None:
+            values.update({key: existing[key] for key in values})
+        values.update(patch.model_dump(exclude_none=True))
+        config = FeedbackConfig.model_validate(values)
         if existing is None:
-            await session.execute(insert(feedback_config).values(**values))
+            await session.execute(insert(feedback_config).values(
+                tenant_id=tenant, space_id=str(space_id), **config.model_dump()))
         else:
-            await session.execute(update(feedback_config).where(
-                feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)).values(
-                    **{key: value for key, value in config.model_dump().items()}))
-    request.app.state.feedback_config_cache[(tenant, space_id)] = config
+            await session.execute(update(feedback_config).where(*scope).values(
+                updated_at=datetime.now(timezone.utc), **config.model_dump()))
+    return config
 
 
 async def _persist_db_event(request: Request, tenant: str, space_id: UUID, context: ReceiptContext,
@@ -160,7 +172,7 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
             id=str(event_id), tenant_id=tenant, space_id=str(space_id), receipt_id=str(context.receipt_id),
             feedback_type=event.feedback_type, preferred_action=event.preferred_action,
             rejected_action=event.rejected_action, weight=event.weight,
-            context=event.context or {}, applied=bool(result.get("applied")),
+            context=seal(event.context or {}, tenant, f"feedback.context:{event_id}"), applied=bool(result.get("applied")),
             created_at=event.created_at or datetime.now(timezone.utc)))
 
 
@@ -214,8 +226,19 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
 @router.get("/spaces/{space_id}/feedback/stats", response_model=FeedbackStats)
 async def feedback_stats(space_id: UUID, request: Request,
                          tenant: str = Depends(tenant_id)) -> FeedbackStats:
-    _space_config(request, tenant, space_id) if request.app.state.store is None else None
-    return _engine(request).stats(tenant, space_id)
+    if request.app.state.store is None:
+        _space_config(request, tenant, space_id)
+        return _engine(request).stats(tenant, space_id)
+    if await request.app.state.store.space(tenant, str(space_id)) is None:
+        raise HTTPException(404, "Space not found")
+    events = feedback_events.c
+    async with request.app.state.store.sessions() as session:
+        total, explicit, applied, last = (await session.execute(select(
+            func.count(), func.count(case((events.feedback_type == "explicit_correction", 1))),
+            func.count(case((events.applied.is_(True), 1))), func.max(events.created_at)
+        ).where(events.tenant_id == tenant, events.space_id == str(space_id)))).one()
+    return FeedbackStats(total_events=total, explicit_count=explicit, implicit_count=total - explicit,
+                         preference_updates_applied=applied, last_feedback_at=last)
 
 
 @router.put("/spaces/{space_id}/feedback/config", response_model=FeedbackConfig)
@@ -224,15 +247,12 @@ async def update_feedback_config(space_id: UUID, payload: FeedbackConfigPatch, r
     require_role(request, {"owner"})
     if request.app.state.store is None:
         _space_config(request, tenant, space_id)
-    current = _engine(request).config(tenant, space_id)
-    if request.app.state.store is not None:
-        current = await _db_config(request, tenant, space_id)
-    values = current.model_dump()
-    values.update({key: value for key, value in payload.model_dump(exclude_none=True).items()})
-    config = FeedbackConfig.model_validate(values)
+        values = _engine(request).config(tenant, space_id).model_dump()
+        values.update(payload.model_dump(exclude_none=True))
+        config = FeedbackConfig.model_validate(values)
+    else:
+        config = await _save_db_config(request, tenant, space_id, payload)
     _engine(request).set_config(tenant, space_id, config)
-    if request.app.state.store is not None:
-        await _save_db_config(request, tenant, space_id, config)
     return config
 
 

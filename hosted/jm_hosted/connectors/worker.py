@@ -83,6 +83,9 @@ class ConnectorWorker:
     def run_once(self, *, cursor: str | None = None, limit: int | None = None) -> WorkerStats:
         effective_limit = self.batch_size if limit is None else limit
         batch = self.connector.poll(cursor=cursor if cursor is not None else self.cursor, limit=effective_limit)
+        return self.finish_poll(batch)
+
+    def finish_poll(self, batch: list[RawEvent]) -> WorkerStats:
         self.last_synced_at = datetime.now(timezone.utc)
         self.process_batch(batch)
         if batch:
@@ -124,8 +127,10 @@ class ConnectorWorker:
                     self.stats.processed += 1
                 except Exception as exc:  # one malformed provider event must not stop a batch
                     self.stats.errors += 1
-                    self.stats.error_messages.append(f"{event_id}: {exc}")
-                    logger.warning("connector event skipped: %s", event_id, exc_info=True)
+                    kind = type(exc).__name__
+                    self.stats.error_messages.append(kind)
+                    del self.stats.error_messages[:-100]
+                    logger.warning("Connector event skipped (%s)", kind)
         finally:
             self.last_batch_metrics = self.resolver.end_batch()
         return self.stats

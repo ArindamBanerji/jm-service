@@ -31,7 +31,9 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
-from jm_hosted.storage.entity_snapshot import EntitySnapshot, load_db_snapshot, open_snapshot, seal_snapshot
+from jm_hosted.storage.entity_snapshot import (
+    EntitySnapshot, load_db_snapshot, open_snapshot, receipt_factors, seal_receipt_factors, seal_snapshot,
+)
 from jm_hosted.scoring.epochs import active_epoch as get_active_epoch
 from jm_hosted.storage.entity_hooks import create_final_hook
 
@@ -115,7 +117,8 @@ def _score_pair(row: Any, config: SpaceCreate, tenant: str, secret: bytes,
 
 def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
     snapshot = open_snapshot(row.get("entity_snapshot"), tenant) if tenant is not None else None
-    factors = tuple(snapshot.get("factor_vector", ())) if snapshot is not None else tuple(row["factors"] or ())
+    factors = tuple(snapshot.get("factor_vector", ())) if snapshot is not None else tuple(
+        receipt_factors(row["factors"], str(row["tenant_id"]), str(row["receipt_id"])) or ())
     return OracleDecision(tenant=row["tenant_id"], space_id=UUID(row["space_id"]),
                           receipt_id=UUID(row["receipt_id"]), reference_id=row["reference_id"],
                           scored_at=row["scored_at"].replace(tzinfo=timezone.utc) if row["scored_at"].tzinfo is None else row["scored_at"],
@@ -348,11 +351,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             raise HTTPException(402, "Account past due")
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"
                                else sqlite_insert(decisions))
+        stored_factors = (null() if zdr else seal_receipt_factors(factors.tolist(), tenant, str(receipt))
+                          if entity_snapshot is not None else factors.tolist())
         inserted = (await session.execute(decision_insert.values(
             receipt_id=receipt, space_id=str(space_id), tenant_id=tenant,
             request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
-            category=payload.category, factors=null() if zdr else factors.tolist(), tenant_zdr=zdr,
+            category=payload.category, factors=stored_factors, tenant_zdr=zdr,
             entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
             agent_id=str(payload.agent_id) if payload.agent_id is not None else None,
             partition_agent_id=claimed if actor else None,
@@ -514,7 +519,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                     raise HTTPException(409, "Factor commitment mismatch")
                 factors = vector(config, payload.factors)
             else:
-                factors = np.asarray(row["factors"], dtype=np.float64)
+                factors = np.asarray(decision.factors, dtype=np.float64)
             scorer = agent_scorer if partition_row else _scorer(space, tenant, _checkpoint_secret(settings, space))
             scorer.update(factors, category_index=config.categories.index(decision.category),
                           action_index=config.actions.index(decision.recommended_action),

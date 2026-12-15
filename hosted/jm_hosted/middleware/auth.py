@@ -24,6 +24,9 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     root_path = request.scope.get("root_path", "").rstrip("/")
     if root_path and route_path.startswith(root_path + "/"):
         route_path = route_path[len(root_path):]
+    if request.method in {"GET", "HEAD"} and re.fullmatch(
+            r"/jm/dashboard(?:/?|/index\.html|/assets/[A-Za-z0-9_-]+\.(?:css|js))", request.scope["path"]):
+        return None
     public_limits = {"/v1/auth/register": 10, "/v1/auth/recover": 5,
                      "/v1/auth/recover/confirm": 5}
     maximum = public_limits.get(route_path)
@@ -78,6 +81,7 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
         if not allowed:
             return JSONResponse({"detail": "Request IP not in tenant allowlist"}, status_code=403)
     plan = snapshot.plan
+    request.state.zdr = snapshot.zdr
     request.state.plan = plan
     request.state.account_status = snapshot.account_status
     maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)

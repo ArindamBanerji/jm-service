@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import os
 import random
@@ -31,6 +32,13 @@ class SlackChannelNotFound(SlackConnectorError):
     """A configured channel no longer exists or is inaccessible."""
 
 
+@dataclass(frozen=True)
+class _ChannelPosition:
+    oldest: str | None = None
+    page: str | None = None
+    newest: str | None = None
+
+
 class SlackConnector(ConnectorBase):
     """Poll and normalize Slack messages without importing the Slack SDK."""
 
@@ -52,7 +60,7 @@ class SlackConnector(ConnectorBase):
         if requested_mode not in {"mock", "live"}:
             raise ValueError("mode must be 'mock' or 'live'")
         self.mode = "live" if requested_mode == "live" and token else "mock"
-        self.bot_token = token
+        self.bot_token = token if self.mode == "live" else ""
         configured_channels = channels if channels is not None else settings.get("channels")
         if configured_channels is None:
             configured_channels = settings.get("SLACK_CHANNELS") or os.environ.get("SLACK_CHANNELS", "")
@@ -68,6 +76,8 @@ class SlackConnector(ConnectorBase):
         self._last_poll_at: datetime | None = None
         self._last_error: str | None = None
         self._last_cursor: str | None = None
+        self._positions: dict[str, _ChannelPosition] = {}
+        self._next_channel = 0
 
     def poll(self, *, cursor: str | None = None, limit: int = 100) -> list[RawEvent]:
         if limit < 1:
@@ -92,42 +102,53 @@ class SlackConnector(ConnectorBase):
     def _poll_mock(self, *, cursor: str | None, limit: int) -> list[RawEvent]:
         selected = [item for item in self._fixtures if self._channel_selected(item)]
         start = self._cursor_index(selected, cursor)
-        return [dict(item) for item in selected[start:start + limit] if not self._is_deleted(item)]
+        return [dict(item) for item in selected[start:] if not self._is_deleted(item)][:limit]
 
     def _poll_live(self, *, cursor: str | None, limit: int) -> list[RawEvent]:
         if not self.channels:
             return []
         collected: list[RawEvent] = []
-        for channel in self.channels:
+        positions = self._positions.copy()
+        next_channel = self._next_channel
+        for _ in self.channels:
+            channel = self.channels[next_channel]
+            next_channel = (next_channel + 1) % len(self.channels)
+            # Legacy cursors identify one channel. A global timestamp can skip another channel's backlog.
+            default = _ChannelPosition(self._cursor_timestamp(cursor)
+                                       if cursor and cursor.startswith(f"slack:{channel}:") else None)
             try:
-                collected.extend(self._fetch_channel(channel, cursor=cursor, limit=limit - len(collected)))
+                rows, positions[channel] = self._fetch_channel(
+                    channel, position=positions.get(channel, default), limit=limit - len(collected))
+                collected.extend(rows)
             except SlackChannelNotFound as exc:
                 self._error_count += 1
                 self._last_error = str(exc)
                 continue
             if len(collected) >= limit:
                 break
+        self._positions = positions
+        self._next_channel = next_channel
         collected.sort(key=lambda item: self._timestamp_value(item.get("ts")))
         return collected[:limit]
 
-    def _fetch_channel(self, channel: str, *, cursor: str | None, limit: int) -> list[RawEvent]:
-        if limit < 1:
-            return []
-        page_cursor: str | None = None
-        oldest = self._cursor_timestamp(cursor)
+    def _fetch_channel(self, channel: str, *, position: _ChannelPosition,
+                       limit: int) -> tuple[list[RawEvent], _ChannelPosition]:
+        page_cursor, oldest, newest = position.page, position.oldest, position.newest
         collected: list[RawEvent] = []
         seen: set[str] = set()
-        while len(collected) < limit:
+        for _ in range(10):  # Also bound pages containing only filtered events.
             params: dict[str, Any] = {"channel": channel, "limit": min(200, limit - len(collected))}
             if page_cursor:
                 params["cursor"] = page_cursor
-            elif oldest is not None:
+            if oldest is not None:
                 params["oldest"], params["inclusive"] = oldest, False
             payload = self._request_json("/conversations.history", params=params)
             messages = payload.get("messages") or []
             if not isinstance(messages, list):
                 raise SlackConnectorError("Slack history response had invalid messages")
             for message in messages:
+                if isinstance(message, Mapping) and self._timestamp_value(message.get("ts")) > self._timestamp_value(newest):
+                    newest = str(message["ts"])
                 if not isinstance(message, Mapping) or self._is_deleted(message):
                     if isinstance(message, Mapping) and self._is_deleted(message):
                         self._deleted_count += 1
@@ -144,9 +165,11 @@ class SlackConnector(ConnectorBase):
                         break
             next_cursor = payload.get("response_metadata", {}).get("next_cursor", "")
             page_cursor = str(next_cursor) if next_cursor else None
-            if not page_cursor or not messages:
+            if not page_cursor:
+                return collected, _ChannelPosition(newest or oldest)
+            if len(collected) >= limit:
                 break
-        return collected
+        return collected, _ChannelPosition(oldest, page_cursor, newest)
 
     def _request_json(self, path: str, *, params: Mapping[str, Any]) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self.bot_token}", "Accept": "application/json"}
@@ -159,7 +182,10 @@ class SlackConnector(ConnectorBase):
                 self._rate_limit_hits += 1
                 if attempt >= self.max_retries:
                     raise SlackConnectorError("Slack API rate limit after retries")
-                self.sleep(self._retry_after(response) + random.uniform(0.0, 0.25))
+                wait = self._retry_after(response)
+                if not 0 <= wait <= 60:
+                    raise SlackConnectorError("Slack rate limit requires a later sync")
+                self.sleep(wait + random.uniform(0.0, 0.25))
                 continue
             if status in {401, 403}:
                 raise SlackAuthError("Slack bot token expired or unauthorized")
@@ -179,7 +205,7 @@ class SlackConnector(ConnectorBase):
                     raise SlackAuthError(error)
                 if error in {"channel_not_found", "is_archived", "not_in_channel"}:
                     raise SlackChannelNotFound(error)
-                raise SlackConnectorError(error)
+                raise SlackConnectorError("Slack provider rejected the history request")
             return body
         raise SlackConnectorError("Slack request exhausted retries")
 
