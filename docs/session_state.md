@@ -4746,3 +4746,17 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Migrations: none.
 - Verification: mypy passed with no issues for all 5 changed Python source/test files; `git diff --check` passed. No live Google API calls were made.
 - Line-by-line review: reviewed every line in the new connector, fixture, router additions, registry change, tests and this session entry. Pre-existing untracked `experiments/je-demo/` and `hosted/jm_hosted/connectors/slack_fixtures.py` were preserved and excluded from the scoped commit.
+
+## JM-V3.3-01b — Slack connector, mock mode and router
+
+- Date: 2026-12-15
+- Status: PASS
+- Pre-check: required docs and the v3.3 ingestion sections were reviewed. The explicit HubSpot/live baseline passed `29 passed`; the correctly scoped hosted connector/worker baseline passed `35 passed`. An initial repository-root worker selector produced seven unrelated Alembic fixture setup errors because those fixtures require `hosted` as the working directory; the rerun from `hosted` passed.
+- Findings fixed: added a deterministic seed-42 fixture with 15 messages, four team-member entities, two channels, threaded replies and reactions; added mock/live Slack polling, channel filtering, cursor pagination, timestamp normalization, keyword classification, entity hints, factors and health metrics; added Retry-After handling and typed expired-token/channel-not-found/deleted-message behavior; added tenant-keyed Slack sync/status routes.
+- Decisions: the task's Tier 3 `50 requests/minute` limit is used, while the design text's older Tier 2 `20 requests/minute` value is treated as superseded for this scoped implementation. Bot tokens are accepted from connector config, constructor arguments or `SLACK_BOT_TOKEN`; no live Slack calls were made. Existing connector registry and main/combined router mounting were already present and were preserved.
+- Tests: new Slack suite `17 passed`; combined Slack, HubSpot/live and worker-resilience regression suite `52 passed`.
+- Mypy: clean for `slack.py`, `slack_fixtures.py`, connector package exports, connector router and `test_slack_connector.py` (`5 source files`).
+- Files created: `hosted/jm_hosted/connectors/slack.py`, `hosted/jm_hosted/connectors/slack_fixtures.py`, `hosted/tests/test_slack_connector.py`.
+- Files modified: `hosted/jm_hosted/routers/connectors.py`, `docs/session_state.md`.
+- Migrations: none.
+- Line-by-line review: reviewed connector construction, mock/live poll paths, API error translation, pagination and cursor behavior, classification precedence, factor/entity-hint extraction, health counters, router worker isolation and all 17 tests. `compileall` and `git diff --check` passed. Unrelated pre-existing `experiments/je-demo/` work was preserved and excluded from the task commit.

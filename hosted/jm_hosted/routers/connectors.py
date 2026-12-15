@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from jm_hosted.auth import tenant_id
 from jm_hosted.connectors.google_calendar import GoogleCalendarConnector
 from jm_hosted.connectors.hubspot import HubSpotMockAdapter
+from jm_hosted.connectors.slack import SlackConnector
 from jm_hosted.connectors.worker import ConnectorWorker
 
 router = APIRouter()
@@ -25,7 +26,8 @@ def _worker(request: Request, tenant: str, provider: str = "hubspot") -> Connect
     key = tenant if provider == "hubspot" else f"{tenant}:{provider}"
     worker = workers.get(key)
     if worker is None:
-        connector = HubSpotMockAdapter() if provider == "hubspot" else GoogleCalendarConnector()
+        connector = (HubSpotMockAdapter() if provider == "hubspot" else
+                     GoogleCalendarConnector() if provider == "google_calendar" else SlackConnector())
         worker = ConnectorWorker(connector, tenant_id=tenant)
         workers[key] = worker
     return worker
@@ -46,6 +48,23 @@ async def hubspot_status(request: Request, tenant: str = Depends(tenant_id)) -> 
     return {"tenant_id": tenant, "last_sync": health.get("last_synced_at"),
             "event_count": health.get("worker_processed", 0), "error_count": health.get("worker_errors", 0),
             "rate_limit_remaining": health.get("rate_limit_remaining", 0), "health": health}
+
+
+@router.post("/connectors/slack/sync")
+async def sync_slack(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    worker = _worker(request, tenant, "slack")
+    worker.run_once()
+    return {"tenant_id": tenant, "status": worker.health(), "processed": worker.stats.processed,
+            "errors": worker.stats.errors, "skipped_duplicates": worker.stats.skipped_duplicates}
+
+
+@router.get("/connectors/slack/status")
+async def slack_status(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    worker = _worker(request, tenant, "slack")
+    health = worker.health()
+    return {"tenant_id": tenant, "last_sync": health.get("last_synced_at"),
+            "message_count": health.get("message_count", worker.stats.processed),
+            "error_count": health.get("worker_errors", 0), "health": health}
 
 
 @router.post("/connectors/google_calendar/sync")
