@@ -4731,3 +4731,18 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Verification: `git diff --check` passed. A structural check confirmed the new §2, accelerated protocol, and §3 headings remain ordered and the mandatory targeted-first wording is present. No pytest run was needed because only prompt documentation changed.
 - Files modified: `docs/codex_prompt_guidelines.md`, `docs/session_state.md`.
 - Line-by-line review: reviewed the replacement section and its interaction with the existing accelerated baseline and final verification instructions.
+
+## JM-V3.3-01a — Google Calendar connector, mock mode and router
+
+- Date: 2026-12-15
+- Status: PASS
+- Pre-check: required session/design guidance and connector modules were reviewed. The targeted hosted baseline passed from the `hosted` directory: `24 passed, 48 warnings`.
+- Findings fixed: the first combined run exposed a missing mock in the live-pagination test, which would have attempted a real Google request; the test now uses a local fixture. Mypy also identified a lambda return-type issue in that test; it was replaced with a typed helper.
+- Decisions: mock mode is selected when `GOOGLE_CALENDAR_CREDENTIALS` is absent; the ten-event fixture is deterministic and covers all four meeting states and three recurring partners. Refresh tokens are encrypted into `refresh_token_ciphertext`; plaintext is never retained in `connector_config`. Live sync uses `pageToken` and `syncToken`, retries access-token refresh and transient quota responses, and resets an expired sync token for a full resync. Provider-qualified worker keys keep existing HubSpot worker state compatible.
+- Root: not run (hosted connector change).
+- Hosted: targeted connector/worker suite passed `48 passed, 96 warnings`; the new Google Calendar file alone passed `13 passed, 26 warnings`.
+- Files modified: `hosted/jm_hosted/connectors/__init__.py`, `hosted/jm_hosted/routers/connectors.py`, `docs/session_state.md`.
+- Files created: `hosted/jm_hosted/connectors/google_calendar.py`, `hosted/jm_hosted/connectors/google_calendar_fixtures.py`, `hosted/tests/test_google_calendar_connector.py`.
+- Migrations: none.
+- Verification: mypy passed with no issues for all 5 changed Python source/test files; `git diff --check` passed. No live Google API calls were made.
+- Line-by-line review: reviewed every line in the new connector, fixture, router additions, registry change, tests and this session entry. Pre-existing untracked `experiments/je-demo/` and `hosted/jm_hosted/connectors/slack_fixtures.py` were preserved and excluded from the scoped commit.

@@ -6,8 +6,17 @@ small :class:`ConnectorBase` contract.
 """
 
 from .base import ConnectorBase
+from .google_calendar import GoogleCalendarConnector
 from .hubspot import HubSpotLiveAdapter, HubSpotMockAdapter
 from .resolution import ResolutionPipeline
+from .slack import SlackConnector
 from .worker import ConnectorWorker
 
-__all__ = ["ConnectorBase", "HubSpotLiveAdapter", "HubSpotMockAdapter", "ResolutionPipeline", "ConnectorWorker"]
+CONNECTOR_REGISTRY = {
+    "hubspot": HubSpotMockAdapter,
+    "google_calendar": GoogleCalendarConnector,
+    "slack": SlackConnector,
+}
+
+__all__ = ["CONNECTOR_REGISTRY", "ConnectorBase", "GoogleCalendarConnector",
+           "HubSpotLiveAdapter", "HubSpotMockAdapter", "ResolutionPipeline", "SlackConnector", "ConnectorWorker"]

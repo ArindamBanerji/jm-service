@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
 from jm_hosted.auth import tenant_id
+from jm_hosted.connectors.google_calendar import GoogleCalendarConnector
 from jm_hosted.connectors.hubspot import HubSpotMockAdapter
 from jm_hosted.connectors.worker import ConnectorWorker
 
@@ -19,12 +20,14 @@ class CandidateDecision(BaseModel):
     decision: Literal["accept", "reject"]
 
 
-def _worker(request: Request, tenant: str) -> ConnectorWorker:
+def _worker(request: Request, tenant: str, provider: str = "hubspot") -> ConnectorWorker:
     workers: dict[str, ConnectorWorker] = request.app.state.connector_workers
-    worker = workers.get(tenant)
+    key = tenant if provider == "hubspot" else f"{tenant}:{provider}"
+    worker = workers.get(key)
     if worker is None:
-        worker = ConnectorWorker(HubSpotMockAdapter(), tenant_id=tenant)
-        workers[tenant] = worker
+        connector = HubSpotMockAdapter() if provider == "hubspot" else GoogleCalendarConnector()
+        worker = ConnectorWorker(connector, tenant_id=tenant)
+        workers[key] = worker
     return worker
 
 
@@ -39,6 +42,23 @@ async def sync_hubspot(request: Request, tenant: str = Depends(tenant_id)) -> di
 @router.get("/connectors/hubspot/status")
 async def hubspot_status(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     worker = _worker(request, tenant)
+    health = worker.health()
+    return {"tenant_id": tenant, "last_sync": health.get("last_synced_at"),
+            "event_count": health.get("worker_processed", 0), "error_count": health.get("worker_errors", 0),
+            "rate_limit_remaining": health.get("rate_limit_remaining", 0), "health": health}
+
+
+@router.post("/connectors/google_calendar/sync")
+async def sync_google_calendar(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    worker = _worker(request, tenant, "google_calendar")
+    worker.run_once()
+    return {"tenant_id": tenant, "status": worker.health(), "processed": worker.stats.processed,
+            "errors": worker.stats.errors, "skipped_duplicates": worker.stats.skipped_duplicates}
+
+
+@router.get("/connectors/google_calendar/status")
+async def google_calendar_status(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    worker = _worker(request, tenant, "google_calendar")
     health = worker.health()
     return {"tenant_id": tenant, "last_sync": health.get("last_synced_at"),
             "event_count": health.get("worker_processed", 0), "error_count": health.get("worker_errors", 0),
