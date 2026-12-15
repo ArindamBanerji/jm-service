@@ -68,6 +68,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_epochs = EpochRegistry()
     app.state.entity_hooks = {}
     app.state.connector_workers = {}
+    app.state.dream_schedulers = {}
+    app.state.dream_patterns = {}
+    app.state.dream_gate_status = {}
     from jm_hosted.feedback.engine import FeedbackEngine
     app.state.feedback_engine = FeedbackEngine()
     app.state.feedback_config_cache = {}

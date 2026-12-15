@@ -31,6 +31,23 @@ from jm_hosted.safety.hook_keys import configured_keys, unwrap
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.webhook_destination import public_destination
 
+_REGISTERED_DREAM_SCHEDULERS: dict[str, Any] = {}
+
+
+def register_dream_scheduler(tenant_id: str, scheduler: Any) -> None:
+    """Expose API-process connector schedulers to the periodic worker seam."""
+    _REGISTERED_DREAM_SCHEDULERS[str(tenant_id)] = scheduler
+
+
+async def connector_dream_tick() -> int:
+    """Run due connector enrichment before the durable Dream pass."""
+    processed = 0
+    for scheduler in tuple(_REGISTERED_DREAM_SCHEDULERS.values()):
+        result = scheduler.run_if_due()
+        if result is not None:
+            processed += int(result.get("events_processed", 0))
+    return processed
+
 
 async def prune_rate_windows(store: PostgresStore, now: datetime, *, max_batches: int = 16) -> None:
     # Bound the transaction, and allow a polling worker to catch up with many
@@ -335,6 +352,7 @@ async def main() -> None:
             engine = getattr(store, "engine", None)
             dialect_name = getattr(getattr(engine, "dialect", None), "name", None)
             if isinstance(dialect_name, str) and os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
+                await connector_dream_tick()
                 await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
         if not sending:
             engine = getattr(store, "engine", None)
@@ -342,7 +360,10 @@ async def main() -> None:
             if isinstance(dialect_name, str) and os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
                 async with asyncio.TaskGroup() as group:
                     group.create_task(_poll(lambda: run_once(store, gateway), 60))
-                    group.create_task(_poll(lambda: dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker")), 15))
+                    async def dream_phase() -> None:
+                        await connector_dream_tick()
+                        await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
+                    group.create_task(_poll(dream_phase, 15))
             else:
                 await _poll(tick, 60)
             return
@@ -355,7 +376,10 @@ async def main() -> None:
                 for _ in range(4):
                     group.create_task(_poll(lambda: deliver_due(store, client=client), 1))
                 if os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
-                    group.create_task(_poll(lambda: dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker")), 15))
+                    async def dream_phase() -> None:
+                        await connector_dream_tick()
+                        await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
+                    group.create_task(_poll(dream_phase, 15))
     finally:
         await store.close()
 

@@ -4774,3 +4774,19 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Files modified: `hosted/jm_hosted/routers/connectors.py`, `docs/session_state.md`.
 - Migrations: none.
 - Line-by-line review: reviewed connector construction, mock/live poll paths, API error translation, pagination and cursor behavior, classification precedence, factor/entity-hint extraction, health counters, router worker isolation and all 17 tests. `compileall` and `git diff --check` passed. Unrelated pre-existing `experiments/je-demo/` work was preserved and excluded from the task commit.
+
+## JM-V3.3-02 — Dream enrichment, cross-entity patterns and scheduler
+
+- Date: 2026-12-15
+- Status: PASS
+- Pre-check: required session/design guidance and the worker, connector, entity, importance and entity-router modules were reviewed. The targeted hosted baseline passed `64 passed, 128 warnings` across worker, connector and entity modules.
+- Findings fixed: added bounded/idempotent connector-event enrichment with fuzzy/email resolution, pending candidates, factor timelines and implicit outcomes; added co-occurrence and independent-stream temporal-correlation links with evidence strength; added tenant-scoped 50-event/one-hour scheduling and status counters; added Dream status, admin-only trigger and patterns endpoints; added connector-worker event queue acknowledgement; wired due connector Dream work into the hosted periodic worker phase before the durable Dream pass. Initial new tests caught same-event evidence being classified as both pattern types and omitted gate-skip status; both were corrected.
+- Decisions: enrichment is an in-memory projection over already-admitted normalized events, preserving the existing durable entity Dream tables and requiring no migration. Co-occurrence and temporal links remain distinct; temporal correlation ignores pairs already supported by shared-event evidence. A closed conservation gate leaves queued events unconsumed. Existing connector worker keys and resolver behavior remain unchanged.
+- Root: not run (hosted-only change).
+- Hosted: final targeted regression passed `81 passed, 162 warnings`; the dedicated Dream suite passed `17 passed, 34 warnings`.
+- Files modified: `hosted/jm_hosted/connectors/worker.py`, `hosted/jm_hosted/main.py`, `hosted/jm_hosted/routers/connectors.py`, `hosted/jm_hosted/worker.py`, `docs/session_state.md`.
+- Files created: `hosted/jm_hosted/dream/__init__.py`, `hosted/jm_hosted/dream/enrichment.py`, `hosted/jm_hosted/dream/scheduler.py`, `hosted/tests/test_dream_enrichment.py`.
+- Migrations: none.
+- Mypy: clean for all 8 changed Python source/test files.
+- Verification: `git diff --check` passed; no external connector calls were made. Pre-existing untracked `experiments/je-demo/hf/` work was preserved and excluded from the scoped commit.
+- Line-by-line review: reviewed every changed function and test, including queue acknowledgement, gate handling, event identity, fuzzy matching, candidate thresholds, timeline/outcome writes, pattern deduplication, scheduler trigger boundaries, router tenant isolation, role checks and worker task ordering.

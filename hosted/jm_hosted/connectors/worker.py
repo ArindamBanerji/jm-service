@@ -11,7 +11,7 @@ import os
 import time
 from typing import Any
 
-from .base import ConnectorBase, RawEvent
+from .base import ConnectorBase, NormalizedEvent, RawEvent
 from .resolution import ResolutionPipeline, ResolutionResult
 
 logger = logging.getLogger(__name__)
@@ -74,6 +74,7 @@ class ConnectorWorker:
         self.store = store or InMemoryEntityStore()
         self.apply_entity = apply_entity
         self.seen_event_ids: set[str] = set()
+        self.event_queue: list[NormalizedEvent] = []
         self.cursor: str | None = None
         self.last_synced_at: datetime | None = None
         self.last_batch_metrics: dict[str, float | int] = {}
@@ -118,6 +119,7 @@ class ConnectorWorker:
                     normalized = self.connector.normalize(raw_event)
                     result = self.resolver.resolve(normalized)
                     self._persist(normalized, result, event_id)
+                    self.event_queue.append(dict(normalized))
                     self.seen_event_ids.add(event_id)
                     self.stats.processed += 1
                 except Exception as exc:  # one malformed provider event must not stop a batch
@@ -127,6 +129,18 @@ class ConnectorWorker:
         finally:
             self.last_batch_metrics = self.resolver.end_batch()
         return self.stats
+
+    def pending_events(self, limit: int = 100) -> list[NormalizedEvent]:
+        """Return normalized events awaiting the tenant's Dream cycle."""
+        return [dict(event) for event in self.event_queue[:max(0, limit)]]
+
+    def ack_events(self, event_ids: Iterable[str]) -> int:
+        """Acknowledge only events successfully processed by Dream."""
+        acknowledged = {str(event_id) for event_id in event_ids}
+        before = len(self.event_queue)
+        self.event_queue = [event for event in self.event_queue
+                            if self._event_id(event) not in acknowledged]
+        return before - len(self.event_queue)
 
     def _persist(self, normalized: Mapping[str, Any], result: ResolutionResult, event_id: str) -> None:
         entity = self.resolver.entities[result.entity_id]
