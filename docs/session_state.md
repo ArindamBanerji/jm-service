@@ -4722,3 +4722,12 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 **Release scope.** JS and CSS total 83,228 bytes gzipped. HTML plus everything under assets/ totals 134,017 bytes gzipped. The entire deployment including downloadable evidence totals 1,627,913 bytes on disk or 1,280,041 bytes when each file is gzipped. The 500 KB budget was applied to the application. JM integration used SDK doubles and local adapter tests. An authenticated remote JM session and HF deployment were outside this verification. No migrations.
 
 **Exit verification and review.** Root 800 passed, one load test deselected, zero reruns. Hosted 683 passed, four skipped, zero reruns. The isolated load test passed with 357.3 ms scoring p95 across 25 successful batches and 1,065/1,065 assertions. Reviewed the source and test changes and the final deployment inventory. Verified each release checksum, checked the downloadable payloads against their sources and verified the final bundle with both Playwright suites.
+
+## Prompt-guidelines targeted-first baseline update
+
+- Date: 2026-12-15
+- Status: PASS (documentation-only)
+- Finding fixed: §2 instructed every prompt to run the full root and hosted suites before implementation. Replaced it with a targeted-first protocol that requires only tests covering changed modules, excludes the isolated load test, permits static validation for documentation-only changes, and reserves full suites for final EXIT verification.
+- Verification: `git diff --check` passed. A structural check confirmed the new §2, accelerated protocol, and §3 headings remain ordered and the mandatory targeted-first wording is present. No pytest run was needed because only prompt documentation changed.
+- Files modified: `docs/codex_prompt_guidelines.md`, `docs/session_state.md`.
+- Line-by-line review: reviewed the replacement section and its interaction with the existing accelerated baseline and final verification instructions.

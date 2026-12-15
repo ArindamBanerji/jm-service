@@ -31,27 +31,39 @@ these sections in the prompt.
 
 ---
 
-## 2. Baselines
+## 2. Baselines (Targeted-First Protocol)
 
-Run before any changes. Use approximate thresholds, not exact counts:
+NEVER run the full test suite as a pre-implementation baseline.
+The root and hosted suites are large, so running both before any code change
+wastes time and obscures failures in unrelated modules.
+
+### Pre-implementation baseline (MANDATORY)
+
+Identify the test files that cover the modules you will change. Run ONLY
+those files, with the mandatory load-test exclusion:
 
 ```
-python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
-  (DLJ root: expect ≥550 passed)
-cd hosted && python -m pytest tests/ -q --timeout=120 --reruns 1 --reruns-delay 2
-  (hosted: expect ≥400 passed, ≤5 skipped)
+python -m pytest <targeted test files> -q --timeout=120 \
+  --reruns 1 --reruns-delay 2 -k "not test_full_cycle_load"
+cd hosted
+python -m pytest <targeted hosted test files> -q --timeout=120 \
+  --reruns 1 --reruns-delay 2 -k "not test_full_cycle_load"
+cd ..
 ```
+
+Run the hosted command only when the change affects hosted modules. For a
+documentation-only change, use the relevant static checks instead of pytest.
+If no targeted test covers a changed module, state that gap and run the
+narrowest relevant test or validation command.
 
 Install pytest-rerunfailures if missing: `pip install pytest-rerunfailures`
 
 The --reruns flag handles transient asyncpg/WinError 10054 connection
-resets. If a test fails on BOTH the original run AND the rerun, it is
-a real failure — STOP and record in session_state.md.
+resets. If a test fails on BOTH the original run AND the rerun, it is a
+real failure — STOP and record in session_state.md.
 
-Do not use exclusion filters except for the mandatory load-test exclusion
-defined in the accelerated protocol below. Do NOT hardcode exact expected
-counts.
-Baselines grow as prompts ship — the thresholds above are floors.
+Use approximate thresholds, not exact expected counts. Baselines grow as
+prompts ship. Run the full suites ONLY in the final EXIT verification.
 
 ---
 
