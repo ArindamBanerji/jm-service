@@ -4790,3 +4790,14 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Mypy: clean for all 8 changed Python source/test files.
 - Verification: `git diff --check` passed; no external connector calls were made. Pre-existing untracked `experiments/je-demo/hf/` work was preserved and excluded from the scoped commit.
 - Line-by-line review: reviewed every changed function and test, including queue acknowledgement, gate handling, event identity, fuzzy matching, candidate thresholds, timeline/outcome writes, pattern deduplication, scheduler trigger boundaries, router tenant isolation, role checks and worker task ordering.
+
+## JE-HF — Live JM API demo on Hugging Face
+
+- Date: 2026-12-15
+- Status: PASS (targeted verification)
+- Findings fixed: added a per-visitor FastAPI JM space lifecycle, live score/verify/status/reset/health routes, deterministic replay fallback, a frozen GAE baseline, and a responsive Vite Score & Watch client with LIVE/REPLAY state, loading feedback, chart, decision log, dark mode and footer links.
+- Decisions: the requested `experiments/trmeric/frontend/server.py` reference is not present in this checkout; the available `experiments/trmeric/live_adapter.py` was used instead. Replay mode returns both recommendations from the canonical `replay_data.json`; live mode calls the JM SDK and uses the same initial centroid prior for the frozen scorer. Space deletion uses the SDK's existing private HTTP transport because the installed SDK exposes no public delete-space method. The Dockerfile is designed to build from repository root (`docker build -f experiments/je-demo/hf/Dockerfile .`).
+- Files created: `experiments/je-demo/hf/app.py`, `experiments/je-demo/hf/requirements.txt`, `experiments/je-demo/hf/Dockerfile`, `experiments/je-demo/hf/frontend/index.html`, `experiments/je-demo/hf/frontend/package.json`, `experiments/je-demo/hf/frontend/package-lock.json`, `experiments/je-demo/hf/frontend/tsconfig.json`, `experiments/je-demo/hf/frontend/vite.config.ts`, `experiments/je-demo/hf/frontend/src/main.tsx`, `experiments/je-demo/hf/frontend/src/App.tsx`, `experiments/je-demo/hf/frontend/src/styles.css`, `experiments/je-demo/hf/tests/test_app.py`.
+- Verification: adapter and replay tests `13 passed`; mypy passed for the adapter and tests; TypeScript and Vite production build passed (`151.82 kB` JS, `48.86 kB` gzipped). `git diff --check` passed. No JM API key was available, so authenticated remote calls and Docker execution were not performed; the fake live path and offline fallback were exercised.
+- Root/Hosted: not run; this is an isolated JE demo change and the targeted-first protocol applies.
+- Line-by-line review: reviewed the FastAPI session locking and fallback transitions, SDK request payloads, UUID/receipt handling, replay fidelity, static-file containment, React score/verify state transitions, responsive/dark CSS, Docker copy paths, package lock and all focused tests.

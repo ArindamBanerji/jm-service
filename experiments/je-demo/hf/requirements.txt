@@ -1,0 +1,4 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+numpy>=1.26,<3
+graph-attention-engine>=0.11.0
