@@ -4891,3 +4891,11 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Mapped the three open sweep findings to GATE, FEEDBACK and INTAKE. Strengthened mixed-category Dream acceptance, moved independent preparation to kickoff, and aligned RESTORE/PILOT handoff and sandbox evidence across both documents.
 - Static verification: 45 local links/anchors resolved, all eight P0 acceptance descriptions match, all six P1 outlines align, all three P2 entries have sources and effort, and the P0 dependency graph is acyclic. The queue remains 14 prompts. Root/hosted test suites and mypy were not run for this documentation-only change.
 - Files modified: `docs/design/jm_product_roadmap_v1.md`, `docs/design/jm_v2_execution_plan_v1.md` and this entry. No files created or migrations added.
+
+## JM-SHIFT-V2 · Enterprise-brain product design
+
+- Date: 2026-12-15. Research and documentation review passed. The six proposed capabilities are a product hypothesis. The existing release plan and paid-pilot hold still apply.
+- Recommended evaluating allocation of scarce expert review time against the incumbent and uncertainty-based queues at equal budgets. Merged competence with reversible delegation and economics with policy trials. Narrowed transfer to a target-side comparison and moved minimum receipt lineage into Phase A.
+- Checked the named product/design and implementation sources, ten requested market searches, and targeted prior art on value of information and selective labels. Distinguished existing gate semantics, synthetic evidence, future feature proofs and a proposed 60-second live demonstration.
+- Verification: all 16 distinct external source URLs returned readable pages and all 14 local link targets exist. Cross-checked eight original dispositions, six ranked features, six cognitive functions, 18 incumbent-specific estimates, four build phases and the full demo minute.
+- Files: created `docs/design/jm_shift_creator_features_v2.md` and appended this entry. The supplied v1 source was untracked at entry and is included unchanged by the requested staging command. Documentation only. No product changes, migrations or test-suite runs.
