@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import numpy as np
 from fastapi import HTTPException, Request
-from sqlalchemy import func, insert, null, select, text, update
+from sqlalchemy import String, column, func, insert, null, select, table, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -20,6 +20,7 @@ from jm_hosted.config import Settings
 from jm_hosted.conservation import budget, partitions, integration
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
+from jm_hosted.db.models import json_type, timestamp, uuid_type
 from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
@@ -36,8 +37,114 @@ from jm_hosted.storage.entity_snapshot import (
 )
 from jm_hosted.scoring.epochs import active_epoch as get_active_epoch
 from jm_hosted.storage.entity_hooks import create_final_hook
+from jm_hosted.regime.integration import record_verification
 
 ENGINE_VERSION = "gae-0.8.0"
+
+_regime_events = table(
+    "regime_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
+    column("detected_at", timestamp), column("regime_type", String), column("severity", String),
+    column("evidence", json_type), column("resolved_at", timestamp), column("resolution", String),
+    column("category", String))
+_qualification_records = table(
+    "qualification_records", column("id", uuid_type), column("tenant_id", uuid_type),
+    column("space_id", uuid_type), column("qualification_type", String), column("started_at", timestamp),
+    column("completed_at", timestamp), column("status", String), column("metrics", json_type))
+
+
+async def _durable_gate_closure(session: AsyncSession, request: Request, tenant: str, space_id: UUID,
+                                category: str) -> bool:
+    """Read closure state from durable and request-local safeguards."""
+    forced_values: set[object] = getattr(request.app.state, "regime_closed", set())
+    forced = (tenant, space_id, category) in forced_values
+    for name in ("admin_gate_closed", "forced_gate_closed", "admin_force_closed"):
+        values: set[object] = getattr(request.app.state, name, set())
+        forced = forced or (tenant, space_id, category) in values or (tenant, space_id) in values
+    active_regime = await session.scalar(select(_regime_events.c.id).where(
+        _regime_events.c.tenant_id == tenant, _regime_events.c.space_id == str(space_id),
+        _regime_events.c.category == category, _regime_events.c.resolved_at.is_(None)).limit(1))
+    if active_regime is not None:
+        forced = True
+    latest = (await session.execute(select(_qualification_records).where(
+        _qualification_records.c.tenant_id == tenant, _qualification_records.c.space_id == str(space_id),
+        _qualification_records.c.status.in_(("failed", "running", "expired", "passed"))).order_by(
+            _qualification_records.c.started_at.desc(), _qualification_records.c.id.desc()).limit(1))).mappings().first()
+    durable_qualification_known = False
+    if latest is not None:
+        metrics = latest["metrics"] if isinstance(latest["metrics"], dict) else {}
+        category_metrics = metrics.get(category)
+        if isinstance(category_metrics, dict):
+            durable_qualification_known = True
+            forced = forced or latest["status"] != "passed"
+    if not durable_qualification_known:
+        qualification = getattr(request.app.state, "qualification_engine", None)
+        if qualification is not None and not qualification.gate_allowed(tenant, space_id):
+            forced = True
+    return forced
+
+
+async def _persist_regime_events(session: AsyncSession, tenant: str, space_id: UUID,
+                                 events: list[dict[str, Any]]) -> None:
+    """Persist one active event per category/type while retaining resolved history."""
+    if not events:
+        return
+    active_rows = (await session.execute(select(_regime_events.c.category, _regime_events.c.regime_type).where(
+        _regime_events.c.tenant_id == tenant, _regime_events.c.space_id == str(space_id),
+        _regime_events.c.resolved_at.is_(None)))).all()
+    active = {(str(row[0]), str(row[1])) for row in active_rows}
+    for event in events:
+        key = (str(event.get("category")), str(event["regime_type"]))
+        if key in active:
+            continue
+        await session.execute(insert(_regime_events).values(
+            id=str(event["id"]), tenant_id=tenant, space_id=str(space_id),
+            detected_at=event["detected_at"], regime_type=event["regime_type"],
+            severity=event.get("severity", "medium"), evidence=event.get("evidence", {}),
+            category=event.get("category")))
+        active.add(key)
+
+
+async def _reconstruct_regime_events(session: AsyncSession, request: Request, tenant: str,
+                                     space_id: UUID, category: str) -> None:
+    """Replay durable outcomes so a new worker can detect an unobserved shift."""
+    from jm_hosted.regime.detector import RegimeDetector
+
+    template = getattr(request.app.state, "regime_detector", None)
+    detector = RegimeDetector(
+        accuracy_window=getattr(template, "accuracy_window", 100),
+        accuracy_drop=getattr(template, "accuracy_drop", 0.05),
+        action_p_value=getattr(template, "action_p_value", 0.01),
+        feature_kl_threshold=getattr(template, "feature_kl_threshold", 0.25),
+    )
+    rows = (await session.execute(select(decisions.c.category, decisions.c.factors, decisions.c.scored_at,
+        observations.c.verdict, observations.c.executed_action).select_from(
+            decisions.join(observations, observations.c.receipt_id == decisions.c.receipt_id)).where(
+                decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+                decisions.c.category == category, observations.c.verdict != "NO_LABEL").order_by(
+                    decisions.c.scored_at, decisions.c.receipt_id))).all()
+    for _, factors, scored_at, verdict, action in rows:
+        values = tuple(float(value) for value in (factors or ()))
+        detector.record(tenant, space_id, category, correct=verdict == "CONFIRM",
+                        action=str(action), factors=values, at=scored_at)
+    await _persist_regime_events(session, tenant, space_id,
+                                 detector.events(tenant, space_id, include_resolved=False))
+
+
+async def _persist_qualification_state(session: AsyncSession, request: Request, tenant: str,
+                                       space_id: UUID) -> None:
+    qualification = getattr(request.app.state, "qualification_engine", None)
+    if qualification is None:
+        return
+    existing = {str(value) for value in (await session.scalars(select(_qualification_records.c.id).where(
+        _qualification_records.c.tenant_id == tenant, _qualification_records.c.space_id == str(space_id)))).all()}
+    for record in qualification.records(tenant, space_id):
+        if str(record["id"]) in existing:
+            continue
+        await session.execute(insert(_qualification_records).values(
+            id=str(record["id"]), tenant_id=tenant, space_id=str(space_id),
+            qualification_type=record["qualification_type"], started_at=record["started_at"],
+            completed_at=record["completed_at"], status=record["status"], metrics=record["metrics"]))
+        existing.add(str(record["id"]))
 
 
 async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
@@ -483,8 +590,10 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
+        forced_closed = await _durable_gate_closure(session, request, tenant, space_id, decision.category)
         current_gate = category_gate(decision.category, window_rows, finals,
-                                     sources, empty_basis="attested" if space["evidence_policy"] == "attested_only"
+                                     sources, forced_closed=forced_closed,
+                                     empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                      else "reported")
         epoch_matches = int(row["epoch"] or 0) == (active_epoch_number or 0) and (
             row["entity_id"] is None or active_epoch_number is not None)
@@ -497,7 +606,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 row["epoch"],partition=partition_id,isolated=True)
             if verdict!="NO_LABEL":
                 finals[payload.receipt_id],sources[payload.receipt_id] = verdict,evidence_source
-            agent_gate = category_gate(decision.category,window_rows,finals,sources)
+            agent_gate = category_gate(decision.category, window_rows, finals, sources,
+                                       forced_closed=forced_closed)
             if epoch_matches:
                 partition_row,_,agent_scorer = await partitions.partition(session,config,actor,active,
                     row["entity_map_revision"],settings,create=False)
@@ -556,6 +666,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json"), epoch=int(row["epoch"] or 0)))
         if verdict != "NO_LABEL":
+            regime_events_detected = record_verification(request, tenant, space_id, decision, verdict,
+                                                         payload.executed_action)
+            await _persist_regime_events(session, tenant, space_id, regime_events_detected)
+            await _reconstruct_regime_events(session, request, tenant, space_id, decision.category)
+            await _persist_qualification_state(session, request, tenant, space_id)
             if partition_row:
                 await session.execute(update(partitions.parts).where(partitions.parts.c.id==partition_row["id"])
                     .values(verified_count=partitions.parts.c.verified_count+1))
