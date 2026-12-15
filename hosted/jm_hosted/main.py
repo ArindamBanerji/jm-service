@@ -7,13 +7,14 @@ from time import perf_counter
 import json
 import logging
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from dakshineshwari_common.egress import no_egress
 import os
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.storage.postgres import PostgresStore
@@ -156,5 +157,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(jev.router, prefix="/v1")
     app.include_router(ledger.router, prefix="/v1")
     app.include_router(webhooks.router, prefix="/v1")
+    app.include_router(dashboard.router, prefix="/v1/dashboard")
+    dashboard_dist = os.path.join(os.path.dirname(__file__), "dashboard", "dist")
+    if os.path.isdir(dashboard_dist):
+        app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
     return app
 app = create_app()

@@ -4801,3 +4801,18 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Verification: adapter and replay tests `13 passed`; mypy passed for the adapter and tests; TypeScript and Vite production build passed (`151.82 kB` JS, `48.86 kB` gzipped). `git diff --check` passed. No JM API key was available, so authenticated remote calls and Docker execution were not performed; the fake live path and offline fallback were exercised.
 - Root/Hosted: not run; this is an isolated JE demo change and the targeted-first protocol applies.
 - Line-by-line review: reviewed the FastAPI session locking and fallback transitions, SDK request payloads, UUID/receipt handling, replay fidelity, static-file containment, React score/verify state transitions, responsive/dark CSS, Docker copy paths, package lock and all focused tests.
+
+## JM-V3.3-FE-01 — JM Dashboard space overview
+
+- Date: 2026-12-15
+- Status: PASS
+- Pre-check: session state, prompt guidelines, hosted router/frontend modules and the v3.3 design sections were reviewed. The targeted hosted baseline passed `79 passed, 158 warnings`; the initial combined command included a nonexistent test path and was corrected before implementation continued.
+- Findings fixed: added tenant-scoped dashboard aggregation for overview statistics, accuracy by category, the last 100 gate points and recent decisions; added a responsive React/Vite dashboard with Overview, Entities and Connectors tabs, inline SVG accuracy/timeline charts, recent-decision audit table, API-key fetch wrappers and light/dark themes; mounted the API router and conditionally served the production bundle at `/jm/dashboard/`. The first Vite build caught an absolute source-module path that could not resolve during build; `index.html` now uses a relative `./src/main.tsx` entry while retaining the `/jm/dashboard/` Vite base.
+- Decisions: in-memory and PostgreSQL-backed aggregation share the same response shape; accuracy is returned both as a fraction and percentage; the default dashboard space is the tenant's first space by ID, with an optional `space_id` query parameter; the static app shell is served from the built bundle while all data endpoints remain API-key protected and tenant-scoped. No migration was needed.
+- Root: not run (hosted dashboard change).
+- Hosted: final targeted regression passed `88 passed, 176 warnings`.
+- Frontend: `npx tsc --noEmit` passed; `npm run build` passed and emitted `dist/index.html`, the CSS bundle and the JavaScript bundle. A TestClient smoke request to `/jm/dashboard/` returned `200 text/html`.
+- Mypy: `python -m mypy hosted/jm_hosted/main.py hosted/jm_hosted/routers/dashboard.py hosted/tests/test_dashboard.py --config-file pyproject.toml` passed with no issues.
+- Files modified: `hosted/jm_hosted/main.py`, `docs/session_state.md`.
+- Files created: `hosted/jm_hosted/routers/dashboard.py`, `hosted/tests/test_dashboard.py`, `hosted/jm_hosted/dashboard/` source/configuration files, package lock and production `dist/` assets.
+- Line-by-line review: reviewed every changed Python, TypeScript, HTML, CSS, configuration, generated bundle entry and test line; checked `git diff --check`, endpoint authentication/tenant isolation, chart viewBox responsiveness, table overflow handling and dark-theme variable usage.
