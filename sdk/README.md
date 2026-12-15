@@ -51,6 +51,15 @@ Dream enrichment is available through `create_dream_rule`, `run_dream`,
 `set_dream_schedule`, and `toggle_dream_schedule`. Manual runs are available
 on Free; scheduled runs require Pro or Scale and return a durable run handle.
 
+Generic webhook events are available with `client.send_event(payload)`.  For
+Claude Desktop or another MCP-compatible agent, install the optional MCP
+dependencies (`pip install graph-attention-engine[mcp]`) and add this server
+entry:
+
+```json
+{"mcpServers":{"jm":{"command":"python","args":["-m","jm_sdk.mcp"],"env":{"JM_API_KEY":"...","JM_BASE_URL":"https://dlj.dakshineshwari.net/jm"}}}}
+```
+
 ## Verification
 
 To submit an observed outcome, call `client.verify(space_id, receipt_id, evidence_id, observed_at, executed_action, signed_evidence=...)`. Use a verifier or owner key. `observed_at` must be a timezone-aware `datetime`. A final result is `CONFIRM` or `OVERRIDE`; pending, review, immature, and ambiguous evidence yields `NO_LABEL`. Retry the same observation unchanged. A later observation after `NO_LABEL` needs a new evidence ID.

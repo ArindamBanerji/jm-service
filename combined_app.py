@@ -17,7 +17,7 @@ from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
     spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
-    connectors, feedback, regime, temporal, dashboard,
+    connectors, feedback, regime, temporal, dashboard, events,
 )
 from jm_service import app as dlj_app
 
@@ -128,6 +128,7 @@ app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(entity_epochs.router, prefix="/jm/v1")
 app.include_router(entity_dream.router, prefix="/jm/v1")
 app.include_router(connectors.router, prefix="/jm/v1")
+app.include_router(events.router, prefix="/jm/v1")
 app.include_router(feedback.router, prefix="/jm/v1")
 app.include_router(regime.router, prefix="/jm/v1")
 app.include_router(temporal.router, prefix="/jm/v1")

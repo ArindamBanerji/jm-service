@@ -132,6 +132,23 @@ class JMClient:
                           idempotency_key=idempotency_key, entity_id=entity_id,
                           agent_id=agent_id)
 
+    def send_event(self, payload: Mapping[str, Any], idempotency_key: str | None = None) -> dict[str, Any]:
+        """Send one arbitrary JSON object to the generic webhook endpoint.
+
+        The server applies the tenant's JSONPath mapping and queues the
+        normalized event for Dream enrichment.  Reuse ``idempotency_key`` when
+        retrying after an uncertain response.
+        """
+        if not isinstance(payload, Mapping):
+            raise _invalid("payload must be a mapping")
+        if idempotency_key is not None and (
+            not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 128
+        ):
+            raise _invalid("idempotency_key must contain 1 to 128 characters")
+        return self._http.request(
+            "POST", "/v1/events", json=dict(payload), idempotency_key=idempotency_key,
+        )
+
     def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
                       space_id: UUID | str | None = None, external_id: UUID | str | None = None,
                       display_name: str | None = None, external_key: str | None = None,
