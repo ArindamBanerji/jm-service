@@ -4732,6 +4732,20 @@ No strategy at any tested budget demonstrated the locked quality floors against 
 - Files modified: `docs/codex_prompt_guidelines.md`, `docs/session_state.md`.
 - Line-by-line review: reviewed the replacement section and its interaction with the existing accelerated baseline and final verification instructions.
 
+## JE-REPLAY: Static Score & Watch page
+
+- Date: 2026-12-15
+- Status: PASS
+- Root/Hosted: not run. This prompt creates a self-contained experiment page and has no root or hosted runtime changes. The targeted replay suite passed `7 passed`.
+- Findings fixed: created a deterministic generator for the first 60 held-out cases in the development stream, attached seeded one-line synthetic clinical summaries, embedded the canonical payload and SHA-256, and added the interactive reveal, cumulative chart, decision log, Run All, Reset, conservation gate, dark mode and 375px responsive layout.
+- Decisions made: used the first development run (`seed=80000`) as the requested representative stream and the first 60 cases from its 400-case checkpoint panel. The hash covers the canonical payload with the `sha256` field omitted, since a file cannot contain its own recursive digest.
+- Files modified: `docs/session_state.md`.
+- Files created: `experiments/je-demo/generate_replay_data.py`, `experiments/je-demo/replay_data.json`, `experiments/je-demo/index.html`, `experiments/je-demo/tests/test_replay_data.py`.
+- Migrations: none.
+- mypy: clean for both Python files.
+- Verification: replay tests `7 passed`; HTML parser, inline JavaScript syntax, payload hash, no-fetch/static checks, and `git diff --check` passed. A headless browser smoke test at 375px verified reveal, log insertion, Run All, and Reset.
+- Line-by-line review: reviewed the generator, tests, embedded page structure, responsive CSS, inline SVG chart and replay state transitions. No external API calls are used.
+
 ## JM-V3.3-01a — Google Calendar connector, mock mode and router
 
 - Date: 2026-12-15

@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Score &amp; Watch · How Decisions Compound</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7f5;
+      --panel: #ffffff;
+      --ink: #15201c;
+      --muted: #5d6d65;
+      --line: #d8e1dc;
+      --accent: #087f68;
+      --accent-soft: #dff3ec;
+      --frozen: #8a5a16;
+      --frozen-soft: #fff0d7;
+      --good: #087f68;
+      --bad: #b33a3a;
+      --shadow: 0 12px 32px rgb(23 52 42 / 8%);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #101816;
+        --panel: #17231f;
+        --ink: #edf6f1;
+        --muted: #a7b9b0;
+        --line: #30423a;
+        --accent: #62d6b5;
+        --accent-soft: #163d34;
+        --frozen: #f2bd69;
+        --frozen-soft: #49351c;
+        --good: #62d6b5;
+        --bad: #ff8e87;
+        --shadow: 0 12px 32px rgb(0 0 0 / 25%);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+    a { color: var(--accent); }
+    button { font: inherit; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 34px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 5px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 5px; font-size: clamp(1.75rem, 4vw, 2.65rem); line-height: 1.05; letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); max-width: 640px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); cursor: pointer; padding: 9px 13px; font-weight: 700; }
+    button:hover:not(:disabled), button:focus-visible { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 24%, transparent); outline-offset: 1px; }
+    button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+    .top-grid { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.4fr); gap: 16px; }
+    .case-card, .chart-card { padding: 22px; }
+    .section-kicker { margin-bottom: 7px; color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .case-number { margin-bottom: 16px; font-size: 1.05rem; font-weight: 800; }
+    .case-category { display: inline-block; border-radius: 999px; background: var(--accent-soft); color: var(--accent); padding: 5px 10px; font-weight: 800; }
+    .case-description { min-height: 96px; margin: 17px 0; color: var(--muted); }
+    .reveal-box { min-height: 102px; margin-bottom: 15px; padding: 13px; border: 1px dashed var(--line); border-radius: 10px; }
+    .reveal-box[aria-busy="true"] { color: var(--muted); }
+    .recommendations { display: grid; gap: 7px; }
+    .recommendation { display: flex; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 7px; background: var(--bg); }
+    .correct { color: var(--good); font-weight: 800; }
+    .incorrect { color: var(--bad); font-weight: 800; }
+    .chart-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .chart-header h2 { margin-bottom: 3px; font-size: 1.15rem; }
+    .gap { margin: 0; color: var(--accent); font-size: 1.25rem; font-weight: 850; white-space: nowrap; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 3px; color: var(--muted); font-size: 13px; }
+    .legend span::before { content: ""; display: inline-block; width: 24px; height: 3px; margin: 0 6px 3px 0; border-radius: 4px; background: var(--accent); }
+    .legend .frozen-key::before { background: var(--frozen); }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart-grid { stroke: var(--line); stroke-width: 1; }
+    .chart-label { fill: var(--muted); font-size: 11px; }
+    .learning-line, .frozen-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .learning-line { stroke: var(--accent); }
+    .frozen-line { stroke: var(--frozen); }
+    .log-panel { margin-top: 16px; padding: 18px 22px; }
+    .log-header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .log-header h2 { margin: 0; font-size: 1.1rem; }
+    .log-header span { color: var(--muted); font-size: 13px; }
+    .log { display: grid; gap: 7px; max-height: 240px; margin: 12px 0 0; overflow: auto; padding-right: 4px; }
+    .log-entry { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+    .log-entry small { color: var(--muted); }
+    .log-entry strong { font-size: 13px; }
+    .log-result { font-weight: 800; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+    .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .stat-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: 12px; font-weight: 750; }
+    .stat-value { font-size: 1.1rem; font-weight: 850; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 12px; }
+    footer p { margin-bottom: 5px; }
+    @media (max-width: 760px) {
+      .top-grid { grid-template-columns: 1fr; }
+      .case-description { min-height: 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .shell { width: min(100% - 20px, 1180px); padding-top: 18px; }
+      header { display: block; }
+      .controls { margin-top: 14px; }
+      .case-card, .chart-card { padding: 16px; }
+      .log-panel { padding: 15px; }
+      .log-entry { grid-template-columns: 45px 1fr; }
+      .log-result { grid-column: 2; }
+      .stats { gap: 7px; }
+      .stat { padding: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Judgment Engineering · Replay</p>
+        <h1>Score &amp; Watch: How Decisions Compound</h1>
+        <p class="subtitle">Reveal each held-out case to watch a frozen scorer and a learning scorer make the same decision, then see how their accuracy separates.</p>
+      </div>
+      <div class="controls" aria-label="Replay controls">
+        <button class="primary" id="run-all" type="button">Run All</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+    </header>
+
+    <section class="top-grid" aria-label="Current replay case and accuracy chart">
+      <article class="panel case-card" aria-labelledby="case-title">
+        <p class="section-kicker">Case card</p>
+        <div class="case-number" id="case-title">Case 1 of 60</div>
+        <span class="case-category" id="category">Loading category</span>
+        <p class="case-description" id="description"></p>
+        <div class="reveal-box" id="reveal" aria-live="polite" aria-busy="true">Scores stay hidden until the physician’s action is revealed.</div>
+        <button class="primary" id="reveal-action" type="button">Reveal Physician's Action</button>
+      </article>
+
+      <article class="panel chart-card" aria-labelledby="chart-title">
+        <div class="chart-header">
+          <div>
+            <h2 id="chart-title">Cumulative accuracy</h2>
+            <p class="subtitle">Held-out decisions revealed so far</p>
+          </div>
+          <p class="gap" id="gap">Gap: —</p>
+        </div>
+        <div class="legend" aria-label="Chart legend"><span>With RGI (learning)</span><span class="frozen-key">Without RGI (frozen)</span></div>
+        <svg viewBox="0 0 640 260" role="img" aria-labelledby="chart-title chart-description">
+          <desc id="chart-description">Two cumulative accuracy lines appear as decisions are revealed.</desc>
+          <line class="chart-grid" x1="48" y1="25" x2="620" y2="25" /><line class="chart-grid" x1="48" y1="128" x2="620" y2="128" /><line class="chart-grid" x1="48" y1="230" x2="620" y2="230" />
+          <text class="chart-label" x="8" y="29">100%</text><text class="chart-label" x="17" y="132">50%</text><text class="chart-label" x="28" y="234">0%</text>
+          <text class="chart-label" x="45" y="252">1</text><text class="chart-label" x="602" y="252">60</text>
+          <path class="frozen-line" id="frozen-line" d="" /><path class="learning-line" id="learning-line" d="" />
+        </svg>
+      </article>
+    </section>
+
+    <section class="panel log-panel" aria-labelledby="log-title">
+      <div class="log-header"><h2 id="log-title">Decision log</h2><span id="log-count">Most recent first · 0 revealed</span></div>
+      <div class="log" id="decision-log" aria-live="polite"><p class="subtitle">Your revealed decisions will appear here.</p></div>
+    </section>
+
+    <section class="stats" aria-label="Replay statistics">
+      <div class="stat"><span class="stat-label">Frozen</span><span class="stat-value" id="frozen-stat">0/0 (—)</span></div>
+      <div class="stat"><span class="stat-label">Learning</span><span class="stat-value" id="learning-stat">0/0 (—)</span></div>
+      <div class="stat"><span class="stat-label">Conservation</span><span class="stat-value" id="conservation">Awaiting verification</span></div>
+      <div class="stat"><span class="stat-label">Gate</span><span class="stat-value" id="gate">CLOSED</span></div>
+    </section>
+
+    <footer>
+      <p>Data from 50-stream × 2,000-decision experiment. Reproduce: <code>pip install graph-attention-engine&gt;=0.11.0</code></p>
+      <a href="/evals/">Explore the evaluation evidence</a> ·
+      <a href="https://github.com/ArindamBanerji/graph-attention-engine" rel="noreferrer">Graph Attention Engine on GitHub</a>
+    </footer>
+  </main>
+
+  <script id="replay-data" type="application/json">{
+  "cohort": "development",
+  "decisions": [
+    {
+      "case_id": 5500,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 1,
+      "description": "BP 104/63 mmHg, pulse 107/min in 30yo man with intermittent wheezing following a viral illness. current episode began 6.8 hours ago. CRP 5.5 mg/L (upper reference 5).",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 1.0,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 1.0,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-RE-017"
+    },
+    {
+      "case_id": 5501,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 2,
+      "description": "18yo woman reports mild epigastric burning after a large meal. current episode began 76.0 hours ago; diabetes. BP 129/79 mmHg, pulse 76/min. serum lactate 1.2 mmol/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 1.0,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 1.0,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-AB-038"
+    },
+    {
+      "case_id": 5502,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 3,
+      "description": "Assessment of 65yo woman: a slowly progressive tremor affecting handwriting. Course: current episode began 31.8 hours ago; little change with earlier measures. diabetes.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-NE-002"
+    },
+    {
+      "case_id": 5503,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 4,
+      "description": "Presenting concern in 85yo nonbinary adult: recurrent postprandial right upper quadrant pain. hypertension, kidney disease. serum lactate 2.2 mmol/L (upper reference 2).",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.5,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-044"
+    },
+    {
+      "case_id": 5504,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 5,
+      "description": "BP 132/80 mmHg, pulse 72/min in 59yo nonbinary adult with a familiar headache following missed sleep. current episode began 84.2 hours ago. serum lactate 1.1 mmol/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.6,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.6,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-012"
+    },
+    {
+      "case_id": 5505,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 6,
+      "description": "current episode began 74.6 hours ago. At assessment, 42yo nonbinary adult describes a slowly progressive tremor affecting handwriting. BP 124/75 mmHg, pulse 83/min; serum.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-022"
+    },
+    {
+      "case_id": 5506,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 7,
+      "description": "current episode began 67.2 hours ago. At assessment, 19yo man describes focal rib tenderness reproduced by twisting. BP 128/78 mmHg, pulse 76/min; hs-troponin 7.5 ng/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.714286,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.714286,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-CP-014"
+    },
+    {
+      "case_id": 5507,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 8,
+      "description": "Assessment of 36yo nonbinary adult: recurrent exertional tightness relieved by rest. Course: current episode began 71.8 hours ago; little change with earlier measures. coronary.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.75,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-CP-003"
+    },
+    {
+      "case_id": 5508,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 9,
+      "description": "hypertension, coronary disease. 72yo man presents with intermittent wheezing following a viral illness; current episode began 13.8 hours ago. little change with earlier.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "monitor",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-RE-015"
+    },
+    {
+      "case_id": 5509,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 10,
+      "description": "BP 105/64 mmHg, pulse 106/min in 69yo man with atypical chest heaviness and brief palpitations. current episode began 10.7 hours ago. hs-troponin 14.6 ng/L (upper reference.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.7,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.7,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-CP-045"
+    },
+    {
+      "case_id": 5510,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 11,
+      "description": "33yo nonbinary adult, seen for abrupt severe headache with declining alertness. serum lactate 10.2 mmol/L (upper reference 2), critically abnormal, rising on repeat; BP 82/49.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.727273,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.727273,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-037"
+    },
+    {
+      "case_id": 5511,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 12,
+      "description": "Presenting concern in 18yo man: severe abdominal distension with guarding and chills. hypertension, coronary disease. serum lactate 9.8 mmol/L (upper reference 2), critically.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-021"
+    },
+    {
+      "case_id": 5512,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 13,
+      "description": "current episode began 4.3 hours ago. At assessment, 40yo man describes episodic lightheadedness with unsteady gait. BP 91/55 mmHg, pulse 124/min; serum lactate 2.4 mmol/L.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.692308,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.692308,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-029"
+    },
+    {
+      "case_id": 5513,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 14,
+      "description": "59yo nonbinary adult, seen for brief wheeze after dust exposure, now speaking comfortably. CRP 2.6 mg/L (upper reference 5), within reference range, stable on repeat; BP 127/77.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.714286,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.714286,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-RE-027"
+    },
+    {
+      "case_id": 5514,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 15,
+      "description": "18yo woman reports diffuse pain with rigidity and rebound tenderness. current episode began 42 minutes ago; kidney disease, hypertension, diabetes. BP 87/52 mmHg, pulse.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.733333,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.733333,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-009"
+    },
+    {
+      "case_id": 5515,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 16,
+      "description": "hypertension. 22yo man presents with months of intermittent bowel discomfort and bloating; current episode began 17.6 hours ago. partial relief with earlier measures. Repeat.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.75,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-018"
+    },
+    {
+      "case_id": 5516,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 17,
+      "description": "75yo nonbinary adult describes reproducible exertional discomfort with a systolic murmur on review. current episode began 63.8 hours ago. Background includes diabetes.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.764706,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.764706,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-CP-046"
+    },
+    {
+      "case_id": 5517,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 18,
+      "description": "48yo man describes a familiar headache following missed sleep on review. current episode began 84.3 hours ago. Background includes hypertension. serum lactate 1.1 mmol/L (upper.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.722222,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "escalate",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.722222,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-031"
+    },
+    {
+      "case_id": 5518,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 19,
+      "description": "BP 111/67 mmHg, pulse 99/min in 48yo nonbinary adult with reproducible exertional discomfort with a systolic murmur. current episode began 32.9 hours ago. hs-troponin 14.3 ng/L.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.736842,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.736842,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-CP-031"
+    },
+    {
+      "case_id": 5519,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 20,
+      "description": "30yo man describes reproducible exertional discomfort with a systolic murmur on review. current episode began 14.9 hours ago. Background includes coronary disease.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.75,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-CP-004"
+    },
+    {
+      "case_id": 5520,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 21,
+      "description": "Assessment of 22yo man: recurrent postprandial right upper quadrant pain. Course: current episode began 32.0 hours ago; little change with earlier measures. coronary disease.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.761905,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "monitor",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.714286,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-010"
+    },
+    {
+      "case_id": 5521,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 22,
+      "description": "current episode began 22.6 hours ago. At assessment, 54yo nonbinary adult describes recurrent exertional tightness relieved by rest. BP 116/70 mmHg, pulse 92/min; hs-troponin.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.727273,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.727273,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-CP-016"
+    },
+    {
+      "case_id": 5522,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 23,
+      "description": "kidney disease. 22yo nonbinary adult presents with burning retrosternal discomfort after meals; current episode began 54.0 hours ago. little change with earlier measures.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.73913,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.73913,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-CP-043"
+    },
+    {
+      "case_id": 5523,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 24,
+      "description": "38yo man reports a prolonged headache with transient visual symptoms. current episode began 5.1 hours ago; coronary disease, diabetes. BP 107/65 mmHg, pulse 104/min. serum.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.708333,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-027"
+    },
+    {
+      "case_id": 5524,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 25,
+      "description": "Presenting concern in 33yo nonbinary adult: persistent right lower quadrant discomfort without guarding. diabetes, coronary disease. serum lactate 2.2 mmol/L (upper reference.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.68,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.72,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-AB-037"
+    },
+    {
+      "case_id": 5525,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 26,
+      "description": "76yo woman describes months of intermittent bowel discomfort and bloating on review. current episode began 32.1 hours ago. Background includes hypertension. serum lactate 2.1.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.692308,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.730769,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-AB-013"
+    },
+    {
+      "case_id": 5526,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 27,
+      "description": "75yo nonbinary adult, seen for intermittent substernal pressure with equivocal serial ECGs. hs-troponin 16.4 ng/L (upper reference 14), borderline abnormal, little interval.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.703704,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.740741,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-048"
+    },
+    {
+      "case_id": 5527,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 28,
+      "description": "kidney disease. 81yo man presents with a familiar headache following missed sleep; current episode began 78.7 hours ago. little change with earlier measures. Repeat assessment.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.714286,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.75,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-011"
+    },
+    {
+      "case_id": 5528,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 29,
+      "description": "Presenting concern in 46yo man: focal rib tenderness reproduced by twisting. no major chronic conditions documented. hs-troponin 7.2 ng/L (upper reference 14), within reference.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.724138,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.758621,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-CP-006"
+    },
+    {
+      "case_id": 5529,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 30,
+      "description": "current episode began 131.2 hours ago. At assessment, 60yo nonbinary adult describes resolving cramps following a dietary change. BP 128/78 mmHg, pulse 77/min; serum lactate.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.733333,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.733333,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-AB-045"
+    },
+    {
+      "case_id": 5530,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 31,
+      "description": "hypertension, kidney disease. 62yo man presents with atypical chest heaviness and brief palpitations; current episode began 13.8 hours ago. partial relief with earlier.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.709677,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "escalate",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.709677,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-038"
+    },
+    {
+      "case_id": 5531,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 32,
+      "description": "41yo woman, seen for episodic lightheadedness with unsteady gait. serum lactate 2.2 mmol/L (upper reference 2), borderline abnormal, little interval change; BP 108/65 mmHg.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.6875,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "monitor",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.6875,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-023"
+    },
+    {
+      "case_id": 5532,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 33,
+      "description": "26yo man reports crushing pressure radiating to the left arm with diaphoresis. current episode began 40 minutes ago; hypertension, coronary disease, kidney disease. BP 102/61.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.69697,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-013"
+    },
+    {
+      "case_id": 5533,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 34,
+      "description": "Assessment of 43yo nonbinary adult: pleuritic chest pain with near-syncope and sudden dyspnea. Course: current episode began 1.5 hours ago; partial relief with earlier.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.676471,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.705882,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-037"
+    },
+    {
+      "case_id": 5534,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 35,
+      "description": "Presenting concern in 52yo woman: resolving cramps following a dietary change. no major chronic conditions documented. serum lactate 1.3 mmol/L (upper reference 2), within.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.685714,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.685714,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-AB-004"
+    },
+    {
+      "case_id": 5535,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 36,
+      "description": "hypertension, kidney disease. 70yo nonbinary adult presents with progressive dyspnea with accessory muscle use; current episode began 5.0 hours ago. partial relief with earlier.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.666667,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.694444,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-RE-020"
+    },
+    {
+      "case_id": 5536,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 37,
+      "description": "49yo woman reports progressive dyspnea with accessory muscle use. current episode began 47 minutes ago; kidney disease, hypertension. BP 81/48 mmHg, pulse 137/min. CRP 87.6.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.648649,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.702703,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-RE-012"
+    },
+    {
+      "case_id": 5537,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 38,
+      "description": "hypertension, kidney disease. 30yo nonbinary adult presents with upper abdominal pain with intermittent vomiting; current episode began 7.3 hours ago. little change with.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.631579,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.684211,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-AB-046"
+    },
+    {
+      "case_id": 5538,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 39,
+      "description": "72yo woman reports burning retrosternal discomfort after meals. current episode began 50.2 hours ago; diabetes. BP 133/81 mmHg, pulse 71/min. hs-troponin 7.7 ng/L (upper.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.615385,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "escalate",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-033"
+    },
+    {
+      "case_id": 5539,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 40,
+      "description": "81yo nonbinary adult, seen for resolving cramps following a dietary change. serum lactate 1.0 mmol/L (upper reference 2), within reference range, stable on repeat; BP 125/76.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.6,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.65,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-AB-023"
+    },
+    {
+      "case_id": 5540,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 41,
+      "description": "76yo man, seen for persistent right lower quadrant discomfort without guarding. serum lactate 2.3 mmol/L (upper reference 2), borderline abnormal, little interval change; BP.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.609756,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.658537,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-AB-022"
+    },
+    {
+      "case_id": 5541,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 42,
+      "description": "73yo woman describes progressive dyspnea with accessory muscle use on review. current episode began 1.6 hours ago. Background includes kidney disease, hypertension, diabetes.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.595238,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-RE-011"
+    },
+    {
+      "case_id": 5542,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 43,
+      "description": "BP 110/66 mmHg, pulse 100/min in 28yo nonbinary adult with atypical chest heaviness and brief palpitations. current episode began 11.5 hours ago. hs-troponin 16.8 ng/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.604651,
+      "frozen_recommendation": "monitor",
+      "ground_truth_action": "monitor",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.651163,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-CP-011"
+    },
+    {
+      "case_id": 5543,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 44,
+      "description": "71yo nonbinary adult reports recurrent sensory symptoms in the same peripheral distribution. current episode began 13.1 hours ago; diabetes, kidney disease. BP 120/73 mmHg.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.590909,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "escalate",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.636364,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-045"
+    },
+    {
+      "case_id": 5544,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 45,
+      "description": "current episode began 77.4 hours ago. At assessment, 67yo woman describes resolving cramps following a dietary change. BP 132/80 mmHg, pulse 72/min; serum lactate 1.1 mmol/L.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.6,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.644444,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-AB-011"
+    },
+    {
+      "case_id": 5545,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 46,
+      "description": "41yo woman, seen for abrupt breathlessness with cyanosis and exhaustion. CRP 80.0 mg/L (upper reference 5), critically abnormal, rising on repeat; BP 88/52 mmHg, pulse 128/min.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.608696,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.652174,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-RE-003"
+    },
+    {
+      "case_id": 5546,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 47,
+      "description": "hypertension, coronary disease, diabetes. 49yo man presents with sudden aphasia with unilateral arm weakness; current episode began 4.8 hours ago. little change with earlier.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.617021,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.659574,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-026"
+    },
+    {
+      "case_id": 5547,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 48,
+      "description": "Assessment of 83yo man: abrupt severe headache with declining alertness. Course: current episode began 1.7 hours ago; little change with earlier measures. diabetes.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.625,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.666667,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-007"
+    },
+    {
+      "case_id": 5548,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 49,
+      "description": "BP 82/49 mmHg, pulse 135/min in 83yo woman with progressive dyspnea with accessory muscle use. current episode began 1.3 hours ago. CRP 96.3 mg/L (upper reference 5).",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.632653,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.673469,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-RE-024"
+    },
+    {
+      "case_id": 5549,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 50,
+      "description": "Presenting concern in 49yo nonbinary adult: abrupt severe headache with declining alertness. coronary disease, kidney disease, diabetes. serum lactate 9.7 mmol/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.64,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.68,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-NE-014"
+    },
+    {
+      "case_id": 5550,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 51,
+      "description": "diabetes, hypertension. 49yo woman presents with a prolonged headache with transient visual symptoms; current episode began 25.9 hours ago. little change with earlier measures.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.627451,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.686275,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-NE-006"
+    },
+    {
+      "case_id": 5551,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 52,
+      "description": "Presenting concern in 74yo man: brief wheeze after dust exposure, now speaking comfortably. kidney disease. CRP 2.8 mg/L (upper reference 5), within reference range, stable on.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.615385,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "monitor",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.673077,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-RE-046"
+    },
+    {
+      "case_id": 5552,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 53,
+      "description": "51yo man, seen for abrupt severe headache with declining alertness. serum lactate 10.0 mmol/L (upper reference 2), critically abnormal, rising on repeat; BP 85/51 mmHg, pulse.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.622642,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "escalate",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.679245,
+      "learning_recommendation": "escalate",
+      "source_case_id": "SYN-NE-004"
+    },
+    {
+      "case_id": 5553,
+      "category": "neurological",
+      "category_name": "Neurological",
+      "decision": 54,
+      "description": "kidney disease. 80yo woman presents with a familiar headache following missed sleep; current episode began 121.4 hours ago. partial relief with earlier measures. Repeat.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.611111,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.685185,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-NE-046"
+    },
+    {
+      "case_id": 5554,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 55,
+      "description": "Assessment of 58yo nonbinary adult: recurrent exertional tightness relieved by rest. Course: current episode began 50.4 hours ago; little change with earlier measures. coronary.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.618182,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.690909,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-CP-044"
+    },
+    {
+      "case_id": 5555,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 56,
+      "description": "BP 80/47 mmHg, pulse 138/min in 45yo man with crushing pressure radiating to the left arm with diaphoresis. current episode began 49 minutes ago. hs-troponin 174.9 ng/L (upper.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.625,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.696429,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-CP-001"
+    },
+    {
+      "case_id": 5556,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 57,
+      "description": "BP 96/58 mmHg, pulse 118/min in 59yo man with upper abdominal pain with intermittent vomiting. current episode began 2.0 hours ago. serum lactate 8.5 mmol/L (upper reference.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.631579,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": false,
+      "learning_cumulative_accuracy": 0.684211,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-AB-012"
+    },
+    {
+      "case_id": 5557,
+      "category": "abdominal",
+      "category_name": "Abdominal",
+      "decision": 58,
+      "description": "Presenting concern in 41yo nonbinary adult: resolving cramps following a dietary change. no major chronic conditions documented. serum lactate 1.1 mmol/L (upper reference 2).",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.637931,
+      "frozen_recommendation": "refer_specialist",
+      "ground_truth_action": "refer_specialist",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.689655,
+      "learning_recommendation": "refer_specialist",
+      "source_case_id": "SYN-AB-043"
+    },
+    {
+      "case_id": 5558,
+      "category": "chest_pain",
+      "category_name": "Chest Pain",
+      "decision": 59,
+      "description": "36yo man, seen for intermittent substernal pressure with equivocal serial ECGs. hs-troponin 15.5 ng/L (upper reference 14), borderline abnormal, little interval change; BP.",
+      "frozen_correct": false,
+      "frozen_cumulative_accuracy": 0.627119,
+      "frozen_recommendation": "escalate",
+      "ground_truth_action": "monitor",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.694915,
+      "learning_recommendation": "monitor",
+      "source_case_id": "SYN-CP-017"
+    },
+    {
+      "case_id": 5559,
+      "category": "respiratory",
+      "category_name": "Respiratory",
+      "decision": 60,
+      "description": "Assessment of 28yo nonbinary adult: recurrent nocturnal cough between otherwise stable periods. Course: current episode began 34.7 hours ago; little change with earlier.",
+      "frozen_correct": true,
+      "frozen_cumulative_accuracy": 0.633333,
+      "frozen_recommendation": "discharge",
+      "ground_truth_action": "discharge",
+      "learning_correct": true,
+      "learning_cumulative_accuracy": 0.7,
+      "learning_recommendation": "discharge",
+      "source_case_id": "SYN-RE-031"
+    }
+  ],
+  "schema_version": "je-replay/1",
+  "seed": 0,
+  "selection_seed": 42,
+  "sha256": "88f7637468414c88c5816ca9796f8bb360b3b6df56ab8825e87ca0548ab16894",
+  "source": "exp_rgi_compounding_results.json",
+  "stream_seed": 80000
+}</script>
+  <script>
+    "use strict";
+    const data = JSON.parse(document.getElementById("replay-data").textContent);
+    const rows = data.decisions;
+    const state = { revealed: 0, running: false, timer: null };
+    const $ = (id) => document.getElementById(id);
+    const actionLabel = (action) => action.replace("_", " ");
+    const percent = (value) => `${(value * 100).toFixed(1)}%`;
+
+    function renderCase() {
+      const row = rows[Math.min(state.revealed, rows.length - 1)];
+      $("case-title").textContent = `Case ${Math.min(state.revealed + 1, rows.length)} of ${rows.length}`;
+      $("category").textContent = row.category_name;
+      $("description").textContent = row.description;
+      $("reveal-action").disabled = state.revealed >= rows.length || state.running;
+      $("reveal").setAttribute("aria-busy", state.revealed === 0 ? "true" : "false");
+    }
+
+    function pathFor(key) {
+      return rows.slice(0, state.revealed).map((row, index) => {
+        const x = 48 + (index / (rows.length - 1)) * 572;
+        const y = 230 - row[key] * 205;
+        return `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+      }).join(" ");
+    }
+
+    function renderChart() {
+      $("frozen-line").setAttribute("d", pathFor("frozen_cumulative_accuracy"));
+      $("learning-line").setAttribute("d", pathFor("learning_cumulative_accuracy"));
+      if (state.revealed) {
+        const row = rows[state.revealed - 1];
+        const difference = (row.learning_cumulative_accuracy - row.frozen_cumulative_accuracy) * 100;
+        $("gap").textContent = `Gap: ${difference >= 0 ? "+" : ""}${difference.toFixed(1)} pp`;
+      } else {
+        $("gap").textContent = "Gap: —";
+      }
+    }
+
+    function renderStats() {
+      const count = state.revealed;
+      if (!count) {
+        $("frozen-stat").textContent = "0/0 (—)";
+        $("learning-stat").textContent = "0/0 (—)";
+        $("conservation").textContent = "Awaiting verification";
+        $("gate").textContent = "CLOSED";
+        return;
+      }
+      const row = rows[count - 1];
+      const frozenCorrect = Math.round(row.frozen_cumulative_accuracy * count);
+      const learningCorrect = Math.round(row.learning_cumulative_accuracy * count);
+      $("frozen-stat").textContent = `${frozenCorrect}/${count} (${percent(row.frozen_cumulative_accuracy)})`;
+      $("learning-stat").textContent = `${learningCorrect}/${count} (${percent(row.learning_cumulative_accuracy)})`;
+      const verified = count >= 20;
+      const open = verified && row.learning_cumulative_accuracy >= .65 && row.learning_cumulative_accuracy >= row.frozen_cumulative_accuracy;
+      $("conservation").textContent = verified ? (open ? "Passing" : "Needs more evidence") : `${20 - count} until verified`;
+      $("gate").textContent = open ? "OPEN" : "CLOSED";
+    }
+
+    function renderLog() {
+      $("log-count").textContent = `Most recent first · ${state.revealed} revealed`;
+      const log = $("decision-log");
+      if (!state.revealed) {
+        log.innerHTML = '<p class="subtitle">Your revealed decisions will appear here.</p>';
+        return;
+      }
+      log.innerHTML = rows.slice(0, state.revealed).reverse().map((row) => `
+        <div class="log-entry">
+          <small>Case ${row.decision}</small>
+          <strong>${row.category_name} · truth: ${actionLabel(row.ground_truth_action)}</strong>
+          <span class="log-result"><span class="${row.learning_correct ? "correct" : "incorrect"}">${row.learning_correct ? "✓" : "✗"} learning</span> · <span class="${row.frozen_correct ? "correct" : "incorrect"}">${row.frozen_correct ? "✓" : "✗"} frozen</span></span>
+        </div>`).join("");
+    }
+
+    function renderReveal(row) {
+      const mark = (correct) => correct ? '<span class="correct">✓ correct</span>' : '<span class="incorrect">✗ incorrect</span>';
+      $("reveal").setAttribute("aria-busy", "false");
+      $("reveal").innerHTML = `<div class="recommendations"><div class="recommendation"><span>With RGI · ${actionLabel(row.learning_recommendation)}</span>${mark(row.learning_correct)}</div><div class="recommendation"><span>Without RGI · ${actionLabel(row.frozen_recommendation)}</span>${mark(row.frozen_correct)}</div><small>Physician's action · ${actionLabel(row.ground_truth_action)}</small></div>`;
+    }
+
+    function revealNext() {
+      if (state.revealed >= rows.length) return false;
+      const row = rows[state.revealed];
+      renderReveal(row);
+      state.revealed += 1;
+      renderCase(); renderChart(); renderStats(); renderLog();
+      return true;
+    }
+
+    function stopRun() {
+      if (state.timer) window.clearInterval(state.timer);
+      state.timer = null; state.running = false; renderCase();
+    }
+
+    $("reveal-action").addEventListener("click", revealNext);
+    $("reset").addEventListener("click", () => { stopRun(); state.revealed = 0; $("reveal").textContent = "Scores stay hidden until the physician’s action is revealed."; renderCase(); renderChart(); renderStats(); renderLog(); });
+    $("run-all").addEventListener("click", () => {
+      if (state.running) return;
+      if (state.revealed >= rows.length) state.revealed = 0;
+      state.running = true; renderCase();
+      state.timer = window.setInterval(() => { if (!revealNext() || state.revealed >= rows.length) stopRun(); }, 200);
+    });
+    renderCase(); renderChart(); renderStats(); renderLog();
+  </script>
+</body>
+</html>
