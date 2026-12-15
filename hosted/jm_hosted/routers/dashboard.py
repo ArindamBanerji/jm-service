@@ -3,17 +3,19 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
-from typing import Any
-from uuid import UUID
+from typing import Any, Literal
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 
 from jm_hosted.auth import tenant_id
-from jm_hosted.db.models import decisions, observations, spaces
+from jm_hosted.db.models import decisions, entities as entity_table, entity_links, entity_timeline, observations, spaces
 from jm_hosted.models import Space, SpaceCreate
 from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.entity_importance import importance_from_scorer
 from jm_hosted.scoring.oracle import Decision
+from jm_hosted.middleware.request_log import RequestLogBuffer
 
 router = APIRouter()
 
@@ -198,6 +200,289 @@ async def recent_decisions(request: Request, tenant: str = Depends(tenant_id),
     space, rows, finals = await _context(request, tenant, space_id)
     items = _recent(rows, finals, limit)
     return {"space_id": str(space.id if isinstance(space, Space) else space["id"]), "items": items, "limit": limit}
+
+
+def _value(row: Any, key: str, default: Any = None) -> Any:
+    return row.get(key, default) if isinstance(row, Mapping) else getattr(row, key, default)
+
+
+def _iso(value: Any) -> str | None:
+    return value.isoformat() if isinstance(value, datetime) else (str(value) if value is not None else None)
+
+
+def _entity_id(row: Any) -> str:
+    return str(_value(row, "id"))
+
+
+def _entity_name(row: Any) -> str:
+    return str(_value(row, "display_name") or _value(row, "name") or _value(row, "entity_type") or "Unnamed entity")
+
+
+def _entity_decisions(rows: Iterable[Any], entity_id: str) -> list[Any]:
+    return [row for row in rows if str(_value(row, "entity_id")) == entity_id]
+
+
+def _decision_stats(rows: Iterable[Any], finals: Mapping[UUID, str]) -> tuple[int, int, int, float | None, str | None]:
+    decisions_for_entity = list(rows)
+    verified = 0
+    confirmed = 0
+    last: Any = None
+    for decision in decisions_for_entity:
+        stamp = _value(decision, "scored_at")
+        if stamp is not None and (last is None or stamp > last):
+            last = stamp
+        receipt = _value(decision, "receipt_id")
+        verdict = finals.get(UUID(str(receipt))) if receipt is not None else None
+        if verdict is not None:
+            verified += 1
+            confirmed += verdict == "CONFIRM"
+    accuracy = round(confirmed / verified, 6) if verified else None
+    return len(decisions_for_entity), verified, confirmed, accuracy, _iso(last)
+
+
+def _entity_item(row: Any, decision_rows: Iterable[Any], finals: Mapping[UUID, str],
+                 timeline_rows: Iterable[Any] = ()) -> dict[str, Any]:
+    decisions_count, verified, confirmed, accuracy, last_decision = _decision_stats(decision_rows, finals)
+    updated = _value(row, "updated_at") or _value(row, "created_at")
+    last_activity = last_decision
+    if updated is not None and (last_activity is None or str(updated) > last_activity):
+        last_activity = _iso(updated)
+    timeline_stamps = [_value(event, "created_at") for event in timeline_rows if _value(event, "created_at") is not None]
+    if timeline_stamps:
+        timeline_last = max(timeline_stamps)
+        if last_activity is None or str(timeline_last) > last_activity:
+            last_activity = _iso(timeline_last)
+    return {
+        "id": _entity_id(row), "name": _entity_name(row), "display_name": _entity_name(row),
+        "entity_type": str(_value(row, "entity_type") or "unknown"),
+        "space_id": str(_value(row, "space_id")) if _value(row, "space_id") else None,
+        "decisions": decisions_count, "total_decisions": decisions_count,
+        "verified": verified, "confirmed": confirmed, "accuracy": accuracy,
+        "accuracy_pct": round(accuracy * 100, 2) if accuracy is not None else None,
+        "last_activity": last_activity, "revision": int(_value(row, "revision") or 0),
+    }
+
+
+async def _entity_context(request: Request, tenant: str) -> tuple[list[Any], list[Any], dict[UUID, str]]:
+    if request.app.state.store is None:
+        rows = [row for (owner, _), row in request.app.state.entities.items() if owner == tenant]
+        decisions_for_tenant = [row for row in request.app.state.decisions.values()
+                                if _value(row, "tenant") == tenant]
+        return rows, decisions_for_tenant, _finals(request)
+    async with request.app.state.store.sessions() as session:
+        rows = list((await session.execute(select(entity_table).where(
+            entity_table.c.tenant_id == tenant))).mappings())
+        decisions_for_tenant = list((await session.execute(select(decisions).where(
+            decisions.c.tenant_id == tenant))).mappings())
+        receipts = [row["receipt_id"] for row in decisions_for_tenant]
+        observation_rows = list((await session.execute(select(observations).where(
+            observations.c.receipt_id.in_(receipts)))).mappings()) if receipts else []
+    finals = {UUID(str(row["receipt_id"])): str(row["verdict"])
+              for row in observation_rows if row["verdict"] != "NO_LABEL"}
+    return rows, decisions_for_tenant, finals
+
+
+def _memory_timeline(request: Request, tenant: str, entity_id: str,
+                     decisions_for_entity: Iterable[Any]) -> list[dict[str, Any]]:
+    entity_uuid = UUID(entity_id)
+    events = list(request.app.state.entity_timeline.get((tenant, entity_uuid), []))
+    known_receipts = {str(_value(event, "receipt_id")) for event in events
+                      if _value(event, "receipt_id") is not None}
+    for decision in decisions_for_entity:
+        receipt = _value(decision, "receipt_id")
+        if receipt is not None and str(receipt) not in known_receipts:
+            events.append({"id": uuid4(), "event_type": "scored", "event_data": {
+                "receipt_id": str(receipt), "category": _value(decision, "category")},
+                "source": "api", "created_at": _value(decision, "scored_at"),
+                "receipt_id": receipt})
+    return events
+
+
+def _timeline_item(row: Any) -> dict[str, Any]:
+    data = dict(_value(row, "event_data", {}) or {})
+    timestamp = _value(row, "created_at")
+    return {
+        "id": str(_value(row, "id")) if _value(row, "id") is not None else None,
+        "event_type": str(_value(row, "event_type") or "updated"),
+        "timestamp": _iso(timestamp), "source": str(_value(row, "source") or "api"),
+        "event_data": data, "receipt_id": str(_value(row, "receipt_id") or data.get("receipt_id"))
+        if (_value(row, "receipt_id") or data.get("receipt_id")) else None,
+        "valid_from": _iso(timestamp), "valid_to": None,
+    }
+
+
+def _factor_items(request: Request, tenant: str, row: Any, decision_rows: list[Any]) -> list[dict[str, Any]]:
+    entity_id = UUID(_entity_id(row))
+    space_id_value = _value(row, "space_id")
+    space = request.app.state.spaces.get((tenant, UUID(str(space_id_value)))) if space_id_value else None
+    config = space.config if isinstance(space, Space) else None
+    factors = list(getattr(config, "factors", ())) if config is not None else []
+    scorer = None
+    if space_id_value:
+        space_id = UUID(str(space_id_value))
+        scorers = getattr(request.app.state, "scorers", {})
+        scorer = scorers.get((tenant, space_id, entity_id)) or scorers.get((tenant, space_id))
+    if scorer is not None and factors and config is not None and config.categories:
+        try:
+            support = sum(1 for decision in decision_rows if _value(decision, "receipt_id") in request.app.state.finals)
+            prior = config.prior if config.prior is not None else getattr(scorer, "mu")
+            projection = importance_from_scorer(
+                scorer, prior, factors=factors, category=config.categories[0],
+                category_index=0, supported_final_count=support, minimum_support=20)
+            items = projection.as_dict()["items"]
+            if items:
+                return [{**item, "importance": item["absolute_displacement"]} for item in items]
+        except (AttributeError, IndexError, TypeError, ValueError):
+            pass
+    history = _value(row, "factor_timeline", []) or []
+    totals: dict[str, list[float]] = {}
+    for event in history:
+        for name, value in dict(event.get("factors") or {}).items():
+            try:
+                totals.setdefault(str(name), []).append(float(value))
+            except (TypeError, ValueError):
+                continue
+    names = factors or sorted(totals)
+    items = []
+    for name in names:
+        values = totals.get(name, [])
+        displacement = sum(values) / len(values) if values else 0.0
+        items.append({"factor": name, "displacement": round(displacement, 6),
+                      "absolute_displacement": round(abs(displacement), 6),
+                      "importance": round(abs(displacement), 6), "missing": not bool(values),
+                      "defaulted": not bool(values)})
+    items.sort(key=lambda item: (-item["importance"], item["factor"]))
+    return items
+
+
+def _pattern_links(request: Request, tenant: str, entity_id: str,
+                   rows_by_id: Mapping[str, Any]) -> list[dict[str, Any]]:
+    links: list[dict[str, Any]] = []
+    for pattern in getattr(request.app.state, "dream_patterns", {}).get(tenant, []):
+        source, target = str(pattern.get("source_entity_id")), str(pattern.get("target_entity_id"))
+        if entity_id not in {source, target}:
+            continue
+        linked_id = target if source == entity_id else source
+        linked = rows_by_id.get(linked_id)
+        links.append({"linked_entity_id": linked_id, "linked_entity_name": _entity_name(linked) if linked else linked_id,
+                      "link_type": str(pattern.get("link_type") or "pattern"),
+                      "strength": pattern.get("strength"), "confidence": pattern.get("strength"),
+                      "evidence_count": pattern.get("evidence_count", 0), "source": "dream"})
+    return links
+
+
+async def _detail_links(request: Request, tenant: str, entity_id: str,
+                        rows_by_id: Mapping[str, Any]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    if request.app.state.store is None:
+        rows = [row for row in request.app.state.entity_links.values()
+                if row["tenant_id"] == tenant and
+                (str(row["source_entity_id"]) == entity_id or
+                 str(row["target_entity_id"]) == entity_id)]
+    else:
+        async with request.app.state.store.sessions() as session:
+            rows = list((await session.execute(select(entity_links).where(
+                entity_links.c.tenant_id == tenant,
+                (entity_links.c.source_entity_id == entity_id) |
+                (entity_links.c.target_entity_id == entity_id)))).mappings())
+    for row in rows:
+        source, target = str(_value(row, "source_entity_id")), str(_value(row, "target_entity_id"))
+        linked_id = target if source == entity_id else source
+        linked = rows_by_id.get(linked_id)
+        result.append({"linked_entity_id": linked_id, "linked_entity_name": _entity_name(linked) if linked else linked_id,
+                       "link_type": str(_value(row, "link_type") or "related"),
+                       "strength": _value(row, "confidence"), "confidence": _value(row, "confidence"),
+                       "evidence_count": None, "source": "entity_link"})
+    result.extend(_pattern_links(request, tenant, entity_id, rows_by_id))
+    return result
+
+
+def _sort_entity_items(items: list[dict[str, Any]], sort_by: str, descending: bool) -> None:
+    key_map: dict[str, Any] = {
+        "name": lambda item: item["name"].casefold(), "type": lambda item: item["entity_type"],
+        "decisions": lambda item: item["decisions"], "accuracy": lambda item: item["accuracy"] or -1,
+        "last": lambda item: item["last_activity"] or "", "id": lambda item: item["id"],
+    }
+    items.sort(key=key_map.get(sort_by, key_map["name"]), reverse=descending)
+
+
+@router.get("/entities")
+async def dashboard_entities(request: Request, tenant: str = Depends(tenant_id),
+                             search: str | None = Query(default=None, max_length=128),
+                             limit: int = Query(default=25, ge=1, le=100),
+                             cursor: str | None = None,
+                             sort_by: Literal["name", "type", "decisions", "accuracy", "last", "id"] = "name",
+                             order: Literal["asc", "desc"] = "asc") -> dict[str, Any]:
+    rows, decision_rows, finals = await _entity_context(request, tenant)
+    rows_by_id = {_entity_id(row): row for row in rows}
+    items = [_entity_item(row, _entity_decisions(decision_rows, _entity_id(row)), finals,
+                          request.app.state.entity_timeline.get((tenant, UUID(_entity_id(row))), []))
+             for row in rows]
+    if search:
+        needle = search.casefold()
+        items = [item for item in items if needle in item["name"].casefold()]
+    _sort_entity_items(items, sort_by, order == "desc")
+    try:
+        offset = max(0, int(cursor or "0"))
+    except ValueError:
+        raise HTTPException(400, "Invalid entity cursor") from None
+    page = items[offset:offset + limit]
+    next_cursor = str(offset + limit) if offset + limit < len(items) else None
+    return {"items": page, "next_cursor": next_cursor, "limit": limit,
+            "total": len(items), "search": search, "sort_by": sort_by, "order": order}
+
+
+@router.get("/entities/{entity_id}/detail")
+async def dashboard_entity_detail(entity_id: UUID, request: Request,
+                                  tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    rows, decision_rows, finals = await _entity_context(request, tenant)
+    rows_by_id = {_entity_id(row): row for row in rows}
+    row = rows_by_id.get(str(entity_id))
+    if row is None:
+        raise HTTPException(404, "Entity not found")
+    scoped = _entity_decisions(decision_rows, str(entity_id))
+    timeline = await _entity_timeline_rows(request, tenant, str(entity_id), scoped)
+    return {"entity": _entity_item(row, scoped, finals, timeline),
+            "factor_importance": _factor_items(request, tenant, row, scoped),
+            "timeline": [_timeline_item(item) for item in sorted(timeline, key=lambda value: (_iso(_value(value, "created_at")) or "", str(_value(value, "id"))))],
+            "links": await _detail_links(request, tenant, str(entity_id), rows_by_id)}
+
+
+async def _entity_timeline_rows(request: Request, tenant: str, entity_id: str,
+                                decisions_for_entity: Iterable[Any]) -> list[Any]:
+    if request.app.state.store is None:
+        return _memory_timeline(request, tenant, entity_id, decisions_for_entity)
+    async with request.app.state.store.sessions() as session:
+        return list((await session.execute(select(entity_timeline).where(
+            entity_timeline.c.entity_id == entity_id))).mappings())
+
+
+@router.get("/entities/{entity_id}/timeline")
+async def dashboard_entity_timeline(entity_id: UUID, request: Request,
+                                    tenant: str = Depends(tenant_id),
+                                    limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
+    rows, decision_rows, finals = await _entity_context(request, tenant)
+    if str(entity_id) not in {_entity_id(row) for row in rows}:
+        raise HTTPException(404, "Entity not found")
+    timeline = await _entity_timeline_rows(request, tenant, str(entity_id),
+                                           _entity_decisions(decision_rows, str(entity_id)))
+    ordered = sorted(timeline, key=lambda value: (_iso(_value(value, "created_at")) or "", str(_value(value, "id"))))
+    return {"entity_id": str(entity_id), "items": [_timeline_item(item) for item in ordered[:limit]],
+            "limit": limit, "total": len(ordered)}
+
+
+@router.get("/request-log")
+async def dashboard_request_log(request: Request, tenant: str = Depends(tenant_id),
+                               limit: int = Query(default=50, ge=1, le=500),
+                               filter: Literal["score", "verify", "entity", "connector"] | None = None) -> dict[str, Any]:
+    buffer = getattr(request.app.state, "request_log", None)
+    entries = buffer.recent(tenant) if isinstance(buffer, RequestLogBuffer) else []
+    if filter is not None:
+        terms = {"score": ("/score",), "verify": ("/verify",),
+                 "entity": ("/entity", "/entities"), "connector": ("/connector",)}
+        entries = [entry for entry in entries if any(term in entry.path.casefold() for term in terms[filter])]
+    items = [entry.as_dict() for entry in entries[:limit]]
+    return {"items": items, "limit": limit, "count": len(items), "filter": filter}
 
 
 __all__ = ["router"]

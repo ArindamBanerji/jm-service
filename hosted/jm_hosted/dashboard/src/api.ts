@@ -1,4 +1,4 @@
-import type { CategoryAccuracy, DashboardOverview, GatePoint, RecentDecision } from "./types";
+import type { CategoryAccuracy, DashboardOverview, EntityDetail, EntityListItem, EntityTimelineEvent, GatePoint, RecentDecision, RequestLogEntry } from "./types";
 
 const apiKey = (): string => window.localStorage.getItem("jm_api_key") ?? "";
 
@@ -15,3 +15,7 @@ export const getOverview = () => get<DashboardOverview>("overview");
 export const getAccuracy = (spaceId: string) => get<{ items: CategoryAccuracy[] }>("accuracy-by-category", { space_id: spaceId });
 export const getGateTimeline = (spaceId: string) => get<{ items: GatePoint[] }>("gate-timeline", { space_id: spaceId });
 export const getRecentDecisions = (spaceId: string) => get<{ items: RecentDecision[] }>("recent-decisions", { space_id: spaceId, limit: "20" });
+export const getEntities = (search = "", limit = "50") => get<{ items: EntityListItem[]; next_cursor: string | null; total: number }>("entities", { search, limit });
+export const getEntityDetail = (entityId: string) => get<EntityDetail>(`entities/${entityId}/detail`);
+export const getEntityTimeline = (entityId: string) => get<{ items: EntityTimelineEvent[] }>(`entities/${entityId}/timeline`, { limit: "100" });
+export const getRequestLog = (filter = "") => get<{ items: RequestLogEntry[] }>("request-log", { filter, limit: "50" });

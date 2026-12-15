@@ -2,19 +2,22 @@
 
 import json
 import logging
+import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from time import perf_counter
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.main import app as jm_app
 from jm_hosted.middleware.auth import authenticate
+from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
     spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
-    connectors, feedback, regime, temporal,
+    connectors, feedback, regime, temporal, dashboard,
 )
 from jm_service import app as dlj_app
 
@@ -109,6 +112,13 @@ async def dlj_access_logging(request: Request, call_next: Any) -> Any:
             )
 
 
+@app.middleware("http")
+async def jm_request_logging(request: Request, call_next: Any) -> Any:
+    if not request.url.path.startswith("/jm/"):
+        return await call_next(request)
+    return await request_log_middleware(request, call_next)
+
+
 from jm_hosted.conservation.integration import routes as v3_routes
 app.include_router(v3_routes(), prefix="/jm/v1")
 app.include_router(health.router, prefix="/jm")
@@ -132,5 +142,9 @@ app.include_router(usage.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
 app.include_router(webhooks.router, prefix="/jm/v1")
+app.include_router(dashboard.router, prefix="/jm/v1/dashboard")
+dashboard_dist = os.path.join(os.path.dirname(__file__), "hosted", "jm_hosted", "dashboard", "dist")
+if os.path.isdir(dashboard_dist):
+    app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
 # Keep this catch-all last. DLJ handles its own API and frontend routes.
 app.mount("/", dlj_app)

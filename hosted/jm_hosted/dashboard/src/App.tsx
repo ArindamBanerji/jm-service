@@ -1,13 +1,30 @@
 import { useEffect, useState } from "react";
 import { OverviewScreen } from "./screens/OverviewScreen";
+import { EntitiesScreen } from "./screens/EntitiesScreen";
 
 type Tab = "Overview" | "Entities" | "Connectors";
+const tabs: Tab[] = ["Overview", "Entities", "Connectors"];
+
+function tabFromHash(): Tab {
+  const value = window.location.hash.slice(1).toLowerCase();
+  return value === "entities" ? "Entities" : value === "connectors" ? "Connectors" : "Overview";
+}
 
 export function App() {
-  const [tab, setTab] = useState<Tab>("Overview");
+  const [tab, setTab] = useState<Tab>(tabFromHash);
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    const onHashChange = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(null, "", `#${next.toLowerCase()}`);
+  };
 
   return <div className="app-shell">
     <header className="topbar">
@@ -21,11 +38,11 @@ export function App() {
       </div>
     </header>
     <nav className="tabs" aria-label="Dashboard sections">
-      {(["Overview", "Entities", "Connectors"] as Tab[]).map((item) =>
-        <button className={tab === item ? "tab active" : "tab"} key={item} type="button" onClick={() => setTab(item)}>{item}</button>)}
+      {tabs.map((item) =>
+        <button className={tab === item ? "tab active" : "tab"} key={item} type="button" onClick={() => selectTab(item)}>{item}</button>)}
     </nav>
     <main className="content">
-      {tab === "Overview" ? <OverviewScreen /> : <section className="empty-state panel">
+      {tab === "Overview" ? <OverviewScreen /> : tab === "Entities" ? <EntitiesScreen /> : <section className="empty-state panel">
         <span className="section-kicker">Coming next</span><h1>{tab}</h1>
         <p>This dashboard surface is being prepared for the next JM release.</p>
       </section>}

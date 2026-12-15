@@ -17,6 +17,7 @@ from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
+from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.scoring.epochs import EpochRegistry
 
@@ -89,6 +90,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.write_lock = RLock()
     app.state.registration_attempts = {}
     app.state.registration_lock = RLock()
+    app.state.request_log = RequestLogBuffer(maxlen=500)
     @app.exception_handler(ScoreLimitExceeded)
     async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:  # type: ignore[type-arg]
         return JSONResponse(status_code=429, content=exc.body)
@@ -134,6 +136,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
         if getattr(request.state, "replay", False) and response.status_code == 201:
             response.status_code = 200
         return response
+    @app.middleware("http")
+    async def request_logging(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
+        return await request_log_middleware(request, call_next)
     from jm_hosted.conservation.integration import routes as v3_routes
     app.include_router(v3_routes(), prefix="/v1")
     app.include_router(health.router)

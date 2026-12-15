@@ -57,3 +57,65 @@ export interface RecentDecision {
   correct: boolean | null;
   verdict: string | null;
 }
+
+export interface EntityListItem {
+  id: string;
+  name: string;
+  display_name: string;
+  entity_type: string;
+  space_id: string | null;
+  decisions: number;
+  total_decisions: number;
+  verified: number;
+  confirmed: number;
+  accuracy: number | null;
+  accuracy_pct: number | null;
+  last_activity: string | null;
+  revision: number;
+}
+
+export interface EntityTimelineEvent {
+  id: string | null;
+  event_type: string;
+  timestamp: string | null;
+  source: string;
+  event_data: Record<string, unknown>;
+  receipt_id: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+}
+
+export interface EntityLink {
+  linked_entity_id: string;
+  linked_entity_name: string;
+  link_type: string;
+  strength: number | null;
+  confidence: number | null;
+  evidence_count: number | null;
+  source: string;
+}
+
+export interface FactorImportance {
+  factor: string;
+  displacement: number;
+  absolute_displacement: number;
+  importance: number;
+  missing: boolean;
+  defaulted: boolean;
+}
+
+export interface EntityDetail {
+  entity: EntityListItem;
+  factor_importance: FactorImportance[];
+  timeline: EntityTimelineEvent[];
+  links: EntityLink[];
+}
+
+export interface RequestLogEntry {
+  timestamp: string;
+  method: string;
+  path: string;
+  status: number;
+  latency_ms: number;
+  tenant_id: string | null;
+}
