@@ -46,6 +46,24 @@ export interface GatePoint {
   gate_status: "OPEN" | "CLOSED";
 }
 
+export interface GraduationTransition {
+  id: string;
+  category_id: string;
+  previous_level: "SHADOW" | "PROPOSE" | "ACT";
+  new_level: "SHADOW" | "PROPOSE" | "ACT";
+  timestamp: string;
+  evidence_snapshot: {
+    verified_count: number;
+    correct_count: number;
+    accuracy: number;
+    wilson_lower_bound: number;
+    conservation_check: string;
+    theta_min: number | null;
+  };
+  trigger: string;
+  receipt_id: string | null;
+}
+
 export interface RecentDecision {
   receipt_id: string;
   reference_id: string;

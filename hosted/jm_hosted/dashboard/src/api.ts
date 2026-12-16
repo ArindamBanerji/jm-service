@@ -1,4 +1,4 @@
-import type { CategoryAccuracy, ConnectorStatus, DashboardOverview, DreamStatus, EntityDetail, EntityListItem, EntityTimelineEvent, FeedbackQueueItem, GatePoint, MergeCandidate, RecentDecision, RequestLogEntry } from "./types";
+import type { CategoryAccuracy, ConnectorStatus, DashboardOverview, DreamStatus, EntityDetail, EntityListItem, EntityTimelineEvent, FeedbackQueueItem, GatePoint, GraduationTransition, MergeCandidate, RecentDecision, RequestLogEntry } from "./types";
 
 function authHeaders(): Record<string, string> {
   const key = window.localStorage.getItem("jm_api_key");
@@ -16,10 +16,18 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
   return (await response.json()) as T;
 }
 
+async function getRoot<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(`/jm/v1/${path}${query ? `?${query}` : ""}`, { headers: authHeaders() });
+  if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
+  return (await response.json()) as T;
+}
+
 export const getOverview = () => get<DashboardOverview>("overview");
 export const getAccuracy = (spaceId: string) => get<{ items: CategoryAccuracy[] }>("accuracy-by-category", { space_id: spaceId });
 export const getGateTimeline = (spaceId: string) => get<{ items: GatePoint[] }>("gate-timeline", { space_id: spaceId });
 export const getRecentDecisions = (spaceId: string) => get<{ items: RecentDecision[] }>("recent-decisions", { space_id: spaceId, limit: "20" });
+export const getGraduation = (spaceId: string) => getRoot<{ items: GraduationTransition[] }>(`spaces/${spaceId}/graduation`);
 export const getEntities = (search = "", limit = "50") => get<{ items: EntityListItem[]; next_cursor: string | null; total: number }>("entities", { search, limit });
 export const getEntityDetail = (entityId: string) => get<EntityDetail>(`entities/${entityId}/detail`);
 export const getEntityTimeline = (entityId: string) => get<{ items: EntityTimelineEvent[] }>(`entities/${entityId}/timeline`, { limit: "100" });

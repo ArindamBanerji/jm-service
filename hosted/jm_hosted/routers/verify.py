@@ -22,6 +22,7 @@ from jm_hosted.routers.entities import _append_memory_event
 from jm_hosted.storage.entity_hooks import create_memory_hook
 from jm_hosted.routers.feedback import apply_queued_feedback
 from jm_hosted.regime.integration import record_verification
+from jm_hosted.scoring.graduation import record_gate_transition
 
 router = APIRouter()
 
@@ -34,6 +35,12 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         require_role(request, {"owner", "verifier"})
         result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
         await apply_queued_feedback(request, tenant, space_id)
+        forced = (tenant, space_id, result.gate.category) in getattr(request.app.state, "regime_closed", set())
+        await record_gate_transition(request, tenant, space_id, result.gate.category, result.gate,
+                                     round((result.gate.q or 0.0) * result.gate.verified),
+                                     admin_act_enabled=str(space_id) in getattr(request.app.state.settings, "jm_v3_act_spaces", ()),
+                                     receipt_id=payload.receipt_id,
+                                     trigger="regime_shift" if forced else None, forced_shadow=forced)
         return result
     with request.app.state.write_lock:
         space = request.app.state.spaces.get((tenant, space_id))
@@ -125,4 +132,10 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                         "due_at": now, "lease_until": None, "state": "pending",
                     }
         await apply_queued_feedback(request, tenant, space_id)
+        forced = (tenant, space_id, decision.category) in request.app.state.regime_closed
+        await record_gate_transition(request, tenant, space_id, decision.category, response.gate,
+                                     round((response.gate.q or 0.0) * response.gate.verified),
+                                     admin_act_enabled=request.app.state.admin_act_enabled.get((tenant, space_id), False),
+                                     receipt_id=payload.receipt_id,
+                                     trigger="regime_shift" if forced else None, forced_shadow=forced)
         return response

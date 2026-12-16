@@ -149,6 +149,35 @@ class JMClient:
             "POST", "/v1/events", json=dict(payload), idempotency_key=idempotency_key,
         )
 
+    def judgment_capital(self, space_id: UUID | str) -> dict[str, Any]:
+        """Return estimate-labelled institutional knowledge value for a space."""
+        space = _uuid(space_id, "space_id")
+        return self._http.request("GET", f"/v1/spaces/{space}/judgment-capital")
+
+    def graduation(self, space_id: UUID | str, *, category: str | None = None,
+                   limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
+        """Return the append-only autonomy transition history for a space."""
+        space = _uuid(space_id, "space_id")
+        params: dict[str, Any] = {"limit": _limit(limit)}
+        if category is not None:
+            params["category"] = _name(category, "category")
+        if cursor is not None:
+            if not isinstance(cursor, str) or not cursor:
+                raise _invalid("cursor must be a nonempty string")
+            params["cursor"] = cursor
+        return self._http.request("GET", f"/v1/spaces/{space}/graduation", params=params)
+
+    def graduation_export(self, space_id: UUID | str, format: Literal["json", "csv"] = "json") -> Any:
+        """Export the graduation ledger as JSON or CSV."""
+        space = _uuid(space_id, "space_id")
+        if format not in {"json", "csv"}:
+            raise _invalid("format must be json or csv")
+        if format == "json":
+            return self._http.request("GET", f"/v1/spaces/{space}/graduation/export",
+                                      params={"format": format})
+        return self._http.request("GET", f"/v1/spaces/{space}/graduation/export",
+                                  params={"format": format}, allow_text=True)
+
     def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
                       space_id: UUID | str | None = None, external_id: UUID | str | None = None,
                       display_name: str | None = None, external_key: str | None = None,

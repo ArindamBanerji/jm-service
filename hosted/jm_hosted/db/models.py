@@ -334,6 +334,40 @@ ledger_events = Table("ledger_events", metadata,
 Index("ledger_snapshot", ledger_events.c.space_id, ledger_events.c.seq)
 Index("ledger_page", ledger_events.c.space_id, ledger_events.c.at, ledger_events.c.event_id,
       ledger_events.c.kind, ledger_events.c.seq)
+
+graduation_ledger = Table("graduation_ledger", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("category_id", String(128), nullable=False),
+    Column("previous_level", String(16), nullable=False),
+    Column("new_level", String(16), nullable=False),
+    Column("timestamp", timestamp, nullable=False, server_default=func.now()),
+    Column("evidence_json", json_type, nullable=False),
+    Column("trigger", String(32), nullable=False),
+    Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="SET NULL")),
+    CheckConstraint("previous_level IN ('SHADOW','PROPOSE','ACT')", name="ck_graduation_previous_level"),
+    CheckConstraint("new_level IN ('SHADOW','PROPOSE','ACT')", name="ck_graduation_new_level"),
+    CheckConstraint("trigger IN ('threshold_met','regime_shift','admin_override','requalification_passed','evidence_insufficient')",
+                    name="ck_graduation_trigger"),
+    CheckConstraint("previous_level <> new_level", name="ck_graduation_transition"))
+Index("graduation_scope_page", graduation_ledger.c.tenant_id, graduation_ledger.c.space_id,
+      graduation_ledger.c.timestamp, graduation_ledger.c.id)
+Index("graduation_category_page", graduation_ledger.c.tenant_id, graduation_ledger.c.space_id,
+      graduation_ledger.c.category_id, graduation_ledger.c.timestamp, graduation_ledger.c.id)
+
+judgment_capital_configs = Table("judgment_capital_configs", metadata,
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+    Column("cost_per_error", json_type, nullable=False),
+    Column("replacement_cost_per_decision", Float, nullable=False, server_default=text("50")),
+    Column("accuracy_without_learning", Float, nullable=False, server_default=text("0.55")),
+    Column("decisions_per_year", Integer, nullable=False, server_default=text("2000")),
+    Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    CheckConstraint("replacement_cost_per_decision >= 0", name="ck_capital_replacement_cost"),
+    CheckConstraint("accuracy_without_learning >= 0 AND accuracy_without_learning <= 1", name="ck_capital_baseline"),
+    CheckConstraint("decisions_per_year >= 0", name="ck_capital_decisions_year"))
+Index("capital_config_tenant", judgment_capital_configs.c.tenant_id, judgment_capital_configs.c.space_id)
 webhook_configs = Table("webhook_configs", metadata,
     Column("id", uuid_type, primary_key=True), Column("space_id", uuid_type, ForeignKey("spaces.id"), nullable=False),
     Column("url", Text, nullable=False), Column("secret_ciphertext", LargeBinary, nullable=False),

@@ -24,6 +24,7 @@ from jm_hosted.db.models import (billing_accounts, billing_batches, billing_even
     entity_dream_rules, entity_dream_schedules, entity_dream_runs, entity_dream_items, entity_dream_tenant_slots,
     event_binding_index, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
+from jm_hosted.db.models import graduation_ledger, judgment_capital_configs
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 
@@ -64,10 +65,21 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
         await session.execute(insert(entity_checkpoints).values(
             id=str(uuid4()), tenant_id=tenant_id, space_id=sid, epoch=0,
             geometry_hash="e" * 64, state={}, mac="m" * 64))
+        await session.execute(insert(judgment_capital_configs).values(
+            space_id=sid, tenant_id=tenant_id, cost_per_error={"routine": 100.0},
+            replacement_cost_per_decision=50.0, accuracy_without_learning=0.55,
+            decisions_per_year=2000, updated_at=now))
     await store.save_decision(tenant_id, dict(receipt_id=receipt, space_id=sid, request_key=str(uuid4()),
         request_hash="hash", mac_key_version=1, reference_id="ref", reference_tags=[], category="routine",
         factors=[1], tenant_zdr=False, action="do", cold_action="do", score_response={},
         revision=0, scored_at=now))
+    async with store.sessions.begin() as session:
+        await session.execute(insert(graduation_ledger).values(
+            id=str(uuid4()), space_id=sid, tenant_id=tenant_id, category_id="routine",
+            previous_level="SHADOW", new_level="PROPOSE", timestamp=now,
+            evidence_json={"verified_count": 1, "correct_count": 1, "accuracy": 1.0,
+                           "wilson_lower_bound": 0.2, "conservation_check": True, "theta_min": 0.8},
+            trigger="threshold_met", receipt_id=receipt))
     await store.save_observation(tenant_id, receipt, dict(id=obs, evidence_id="example", evidence_hash="h",
         observed_at=now, verified_at=now, oracle_version="test", verdict="CONFIRM", executed_action="do",
         resolved_action="do", response={}))

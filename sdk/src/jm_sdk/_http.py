@@ -37,7 +37,8 @@ class _HTTP:
                 params: dict[str, Any] | None = None,
                 idempotency_key: str | None = None,
                 allow_empty: bool = False,
-                allow_list: bool = False) -> Any:
+                allow_list: bool = False,
+                allow_text: bool = False) -> Any:
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
         for attempt in range(self.max_retries + 1):
             try:
@@ -54,6 +55,8 @@ class _HTTP:
                 continue
             log.debug("jm-service %s %s returned %d", method, path, response.status_code)
             if response.is_success:
+                if allow_text:
+                    return response.text
                 if not response.content:
                     if allow_empty:
                         return {}

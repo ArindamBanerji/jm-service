@@ -40,6 +40,14 @@ h2 { margin: 2px 0 0; font-size: 20px; letter-spacing: -.3px; }
 .bar-track { fill: var(--soft); }
 .bar-fill { fill: var(--accent); }
 .grid-line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.graduation-chart { min-height: 170px; }
+.graduation-dot { stroke: var(--card); stroke-width: 2; }
+.graduation-dot.shadow { fill: var(--muted); }
+.graduation-dot.propose { fill: var(--amber); }
+.graduation-dot.act { fill: var(--teal); }
+.graduation-legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
+.graduation-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.graduation-key { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .accuracy-line { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
 .theta-line { fill: none; stroke: var(--amber); stroke-dasharray: 7 5; stroke-width: 2; }
 .legend { justify-content: flex-end; color: var(--muted); font-size: 12px; }
