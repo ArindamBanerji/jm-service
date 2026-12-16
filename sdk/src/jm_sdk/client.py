@@ -178,6 +178,38 @@ class JMClient:
         return self._http.request("GET", f"/v1/spaces/{space}/graduation/export",
                                   params={"format": format}, allow_text=True)
 
+    def counterfactual(self, space_id: UUID | str, policy_override: Mapping[str, Any] | None = None,
+                       window: int = 200) -> dict[str, Any]:
+        """Replay a bounded decision window under an alternate policy."""
+        space = _uuid(space_id, "space_id")
+        if isinstance(window, bool) or not isinstance(window, int) or not 0 <= window <= 1000:
+            raise _invalid("window must be an integer from 0 to 1000")
+        if policy_override is not None and not isinstance(policy_override, Mapping):
+            raise _invalid("policy_override must be a mapping")
+        return self._http.request("POST", f"/v1/spaces/{space}/counterfactual", json={
+            "policy_override": dict(policy_override or {}), "decision_window": window,
+        })
+
+    def counterfactual_compare(self, space_id: UUID | str,
+                               policies: list[Mapping[str, Any]], window: int = 200) -> list[dict[str, Any]]:
+        """Compare up to three alternate policies against one shared window."""
+        space = _uuid(space_id, "space_id")
+        if isinstance(window, bool) or not isinstance(window, int) or not 0 <= window <= 1000:
+            raise _invalid("window must be an integer from 0 to 1000")
+        if not isinstance(policies, list) or not 1 <= len(policies) <= 3:
+            raise _invalid("policies must contain between 1 and 3 entries")
+        body_policies: list[dict[str, Any]] = []
+        for policy in policies:
+            if not isinstance(policy, Mapping) or not isinstance(policy.get("name"), str) or not policy["name"].strip():
+                raise _invalid("each policy requires a nonblank name")
+            overrides = policy.get("overrides", {})
+            if not isinstance(overrides, Mapping):
+                raise _invalid("policy overrides must be mappings")
+            body_policies.append({"name": policy["name"], "overrides": dict(overrides)})
+        return self._http.request("POST", f"/v1/spaces/{space}/counterfactual/compare", json={
+            "policies": body_policies, "decision_window": window,
+        })
+
     def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
                       space_id: UUID | str | None = None, external_id: UUID | str | None = None,
                       display_name: str | None = None, external_key: str | None = None,
@@ -421,6 +453,35 @@ class JMClient:
             raise _invalid("unknown feedback config field")
         space = _uuid(space_id, "space_id")
         return self._http.request("PUT", f"/v1/spaces/{space}/feedback/config", json=kwargs)
+
+    def validate_transfer(self, recipient_space_id: UUID | str, donor_space_id: UUID | str,
+                          mapping: Mapping[str, Mapping[str, str]] | None = None) -> dict[str, Any]:
+        recipient, donor = _uuid(recipient_space_id, "recipient_space_id"), _uuid(donor_space_id, "donor_space_id")
+        body: dict[str, Any] = {"donor_space_id": donor}
+        if mapping is not None:
+            if not isinstance(mapping, Mapping):
+                raise _invalid("mapping must be a mapping")
+            body["mapping"] = {str(axis): dict(values) for axis, values in mapping.items()}
+        return self._http.request("POST", f"/v1/spaces/{recipient}/transfer/validate", json=body)
+
+    def apply_transfer(self, recipient_space_id: UUID | str, donor_space_id: UUID | str,
+                       mapping: Mapping[str, Mapping[str, str]] | None = None,
+                       *, confirm_overwrite: bool = False) -> dict[str, Any]:
+        recipient, donor = _uuid(recipient_space_id, "recipient_space_id"), _uuid(donor_space_id, "donor_space_id")
+        body: dict[str, Any] = {"donor_space_id": donor, "confirm_overwrite": bool(confirm_overwrite)}
+        if mapping is not None:
+            if not isinstance(mapping, Mapping):
+                raise _invalid("mapping must be a mapping")
+            body["mapping"] = {str(axis): dict(values) for axis, values in mapping.items()}
+        return self._http.request("POST", f"/v1/spaces/{recipient}/transfer/apply", json=body)
+
+    def transfer_history(self, space_id: UUID | str) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        return self._http.request("GET", f"/v1/spaces/{space}/transfer/history")
+
+    def revert_transfer(self, space_id: UUID | str) -> dict[str, Any]:
+        space = _uuid(space_id, "space_id")
+        return self._http.request("POST", f"/v1/spaces/{space}/transfer/revert", json={})
 
     def regimes(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
