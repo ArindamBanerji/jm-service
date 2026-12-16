@@ -12,7 +12,7 @@ from jm_hosted.scoring.gate import autonomy, wilson_lower
 
 Level = Literal["SHADOW", "PROPOSE", "ACT"]
 Trigger = Literal[
-    "threshold_met", "regime_shift", "admin_override", "requalification_passed", "evidence_insufficient",
+    "threshold_met", "regime_shift", "admin_override", "requalification_passed", "evidence_insufficient", "transfer_applied",
 ]
 
 
@@ -70,7 +70,7 @@ class GraduationLedger:
         new_level: Level, evidence_snapshot: Mapping[str, Any], trigger: Trigger,
         receipt_id: UUID | None = None, timestamp: datetime | None = None,
     ) -> GraduationRecord:
-        if previous_level == new_level:
+        if previous_level == new_level and trigger != "transfer_applied":
             raise ValueError("graduation ledger only records level changes")
         if self.current_level(category_id) != previous_level:
             raise ValueError("previous level does not match the append-only ledger")

@@ -1,16 +1,33 @@
 """Tenant-scoped temporary space storage; JM-3 supplies PostgreSQL."""
 from __future__ import annotations
+from collections.abc import Mapping
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 import asyncio
-from typing import cast
+from typing import Any, cast
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import func, insert, select, update
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.common.pii_validator import validate_no_pii, valid_machine_id
 from jm_hosted.billing.tiers import enforce_space_limit
-from jm_hosted.models import Space, SpaceCreate, SpacePage
+from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_table
+from jm_hosted.models import Space, SpaceCreate, SpacePage, Wire
 from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.scoring.checkpoint import capture, mac
+from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.transfer import (TransferPackage, TransferPolicy,
+                                         restore_scorer, snapshot_scorer, transfer_history)
 from jm_hosted.storage import flows
 router = APIRouter()
+
+
+class TransferValidateIn(Wire):
+    donor_space_id: UUID
+    mapping: dict[str, dict[str, str]] | None = None
+
+
+class TransferApplyIn(TransferValidateIn):
+    confirm_overwrite: bool = False
 
 @router.post("/spaces", response_model=Space, status_code=201)
 async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:  # type: ignore[type-arg]
@@ -41,6 +58,272 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
                       evidence_policy=payload.evidence_policy)
         store[tenant, space.id] = space
         return space
+
+
+def _memory_space(request: Request, tenant: str, space_id: UUID) -> Space:
+    space = request.app.state.spaces.get((tenant, space_id))
+    if space is None:
+        raise HTTPException(404, "Space not found")
+    return cast(Space, space)
+
+
+def _memory_transfer_metrics(request: Request, tenant: str, space_id: UUID, config: SpaceCreate) -> tuple[int, float, dict[str, str]]:
+    scoped = [decision for decision in request.app.state.decisions.values()
+              if decision.tenant == tenant and decision.space_id == space_id]
+    sources = {receipt: saved["response"].evidence_source
+               for (receipt, _), saved in request.app.state.observations.items()
+               if saved["response"].verdict != "NO_LABEL"}
+    gates = [category_gate(category, scoped, request.app.state.finals, sources,
+                           forced_closed=(tenant, space_id, category) in request.app.state.regime_closed or
+                           not request.app.state.qualification_engine.gate_allowed(tenant, space_id),
+                           empty_basis="attested" if config.evidence_policy == "attested_only" else "reported")
+             for category in config.categories]
+    verified = sum(gate.verified for gate in gates)
+    confirmed = sum(round((gate.q or 0.0) * gate.verified) for gate in gates)
+    accuracy = confirmed / verified if verified else 0.0
+    return verified, accuracy, {gate.category: gate.status for gate in gates}
+
+
+async def _db_transfer_metrics(session: Any, request: Request, tenant: str, space_id: UUID,
+                               config: SpaceCreate, evidence_policy: str) -> tuple[int, float, dict[str, str]]:
+    gates = []
+    for category in config.categories:
+        window, finals, sources = await flows._gate_window(session, tenant, space_id, category)
+        forced = await flows._durable_gate_closure(session, request, tenant, space_id, category)
+        gates.append(category_gate(category, window, finals, sources, forced_closed=forced,
+                                   empty_basis="attested" if evidence_policy == "attested_only" else "reported"))
+    verified = sum(gate.verified for gate in gates)
+    confirmed = sum(round((gate.q or 0.0) * gate.verified) for gate in gates)
+    accuracy = confirmed / verified if verified else 0.0
+    return verified, accuracy, {gate.category: gate.status for gate in gates}
+
+
+def _memory_package(request: Request, tenant: str, donor_id: UUID, recipient_id: UUID,
+                    mapping: Mapping[str, dict[str, str]] | None) -> TransferPackage:
+    donor = _memory_space(request, tenant, donor_id)
+    recipient = _memory_space(request, tenant, recipient_id)
+    validation = TransferPolicy.validate_compatibility(donor.config, recipient.config, mapping)
+    if not validation.compatible:
+        raise HTTPException(422, validation.as_dict())
+    donor_scorer = request.app.state.scorers.get((tenant, donor_id)) or build_scorer(donor.config)
+    verified, accuracy, gate_status = _memory_transfer_metrics(request, tenant, donor_id, donor.config)
+    return TransferPolicy.prepare_transfer(donor_id, recipient_id, {
+        "donor_space": donor.config, "recipient_space": recipient.config,
+        "tensor": donor_scorer.mu, "mapping": mapping,
+        "donor_verified_count": verified, "donor_accuracy": accuracy,
+        "donor_gate_status": gate_status,
+    })
+
+
+def _transfer_response(package: TransferPackage, validation: Any) -> dict[str, Any]:
+    return {**validation.as_dict(), "donor_space_id": str(package.donor_space_id),
+            "recipient_space_id": str(package.recipient_space_id),
+            "donor_verified_count": package.donor_verified_count,
+            "donor_accuracy": package.donor_accuracy,
+            "donor_gate_status": package.donor_gate_status}
+
+
+@router.post("/spaces/{space_id}/transfer/validate")
+async def validate_transfer(space_id: UUID, payload: TransferValidateIn, request: Request,
+                            tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
+    if request.app.state.store is None:
+        recipient = _memory_space(request, tenant, space_id)
+        donor = _memory_space(request, tenant, payload.donor_space_id)
+        validation = TransferPolicy.validate_compatibility(donor.config, recipient.config, payload.mapping)
+        return {**validation.as_dict(), "donor_space_id": str(payload.donor_space_id),
+                "recipient_space_id": str(space_id)}
+    async with request.app.state.store.sessions() as session:
+        rows = list((await session.execute(select(space_table).where(
+            space_table.c.tenant_id == tenant, space_table.c.deleted_at.is_(None),
+            space_table.c.id.in_((str(space_id), str(payload.donor_space_id)))))).mappings())
+    by_id = {str(row["id"]): row for row in rows}
+    donor_row, recipient_row = by_id.get(str(payload.donor_space_id)), by_id.get(str(space_id))
+    if donor_row is None or recipient_row is None:
+        raise HTTPException(404, "Space not found")
+    validation = TransferPolicy.validate_compatibility(
+        SpaceCreate.model_validate(donor_row["config"]), SpaceCreate.model_validate(recipient_row["config"]), payload.mapping)
+    return {**validation.as_dict(), "donor_space_id": str(payload.donor_space_id),
+            "recipient_space_id": str(space_id)}
+
+
+@router.post("/spaces/{space_id}/transfer/apply")
+async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Request,
+                         tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
+    if request.app.state.store is None:
+        with request.app.state.write_lock:
+            recipient = _memory_space(request, tenant, space_id)
+            donor = _memory_space(request, tenant, payload.donor_space_id)
+            recipient_decisions = [item for item in request.app.state.decisions.values()
+                         if item.tenant == tenant and item.space_id == space_id]
+            if recipient_decisions and not payload.confirm_overwrite:
+                raise HTTPException(409, "Recipient space is not empty; confirm_overwrite is required")
+            package = _memory_package(request, tenant, payload.donor_space_id, space_id, payload.mapping)
+            existing_scorer = request.app.state.scorers.get((tenant, space_id))
+            pre_state = snapshot_scorer(existing_scorer, recipient.revision) if existing_scorer is not None else None
+            scorer = existing_scorer or build_scorer(recipient.config)
+            result = TransferPolicy.apply_transfer(space_id, package, scorer,
+                                                   confirm_overwrite=payload.confirm_overwrite,
+                                                   recipient_empty=not recipient_decisions)
+            request.app.state.scorers[(tenant, space_id)] = scorer
+            recipient.revision += 1
+            transfer_id = uuid4()
+            history = getattr(request.app.state, "transfer_history", {})
+            request.app.state.transfer_history = history
+            history.setdefault((tenant, space_id), []).append({
+                "id": str(transfer_id), "tenant_id": tenant, "recipient_space_id": str(space_id),
+                "donor_space_id": str(payload.donor_space_id), "created_at": package.transfer_timestamp.isoformat(),
+                "decisions_at_transfer": len(recipient_decisions), "donor_verified_count": package.donor_verified_count,
+                "donor_accuracy": package.donor_accuracy, "mapping": package.mapping,
+                "package": package.as_dict(), "pre_state": pre_state, "reverted_at": None,
+            })
+            from jm_hosted.scoring.graduation import GraduationLedger
+            ledger = request.app.state.graduation_ledgers.setdefault((tenant, space_id), GraduationLedger())
+            for category in recipient.config.categories:
+                ledger.record_transition(tenant, space_id, category, "SHADOW", "SHADOW",
+                                         {"transfer": package.as_dict()}, trigger="transfer_applied")
+            return {**result.as_dict(), "transfer_id": str(transfer_id)}
+    async with request.app.state.store.space_write(tenant) as session:
+        rows = list((await session.execute(select(space_table).where(
+            space_table.c.tenant_id == tenant, space_table.c.deleted_at.is_(None),
+            space_table.c.id.in_((str(space_id), str(payload.donor_space_id)))
+        ).with_for_update())).mappings())
+        by_id = {str(row["id"]): row for row in rows}
+        donor_row, recipient_row = by_id.get(str(payload.donor_space_id)), by_id.get(str(space_id))
+        if donor_row is None or recipient_row is None:
+            raise HTTPException(404, "Space not found")
+        donor_config = SpaceCreate.model_validate(donor_row["config"])
+        recipient_config = SpaceCreate.model_validate(recipient_row["config"])
+        validation = TransferPolicy.validate_compatibility(donor_config, recipient_config, payload.mapping)
+        if not validation.compatible:
+            raise HTTPException(422, validation.as_dict())
+        decisions_count = await session.scalar(select(func.count()).select_from(decisions).where(
+            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))
+        if int(decisions_count or 0) and not payload.confirm_overwrite:
+            raise HTTPException(409, "Recipient space is not empty; confirm_overwrite is required")
+        secret = flows._checkpoint_secret(request.app.state.settings, donor_row)
+        donor_scorer = flows._scorer(donor_row, tenant, secret)
+        verified, accuracy, gate_status = await _db_transfer_metrics(
+            session, request, tenant, UUID(str(payload.donor_space_id)), donor_config, donor_row["evidence_policy"])
+        package = TransferPolicy.prepare_transfer(payload.donor_space_id, space_id, {
+            "donor_space": donor_config, "recipient_space": recipient_config, "tensor": donor_scorer.mu,
+            "mapping": payload.mapping, "donor_verified_count": verified, "donor_accuracy": accuracy,
+            "donor_gate_status": gate_status,
+        })
+        pre_state = {"revision": int(recipient_row["revision"]), "tensor": list(recipient_row["tensor"]),
+                     "scorer_runtime": recipient_row["scorer_runtime"], "checkpoint_mac": recipient_row["checkpoint_mac"]}
+        recipient_secret = flows._checkpoint_secret(request.app.state.settings, recipient_row)
+        recipient_scorer = flows._scorer(recipient_row, tenant, recipient_secret)
+        result = TransferPolicy.apply_transfer(space_id, package, recipient_scorer,
+                                               confirm_overwrite=payload.confirm_overwrite,
+                                               recipient_empty=not bool(decisions_count))
+        new_revision = int(recipient_row["revision"]) + 1
+        state = capture(recipient_scorer, new_revision)
+        state["key_version"] = request.app.state.settings.zdr_key_version
+        await session.execute(update(space_table).where(
+            space_table.c.tenant_id == tenant, space_table.c.id == str(space_id)).values(
+                revision=new_revision, tensor=recipient_scorer.mu.flatten(order="C").tolist(),
+                scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id),
+                                                          flows._secret(request.app.state.settings, state["key_version"]))))
+        transfer_id = uuid4()
+        await session.execute(insert(transfer_history).values(
+            id=str(transfer_id), tenant_id=tenant, recipient_space_id=str(space_id),
+            donor_space_id=str(payload.donor_space_id), created_at=package.transfer_timestamp,
+            decisions_at_transfer=int(decisions_count or 0), donor_verified_count=package.donor_verified_count,
+            donor_accuracy=package.donor_accuracy, donor_gate_status=package.donor_gate_status,
+            mapping=package.mapping, package=package.as_dict(), pre_state=pre_state))
+        evidence = {"transfer": {"donor_space_id": str(payload.donor_space_id),
+                                  "donor_accuracy": package.donor_accuracy,
+                                  "donor_verified_count": package.donor_verified_count,
+                                  "mapping": package.mapping}}
+        for category in recipient_config.categories:
+            await session.execute(insert(graduation_ledger).values(
+                id=str(uuid4()), tenant_id=tenant, space_id=str(space_id), category_id=category,
+                previous_level="SHADOW", new_level="SHADOW", timestamp=package.transfer_timestamp,
+                evidence_json=evidence, trigger="transfer_applied", receipt_id=None))
+        return {**result.as_dict(), "transfer_id": str(transfer_id)}
+
+
+@router.get("/spaces/{space_id}/transfer/history")
+async def transfer_history_list(space_id: UUID, request: Request,
+                                tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    if request.app.state.store is None:
+        _memory_space(request, tenant, space_id)
+        items = list(reversed(getattr(request.app.state, "transfer_history", {}).get((tenant, space_id), [])))
+        return {"tenant_id": tenant, "space_id": str(space_id), "items": items, "count": len(items)}
+    async with request.app.state.store.sessions() as session:
+        rows = (await session.execute(select(transfer_history).where(
+            transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id)
+        ).order_by(transfer_history.c.created_at.desc(), transfer_history.c.id.desc()))).mappings()
+        items = [dict(row) for row in rows]
+    for item in items:
+        for key in ("id", "tenant_id", "recipient_space_id", "donor_space_id"):
+            item[key] = str(item[key])
+        for key in ("created_at", "reverted_at"):
+            if item[key] is not None:
+                item[key] = item[key].isoformat()
+    return {"tenant_id": tenant, "space_id": str(space_id), "items": items, "count": len(items)}
+
+
+@router.post("/spaces/{space_id}/transfer/revert")
+async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    require_role(request, {"owner"})
+    if request.app.state.store is None:
+        with request.app.state.write_lock:
+            _memory_space(request, tenant, space_id)
+            histories = getattr(request.app.state, "transfer_history", {}).get((tenant, space_id), [])
+            active = next((item for item in reversed(histories) if item.get("reverted_at") is None), None)
+            if active is None:
+                raise HTTPException(404, "No active transfer found")
+            recipient_decisions = [item for item in request.app.state.decisions.values()
+                         if item.tenant == tenant and item.space_id == space_id]
+            since = max(0, len(recipient_decisions) - int(active["decisions_at_transfer"]))
+            if since > 50:
+                raise HTTPException(409, "Transfer revert window expired")
+            recipient = _memory_space(request, tenant, space_id)
+            current_revision = recipient.revision
+            pre_state = active["pre_state"]
+            if pre_state is None:
+                request.app.state.scorers.pop((tenant, space_id), None)
+            else:
+                scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(recipient.config))
+                restore_scorer(scorer, pre_state)
+            recipient.revision = current_revision + 1
+            active["reverted_at"] = datetime.now(timezone.utc).isoformat()
+            return {"reverted": True, "decisions_since_transfer": since}
+    async with request.app.state.store.space_write(tenant) as session:
+        history = (await session.execute(select(transfer_history).where(
+            transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id),
+            transfer_history.c.reverted_at.is_(None)).order_by(
+                transfer_history.c.created_at.desc(), transfer_history.c.id.desc()).limit(1))).mappings().first()
+        if history is None:
+            raise HTTPException(404, "No active transfer found")
+        current_count = await session.scalar(select(func.count()).select_from(decisions).where(
+            decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))
+        since = max(0, int(current_count or 0) - int(history["decisions_at_transfer"]))
+        if since > 50:
+            raise HTTPException(409, "Transfer revert window expired")
+        recipient_row = (await session.execute(select(space_table).where(
+            space_table.c.tenant_id == tenant, space_table.c.id == str(space_id)).with_for_update())).mappings().first()
+        if recipient_row is None:
+            raise HTTPException(404, "Space not found")
+        config = SpaceCreate.model_validate(recipient_row["config"])
+        scorer = build_scorer(config)
+        pre_state = history["pre_state"]
+        restore_scorer(scorer, pre_state["scorer_runtime"])
+        new_revision = int(recipient_row["revision"]) + 1
+        state = capture(scorer, new_revision)
+        state["key_version"] = request.app.state.settings.zdr_key_version
+        await session.execute(update(space_table).where(
+            space_table.c.tenant_id == tenant, space_table.c.id == str(space_id)).values(
+                revision=new_revision, tensor=pre_state["tensor"], scorer_runtime=state,
+                checkpoint_mac=mac(state, tenant, str(space_id),
+                                  flows._secret(request.app.state.settings, state["key_version"]))))
+        await session.execute(update(transfer_history).where(
+            transfer_history.c.id == history["id"], transfer_history.c.tenant_id == tenant).values(
+                reverted_at=datetime.now(timezone.utc)))
+        return {"reverted": True, "decisions_since_transfer": since}
 
 @router.delete("/spaces/{space_id}", status_code=204)
 async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> None:  # type: ignore[type-arg]
