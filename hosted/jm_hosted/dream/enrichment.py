@@ -6,11 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import itertools
+import logging
 from typing import Any
 from uuid import uuid4
 
 from jm_hosted.connectors.base import ConnectorBase, NormalizedEvent
 from jm_hosted.connectors.resolution import normalized_levenshtein, normalize_email
+
+logger = logging.getLogger("jm_hosted.dream")
 
 
 def _utc_now() -> datetime:
@@ -67,7 +70,7 @@ class DreamEnrichmentWorker:
         entities: MutableMapping[str, dict[str, Any]] | None = None,
         links: list[dict[str, Any]] | None = None,
         patterns: list[dict[str, Any]] | None = None,
-        conservation_gate: Callable[[], Any] | bool | None = None,
+        conservation_gate: Callable[..., Any] | bool | None = None,
         max_events: int = 100,
         now: Callable[[], datetime] = _utc_now,
         observation_window_days: int = 90,
@@ -90,6 +93,7 @@ class DreamEnrichmentWorker:
         self._candidate_keys: set[tuple[str, str]] = set()
         self._cooccurrence: dict[tuple[str, str], dict[str, Any]] = {}
         self._activity: dict[str, list[tuple[datetime, str]]] = {}
+        self.held_effects: dict[str, dict[str, Any]] = {}
         self.conservation_gate = conservation_gate
         self.max_events = max_events
         self.now = now
@@ -134,21 +138,36 @@ class DreamEnrichmentWorker:
         """Process queued/polled events, returning JSON-safe cycle counters."""
         current = self.now()
         cycle = DreamCycleStats(last_run=current, queue_depth=self.queue_depth)
-        if not self._gate_is_open(self.conservation_gate if gate_open is None else gate_open):
+        gate = self.conservation_gate if gate_open is None else gate_open
+        if gate is not None and not self._gate_is_open(gate, None, None):
             cycle.skipped_closed = True
             self.stats = cycle
-            return cycle.as_dict()
+            result = cycle.as_dict()
+            result["held_effects"] = list(self.held_effects.values())
+            return result
 
         supplied: list[Mapping[str, Any]] = list(events) if events is not None else list(self._poll_connectors())
         if events is None:
             supplied = self._queue + supplied
         supplied = supplied[: self.max_events]
         handled: set[str] = set()
+        seen: set[str] = set()
         self.last_processed_event_ids = []
         for raw_event in supplied:
             event_id = self._event_id(raw_event)
-            if event_id in handled or event_id in self.processed_event_ids:
+            if event_id in seen or event_id in handled or event_id in self.processed_event_ids:
                 cycle.skipped_duplicates += 1
+                continue
+            seen.add(event_id)
+            category = self._event_category(raw_event)
+            space_id = self._event_space(raw_event)
+            if gate is not None and not self._gate_is_open(gate, category, space_id):
+                cycle.skipped_closed = True
+                self.held_effects[event_id] = {
+                    "event_id": event_id, "category": category, "space_id": space_id,
+                    "status": "pending", "trigger": "category_closed", "held_at": current.isoformat(),
+                }
+                logger.info("Effect held: category %s closed, trigger: regime_shift", category or "unknown")
                 continue
             try:
                 event = self._normalize_event(raw_event)
@@ -158,6 +177,7 @@ class DreamEnrichmentWorker:
                     continue
                 enriched, candidates, outcomes, patterns = self._process_event(event, event_id, current)
                 self.processed_event_ids.add(event_id)
+                self.held_effects.pop(event_id, None)
                 self.last_processed_event_ids.append(event_id)
                 handled.add(event_id)
                 cycle.events_processed += 1
@@ -171,7 +191,22 @@ class DreamEnrichmentWorker:
             self._queue = [event for event in self._queue if self._event_id(event) not in self.processed_event_ids]
         cycle.queue_depth = self.queue_depth
         self.stats = cycle
-        return cycle.as_dict()
+        result = cycle.as_dict()
+        result["held_effects"] = list(self.held_effects.values())
+        return result
+
+    @staticmethod
+    def _event_category(event: Mapping[str, Any]) -> str | None:
+        value = event.get("category") or event.get("category_id")
+        timeline = event.get("timeline")
+        if value is None and isinstance(timeline, Mapping):
+            value = timeline.get("category") or timeline.get("category_id")
+        return str(value) if value is not None else None
+
+    @staticmethod
+    def _event_space(event: Mapping[str, Any]) -> str | None:
+        value = event.get("space_id") or event.get("space")
+        return str(value) if value is not None else None
 
     def _poll_connectors(self) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = []
@@ -371,10 +406,19 @@ class DreamEnrichmentWorker:
         return "sha256:" + hashlib.sha256(payload).hexdigest()
 
     @staticmethod
-    def _gate_is_open(gate: Any) -> bool:
+    def _gate_is_open(gate: Any, category: str | None = None, space_id: str | None = None) -> bool:
         if gate is None:
             return True
-        value = gate() if callable(gate) else gate
+        if callable(gate):
+            try:
+                value = gate(category, space_id)
+            except TypeError:
+                try:
+                    value = gate(category)
+                except TypeError:
+                    value = gate()
+        else:
+            value = gate
         if isinstance(value, Mapping):
             value = value.get("status", value.get("open", False))
         else:
@@ -388,6 +432,7 @@ class DreamEnrichmentWorker:
             **self.stats.as_dict(), "tenant_id": self.tenant_id,
             "queue_depth": self.queue_depth, "pending_candidates": len(self.pending_candidates),
             "processed_event_count": len(self.processed_event_ids), "patterns": len(self.patterns),
+            "held_effects": list(self.held_effects.values()),
         }
 
 

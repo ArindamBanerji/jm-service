@@ -4911,6 +4911,15 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: `hosted/jm_hosted/main.py`, `combined_app.py`, `hosted/pyproject.toml`, `sdk/src/jm_sdk/client.py`, `sdk/README.md`, and this session state file. No scorer, learning rule, conservation-gate semantics, migration, or existing connector behavior was changed.
 - Line-by-line review: read every changed line and checked tenant dependencies, lock scope, idempotency replay, bounded payloads, default/custom mapping behavior, Dream queue integration, MCP request headers/error paths, SDK validation, route parity and test assertions. No unrelated changes were included.
 
+## JM-P0-FEEDBACK+INTAKE · Durable preferences and Dream gate respect
+
+- Date: 2026-12-15. Status: PASS. Read the session state, prompt guidelines, feedback engine/router, Dream enrichment, conservation gate, dashboard, existing feedback/Dream tests, and the v3.3 sweep findings before implementation.
+- Baseline: targeted feedback/Dream/dashboard regression passed `71 passed`; final targeted regression including the new tests passed `85 passed` with 170 warnings.
+- Fixed the DB feedback branch to load unapplied durable events chronologically, enforce the per-category conservation gate, apply the existing preference update exactly once, and atomically persist the scorer checkpoint plus applied event metadata. Duplicate submissions reuse the existing event, skipped dashboard items remain unapplied, and feedback does not create observations or alter verified counts.
+- Added startup replay for unapplied durable feedback and persisted dashboard feedback dispositions in encrypted feedback context. Dashboard merge, reject, and defer actions now write tenant-scoped resolution records to `entity_links`; durable merge records are filtered after restart.
+- Updated Dream enrichment to evaluate each event against its specific category/space gate, hold closed-category effects with a trigger log, leave sibling open categories flowing, and retry held queue items when the gate reopens.
+- Added `hosted/tests/test_feedback_persistence.py` with eight persistence/restart/idempotency/concurrency tests and `hosted/tests/test_dream_gate.py` with six category-gate/restart/reopen tests. Mypy passed with no issues across all changed task Python files.
+- Line-by-line review: read the changed feedback, dashboard, Dream, connector-gate, startup, and test lines; verified tenant scoping, lock/transaction boundaries, encrypted metadata, event deduplication, category isolation, restart replay, and preservation of unrelated JM-NM-3+4 work. No migration was added.
 ## JM-P0-GATE · Durable verification closure parity
 
 - Date: 2026-12-15. Status: PASS. Read the session state, prompt guidelines, memory and durable verification flows, gate/scorer/regime modules, existing verification/regime tests, and the v3.3 sweep finding before implementation.

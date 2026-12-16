@@ -39,6 +39,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             app.state.settings = loaded
             loaded.validate_startup()
             app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
+            await feedback.replay_queued_feedback(app)
         app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", "")
         try:
             yield

@@ -46,12 +46,25 @@ def _worker(request: Request, tenant: str, provider: str = "hubspot") -> Connect
     return worker
 
 
-def _dream_gate_open(request: Request, tenant: str) -> bool:
+def _dream_gate_open(request: Request, tenant: str, category: str | None = None,
+                     space_id: str | None = None) -> bool:
     statuses = getattr(request.app.state, "dream_gate_status", {})
-    configured = statuses.get(tenant) if isinstance(statuses, dict) else None
+    configured = None
+    if isinstance(statuses, dict):
+        for key in ((tenant, space_id, category), (tenant, category), tenant):
+            if key in statuses:
+                configured = statuses[key]
+                break
+        if configured is None and isinstance(statuses.get(tenant), dict):
+            configured = statuses[tenant].get(category)
     if configured is not None:
         return str(configured).upper() == "OPEN" if isinstance(configured, str) else bool(configured)
-    return tenant not in getattr(request.app.state, "regime_closed", set())
+    closed: set[Any] = getattr(request.app.state, "regime_closed", set())
+    if category is None:
+        return not any(item[0] == tenant for item in closed if isinstance(item, tuple) and item)
+    return not any(item[0] == tenant and len(item) >= 3 and item[2] == category and
+                   (space_id is None or str(item[1]) == str(space_id))
+                   for item in closed if isinstance(item, tuple) and item)
 
 
 def _dream_scheduler(request: Request, tenant: str) -> DreamScheduler:
@@ -78,7 +91,8 @@ def _dream_scheduler(request: Request, tenant: str) -> DreamScheduler:
     tenant_patterns = dream_patterns.setdefault(tenant, [])
     enrichment = DreamEnrichmentWorker(
         connectors, tenant_id=tenant, entities=entities, links=links, patterns=tenant_patterns,
-        conservation_gate=lambda: _dream_gate_open(request, tenant),
+        conservation_gate=lambda category=None, space_id=None: _dream_gate_open(
+            request, tenant, category, space_id),
     )
     scheduler = DreamScheduler(enrichment, tenant_id=tenant)
     schedulers[tenant] = scheduler

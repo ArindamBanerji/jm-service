@@ -8,17 +8,19 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import insert, select, update
 
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.connectors import CONNECTOR_REGISTRY
 from jm_hosted.db.models import decisions, entities as entity_table, entity_links, entity_timeline, observations, spaces
+from jm_hosted.routers.feedback import feedback_events
 from jm_hosted.models import Space, SpaceCreate
 from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.entity_importance import importance_from_scorer
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.middleware.request_log import RequestLogBuffer
 
+from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.storage.entity_snapshot import receipt_factors
 
 router = APIRouter()
@@ -605,10 +607,37 @@ def _feedback_items(request: Request, tenant: str) -> list[dict[str, Any]]:
     return sorted(items, key=lambda item: item["created_at"] or "", reverse=True)
 
 
+async def _db_feedback_items(request: Request, tenant: str) -> list[dict[str, Any]]:
+    async with request.app.state.store.sessions() as session:
+        rows = list((await session.execute(select(feedback_events).where(
+            feedback_events.c.tenant_id == tenant, feedback_events.c.applied.is_(False)).order_by(
+                feedback_events.c.created_at.desc(), feedback_events.c.id.desc()))).mappings())
+    items: list[dict[str, Any]] = []
+    for row in rows:
+        try:
+            context = open_sealed(row["context"], tenant, f"feedback.context:{row['id']}")
+        except (TypeError, ValueError, KeyError):
+            continue
+        disposition = context.get("dashboard_disposition")
+        if disposition in {"confirm", "override", "skip"}:
+            continue
+        items.append({
+            "id": str(row["id"]), "event_id": str(row["id"]), "receipt_id": str(row["receipt_id"]),
+            "space_id": str(row["space_id"]), "category": context.get("category"),
+            "score": context.get("score"), "confidence": context.get("confidence"),
+            "action": context.get("scored_action") or row["rejected_action"],
+            "preferred_action": row["preferred_action"], "feedback_type": row["feedback_type"],
+            "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+            "status": "pending",
+        })
+    return items
+
+
 @router.get("/feedback-queue")
 async def dashboard_feedback_queue(request: Request, tenant: str = Depends(tenant_id),
                                    limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
-    items = _feedback_items(request, tenant)[:limit]
+    items = (await _db_feedback_items(request, tenant) if request.app.state.store is not None
+             else _feedback_items(request, tenant))[:limit]
     return {"tenant_id": tenant, "items": items, "count": len(items), "limit": limit}
 
 
@@ -616,6 +645,23 @@ async def dashboard_feedback_queue(request: Request, tenant: str = Depends(tenan
 async def dashboard_feedback_resolve(feedback_id: UUID, payload: FeedbackResolution, request: Request,
                                      tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     require_role(request, {"owner", "verifier"})
+    if request.app.state.store is not None:
+        async with request.app.state.store.space_write(tenant) as session:
+            row = (await session.execute(select(feedback_events).where(
+                feedback_events.c.id == str(feedback_id), feedback_events.c.tenant_id == tenant,
+                feedback_events.c.applied.is_(False)))).mappings().first()
+            if row is None:
+                raise HTTPException(404, "Feedback item not found")
+            try:
+                context = open_sealed(row["context"], tenant, f"feedback.context:{row['id']}")
+            except (TypeError, ValueError, KeyError):
+                raise HTTPException(409, "Feedback context unavailable") from None
+            context.update({"dashboard_disposition": payload.action,
+                            "dashboard_resolved_at": _now().isoformat()})
+            await session.execute(update(feedback_events).where(
+                feedback_events.c.id == str(feedback_id), feedback_events.c.applied.is_(False)).values(
+                    context=seal(context, tenant, f"feedback.context:{row['id']}")))
+        return {"tenant_id": tenant, "id": str(feedback_id), "status": payload.action}
     pending = {item["id"] for item in _feedback_items(request, tenant)}
     if str(feedback_id) not in pending:
         raise HTTPException(404, "Feedback item not found")
@@ -656,6 +702,16 @@ def _merge_items(request: Request, tenant: str) -> list[dict[str, Any]]:
 async def dashboard_merge_candidates(request: Request, tenant: str = Depends(tenant_id),
                                      limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
     items = _merge_items(request, tenant)[:limit]
+    if request.app.state.store is not None and items:
+        candidate_ids = [item["candidate_id"] for item in items]
+        async with request.app.state.store.sessions() as session:
+            rows = (await session.execute(select(entity_links.c.metadata).where(
+                entity_links.c.tenant_id == tenant,
+                entity_links.c.link_type.in_(("resolution_merge", "resolution_reject", "resolution_defer"))
+            ))).all()
+        resolved = {str((row[0] or {}).get("candidate_id")) for row in rows
+                    if isinstance(row[0], dict) and (row[0] or {}).get("candidate_id") in candidate_ids}
+        items = [item for item in items if item["candidate_id"] not in resolved]
     return {"tenant_id": tenant, "items": items, "count": len(items), "limit": limit}
 
 
@@ -678,32 +734,44 @@ async def dashboard_merge_resolve(candidate_id: str, payload: MergeResolution, r
     resolutions = getattr(request.app.state, "dashboard_merge_resolutions", {})
     request.app.state.dashboard_merge_resolutions = resolutions
     if payload.action == "defer":
-        resolutions[(tenant, candidate_id)] = payload.action
-        return {"tenant_id": tenant, "candidate_id": candidate_id, "status": "deferred"}
-    try:
-        result = (target_worker.resolver.accept_candidate(candidate_id) if payload.action == "merge"
-                  else target_worker.resolver.reject_candidate(candidate_id))
-    except (KeyError, ValueError) as exc:
-        raise HTTPException(409, str(exc)) from exc
+        result = {"candidate_id": candidate_id, "status": "deferred"}
+    else:
+        try:
+            result = (target_worker.resolver.accept_candidate(candidate_id) if payload.action == "merge"
+                      else target_worker.resolver.reject_candidate(candidate_id))
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+    source_id = str(candidate.new_entity_id or candidate.source_id)
+    target_id = str(candidate.candidate_entity_id)
+    link = {"id": uuid4(), "tenant_id": tenant, "source_entity_id": source_id,
+            "target_entity_id": target_id, "link_type": f"resolution_{payload.action}",
+            "confidence": candidate.confidence,
+            "metadata": {"source": "dashboard", "candidate_id": candidate_id},
+            "created_at": _now()}
+    if request.app.state.store is None:
+        request.app.state.entity_links[link["id"]] = link
     if payload.action == "merge":
-        source_id = str(candidate.new_entity_id or candidate.source_id)
-        target_id = str(candidate.candidate_entity_id)
-        link = {"id": uuid4(), "tenant_id": tenant, "source_entity_id": source_id,
-                "target_entity_id": target_id, "link_type": "resolution_merge",
-                "confidence": candidate.confidence, "metadata": {"source": "dashboard"},
-                "created_at": _now()}
-        if request.app.state.store is None:
-            request.app.state.entity_links[link["id"]] = link
         target_worker.store.add_link(link)
-        current_entities = {str(entity["id"]): entity for entity in target_worker.resolver.iter_entities()}
-        for entity_id in list(target_worker.store.entities):
-            if entity_id not in current_entities:
-                target_worker.store.entities.pop(entity_id, None)
-        for entity in current_entities.values():
-            target_worker.store.upsert(entity)
+    if request.app.state.store is not None:
+        async with request.app.state.store.space_write(tenant) as session:
+            existing_entities = set((await session.scalars(select(entity_table.c.id).where(
+                entity_table.c.tenant_id == tenant, entity_table.c.id.in_((source_id, target_id))))).all())
+            if {source_id, target_id}.issubset({str(value) for value in existing_entities}):
+                await session.execute(insert(entity_links).values(
+                    id=str(link["id"]), tenant_id=tenant, source_entity_id=source_id,
+                    target_entity_id=target_id, link_type=link["link_type"],
+                    confidence=link["confidence"], metadata=link["metadata"], created_at=link["created_at"]))
+    if payload.action != "merge":
+        result["status"] = "rejected" if payload.action == "reject" else "deferred"
+    current_entities = {str(entity["id"]): entity for entity in target_worker.resolver.iter_entities()}
+    for entity_id in list(target_worker.store.entities):
+        if entity_id not in current_entities:
+            target_worker.store.entities.pop(entity_id, None)
+    for entity in current_entities.values():
+        target_worker.store.upsert(entity)
     resolutions[(tenant, candidate_id)] = payload.action
     return {"tenant_id": tenant, "candidate_id": candidate_id, **result,
-            "status": "merged" if payload.action == "merge" else "rejected"}
+            "status": {"merge": "merged", "reject": "rejected", "defer": "deferred"}[payload.action]}
 
 
 __all__ = ["router"]

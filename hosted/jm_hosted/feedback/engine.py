@@ -152,6 +152,14 @@ class FeedbackEngine:
     def pending_events(self, tenant_id: str, space_id: UUID) -> list[FeedbackEvent]:
         return [stored.event for stored in self._events.get((tenant_id, space_id), []) if not stored.applied]
 
+    def apply_persisted_event(self, event: FeedbackEvent, context: ReceiptContext, scorer: Any,
+                              *, config: FeedbackConfig | None = None) -> bool:
+        """Apply one durable event through the same bounded preference update."""
+        self.register_scorer(context.tenant_id, context.space_id, scorer)
+        stored = _StoredEvent(event=event, tenant_id=context.tenant_id,
+                              space_id=context.space_id, context=context)
+        return self._apply(stored, config or self.config(context.tenant_id, context.space_id))
+
     def _record(self, context: ReceiptContext, feedback_type: FeedbackType, preferred: str,
                 rejected: str | None, weight: float, gate_status: str) -> dict[str, Any]:
         now = datetime.now(timezone.utc)

@@ -11,12 +11,15 @@ from sqlalchemy import Boolean, Float, Integer, String, case, column, func, inse
 
 from jm_hosted.db.models import uuid_type, json_type, timestamp
 from jm_hosted.auth import require_role, tenant_id
-from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackStats
+from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackEvent, FeedbackStats
 from jm_hosted.feedback.engine import (FeedbackDisabledError, FeedbackEngine, ReceiptContext)
+from jm_hosted.db.models import decisions, spaces
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
 
-from jm_hosted.safety.entity_keys import seal
+from jm_hosted.safety.entity_keys import open_sealed, seal
+from jm_hosted.scoring.checkpoint import capture, mac
+from jm_hosted.storage import flows
 from jm_hosted.storage.entity_snapshot import receipt_factors
 
 router = APIRouter()
@@ -168,6 +171,16 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
     if event is None:
         return
     async with request.app.state.store.sessions.begin() as session:
+        existing = (await session.execute(select(feedback_events.c.id, feedback_events.c.applied).where(
+            feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
+            feedback_events.c.receipt_id == str(context.receipt_id),
+            feedback_events.c.feedback_type == event.feedback_type,
+            feedback_events.c.preferred_action == event.preferred_action,
+            feedback_events.c.rejected_action == event.rejected_action))).mappings().first()
+        if existing is not None:
+            result["event_id"] = UUID(str(existing["id"]))
+            result["applied"] = bool(existing["applied"])
+            return
         await session.execute(insert(feedback_events).values(
             id=str(event_id), tenant_id=tenant, space_id=str(space_id), receipt_id=str(context.receipt_id),
             feedback_type=event.feedback_type, preferred_action=event.preferred_action,
@@ -198,6 +211,8 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
         raise HTTPException(422, str(exc)) from exc
     if request.app.state.store is not None:
         await _persist_db_event(request, tenant, space_id, context, result["event_id"], result)
+        if await apply_queued_feedback(request, tenant, space_id):
+            result["applied"] = True
     return result
 
 
@@ -272,4 +287,107 @@ async def apply_queued_feedback(request: Request, tenant: str, space_id: UUID) -
                                                      gate_status=await _gate_status(request, context.context),
                                                      category=category)
         return applied
-    return 0
+    return await _apply_db_feedback(request, tenant, space_id)
+
+
+async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
+    """Drain durable preferences under the same space lock as scoring."""
+    store = request.app.state.store
+    settings = request.app.state.settings
+    applied = 0
+    async with store.space_write(tenant) as session:
+        space_row = (await session.execute(select(spaces).where(
+            spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))
+        )).mappings().first()
+        if space_row is None:
+            raise HTTPException(404, "Space not found")
+        config = SpaceCreate.model_validate(space_row["config"])
+        feedback_row = (await session.execute(select(feedback_config).where(
+            feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)))).mappings().first()
+        feedback_settings = FeedbackConfig.model_validate({key: feedback_row[key] for key in (
+            "implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled")}) \
+            if feedback_row is not None else FeedbackConfig()
+        if not feedback_settings.enabled:
+            return 0
+        rows = list((await session.execute(select(feedback_events).where(
+            feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
+            feedback_events.c.applied.is_(False)).order_by(
+                feedback_events.c.created_at, feedback_events.c.id))).mappings())
+        decoded: list[tuple[Any, dict[str, Any], Any]] = []
+        for row in rows:
+            try:
+                context = open_sealed(row["context"], tenant, f"feedback.context:{row['id']}")
+                disposition = context.get("dashboard_disposition")
+                if disposition == "skip":
+                    continue
+                decision = (await session.execute(select(decisions).where(
+                    decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+                    decisions.c.receipt_id == str(row["receipt_id"]))))
+                decision = decision.mappings().first()
+                if decision is None:
+                    continue
+                decoded.append((row, context, decision))
+            except (TypeError, ValueError, KeyError):
+                continue
+        counts: dict[str, int] = {}
+        for _, context, _ in decoded:
+            counts[str(context.get("category", ""))] = counts.get(str(context.get("category", "")), 0) + 1
+        scorer = flows._scorer(space_row, tenant, flows._checkpoint_secret(settings, space_row))
+        revision = int(space_row["revision"])
+        for row, context, decision in decoded:
+            category = str(context.get("category") or decision["category"])
+            if counts.get(category, 0) < feedback_settings.min_feedback_before_update:
+                continue
+            forced_closed = await flows._durable_gate_closure(session, request, tenant, space_id, category)
+            window, finals, sources = await flows._gate_window(session, tenant, space_id, category)
+            gate = category_gate(category, window, finals, sources, forced_closed=forced_closed,
+                                 empty_basis="attested" if space_row["evidence_policy"] == "attested_only"
+                                 else "reported")
+            if gate.status != "OPEN":
+                continue
+            factors = tuple(float(value) for value in context.get("factors") or ())
+            actions = tuple(str(value) for value in context.get("actions") or config.actions)
+            if len(factors) != len(config.factors) or set(actions) != set(config.actions):
+                continue
+            event = FeedbackEvent(event_id=UUID(str(row["id"])), receipt_id=UUID(str(row["receipt_id"])),
+                                  feedback_type=row["feedback_type"], preferred_action=row["preferred_action"],
+                                  rejected_action=row["rejected_action"], weight=float(row["weight"]),
+                                  context=context, created_at=row["created_at"])
+            receipt = ReceiptContext(receipt_id=event.receipt_id, tenant_id=tenant, space_id=space_id,
+                                     category=category, category_index=config.categories.index(category),
+                                     scored_action=str(context.get("scored_action") or decision["action"]),
+                                     factors=factors, actions=actions,
+                                     ranked_actions=tuple(str(item["action"]) for item in decision["score_response"].get("ranked", [])))
+            if not request.app.state.feedback_engine.apply_persisted_event(
+                    event, receipt, scorer, config=feedback_settings):
+                continue
+            revision += 1
+            state = capture(scorer, revision)
+            state["key_version"] = settings.zdr_key_version
+            updated_context = {**context, "feedback_applied_at": datetime.now(timezone.utc).isoformat(),
+                               "feedback_applied_revision": revision}
+            await session.execute(update(feedback_events).where(
+                feedback_events.c.id == str(row["id"]), feedback_events.c.applied.is_(False)).values(
+                    applied=True, context=seal(updated_context, tenant, f"feedback.context:{row['id']}")))
+            await session.execute(update(spaces).where(
+                spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).values(
+                    revision=revision, tensor=scorer.mu.flatten(order="C").tolist(), scorer_runtime=state,
+                    checkpoint_mac=mac(state, tenant, str(space_id), flows._secret(settings, settings.zdr_key_version))))
+            applied += 1
+    return applied
+
+
+async def replay_queued_feedback(app: Any) -> int:
+    """Replay durable feedback once after a DB-backed process starts."""
+    if app.state.store is None:
+        return 0
+    async with app.state.store.sessions() as session:
+        scopes = list((await session.execute(select(
+            feedback_events.c.tenant_id, feedback_events.c.space_id).where(
+                feedback_events.c.applied.is_(False)).group_by(
+                    feedback_events.c.tenant_id, feedback_events.c.space_id))).all())
+    request = type("StartupRequest", (), {"app": app})()
+    total = 0
+    for tenant, space_id in scopes:
+        total += await _apply_db_feedback(request, str(tenant), UUID(str(space_id)))
+    return total
