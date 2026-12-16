@@ -27,6 +27,7 @@ from jm_hosted.db.models import (billing_accounts, billing_batches, billing_even
 from jm_hosted.db.models import graduation_ledger, judgment_capital_configs
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
+from jm_hosted.scoring.transfer import transfer_history
 
 
 async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> str:
@@ -69,6 +70,11 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             space_id=sid, tenant_id=tenant_id, cost_per_error={"routine": 100.0},
             replacement_cost_per_decision=50.0, accuracy_without_learning=0.55,
             decisions_per_year=2000, updated_at=now))
+        await session.execute(insert(transfer_history).values(
+            id=str(uuid4()), tenant_id=tenant_id, recipient_space_id=sid,
+            donor_space_id=sid, created_at=now, decisions_at_transfer=0,
+            donor_verified_count=0, donor_accuracy=1.0,
+            donor_gate_status={"status": "OPEN"}, mapping={}, package={}, pre_state={}))
     await store.save_decision(tenant_id, dict(receipt_id=receipt, space_id=sid, request_key=str(uuid4()),
         request_hash="hash", mac_key_version=1, reference_id="ref", reference_tags=[], category="routine",
         factors=[1], tenant_zdr=False, action="do", cold_action="do", score_response={},
@@ -155,7 +161,10 @@ def test_erases_only_requested_tenant_and_replays_backup(
         await store.insert_billing_event("unbound", {"event_type": "unknown", "data": {}})
         survivor = await populate(store)
         expected = await snapshot(store)
-        assert all(expected.values()), "Seed a row for every product table"
+        assert all(expected.values()), (
+            "Seed a row for every product table: "
+            + ", ".join(name for name, keys in expected.items() if not keys)
+        )
         target = await populate(store)
         assert not await tenant.run_purge(store, survivor)
         assert await store.key_by_hash(target)

@@ -6,7 +6,7 @@ from typing import Any, cast
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
-from jm_hosted.main import create_app
+from jm_hosted.main import create_app, feedback
 
 
 class _BrokenSessions:
@@ -79,6 +79,12 @@ def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
 
 def test_health_returns_unavailable_for_refused_postgres_connection(monkeypatch, api_environment) -> None:
     # Reserve a loopback port without listening so the real asyncpg connect is refused.
+    async def skip_feedback_replay(*_args: Any, **_kwargs: Any) -> None:
+        # This test probes readiness after a refused connection; queued feedback
+        # replay is covered by the feedback test module and must not mask health.
+        return None
+
+    monkeypatch.setattr(feedback, "replay_queued_feedback", skip_feedback_replay)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as unused:
         unused.bind(("127.0.0.1", 0))
         port = unused.getsockname()[1]

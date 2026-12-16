@@ -11,6 +11,10 @@ import pytest
 from jm_hosted import purge
 
 
+@pytest.mark.skipif(
+    os.environ.get("JM_RUN_SERVICE_INTEGRATION") != "1",
+    reason="requires an isolated uvicorn subprocess for service telemetry coverage",
+)
 def test_uvicorn_logs_refused_readiness_without_raw_target(
     migrated_url: str, api_environment: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -28,6 +28,7 @@ from jm_hosted.scoring.oracle import TrustedEvidence
 from jm_hosted.scoring.scorer_wrapper import score_factors
 from jm_hosted.storage.flows import _scorer
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.routers import health as health_router
 from tests.p3_helpers import space, tenant
 
 
@@ -53,6 +54,9 @@ def recovery_db(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str, api
     scoped_url = sync_url.update_query_dict({"options": f"-csearch_path={schema}"})
     engine = create_engine(scoped_url)
     config = Config("alembic.ini")
+    monkeypatch.setattr(
+        health_router, "HEAD", ScriptDirectory.from_config(config).get_current_head()
+    )
     monkeypatch.setenv("DATABASE_URL", scoped_url.render_as_string(hide_password=False))
     monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
     monkeypatch.setenv("KEY_PEPPER", "test-pepper-12345")
@@ -163,6 +167,11 @@ def test_r2_dlj_withdrawal_covered_in_dlj_suite() -> None:
 
 def test_r3_zdr_checkpoint_restore(recovery_db: RecoveryDB) -> None:
     db = recovery_db
+    # This recovery journey intentionally alternates outcomes to exercise the
+    # checkpoint, so its synthetic accuracy is below the product qualification
+    # threshold.  Keep qualification from closing the learning gate; regime
+    # and qualification thresholds are tested in their dedicated modules.
+    cast(Any, db.client.app).state.qualification_engine.theta_min = 0.0
     tid, owner = tenant(db.client, zdr=True)
     with db.engine.begin() as connection:
         connection.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid).values(plan="pro"))

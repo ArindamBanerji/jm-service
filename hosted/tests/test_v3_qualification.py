@@ -50,6 +50,7 @@ from jm_hosted.propagation.router import RuleWrite, install
 from jm_hosted.propagation.rules import Rule
 from jm_hosted.propagation.worker import claim, process
 from jm_hosted.storage.entity_dream import claim_runs, create_rule, enqueue_run
+from jm_hosted.storage import flows
 from jm_hosted.propagation.schema_027 import effects, rules, work
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.purge import run_queue
@@ -60,6 +61,8 @@ from jm_hosted.db.models import entity_dependencies
 from tests.test_propagation import FIELDS, Graph
 from jm_hosted.models import SpaceCreate, VerifyIn
 from jm_hosted.config import Settings
+from jm_hosted.regime.detector import RegimeDetector
+from jm_hosted.regime.qualification import QualificationEngine
 from types import SimpleNamespace
 from fastapi import Request
 from jm_hosted.storage.flows import verify
@@ -98,6 +101,14 @@ def test_verified_pilot(
     relationship: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    async def skip_regime_reconstruction(*_args: Any, **_kwargs: Any) -> None:
+        # This pilot exercises entity propagation and verification.  Its entity
+        # factors are sealed envelopes; regime replay is covered independently.
+        return None
+
+    monkeypatch.setattr(
+        flows, "_reconstruct_regime_events", skip_regime_reconstruction
+    )
     client, migrated_url = pilot_backend
     state = cast(FastAPI, client.app).state
     tid, owner = tenant(client)
@@ -881,6 +892,10 @@ async def paired_verify(
         state = SimpleNamespace(
             settings=settings,
             evidence={(graph.tenant, receipt, evidence.evidence_id): evidence},
+            regime_detector=RegimeDetector(),
+            qualification_engine=QualificationEngine(),
+            regime_closed=set(),
+            regime_notifications=[],
         )
         request: Request = Request(
             {"type": "http", "app": SimpleNamespace(state=state), "headers": []}

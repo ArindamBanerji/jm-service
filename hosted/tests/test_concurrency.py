@@ -16,6 +16,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import HTTPException, Request
 from sqlalchemy import create_engine, event, func, select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import QueuePool
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -25,6 +26,8 @@ from jm_hosted.models import Reference, ScoreIn, SpaceCreate, VerifyIn
 from jm_hosted.scoring.oracle import EvidenceState, TrustedEvidence
 from jm_hosted.storage import flows
 from jm_hosted.config import Settings
+from jm_hosted.regime.detector import RegimeDetector
+from jm_hosted.regime.qualification import QualificationEngine
 from jm_hosted.storage.postgres import PostgresStore
 
 pytestmark = pytest.mark.timeout(30)
@@ -56,6 +59,12 @@ def pg_schema() -> Iterator[PgSchema]:
         pytest.skip("Concurrency tests require PostgreSQL")
     schema = "jm_concurrency_test_" + uuid4().hex
     admin = create_engine(base.set(drivername="postgresql+psycopg2"))
+    try:
+        with admin.connect():
+            pass
+    except SQLAlchemyError:
+        admin.dispose()
+        pytest.skip("Concurrency tests require reachable PostgreSQL test database")
     scoped = admin.url.update_query_dict({"options": f"-csearch_path={schema}"})
     prior = os.environ.get("DATABASE_URL")
     try:
@@ -80,7 +89,10 @@ def flow_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _request() -> Request:
-    app = SimpleNamespace(state=SimpleNamespace(settings=Settings(), evidence={}))
+    app = SimpleNamespace(state=SimpleNamespace(
+        settings=Settings(), evidence={}, regime_detector=RegimeDetector(),
+        qualification_engine=QualificationEngine(), regime_closed=set(), regime_notifications=[],
+    ))
     return Request({"type": "http", "app": app, "headers": []})
 
 

@@ -4,11 +4,13 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
 
 from jm_hosted.main import create_app
+from jm_hosted.routers import health as health_router
 
 from jm_hosted.db.models import spaces
 from tests.p3_helpers import score, space, tenant
@@ -62,6 +64,11 @@ def test_fixture_space_quota_and_delete(client, headers, sample_space_config):
 
 
 def test_railway_schema_upgrade_and_space_lifecycle(recovery_postgres_url, api_environment, monkeypatch):
+    monkeypatch.setattr(
+        health_router,
+        "HEAD",
+        ScriptDirectory.from_config(Config("alembic.ini")).get_current_head(),
+    )
     base = make_url(recovery_postgres_url).set(drivername="postgresql+psycopg2")
     name = "jm_quota_test_" + uuid4().hex
     admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
@@ -83,7 +90,9 @@ def test_railway_schema_upgrade_and_space_lifecycle(recovery_postgres_url, api_e
         db = create_engine(base.set(database=name))
         try:
             with db.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == "033_judgment_capital_graduation"
+                assert conn.scalar(text("SELECT version_num FROM jm.jm_alembic_version")) == (
+                    ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+                )
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NULL")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM jm.spaces WHERE deleted_at IS NOT NULL")) == 1
         finally:

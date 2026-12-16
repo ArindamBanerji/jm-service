@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.engine import make_url
 from jm_hosted.main import create_app
 from tests.p3_helpers import api_environment, migrated_url, db_client  # noqa: F401
@@ -19,11 +20,14 @@ def recovery_postgres_url() -> str:
     maintenance = create_engine(url.set(drivername="postgresql+psycopg2", database="postgres"),
                                 isolation_level="AUTOCOMMIT")
     try:
-        with maintenance.connect() as connection:
-            exists = connection.scalar(text("SELECT 1 FROM pg_database WHERE datname = :name"),
-                                       {"name": "jm_test"})
-            if not exists:
-                connection.exec_driver_sql("CREATE DATABASE jm_test")
+        try:
+            with maintenance.connect() as connection:
+                exists = connection.scalar(text("SELECT 1 FROM pg_database WHERE datname = :name"),
+                                           {"name": "jm_test"})
+                if not exists:
+                    connection.exec_driver_sql("CREATE DATABASE jm_test")
+        except SQLAlchemyError:
+            pytest.skip("Recovery tests require local PostgreSQL at localhost:5433")
     finally:
         maintenance.dispose()
     return url.render_as_string(hide_password=False)
