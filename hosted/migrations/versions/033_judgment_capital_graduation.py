@@ -54,6 +54,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    bind = op.get_bind()
+    for name in ('graduation_ledger', 'judgment_capital_configs'):
+        if bind.scalar(sa.select(sa.literal(1)).select_from(sa.table(name)).limit(1)):
+            raise RuntimeError(f"Archive and drain {name} before downgrade")
     op.drop_index("capital_config_tenant", table_name="judgment_capital_configs")
     op.drop_table("judgment_capital_configs")
     op.drop_index("graduation_category_page", table_name="graduation_ledger")

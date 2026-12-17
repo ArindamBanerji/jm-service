@@ -9,6 +9,8 @@ from typing import Any, cast
 from fastapi import APIRouter, Depends, Header, HTTPException
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
+from jm_hosted.scoring.graduation import GraduationLedger
+from jm_hosted.scoring.transfer import memory_gate_decisions
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from dakshineshwari_common.pii_validator import validate_no_pii
@@ -91,8 +93,7 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         category_index = space.config.categories.index(payload.category)
         ranked = score_factors(scorer, factors, category_index)
         cold = score_factors(build_scorer(space.config), factors, category_index)[0].action
-        scoped = [d for d in request.app.state.decisions.values()
-                  if d.tenant == tenant and d.space_id == space_id and d.category == payload.category]
+        scoped = [d for d in memory_gate_decisions(request.app.state, tenant, space_id) if d.category == payload.category]
         prior_gate = category_gate(payload.category, scoped, request.app.state.finals,
                                    forced_closed=(tenant, space_id, payload.category) in request.app.state.regime_closed or
                                    not request.app.state.qualification_engine.gate_allowed(tenant, space_id))
@@ -135,6 +136,16 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
                 else:
                     request.app.state.entity_timeline.pop(timeline_key, None)
             raise
+        if prior_gate.verified:
+            scoped.append(request.app.state.decisions[receipt_id])
+            post_issue = category_gate(payload.category, scoped, request.app.state.finals,
+                forced_closed=(tenant, space_id, payload.category) in request.app.state.regime_closed or
+                not request.app.state.qualification_engine.gate_allowed(tenant, space_id))
+            ledger = request.app.state.graduation_ledgers.setdefault((tenant, space_id), GraduationLedger())
+            ledger.observe(tenant, space_id, payload.category, post_issue,
+                                         round((post_issue.q or 0.0) * post_issue.verified),
+                                         admin_act_enabled=request.app.state.admin_act_enabled.get((tenant, space_id), False),
+                                         receipt_id=receipt_id)
         if request.app.state.feedback_engine.config(tenant, space_id).enabled:
             result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             request.app.state.scores[key]["response"] = result

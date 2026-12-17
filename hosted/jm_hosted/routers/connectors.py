@@ -52,14 +52,15 @@ def _dream_gate_open(request: Request, tenant: str, category: str | None = None,
     statuses = getattr(request.app.state, "dream_gate_status", {})
     configured = None
     if isinstance(statuses, dict):
-        for key in ((tenant, space_id, category), (tenant, category), tenant):
+        for key in ((tenant, space_id, category), (tenant, category)):
             if key in statuses:
                 configured = statuses[key]
                 break
-        if configured is None and isinstance(statuses.get(tenant), dict):
-            configured = statuses[tenant].get(category)
-    if configured is not None:
-        return str(configured).upper() == "OPEN" if isinstance(configured, str) else bool(configured)
+        if configured is None:
+            tenant_status = statuses.get(tenant)
+            configured = tenant_status.get(category) if isinstance(tenant_status, dict) else tenant_status
+    if configured is not None and not (str(configured).upper() == "OPEN" if isinstance(configured, str) else configured):
+        return False
     closed: set[Any] = getattr(request.app.state, "regime_closed", set())
     if category is None:
         return not any(item[0] == tenant for item in closed if isinstance(item, tuple) and item)
@@ -202,7 +203,16 @@ async def dream_trigger(request: Request, tenant: str = Depends(tenant_id)) -> d
     require_role(request, {"owner"})
     scheduler = _dream_scheduler(request, tenant)
     _feed_dream_scheduler(request, tenant, scheduler)
-    result = scheduler.trigger()
+    return await trigger_scheduler(request, tenant, scheduler)
+
+
+async def trigger_scheduler(request: Request, tenant: str, scheduler: DreamScheduler) -> dict[str, Any]:
+    from jm_hosted.events import inbox
+
+    if request.app.state.store is None:
+        result = scheduler.trigger()
+    else:
+        result = await inbox.run_cycle(request.app.state.store, tenant, scheduler)
     _ack_dream_events(request, tenant, scheduler.worker.last_processed_event_ids)
     return result
 

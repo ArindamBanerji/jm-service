@@ -1,6 +1,7 @@
 """MCP tool metadata shared by the JM MCP server and documentation tooling."""
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 
@@ -54,7 +55,7 @@ TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
 
 def tool_definitions() -> dict[str, dict[str, Any]]:
     """Return a defensive copy suitable for tests and generated docs."""
-    return {name: dict(definition) for name, definition in TOOL_DEFINITIONS.items()}
+    return deepcopy(TOOL_DEFINITIONS)
 
 
 __all__ = ["TOOL_DEFINITIONS", "tool_definitions"]

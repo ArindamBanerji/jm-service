@@ -31,7 +31,9 @@ export const getGraduation = (spaceId: string) => getRoot<{ items: GraduationTra
 export const getEntities = (search = "", limit = "50") => get<{ items: EntityListItem[]; next_cursor: string | null; total: number }>("entities", { search, limit });
 export const getEntityDetail = (entityId: string) => get<EntityDetail>(`entities/${entityId}/detail`);
 export const getEntityTimeline = (entityId: string) => get<{ items: EntityTimelineEvent[] }>(`entities/${entityId}/timeline`, { limit: "100" });
-export const getRequestLog = (filter = "") => get<{ items: RequestLogEntry[] }>("request-log", { filter, limit: "50" });
+export const getRequestLog = (filter = "") => get<{ items: RequestLogEntry[] }>("request-log", {
+  ...(filter ? { filter } : {}), limit: "50",
+});
 export const getConnectorStatuses = () => get<{ items: ConnectorStatus[] }>("connectors");
 export const syncConnector = (name: string) => post<{ connector: ConnectorStatus }>(`connectors/${name}/sync`);
 export const getDreamStatus = () => get<DreamStatus>("dream");

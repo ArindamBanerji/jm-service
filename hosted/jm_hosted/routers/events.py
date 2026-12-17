@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import deque
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 from threading import RLock
 from typing import Any
@@ -11,8 +12,8 @@ from uuid import uuid4
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from jm_hosted._typing import Request
 
-from jm_hosted.auth import tenant_id
-from jm_hosted.events import DEFAULT_MAPPING, EventNormalizer
+from jm_hosted.auth import require_role, tenant_id
+from jm_hosted.events import DEFAULT_MAPPING, EventNormalizer, inbox
 
 router = APIRouter()
 _MAX_EVENT_BYTES = 256 * 1024
@@ -36,11 +37,11 @@ def _mapping(request: Request, tenant: str) -> tuple[str, dict[str, Any]]:
     return str(saved["mapping_id"]), dict(saved["mapping"])
 
 
-def _prune_idempotency(request: Request, now: datetime) -> dict[tuple[str, str], tuple[datetime, dict[str, Any]]]:
-    records: dict[tuple[str, str], tuple[datetime, dict[str, Any]]] = _state(
+def _prune_idempotency(request: Request, now: datetime) -> dict[tuple[str, str], tuple[datetime, bytes, dict[str, Any]]]:
+    records: dict[tuple[str, str], tuple[datetime, bytes, dict[str, Any]]] = _state(
         request, "event_idempotency", dict,
     )
-    for key, (created, _) in list(records.items()):
+    for key, (created, _, _) in list(records.items()):
         if now - created >= _IDEMPOTENCY_WINDOW:
             records.pop(key, None)
     return records
@@ -74,50 +75,50 @@ async def receive_event(
     tenant: str = Depends(tenant_id),
 ) -> dict[str, Any]:
     """Normalize one source event and enqueue it for the Dream pipeline."""
+    if getattr(request.state, "zdr", False) or tenant in request.app.state.zdr_tenants:
+        raise HTTPException(403, "Event ingestion is unavailable for zero-data-retention tenants")
     if not isinstance(payload, dict):
         raise HTTPException(422, "Event payload must be a JSON object")
     try:
-        encoded_size = len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode())
-    except (TypeError, ValueError) as exc:
+        encoded = json.dumps(payload, separators=(",", ":"), ensure_ascii=False,
+                             sort_keys=True, allow_nan=False).encode()
+    except (TypeError, ValueError, RecursionError) as exc:
         raise HTTPException(422, "Event payload must contain JSON values") from exc
-    if encoded_size > _MAX_EVENT_BYTES:
+    if len(encoded) > _MAX_EVENT_BYTES:
         raise HTTPException(413, "Event payload exceeds 256KB")
     if idempotency_key is not None and not 1 <= len(idempotency_key) <= 128:
         raise HTTPException(422, "Idempotency-Key must contain 1 to 128 characters")
 
     now = datetime.now(timezone.utc)
+    digest = hashlib.sha256(encoded).digest()
+    if request.app.state.store is not None:
+        async with request.app.state.store.space_write(tenant, exclusive=True) as session:
+            response, request.state.replay = await inbox.receive(
+                session, tenant, payload, idempotency_key, digest, now,
+                _RATE_LIMITS.get(getattr(request.state, "plan", "free"), 60))
+        return response
     lock: RLock = _state(request, "event_lock", RLock)
     with lock:
-        _enforce_rate_limit(request, tenant, now)
         idempotency = _prune_idempotency(request, now)
         if idempotency_key is not None:
             saved = idempotency.get((tenant, idempotency_key))
             if saved is not None:
+                if saved[1] != digest:
+                    raise HTTPException(409, "Idempotency-Key already used for a different event")
                 request.state.replay = True
-                return dict(saved[1])
+                return dict(saved[2])
+        _enforce_rate_limit(request, tenant, now)
         _, mapping = _mapping(request, tenant)
-        try:
-            normalizer = EventNormalizer(mapping)
-            event_id = str(uuid4())
-            normalized = normalizer.normalize(payload, event_id)
-        except (TypeError, ValueError, KeyError) as exc:
-            raise HTTPException(422, f"Event could not be normalized: {exc}") from exc
-        response = {
-            "event_id": event_id,
-            "normalized_shape": normalized,
-            "entity_hints_found": len(normalized["entity_hints"]),
-            "factors_extracted": len(normalized["factors"]),
-        }
+        response = inbox.normalize(payload, mapping)
+        normalized = response["normalized_shape"]
+        _queue_for_dream(request, tenant, normalized)
         records: dict[str, list[dict[str, Any]]] = _state(request, "events", dict)
         records.setdefault(tenant, []).append({
             "received_at": now,
             "event_type": normalized["event_type"],
-            "event_id": event_id,
-            "normalized": normalized,
         })
         if idempotency_key is not None:
-            idempotency[(tenant, idempotency_key)] = (now, dict(response))
-        _queue_for_dream(request, tenant, normalized)
+            idempotency[(tenant, idempotency_key)] = (now, digest, dict(response))
         return response
 
 
@@ -128,32 +129,50 @@ async def put_mapping(
     tenant: str = Depends(tenant_id),
 ) -> dict[str, Any]:
     """Store a tenant's JSONPath mapping, optionally checking a sample."""
+    require_role(request, {"owner"})
     candidate = body.get("mapping")
     if candidate is None:
         candidate = {key: value for key, value in body.items() if key != "sample"}
     if not isinstance(candidate, dict):
         raise HTTPException(422, "mapping must be an object")
-    sample = body.get("sample") if isinstance(body.get("sample"), dict) else None
+    sample = body.get("sample")
+    if sample is not None and not isinstance(sample, dict):
+        raise HTTPException(422, "sample must be an object")
     try:
         validated, warnings = EventNormalizer.validate_mapping(candidate, sample)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     mapping_id = str(uuid4())
-    mappings: dict[str, dict[str, Any]] = _state(request, "event_mappings", dict)
-    mappings[tenant] = {"mapping_id": mapping_id, "mapping": dict(candidate), "updated_at": datetime.now(timezone.utc)}
+    value = {"mapping_id": mapping_id, "mapping": dict(candidate)}
+    if request.app.state.store is not None:
+        async with request.app.state.store.space_write(tenant, exclusive=True) as session:
+            await inbox.save_config(session, tenant, await inbox.config(session, tenant), value)
+    else:
+        mappings: dict[str, dict[str, Any]] = _state(request, "event_mappings", dict)
+        mappings[tenant] = value
     return {"mapping_id": mapping_id, "validated_fields": validated, "warnings": warnings}
 
 
 @router.get("/events/mapping")
 async def get_mapping(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    if request.app.state.store is not None:
+        async with request.app.state.store.sessions() as session:
+            row = await inbox.config(session, tenant)
+            if row and row["config"]:
+                return dict(row["config"])
+        return {"mapping_id": "default", "mapping": dict(DEFAULT_MAPPING)}
     mapping_id, mapping = _mapping(request, tenant)
     return {"mapping_id": mapping_id, "mapping": mapping}
 
 
 @router.get("/events/stats")
 async def event_stats(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    if request.app.state.store is not None:
+        async with request.app.state.store.sessions() as session:
+            return await inbox.stats(session, tenant, datetime.now(timezone.utc))
     records: dict[str, list[dict[str, Any]]] = _state(request, "events", dict)
-    rows = records.get(tenant, [])
+    with _state(request, "event_lock", RLock):
+        rows = list(records.get(tenant, []))
     cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
     recent = [row for row in rows if row["received_at"] >= cutoff]
     by_type: dict[str, int] = {}

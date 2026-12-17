@@ -59,7 +59,7 @@ async def jm_score(
     """Score a decision in a JM space."""
     result = await _request("POST", f"/v1/spaces/{space_id}/score", {
         "reference": {"reference_id": reference_id}, "category": category, "factors": factors,
-    })
+    }, idempotency_key=str(uuid4()))
     if "action" in result and "recommendation" not in result:
         result["recommendation"] = result["action"]
     return result

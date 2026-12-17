@@ -55,7 +55,10 @@ def _coerce_factor(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        number = float(value)
+        try:
+            number = float(value)
+        except OverflowError:
+            return None
     elif isinstance(value, str):
         try:
             number = float(value.strip())
@@ -197,6 +200,9 @@ class EventNormalizer:
         if action is not _MISSING and action not in (None, ""):
             event["action"] = str(action)
             event["approval_given"] = True
+        for key in ("space_id", "category"):
+            if isinstance(payload.get(key), str):
+                event[key] = payload[key]
         event["timeline"] = dict(event)
         return event
 

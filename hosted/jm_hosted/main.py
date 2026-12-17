@@ -7,8 +7,8 @@ from time import perf_counter
 import json
 import logging
 from fastapi import FastAPI, Request
+from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
-from dakshineshwari_common.egress import no_egress
 import os
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -25,6 +25,126 @@ telemetry_log = logging.getLogger("jm_hosted.telemetry")
 telemetry_log.setLevel(logging.INFO)
 if not telemetry_log.hasHandlers():
     telemetry_log.addHandler(logging.StreamHandler())
+
+
+OPENAPI_TAGS = [
+    {"name": "Scoring", "description": "Space configuration and recommendation scoring."},
+    {"name": "Verification", "description": "Outcome submission and durable verification."},
+    {"name": "Gate", "description": "Conservation, regime, and qualification state."},
+    {"name": "Conservation", "description": "Tenant policy, budget, and propagation controls."},
+    {"name": "Feedback", "description": "Explicit and implicit expert feedback."},
+    {"name": "Entities", "description": "Entity records, links, timelines, and importance."},
+    {"name": "Transfer", "description": "Validated cross-space learning transfer."},
+    {"name": "Counterfactual", "description": "Read-only policy trials and comparisons."},
+    {"name": "Graduation", "description": "Judgment capital and graduation history."},
+    {"name": "Connectors", "description": "Connector synchronization and Dream enrichment."},
+    {"name": "Webhooks", "description": "Inbound events and outbound webhook management."},
+    {"name": "MCP", "description": "Model Context Protocol compatibility endpoints."},
+    {"name": "Dashboard", "description": "Management dashboard aggregation endpoints."},
+    {"name": "Admin", "description": "Tenant administration, billing, and usage."},
+    {"name": "Health", "description": "Service health and registration endpoints."},
+]
+
+
+def _openapi_tag(path: str) -> str:
+    lowered = path.lower()
+    choices = (
+        ("dashboard", "Dashboard"), ("counterfactual", "Counterfactual"),
+        ("transfer", "Transfer"), ("feedback", "Feedback"),
+        ("connector", "Connectors"), ("dream", "Connectors"),
+        ("webhook", "Webhooks"), ("/events", "Webhooks"),
+        ("verify", "Verification"), ("score", "Scoring"),
+        ("gate", "Gate"), ("regime", "Gate"), ("qualification", "Gate"),
+        ("conservation", "Conservation"), ("propagation", "Conservation"),
+        ("graduation", "Graduation"), ("judgment-capital", "Graduation"),
+        ("jev", "Graduation"), ("entity", "Entities"), ("timeline", "Entities"),
+        ("validity", "Entities"), ("mcp", "MCP"),
+        ("health", "Health"), ("register", "Health"),
+        ("admin", "Admin"), ("billing", "Admin"), ("usage", "Admin"),
+        ("auth", "Admin"), ("tenant", "Admin"),
+    )
+    for marker, tag in choices:
+        if marker in lowered:
+            return tag
+    return "Scoring"
+
+
+def _openapi_summary(method: str, path: str) -> str:
+    words = [part.replace("-", " ").replace("_", " ") for part in path.split("/")
+             if part and not part.startswith("{") and part not in {"v1", "jm"}]
+    resource = words[-1].strip().title() if words else "API operation"
+    verbs = {"get": "Get", "post": "Create or run", "put": "Update", "patch": "Update",
+             "delete": "Delete"}
+    return f"{verbs.get(method.lower(), method.title())} {resource}"
+
+
+def _example_for_schema(schema: dict[str, Any], schemas: dict[str, Any], seen: set[str] | None = None) -> Any:
+    seen = seen or set()
+    reference = schema.get("$ref")
+    if reference:
+        name = reference.rsplit("/", 1)[-1]
+        if name in seen:
+            return {}
+        seen.add(name)
+        return _example_for_schema(schemas.get(name, {}), schemas, seen)
+    if "example" in schema:
+        return schema["example"]
+    if "examples" in schema and schema["examples"]:
+        return schema["examples"][0]
+    if "enum" in schema and schema["enum"]:
+        return schema["enum"][0]
+    if "anyOf" in schema or "oneOf" in schema:
+        branches = schema.get("anyOf", schema.get("oneOf", []))
+        return _example_for_schema(branches[0], schemas, seen) if branches else None
+    schema_type = schema.get("type")
+    if schema_type == "object" or "properties" in schema:
+        return {name: _example_for_schema(value, schemas, set(seen))
+                for name, value in schema.get("properties", {}).items()}
+    if schema_type == "array":
+        return [_example_for_schema(schema.get("items", {}), schemas, set(seen))]
+    if schema_type == "boolean":
+        return True
+    if schema_type == "integer":
+        return 1
+    if schema_type == "number":
+        return 0.5
+    if schema_type == "string":
+        return "example"
+    return None
+
+
+def _annotate_openapi(document: dict[str, Any]) -> dict[str, Any]:
+    schemas = document.setdefault("components", {}).setdefault("schemas", {})
+    for schema in schemas.values():
+        if isinstance(schema, dict):
+            for property_schema in schema.get("properties", {}).values():
+                if isinstance(property_schema, dict) and "example" not in property_schema:
+                    property_schema["example"] = _example_for_schema(property_schema, schemas)
+    for path, methods in document.get("paths", {}).items():
+        for method, operation in methods.items():
+            if method.lower() not in {"get", "post", "put", "patch", "delete", "head", "options"}:
+                continue
+            operation.setdefault("summary", _openapi_summary(method, path))
+            operation.setdefault(
+                "description",
+                f"{operation['summary']} for the authenticated tenant. "
+                "The response reflects the current durable JM state and is safe to retry when an idempotency key is accepted.",
+            )
+            operation["tags"] = [_openapi_tag(path)]
+            for parameter in operation.get("parameters", []):
+                parameter_schema = parameter.get("schema", {})
+                parameter.setdefault("description", f"{parameter.get('name', 'Parameter')} for this operation.")
+                parameter_schema.setdefault("example", _example_for_schema(parameter_schema, schemas))
+            request_body = operation.get("requestBody", {})
+            for media in request_body.get("content", {}).values():
+                if isinstance(media, dict) and "example" not in media:
+                    media["example"] = _example_for_schema(media.get("schema", {}), schemas)
+            for response in operation.get("responses", {}).values():
+                response.setdefault("description", "Successful response or documented API error.")
+                for media in response.get("content", {}).values():
+                    if isinstance(media, dict) and "example" not in media:
+                        media["example"] = _example_for_schema(media.get("schema", {}), schemas)
+    return document
 
 def create_app(*, in_memory: bool = False, settings: Settings | None = None,
                store: PostgresStore | None = None) -> FastAPI:
@@ -48,9 +168,22 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
                 await app.state.store.close()
                 app.state.store = None
 
-    offline = no_egress()
-    app = FastAPI(title="jm-service", version=initial_settings.jm_version, lifespan=lifespan,
-                  docs_url=None if offline else "/docs", redoc_url=None if offline else "/redoc")
+    app = FastAPI(
+        title="Judgment Memory API",
+        description=(
+            "Judgment Memory learns from verified outcomes, propagates judgment across linked entities, "
+            "and gates automation by evidence. This tenant-scoped API supports scoring, verification, "
+            "feedback, temporal queries, connectors, and conservation controls."
+        ),
+        version="3.3.1",
+        contact={"name": "Judgment Memory API", "url": "https://dlj.dakshineshwari.net/jm"},
+        license_info={"name": "Proprietary"},
+        openapi_tags=OPENAPI_TAGS,
+        lifespan=lifespan,
+        docs_url="/jm/docs",
+        redoc_url="/jm/redoc",
+        openapi_url="/jm/openapi.json",
+    )
     app.state.settings = initial_settings
     app.state.in_memory = in_memory
     app.state.store = store
@@ -178,5 +311,23 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     dashboard_dist = os.path.join(os.path.dirname(__file__), "dashboard", "dist")
     if os.path.isdir(dashboard_dist):
         app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
+
+    def custom_openapi() -> dict[str, Any]:
+        if app.openapi_schema:
+            return app.openapi_schema
+        document = get_openapi(
+            title="Judgment Memory API",
+            version="3.3.1",
+            description=app.description or "Judgment Memory API",
+            routes=app.routes,
+            tags=OPENAPI_TAGS,
+            contact={"name": "Judgment Memory API", "url": "https://dlj.dakshineshwari.net/jm"},
+            license_info={"name": "Proprietary"},
+        )
+        app.openapi_schema = _annotate_openapi(document)
+        return app.openapi_schema
+
+    app.openapi = custom_openapi  # type: ignore[method-assign]
+    app.add_api_route("/openapi.json", app.openapi, include_in_schema=False, methods=["GET"])
     return app
 app = create_app()

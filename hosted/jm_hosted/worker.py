@@ -39,13 +39,27 @@ def register_dream_scheduler(tenant_id: str, scheduler: Any) -> None:
     _REGISTERED_DREAM_SCHEDULERS[str(tenant_id)] = scheduler
 
 
-async def connector_dream_tick() -> int:
+async def connector_dream_tick(store: PostgresStore | None = None) -> int:
     """Run due connector enrichment before the durable Dream pass."""
     processed = 0
-    for scheduler in tuple(_REGISTERED_DREAM_SCHEDULERS.values()):
-        result = scheduler.run_if_due()
-        if result is not None:
-            processed += int(result.get("events_processed", 0))
+    from jm_hosted.dream import DreamEnrichmentWorker, DreamScheduler
+    from jm_hosted.events import inbox
+
+    due = {tenant for tenant, scheduler in tuple(_REGISTERED_DREAM_SCHEDULERS.items()) if scheduler.due()}
+    if store is not None:
+        async with store.sessions() as session:
+            due.update(await inbox.due_tenants(session, datetime.now(timezone.utc)))
+    for tenant in due:
+        scheduler = _REGISTERED_DREAM_SCHEDULERS.get(tenant)
+        if scheduler is None:
+            scheduler = DreamScheduler(DreamEnrichmentWorker(tenant_id=tenant), tenant_id=tenant)
+            register_dream_scheduler(tenant, scheduler)
+        before = scheduler.events_processed
+        if store is None:
+            scheduler.trigger()
+        else:
+            await inbox.run_cycle(store, tenant, scheduler)
+        processed += scheduler.events_processed - before
     return processed
 
 
@@ -352,7 +366,7 @@ async def main() -> None:
             engine = getattr(store, "engine", None)
             dialect_name = getattr(getattr(engine, "dialect", None), "name", None)
             if isinstance(dialect_name, str) and os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
-                await connector_dream_tick()
+                await connector_dream_tick(store)
                 await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
         if not sending:
             engine = getattr(store, "engine", None)
@@ -361,7 +375,7 @@ async def main() -> None:
                 async with asyncio.TaskGroup() as group:
                     group.create_task(_poll(lambda: run_once(store, gateway), 60))
                     async def dream_phase() -> None:
-                        await connector_dream_tick()
+                        await connector_dream_tick(store)
                         await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
                     group.create_task(_poll(dream_phase, 15))
             else:
@@ -377,7 +391,7 @@ async def main() -> None:
                     group.create_task(_poll(lambda: deliver_due(store, client=client), 1))
                 if os.environ.get("JM_DREAM_ENABLED", "true").lower() != "false":
                     async def dream_phase() -> None:
-                        await connector_dream_tick()
+                        await connector_dream_tick(store)
                         await dream_tick(store, worker_id=os.environ.get("HOSTNAME", "worker"))
                     group.create_task(_poll(dream_phase, 15))
     finally:

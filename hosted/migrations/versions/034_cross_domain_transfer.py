@@ -47,6 +47,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    bind = op.get_bind()
+    for name in ('transfer_history',):
+        if bind.scalar(sa.select(sa.literal(1)).select_from(sa.table(name)).limit(1)):
+            raise RuntimeError(f"Archive and drain {name} before downgrade")
+    ledger = sa.table("graduation_ledger", sa.column("trigger"))
+    if bind.scalar(sa.select(sa.literal(1)).select_from(ledger).where(ledger.c.trigger == "transfer_applied").limit(1)):
+        raise RuntimeError("Archive transfer graduation records before downgrade")
     op.drop_index("transfer_history_recipient_page", table_name="transfer_history")
     op.drop_table("transfer_history")
     with op.batch_alter_table("graduation_ledger") as batch:

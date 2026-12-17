@@ -84,6 +84,17 @@ def test_legacy_provenance_schema_round_trip(migrated_url, tmp_path, db_client):
     with sqlite3.connect(tmp_path / "jm.db") as db:
         db.execute("UPDATE checkout_intents SET subscription_id=? WHERE tenant_id=?", ("sub_old_" + tid, tid))
     cfg = Config("alembic.ini")
+    # The shared purge fixture seeds modern audit records. Each must survive
+    # an attempted rollback until the test explicitly drains that record.
+    for table, target in (
+        ("transfer_history", "033_judgment_capital_graduation"),
+        ("graduation_ledger", "032_regime"),
+        ("judgment_capital_configs", "032_regime"),
+    ):
+        with pytest.raises(RuntimeError, match=f"Archive and drain {table}"):
+            command.downgrade(cfg, target)
+        with sqlite3.connect(tmp_path / "jm.db") as db:
+            assert db.execute(f"DELETE FROM {table} WHERE tenant_id=?", (tid,)).rowcount == 1
     command.downgrade(cfg, "012_evidence_policy")
     with sqlite3.connect(tmp_path / "jm.db") as db:
         db.execute("UPDATE observations SET evidence_source='reported', response=json_object('evidence_source','reported')")

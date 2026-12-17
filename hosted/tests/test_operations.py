@@ -3,6 +3,8 @@ from __future__ import annotations
 import socket
 from typing import Any, cast
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -69,7 +71,9 @@ def test_health_unavailable_when_database_is_unreachable(client: TestClient) -> 
 
 
 def test_health_checks_expected_alembic_revision(client: TestClient) -> None:
-    cast(Any, client.app).state.store = _RevisionStore("033_judgment_capital_graduation")
+    head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+    assert head is not None
+    cast(Any, client.app).state.store = _RevisionStore(head)
     assert client.get("/health").json()["status"] == "ok"
     cast(Any, client.app).state.store = _RevisionStore("010_self_serve_auth")
     response = client.get("/health")

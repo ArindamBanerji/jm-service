@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Mapping
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
@@ -10,14 +10,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from jm_hosted.auth import tenant_id
-from jm_hosted.db.models import decisions as decision_table, observations
-from jm_hosted.models import Name, Wire
-from jm_hosted.routers.dashboard import _context, _space_config
+from jm_hosted.db.models import decisions as decision_table, observations, spaces
+from jm_hosted.models import Name, SpaceCreate, Wire
+from jm_hosted.routers.dashboard import _memory_space
 from jm_hosted.scoring.counterfactual import CounterfactualEngine
-from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.storage import flows
 
@@ -52,54 +51,50 @@ def _enforce_rate_limit(request: Request, tenant: str) -> None:
     queue.append(now)
 
 
-async def _current_scorer(request: Request, tenant: str, space: Any, space_id: UUID) -> Any:
-    config = _space_config(space)
+async def _engine(request: Request, tenant: str, space_id: UUID, window: int) -> CounterfactualEngine:
     if request.app.state.store is None:
-        scorer = request.app.state.scorers.get((tenant, space_id))
-        return scorer if scorer is not None else build_scorer(config)
-    settings = request.app.state.settings
-    secret = flows._checkpoint_secret(settings, space)  # noqa: SLF001 - shared read-only checkpoint path
-    return flows._scorer(space, tenant, secret)  # noqa: SLF001 - no mutation occurs during replay
-
-
-async def _outcomes(request: Request, tenant: str, space_id: UUID,
-                    decisions: list[Decision]) -> dict[UUID, str | None]:
-    known = {decision.receipt_id: decision for decision in decisions}
-    result: dict[UUID, str | None] = {}
-    if request.app.state.store is None:
-        for key, saved in request.app.state.observations.items():
-            receipt = key[0] if isinstance(key, tuple) else key
-            receipt_id = UUID(str(receipt))
-            decision = known.get(receipt_id)
-            response = saved.get("response")
-            if decision is None or response is None or getattr(response, "verdict", None) == "NO_LABEL":
-                continue
-            actual = getattr(response, "resolved_action", None)
-            result[receipt_id] = str(actual) if actual is not None else decision.recommended_action
-        return result
+        with request.app.state.write_lock:
+            space = _memory_space(request, tenant, space_id)
+            scorer = request.app.state.scorers.get((tenant, space_id)) or build_scorer(space.config)
+            rows = sorted((d for d in request.app.state.decisions.values()
+                           if d.tenant == tenant and d.space_id == space_id),
+                          key=lambda d: (d.scored_at, d.receipt_id))[-window:] if window else []
+            known = {d.receipt_id: d for d in rows}
+            outcomes: dict[UUID, str | None] = {}
+            for (receipt, _), saved in request.app.state.observations.items():
+                response = saved["response"]
+                if receipt in known and response.verdict != "NO_LABEL":
+                    outcomes[receipt] = response.resolved_action or known[receipt].recommended_action
+            closed = {c for c in space.config.categories if (tenant, space_id, c) in request.app.state.regime_closed
+                      or not request.app.state.qualification_engine.gate_allowed(tenant, space_id)}
+            return CounterfactualEngine(space.config, deepcopy(scorer), rows, outcomes, closed_categories=closed)
+    # Use one snapshot for the checkpoint, receipts, closure state and outcomes.
     async with request.app.state.store.sessions() as session:
-        rows = (await session.execute(
-            select(observations.c.receipt_id, observations.c.verdict, observations.c.response)
-            .join(decision_table, decision_table.c.receipt_id == observations.c.receipt_id)
-            .where(decision_table.c.tenant_id == tenant, decision_table.c.space_id == str(space_id),
-                   observations.c.verdict != "NO_LABEL")
-        )).mappings()
-        for row in rows:
-            receipt_id = UUID(str(row["receipt_id"]))
-            if receipt_id not in known:
-                continue
-            response = row["response"] if isinstance(row["response"], Mapping) else {}
-            actual = response.get("resolved_action")
-            result[receipt_id] = str(actual) if actual is not None else known[receipt_id].recommended_action
-    return result
-
-
-async def _engine(request: Request, tenant: str, space_id: UUID) -> CounterfactualEngine:
-    space, rows, _ = await _context(request, tenant, space_id)
-    config = _space_config(space)
-    scorer = await _current_scorer(request, tenant, space, space_id)
-    outcomes = await _outcomes(request, tenant, space_id, rows)
-    return CounterfactualEngine(config, scorer, rows, outcomes)
+        if session.get_bind().dialect.name == "postgresql":
+            await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        else:
+            await session.execute(text("BEGIN"))
+        space_row = (await session.execute(select(spaces).where(spaces.c.tenant_id == tenant,
+            spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None)))).mappings().first()
+        if space_row is None:
+            raise HTTPException(404, "Space not found")
+        config = SpaceCreate.model_validate(space_row["config"])
+        settings = request.app.state.settings
+        scorer = flows._scorer(space_row, tenant, flows._checkpoint_secret(settings, space_row))
+        selected = (await session.execute(select(decision_table).where(decision_table.c.tenant_id == tenant,
+            decision_table.c.space_id == str(space_id)).order_by(decision_table.c.scored_at.desc(),
+                decision_table.c.receipt_id.desc()).limit(window))).mappings()
+        rows = [flows._decision(row, tenant) for row in selected]
+        closed = {c for c in config.categories if await flows._durable_gate_closure(session, request, tenant, space_id, c)}
+        outcomes = {}
+        if rows:
+            by_id = {d.receipt_id: d for d in rows}
+            observed = await session.execute(select(observations.c.receipt_id, observations.c.resolved_action)
+                .where(observations.c.receipt_id.in_([str(key) for key in by_id]), observations.c.verdict != "NO_LABEL"))
+            for receipt, action in observed:
+                identifier = UUID(str(receipt))
+                outcomes[identifier] = action or by_id[identifier].recommended_action
+        return CounterfactualEngine(config, scorer, rows, outcomes, closed_categories=closed)
 
 
 @router.post("/spaces/{space_id}/counterfactual")
@@ -107,7 +102,7 @@ async def counterfactual(space_id: UUID, payload: CounterfactualRequest, request
                          tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     _enforce_rate_limit(request, tenant)
     try:
-        result = (await _engine(request, tenant, space_id)).replay(
+        result = (await _engine(request, tenant, space_id, payload.decision_window)).replay(
             space_id, payload.policy_override, payload.decision_window)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -118,9 +113,9 @@ async def counterfactual(space_id: UUID, payload: CounterfactualRequest, request
 async def counterfactual_compare(space_id: UUID, payload: CounterfactualCompareRequest, request: Request,
                                  tenant: str = Depends(tenant_id)) -> list[dict[str, Any]]:
     _enforce_rate_limit(request, tenant)
-    engine = await _engine(request, tenant, space_id)
+    engine = await _engine(request, tenant, space_id, payload.decision_window)
     try:
-        return [engine.replay(space_id, policy.overrides, payload.decision_window).as_dict()
+        return [{"name": policy.name, **engine.replay(space_id, policy.overrides, payload.decision_window).as_dict()}
                 for policy in payload.policies]
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

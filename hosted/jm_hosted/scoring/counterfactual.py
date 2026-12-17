@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import UUID
@@ -15,6 +15,7 @@ from jm_hosted.scoring.counterfactual_result import (
     ChangedDecision,
     CounterfactualResult,
 )
+from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.scorer_wrapper import score_factors
 
@@ -35,7 +36,7 @@ _SAFE_ACTION_WORDS = (
 def _finite(value: Any, name: str) -> float:
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError(f"{name} must be a finite number") from None
     if not np.isfinite(number):
         raise ValueError(f"{name} must be a finite number")
@@ -56,11 +57,13 @@ class CounterfactualEngine:
         scorer: Any,
         decisions: Sequence[Decision],
         outcomes: Mapping[UUID, str | None],
+        *, closed_categories: set[str] | None = None,
     ) -> None:
         self.config = config
         self.scorer = scorer
         self.decisions = tuple(sorted(decisions, key=lambda item: (item.scored_at, str(item.receipt_id))))
         self.outcomes = outcomes
+        self.closed_categories = frozenset(closed_categories or ())
 
     @property
     def policy_original(self) -> dict[str, Any]:
@@ -145,12 +148,6 @@ class CounterfactualEngine:
             utilities.append((utility, -index, item.action))
         return max(utilities, key=lambda item: (item[0], item[1]))[2]
 
-    def _gate_open(self, category: str, counts: Mapping[str, tuple[int, int]], policy: Mapping[str, Any]) -> bool:
-        verified, correct = counts[category]
-        minimum = int(policy.get("gate_min_verified", DEFAULT_POLICY["gate_min_verified"]))
-        threshold = float(policy.get("gate_threshold", DEFAULT_POLICY["gate_threshold"]))
-        return verified >= minimum and (correct / verified if verified else 0.0) >= threshold
-
     def replay(self, space_id: UUID | str, policy_override: Mapping[str, Any] | None = None,
                decision_window: int = 200) -> CounterfactualResult:
         if isinstance(decision_window, bool) or not isinstance(decision_window, int) or not 0 <= decision_window <= 1000:
@@ -165,7 +162,8 @@ class CounterfactualEngine:
             clone = copy.deepcopy(self.scorer)
             self._reset_counters(clone)
             actions = {}
-        counts: defaultdict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
+        windows: defaultdict[str, deque[Decision]] = defaultdict(lambda: deque(maxlen=100))
+        simulated_finals: dict[UUID, str] = {}
         original_correct: dict[str, list[bool]] = defaultdict(list)
         override_correct: dict[str, list[bool]] = defaultdict(list)
         changed: list[ChangedDecision] = []
@@ -173,11 +171,14 @@ class CounterfactualEngine:
         freeze = set(effective_policy.get("freeze_categories", []))
 
         for decision in selected:
+            windows[decision.category].append(decision)
             original = decision.recommended_action
             if override:
                 if decision.category in freeze:
                     action = original
                 else:
+                    if len(decision.factors) != len(self.config.factors):
+                        raise ValueError("Policy replay requires retained decision factors")
                     category_index = self.config.categories.index(decision.category)
                     ranked = score_factors(clone, np.asarray(decision.factors, dtype=np.float64), category_index)
                     action = self._choose_action(ranked, effective_policy)
@@ -188,28 +189,28 @@ class CounterfactualEngine:
             override_is_correct = outcome == action if outcome is not None else None
             if action != original:
                 recommendations_changed += 1
-                if outcome is not None:
+                if len(changed) < 20:
                     changed.append(ChangedDecision(decision.receipt_id, decision.category, original, action,
                                                    outcome, original_is_correct, override_is_correct))
             if outcome is not None:
-                verified, correct = counts[decision.category]
-                counts[decision.category] = (verified + 1, correct + int(override_is_correct is True))
+                simulated_finals[decision.receipt_id] = "CONFIRM" if override_is_correct else "OVERRIDE"
                 original_correct[decision.category].append(original_is_correct is True)
                 override_correct[decision.category].append(override_is_correct is True)
                 old_costly = (not original_is_correct) and self._risky_action(original, self.config.actions)
                 new_costly = (not override_is_correct) and self._risky_action(action, self.config.actions)
                 prevented += int(old_costly and not new_costly)
                 introduced += int(new_costly and not old_costly)
-                if override and decision.category not in freeze and self._gate_open(decision.category, counts, effective_policy):
+                if not override or decision.category in freeze or decision.category in self.closed_categories:
+                    continue
+                gate = category_gate(decision.category, windows[decision.category], simulated_finals)
+                if (gate.status == "OPEN" and gate.verified >= effective_policy["gate_min_verified"]
+                        and (gate.q or 0.0) >= effective_policy["gate_threshold"]):
                     clone.update(np.asarray(decision.factors, dtype=np.float64),
                                  category_index=self.config.categories.index(decision.category),
                                  action_index=self.config.actions.index(action),
                                  correct=override_is_correct is True,
                                  gt_action_index=self.config.actions.index(outcome) if outcome in self.config.actions else None,
                                  confidence=decision.confidence)
-            if action != original and len(changed) >= 20:
-                # Keep the inspection payload bounded while all aggregate counters continue.
-                changed = changed[:20]
 
         outcomes_total = sum(len(values) for values in original_correct.values())
         original_total = sum(sum(values) for values in original_correct.values())

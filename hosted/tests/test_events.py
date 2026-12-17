@@ -5,6 +5,8 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any, cast
 
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi.testclient import TestClient
 
 
@@ -58,6 +60,8 @@ def test_idempotency_returns_same_response_and_single_stat(client: TestClient) -
     second = client.post("/v1/events", headers=_headers("same"), json={"type": "one"})
     assert first.status_code == second.status_code == 202
     assert first.json() == second.json()
+    conflict = client.post("/v1/events", headers=_headers("same"), json={"type": "two"})
+    assert conflict.status_code == 409
     assert client.get("/v1/events/stats", headers={"X-API-Key": "demo-owner-a"}).json()["total_received"] == 1
 
 
@@ -109,3 +113,59 @@ def test_mapping_sample_reports_missing_fields(client: TestClient) -> None:
     })
     assert response.status_code == 200
     assert any("entity_hint_fields" in warning for warning in response.json()["warnings"])
+
+
+def test_durable_inbox_survives_restart_and_deduplicates(db_client: TestClient) -> None:
+    from jm_hosted.main import create_app
+    from tests.p3_helpers import tenant
+
+    _, owner = tenant(db_client)
+    _, other = tenant(db_client)
+    headers = {**owner, "Idempotency-Key": "case-17"}
+    mapping = {"event_type_field": "$.kind"}
+    assert db_client.put("/v1/events/mapping", headers=owner, json=mapping).status_code == 200
+    def send() -> Any:
+        return db_client.post("/v1/events", headers=headers, json={"kind": "done", "priority": 1})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first_send = pool.submit(send)
+        second_send = pool.submit(send)
+        original = first_send.result()
+        assert second_send.result().json() == original.json()
+    assert original.status_code == 202
+    with TestClient(create_app()) as restarted:
+        replay = restarted.post("/v1/events", headers=headers, json={"priority": 1, "kind": "done"})
+        assert replay.json() == original.json()
+        assert restarted.post("/v1/events", headers=headers, json={"kind": "different"}).status_code == 409
+        assert restarted.get("/v1/events/mapping", headers=owner).json()["mapping"] == mapping
+        assert restarted.get("/v1/events/stats", headers=owner).json()["by_type_counts"] == {"done": 1}
+        assert restarted.get("/v1/events/stats", headers=other).json()["total_received"] == 0
+        first = restarted.post("/v1/dream/trigger", headers=owner)
+        assert first.status_code == 200 and first.json()["worker"]["events_processed"] == 1
+    second = db_client.post("/v1/dream/trigger", headers=owner)
+    assert second.status_code == 200 and second.json()["worker"]["events_processed"] == 0
+
+
+def test_restricted_tenant_cannot_ingest(db_client: TestClient) -> None:
+    from tests.p3_helpers import tenant
+    _, headers = tenant(db_client, zdr=True)
+    assert db_client.post("/v1/events", headers=headers, json={"type": "ticket"}).status_code == 403
+    assert db_client.get("/v1/events/stats", headers=headers).json()["total_received"] == 0
+
+
+def test_new_routes_reject_missing_tenant_credentials(client: TestClient) -> None:
+    from uuid import uuid4
+    base = f"/v1/spaces/{uuid4()}"
+    calls: list[tuple[str, str, dict[str, Any] | None]] = [
+        ("GET", "/v1/events/stats", None), ("GET", "/v1/events/mapping", None),
+        ("POST", "/v1/events", {"type": "event"}), ("PUT", "/v1/events/mapping", {}),
+        ("GET", f"{base}/judgment-capital", None), ("PUT", f"{base}/judgment-capital/config", {}),
+        ("GET", f"{base}/graduation", None), ("GET", f"{base}/graduation/summary", None),
+        ("GET", f"{base}/graduation/export", None), ("POST", f"{base}/counterfactual", {}),
+        ("POST", f"{base}/counterfactual/compare", {"policies": [{"name": "base"}]}),
+        ("POST", f"{base}/transfer/validate", {"donor_space_id": str(uuid4())}),
+        ("POST", f"{base}/transfer/apply", {"donor_space_id": str(uuid4())}),
+        ("GET", f"{base}/transfer/history", None), ("POST", f"{base}/transfer/revert", {}),
+    ]
+    for method, path, body in calls:
+        assert client.request(method, path, json=body).status_code == 401, (method, path)

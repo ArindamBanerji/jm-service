@@ -154,7 +154,7 @@ class JMClient:
         ):
             raise _invalid("idempotency_key must contain 1 to 128 characters")
         return _object(self._http.request(
-            "POST", "/v1/events", json=dict(payload), idempotency_key=idempotency_key,
+            "POST", "/v1/events", json=dict(payload), idempotency_key=idempotency_key or str(uuid4()),
         ))
 
     def judgment_capital(self, space_id: UUID | str) -> dict[str, Any]:
@@ -216,7 +216,7 @@ class JMClient:
             body_policies.append({"name": policy["name"], "overrides": dict(overrides)})
         return _objects(self._http.request("POST", f"/v1/spaces/{space}/counterfactual/compare", json={
             "policies": body_policies, "decision_window": window,
-        }))
+        }, allow_list=True))
 
     def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
                       space_id: UUID | str | None = None, external_id: UUID | str | None = None,
@@ -476,12 +476,14 @@ class JMClient:
                        mapping: Mapping[str, Mapping[str, str]] | None = None,
                        *, confirm_overwrite: bool = False) -> dict[str, Any]:
         recipient, donor = _uuid(recipient_space_id, "recipient_space_id"), _uuid(donor_space_id, "donor_space_id")
-        body: dict[str, Any] = {"donor_space_id": donor, "confirm_overwrite": bool(confirm_overwrite)}
+        if not isinstance(confirm_overwrite, bool):
+            raise _invalid("confirm_overwrite must be a boolean")
+        body: dict[str, Any] = {"donor_space_id": donor, "confirm_overwrite": confirm_overwrite}
         if mapping is not None:
             if not isinstance(mapping, Mapping):
                 raise _invalid("mapping must be a mapping")
             body["mapping"] = {str(axis): dict(values) for axis, values in mapping.items()}
-        return _object(self._http.request("POST", f"/v1/spaces/{recipient}/transfer/apply", json=body))
+        return _object(self._http.request("POST", f"/v1/spaces/{recipient}/transfer/apply", json=body, retry=False))
 
     def transfer_history(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
@@ -489,7 +491,7 @@ class JMClient:
 
     def revert_transfer(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return _object(self._http.request("POST", f"/v1/spaces/{space}/transfer/revert", json={}))
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/transfer/revert", json={}, retry=False))
 
     def regimes(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")

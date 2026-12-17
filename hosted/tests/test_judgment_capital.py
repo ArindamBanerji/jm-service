@@ -59,3 +59,16 @@ def test_capital_endpoint_is_tenant_scoped(client: TestClient) -> None:
 
 def test_estimate_label_is_always_present() -> None:
     assert JudgmentCapitalCalculator(1, {"support": .9}).calculate()["estimate"] is True
+
+
+def test_growth_uses_verification_month_and_known_contributors() -> None:
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from uuid import uuid4
+    from jm_hosted.routers.judgment import _capital_inputs
+
+    receipt = uuid4()
+    row = SimpleNamespace(receipt_id=receipt, category="support", agent_id=None, reference_id="case")
+    total, _, contributors, months = _capital_inputs([row], {receipt: "CONFIRM"},
+                                                    {receipt: datetime.now(timezone.utc)})
+    assert total == 1 and contributors == {} and months == [0.0, 0.0, 1.0]

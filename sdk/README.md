@@ -47,6 +47,26 @@ with JMClient() as client:
 
 The reference ID and up to five tags are opaque identifiers: use only letters, digits, `_`, and `-`, with at most 64 characters each. Factor values must be between 0 and 1. Space configuration names must match the names used in scoring. The returned action is a recommendation; the returned tier indicates the gate's current autonomy level.
 
+## API reference and SDK surface
+
+The hosted API publishes interactive [Swagger UI](https://dlj.dakshineshwari.net/jm/jm/docs),
+[ReDoc](https://dlj.dakshineshwari.net/jm/jm/redoc), and the raw
+[OpenAPI document](https://dlj.dakshineshwari.net/jm/jm/openapi.json).
+The SDK methods added after the original v1.0 surface are grouped below:
+
+- `send_event(payload, idempotency_key=...)` — submit a normalized webhook/event payload.
+- `create_dream_rule`, `list_dream_rules`, `run_dream`, `list_dream_runs`, `set_dream_schedule`, `toggle_dream_schedule` — configure and run Dream enrichment.
+- `create_entity`, `list_entities`, `get_entity`, `update_entity`, `delete_entity`, `batch_entities` — manage tenant-scoped entities.
+- `entity_timeline`, `create_entity_link`, `list_entity_links`, `page_entity_links`, `delete_entity_link` — inspect temporal history and entity relationships.
+- `put_entity_map`, `get_entity_map`, `create_entity_config`, `get_entity_config` — configure entity factor maps and scoring behavior.
+- `judgment_capital`, `graduation`, `graduation_export` — inspect institutional judgment value and graduation history.
+- `counterfactual`, `counterfactual_compare` — run read-only policy trials against historical decisions.
+- `feedback`, `implicit_feedback`, `feedback_stats`, `feedback_config` — submit corrections and inspect preference learning.
+- `validate_transfer`, `apply_transfer`, `transfer_history`, `revert_transfer` — validate, apply, audit, and safely revert cross-space learning transfer.
+- `regimes`, `resolve_regime`, `qualification_status` — inspect and resolve regime shifts and qualification.
+- `timeline`, `entity_validity`, `space_diff` — query temporal changes and relationship validity.
+- `jev`, `gate`, `usage` — retrieve judgment-evidence value, gate state, and usage information.
+
 Dream enrichment is available through `create_dream_rule`, `run_dream`,
 `set_dream_schedule`, and `toggle_dream_schedule`. Manual runs are available
 on Free; scheduled runs require Pro or Scale and return a durable run handle.

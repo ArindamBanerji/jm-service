@@ -11,11 +11,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from fastapi.responses import Response
-from pydantic import Field
-from sqlalchemy import insert, select, update
+from pydantic import Field, FiniteFloat
+from sqlalchemy import func, insert, select, update
 
 from jm_hosted.auth import require_role, tenant_id
-from jm_hosted.db.models import judgment_capital_configs, graduation_ledger
+from jm_hosted.db.models import decisions, observations, judgment_capital_configs, graduation_ledger
 from jm_hosted.models import Wire
 from jm_hosted.routers.dashboard import _context, _space_config
 from jm_hosted.scoring.graduation import GraduationLedger
@@ -26,10 +26,10 @@ PAGE_MAX = 100
 
 
 class CapitalConfigIn(Wire):
-    cost_per_error: dict[str, float] = Field(default_factory=dict)
-    replacement_cost_per_decision: float = Field(default=50.0, ge=0)
+    cost_per_error: dict[str, FiniteFloat] = Field(default_factory=dict)
+    replacement_cost_per_decision: FiniteFloat = Field(default=50.0, ge=0)
     accuracy_without_learning: float = Field(default=0.55, ge=0, le=1)
-    decisions_per_year: int = Field(default=2000, ge=0)
+    decisions_per_year: int = Field(default=2000, ge=0, le=2**31 - 1)
 
 
 def _default_capital_config() -> dict[str, Any]:
@@ -59,7 +59,7 @@ async def _save_capital_config(request: Request, tenant: str, space_id: UUID, co
     if request.app.state.store is None:
         request.app.state.judgment_capital_configs[(tenant, space_id)] = dict(config)
         return
-    async with request.app.state.store.sessions.begin() as session:
+    async with request.app.state.store.space_write(tenant, exclusive=True) as session:
         existing = (await session.execute(select(judgment_capital_configs.c.space_id).where(
             judgment_capital_configs.c.tenant_id == tenant,
             judgment_capital_configs.c.space_id == str(space_id)))).scalar()
@@ -73,23 +73,30 @@ async def _save_capital_config(request: Request, tenant: str, space_id: UUID, co
                 judgment_capital_configs.c.space_id == str(space_id)).values(values))
 
 
-def _capital_inputs(rows: list[Any], finals: dict[UUID, str], config: Any) -> tuple[int, dict[str, Any], dict[str, int], list[float]]:
+def _capital_inputs(rows: list[Any], finals: dict[UUID, str], verified_at: dict[UUID, datetime]) -> tuple[int, dict[str, Any], dict[str, int], list[float]]:
     verified_rows = [row for row in rows if finals.get(row.receipt_id) in {"CONFIRM", "OVERRIDE"}]
     categories: dict[str, dict[str, int]] = {}
     contributors: Counter[str] = Counter()
-    months: Counter[str] = Counter()
+    # Use three consecutive UTC calendar months, including months with zero verifications.
+    now = datetime.now(timezone.utc)
+    current_month = now.year * 12 + now.month - 1
+    months = [0.0, 0.0, 0.0]
     for row in verified_rows:
         category = str(row.category)
         item = categories.setdefault(category, {"verified": 0, "confirmed": 0})
         item["verified"] += 1
         item["confirmed"] += finals.get(row.receipt_id) == "CONFIRM"
-        contributor = str(row.agent_id or row.reference_id)
-        contributors[contributor] += 1
-        scored_at = row.scored_at
-        months[scored_at.astimezone(timezone.utc).strftime("%Y-%m")] += 1
+        if row.agent_id:
+            contributors[str(row.agent_id)] += 1
+        verified_time = verified_at.get(row.receipt_id)
+        if verified_time:
+            moment = _utc(verified_time)
+            age = current_month - (moment.year * 12 + moment.month - 1)
+            if 0 <= age < 3:
+                months[2 - age] += 1
     accuracy = {category: {**item, "accuracy": item["confirmed"] / item["verified"] if item["verified"] else 0.0}
                 for category, item in categories.items()}
-    return len(verified_rows), accuracy, dict(contributors), [float(months[key]) for key in sorted(months)[-3:]]
+    return len(verified_rows), accuracy, dict(contributors), months
 
 
 @router.get("/spaces/{space_id}/judgment-capital")
@@ -97,7 +104,17 @@ async def judgment_capital(space_id: UUID, request: Request,
                            tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     space, rows, finals = await _context(request, tenant, space_id)
     config = await _capital_config(request, tenant, space_id)
-    total, accuracy, contributors, months = _capital_inputs(rows, finals, config)
+    if request.app.state.store is None:
+        verified_at = {receipt: saved["at"] for (receipt, _), saved in request.app.state.observations.items()
+                       if saved["response"].verdict != "NO_LABEL"}
+    else:
+        async with request.app.state.store.sessions() as session:
+            times = await session.execute(select(observations.c.receipt_id, observations.c.verified_at)
+                .join(decisions, decisions.c.receipt_id == observations.c.receipt_id)
+                .where(decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+                       observations.c.verdict != "NO_LABEL"))
+            verified_at = {UUID(str(key)): stamp for key, stamp in times}
+    total, accuracy, contributors, months = _capital_inputs(rows, finals, verified_at)
     result = JudgmentCapitalCalculator(
         total_verified=total, accuracy_by_category=accuracy,
         cost_per_error=config["cost_per_error"],
@@ -126,6 +143,12 @@ async def _graduation_rows(request: Request, tenant: str, space_id: UUID,
                            category: str | None = None, start: datetime | None = None,
                            end: datetime | None = None, limit: int = PAGE_MAX,
                            cursor: str | None = None) -> tuple[list[dict[str, Any]], str | None]:
+    try:
+        offset = int(cursor or "0")
+        if not 0 <= offset <= 2**63 - 1:
+            raise ValueError
+    except ValueError:
+        raise HTTPException(400, "Invalid graduation cursor") from None
     if request.app.state.store is None:
         ledger = request.app.state.graduation_ledgers.get((tenant, space_id), GraduationLedger())
         items = [record.as_dict() for record in ledger.records]
@@ -135,10 +158,6 @@ async def _graduation_rows(request: Request, tenant: str, space_id: UUID,
             items = [item for item in items if datetime.fromisoformat(item["timestamp"]) >= start]
         if end:
             items = [item for item in items if datetime.fromisoformat(item["timestamp"]) <= end]
-        try:
-            offset = max(0, int(cursor or "0"))
-        except ValueError:
-            raise HTTPException(400, "Invalid graduation cursor") from None
         page = items[offset:offset + limit]
         return page, str(offset + limit) if offset + limit < len(items) else None
     query = select(graduation_ledger).where(
@@ -149,29 +168,32 @@ async def _graduation_rows(request: Request, tenant: str, space_id: UUID,
         query = query.where(graduation_ledger.c.timestamp >= start)
     if end:
         query = query.where(graduation_ledger.c.timestamp <= end)
-    try:
-        offset = max(0, int(cursor or "0"))
-    except ValueError:
-        raise HTTPException(400, "Invalid graduation cursor") from None
     async with request.app.state.store.sessions() as session:
         rows = list((await session.execute(query.order_by(
             graduation_ledger.c.timestamp, graduation_ledger.c.id).offset(offset).limit(limit + 1))).mappings())
     page_rows = rows[:limit]
-    return [dict(row, id=str(row["id"]), space_id=str(row["space_id"]), tenant_id=str(row["tenant_id"]),
+    return [dict({k: v for k, v in row.items() if k != "evidence_json"}, id=str(row["id"]), space_id=str(row["space_id"]), tenant_id=str(row["tenant_id"]),
                  receipt_id=str(row["receipt_id"]) if row["receipt_id"] else None,
-                 timestamp=row["timestamp"].isoformat(), evidence_snapshot=row["evidence_json"])
+                 timestamp=_utc(row["timestamp"]).isoformat(), evidence_snapshot=row["evidence_json"])
             for row in page_rows], str(offset + limit) if len(rows) > limit else None
 
 
-async def _current_levels(request: Request, tenant: str, space_id: UUID, categories: list[str]) -> dict[str, str]:
-    rows, next_cursor = await _graduation_rows(request, tenant, space_id, limit=PAGE_MAX, cursor=None)
-    while next_cursor is not None:
-        page, next_cursor = await _graduation_rows(request, tenant, space_id, limit=PAGE_MAX, cursor=next_cursor)
-        rows.extend(page)
-    levels = {category: "SHADOW" for category in categories}
-    for row in rows:
-        levels[row["category_id"]] = row["new_level"]
-    return levels
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+async def _latest_transitions(request: Request, tenant: str, space_id: UUID) -> dict[str, dict[str, Any]]:
+    if request.app.state.store is None:
+        ledger = request.app.state.graduation_ledgers.get((tenant, space_id), GraduationLedger())
+        return {row.category_id: row.as_dict() for row in ledger.records}
+    c = graduation_ledger.c
+    ranked = select(c.category_id, c.new_level, c.timestamp, func.row_number().over(
+        partition_by=c.category_id, order_by=(c.timestamp.desc(), c.id.desc())).label("position")
+    ).where(c.tenant_id == tenant, c.space_id == str(space_id)).subquery()
+    async with request.app.state.store.sessions() as session:
+        rows = (await session.execute(select(ranked).where(ranked.c.position == 1))).mappings()
+        return {str(row["category_id"]): {"new_level": row["new_level"], "timestamp": _utc(row["timestamp"]).isoformat()}
+                for row in rows}
 
 
 @router.get("/spaces/{space_id}/graduation")
@@ -182,10 +204,14 @@ async def graduation(space_id: UUID, request: Request,
                      tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     space, _, _ = await _context(request, tenant, space_id)
     config = _space_config(space)
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(422, "start_date must precede or equal end_date")
     start = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc) if start_date else None
     end = datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc) if end_date else None
     items, next_cursor = await _graduation_rows(request, tenant, space_id, category, start, end, limit, cursor)
-    return {"space_id": str(space_id), "items": items, "current_levels": await _current_levels(request, tenant, space_id, list(config.categories)),
+    latest = await _latest_transitions(request, tenant, space_id)
+    levels = {c: latest[c]["new_level"] if c in latest else "SHADOW" for c in config.categories}
+    return {"space_id": str(space_id), "items": items, "current_levels": levels,
             "next_cursor": next_cursor, "limit": limit}
 
 
@@ -217,14 +243,14 @@ async def graduation_summary(space_id: UUID, request: Request,
                              tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     space, rows, _ = await _context(request, tenant, space_id)
     config = _space_config(space)
-    history, _ = await _graduation_rows(request, tenant, space_id, limit=PAGE_MAX, cursor=None)
+    latest = await _latest_transitions(request, tenant, space_id)
     items: list[dict[str, Any]] = []
     now = datetime.now(timezone.utc)
     for category in config.categories:
-        category_history = [row for row in history if row["category_id"] == category]
-        current = category_history[-1]["new_level"] if category_history else "SHADOW"
-        since = datetime.fromisoformat(category_history[-1]["timestamp"]) if category_history else None
-        decisions_since = sum(1 for row in rows if row.category == category and (since is None or row.scored_at > since))
+        last = latest.get(category)
+        current = last["new_level"] if last else "SHADOW"
+        since = datetime.fromisoformat(last["timestamp"]) if last else None
+        decisions_since = sum(1 for row in rows if row.category == category and (since is None or _utc(row.scored_at) > since))
         items.append({"category_id": category, "current_level": current,
                       "days_at_level": round((now - since).total_seconds() / 86400, 3) if since else 0.0,
                       "decisions_since_last_transition": decisions_since,

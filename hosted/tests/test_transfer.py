@@ -166,6 +166,7 @@ def test_history_contains_provenance(client: TestClient, headers: dict[str, str]
     history = client.get(f"/v1/spaces/{recipient}/transfer/history", headers=headers).json()
     assert history["count"] == 1
     assert history["items"][0]["donor_space_id"] == donor
+    assert {"pre_state", "package"}.isdisjoint(history["items"][0])
 
 
 def test_tenant_isolation_blocks_cross_tenant_transfer(client: TestClient, headers: dict[str, str]) -> None:
@@ -193,3 +194,29 @@ def test_db_transfer_persists_history_and_ledger(db_client: TestClient, migrated
         trigger = connection.execute(select(graduation_ledger.c.trigger).where(
             graduation_ledger.c.tenant_id == owner, graduation_ledger.c.space_id == recipient)).scalar_one()
     assert history == donor and trigger == "transfer_applied"
+    summary = db_client.get(f"/v1/spaces/{recipient}/graduation/summary", headers=headers)
+    assert summary.status_code == 200 and summary.json()["items"][0]["current_level"] == "SHADOW"
+    restored = db_client.post(f"/v1/spaces/{recipient}/transfer/revert", headers=headers)
+    assert restored.status_code == 200 and restored.json()["decisions_since_transfer"] == 0
+    from alembic import command
+    from alembic.config import Config
+    with pytest.raises(RuntimeError, match="transfer_history"):
+        command.downgrade(Config("alembic.ini"), "033_judgment_capital_graduation")
+    with create_engine(migrated_url).connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(transfer_history)) == 1
+
+
+def test_overwrite_requires_fresh_recipient_evidence(client: TestClient, headers: dict[str, str]) -> None:
+    donor = _space(client, headers, "source")
+    recipient = _space(client, headers, "target")
+    state = _state(client)
+    for index in range(20):
+        score = _score(client, headers, recipient, f"r-{index}")
+        state.finals[UUID(score["receipt_id"])] = "CONFIRM"
+    assert client.get(f"/v1/spaces/{recipient}/gate", headers=headers).json()["categories"][0]["status"] == "OPEN"
+    applied = client.post(f"/v1/spaces/{recipient}/transfer/apply", headers=headers,
+                          json={"donor_space_id": donor, "confirm_overwrite": True})
+    assert applied.status_code == 200
+    gate = client.get(f"/v1/spaces/{recipient}/gate", headers=headers).json()["categories"][0]
+    assert gate["verified"] == 0 and gate["status"] == "CLOSED"
+    assert _score(client, headers, recipient)["tier"] == "SHADOW"

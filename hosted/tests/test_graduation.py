@@ -117,3 +117,48 @@ def test_tenant_isolation(client: TestClient) -> None:
     }).json()["id"]
     denied = client.get(f"/v1/spaces/{space}/graduation", headers={"X-API-Key": "demo-owner-a"})
     assert denied.status_code == 404
+
+
+def test_nested_evidence_is_immutable() -> None:
+    ledger = GraduationLedger()
+    evidence = {"transfer": {"verified": 30}}
+    entry = ledger.record_transition("tenant", uuid4(), "routine", "SHADOW", "SHADOW", evidence, "transfer_applied")
+    evidence["transfer"]["verified"] = 0
+    entry.evidence_snapshot["transfer"]["verified"] = 1
+    ledger.records[0].evidence_snapshot["transfer"]["verified"] = 2
+    assert ledger.records[0].evidence_snapshot["transfer"]["verified"] == 30
+
+
+def test_summary_includes_later_pages(client: TestClient) -> None:
+    headers = {"X-API-Key": "demo-owner-a"}
+    space = client.post("/v1/spaces", headers=headers, json={
+        "name": "history", "categories": ["support"], "actions": ["yes", "no"],
+        "factors": ["urgency"], "oracle_policy": "fixture",
+    }).json()["id"]
+    ledger = GraduationLedger()
+    cast(Any, client.app).state.graduation_ledgers["tenant-a", UUID(space)] = ledger
+    for _ in range(100):
+        ledger.record_transition("tenant-a", UUID(space), "support", "SHADOW", "SHADOW", {}, "transfer_applied")
+    ledger.record_transition("tenant-a", UUID(space), "support", "SHADOW", "PROPOSE", {}, "threshold_met")
+    response = client.get(f"/v1/spaces/{space}/graduation/summary", headers=headers)
+    assert response.json()["items"][0]["current_level"] == "PROPOSE"
+    assert client.get(f"/v1/spaces/{space}/graduation?cursor=-1", headers=headers).status_code == 400
+
+
+def test_unverified_issuance_can_demote_a_graduated_category(client: TestClient) -> None:
+    headers = {"X-API-Key": "demo-owner-a"}
+    space = client.post("/v1/spaces", headers=headers, json={
+        "name": "window", "categories": ["support"], "actions": ["yes", "no"],
+        "factors": ["urgency"], "oracle_policy": "fixture",
+    }).json()["id"]
+    state = cast(Any, client.app).state
+    for index in range(121):
+        scored = client.post(f"/v1/spaces/{space}/score", headers={**headers, "Idempotency-Key": str(uuid4())},
+                             json={"reference": {"reference_id": f"case-{index}"},
+                                   "category": "support", "factors": {"urgency": 0.5}})
+        assert scored.status_code == 201
+        if index < 20:
+            state.finals[UUID(scored.json()["receipt_id"])] = "CONFIRM"
+    ledger = state.graduation_ledgers["tenant-a", UUID(space)]
+    assert [entry.new_level for entry in ledger.records] == ["PROPOSE", "SHADOW"]
+    assert ledger.records[-1].receipt_id is not None

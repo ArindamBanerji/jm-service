@@ -139,7 +139,7 @@ class DreamEnrichmentWorker:
         current = self.now()
         cycle = DreamCycleStats(last_run=current, queue_depth=self.queue_depth)
         gate = self.conservation_gate if gate_open is None else gate_open
-        if gate is not None and not self._gate_is_open(gate, None, None):
+        if gate is not None and not callable(gate) and not self._gate_is_open(gate, None, None):
             cycle.skipped_closed = True
             self.stats = cycle
             result = cycle.as_dict()

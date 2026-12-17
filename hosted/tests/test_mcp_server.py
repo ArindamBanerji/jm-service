@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from uuid import UUID
 
 import jm_hosted.mcp_server as server
 from jm_hosted.mcp_tools import TOOL_DEFINITIONS, tool_definitions
@@ -14,6 +15,7 @@ def _run(awaitable):
 def test_score_tool_forwards_request(monkeypatch) -> None:
     async def fake(method, path, body=None, idempotency_key=None):
         assert method == "POST" and path.endswith("/score")
+        assert UUID(idempotency_key).version == 4
         return {"action": "approve", "confidence": 0.9}
     monkeypatch.setattr(server, "_request", fake)
     result = _run(server.jm_score("space", "support", {"urgency": 0.8}))

@@ -12,6 +12,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 
+from jm_hosted.scoring.transfer import memory_gate_decisions
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.models import Verification, VerifyIn
 from jm_hosted.scoring.evidence import resolve_evidence
@@ -35,13 +36,8 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
         result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
-        await apply_queued_feedback(request, tenant, space_id)
-        forced = (tenant, space_id, result.gate.category) in getattr(request.app.state, "regime_closed", set())
-        await record_gate_transition(request, tenant, space_id, result.gate.category, result.gate,
-                                     round((result.gate.q or 0.0) * result.gate.verified),
-                                     admin_act_enabled=str(space_id) in getattr(request.app.state.settings, "jm_v3_act_spaces", ()),
-                                     receipt_id=payload.receipt_id,
-                                     trigger="regime_shift" if forced else None, forced_shadow=forced)
+        if not getattr(request.state, "replay", False):
+            await apply_queued_feedback(request, tenant, space_id)
         return result
     with request.app.state.write_lock:
         space = request.app.state.spaces.get((tenant, space_id))
@@ -85,7 +81,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         if verdict != "NO_LABEL":
             candidate_finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
-        scoped = [d for d in request.app.state.decisions.values() if d.tenant == tenant and d.space_id == space_id]
+        scoped = memory_gate_decisions(request.app.state, tenant, space_id)
         current_gate = category_gate(decision.category, scoped, candidate_finals, sources,
                                      forced_closed=(tenant, space_id, decision.category) in request.app.state.regime_closed or
                                      not request.app.state.qualification_engine.gate_allowed(tenant, space_id),

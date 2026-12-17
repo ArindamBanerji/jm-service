@@ -16,7 +16,7 @@ def test_health_version(db_client: TestClient) -> None:
     assert response.json() == {"status": "ok", "version": "3.3.0"}
 
     app = cast(FastAPI, db_client.app)
-    assert app.openapi()["info"]["version"] == "3.3.0"
+    assert app.openapi()["info"]["version"] == "3.3.1"
     with (Path(__file__).parents[1] / "pyproject.toml").open("rb") as manifest:
         assert tomllib.load(manifest)["project"]["version"] == "3.3.0"
 

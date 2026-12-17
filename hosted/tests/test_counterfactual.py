@@ -133,6 +133,7 @@ def test_counterfactual_endpoint_and_compare_use_tenant_scope(client: TestClient
         "decision_window": 10,
     })
     assert compared.status_code == 200 and len(compared.json()) == 2
+    assert [item["name"] for item in compared.json()] == ["base", "safe"]
     denied = client.post(f"/v1/spaces/{space}/counterfactual", headers={"X-API-Key": "demo-owner-b"}, json={})
     assert denied.status_code == 404
 
@@ -146,3 +147,11 @@ def test_invalid_policy_is_rejected(client: TestClient) -> None:
     response = client.post(f"/v1/spaces/{space}/counterfactual", headers=headers,
                            json={"policy_override": {"not_a_policy": 1}})
     assert response.status_code == 422
+
+
+def test_inspection_includes_changed_decisions_without_labels() -> None:
+    config, scorer, decisions, _ = _fixture()
+    trial = CounterfactualEngine(config, scorer, decisions, {})
+    result = trial.replay(uuid4(), {"action_weights": {"approve": 0}})
+    assert result.recommendations_changed > 0 and result.decisions_with_outcomes == 0
+    assert result.changed_decisions and all(item.actual_outcome is None for item in result.changed_decisions)

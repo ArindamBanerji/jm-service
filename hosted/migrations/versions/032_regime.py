@@ -57,6 +57,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    bind = op.get_bind()
+    for name in ('qualification_records', 'regime_events'):
+        if bind.scalar(sa.select(sa.literal(1)).select_from(sa.table(name)).limit(1)):
+            raise RuntimeError(f"Archive and drain {name} before downgrade")
     op.drop_index("qualification_scope_page", table_name="qualification_records")
     op.drop_table("qualification_records")
     op.drop_index("regime_events_pending", table_name="regime_events")

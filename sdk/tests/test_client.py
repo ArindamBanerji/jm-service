@@ -449,3 +449,29 @@ def test_usage_decodes_typed_monthly_counts(server):
     assert usage.scored == 9 and usage.verified == 3
     assert usage.accrued_usd == "1.25"
     assert server.requests[0].url.path == "/v1/usage"
+
+
+def test_counterfactual_compare_accepts_a_json_array(server):
+    server.queue(body=[{"name": "original", "decisions_replayed": 0}])
+    client = JMClient(api_key="sdk-key", base_url="https://api.example.test")
+    result = client.counterfactual_compare(UUID(int=1), [{"name": "original"}])
+    assert result == [{"name": "original", "decisions_replayed": 0}]
+
+
+def test_event_retry_reuses_generated_key(server):
+    server.queue(status=503)
+    server.queue(body={"event_id": "accepted"})
+    client = JMClient(api_key="sdk-key", base_url="https://api.example.test", max_retries=1)
+    assert client.send_event({"type": "example"})["event_id"] == "accepted"
+    keys = [request.headers["Idempotency-Key"] for request in server.requests]
+    assert len(keys) == 2 and keys[0] == keys[1] and UUID(keys[0]).version == 4
+
+
+def test_transfer_mutations_are_not_retried(server):
+    client = JMClient(api_key="sdk-key", base_url="https://api.example.test", max_retries=2)
+    server.queue(status=503)
+    with pytest.raises(JMServerError):
+        client.revert_transfer(UUID(int=1))
+    assert len(server.requests) == 1
+    with pytest.raises(JMValidationError):
+        client.apply_transfer(UUID(int=1), UUID(int=2), confirm_overwrite="false")  # type: ignore[arg-type]

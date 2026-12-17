@@ -9,7 +9,6 @@ import string
 import pytest
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 
 from cryptography.fernet import Fernet
@@ -18,7 +17,6 @@ from jm_hosted.config import Settings
 from jm_hosted.storage.erasure import schema as journal_schema
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.main import create_app
-from jm_hosted.routers import health as health_router
 from fastapi import FastAPI
 
 
@@ -47,14 +45,6 @@ def migrated_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     url = "sqlite:///" + (tmp_path / "jm.db").as_posix()
     monkeypatch.setenv("DATABASE_URL", url)
     command.upgrade(Config("alembic.ini"), "head")
-    # The application readiness contract is tested against the migration chain
-    # present in this checkout, including migrations added after the original
-    # 3.3 readiness constant.
-    monkeypatch.setattr(
-        health_router,
-        "HEAD",
-        ScriptDirectory.from_config(Config("alembic.ini")).get_current_head(),
-    )
     return url
 
 

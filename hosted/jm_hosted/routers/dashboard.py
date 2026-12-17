@@ -23,6 +23,7 @@ from jm_hosted.middleware.request_log import RequestLogBuffer
 
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.storage.entity_snapshot import receipt_factors
+from jm_hosted.storage import flows
 
 router = APIRouter()
 
@@ -103,14 +104,21 @@ def _accuracy(confirmed: int, verified: int) -> float | None:
     return round(confirmed / verified, 6) if verified else None
 
 
-def _category_rows(request: Request, tenant: str, space: Any, rows: list[Decision],
+async def _category_rows(request: Request, tenant: str, space: Any, rows: list[Decision],
                    finals: Mapping[UUID, str]) -> list[dict[str, Any]]:
     config = _space_config(space)
+    space_id = space.id if isinstance(space, Space) else UUID(str(space["id"]))
+    if request.app.state.store is not None:
+        view = await flows.gate(request.app.state.store, tenant, space_id, request)
+    else:
+        from jm_hosted.routers.gate import get_gate
+        view = await get_gate(space_id, request, tenant)
+    current_gates = {gate.category: gate for gate in view.categories}
     output: list[dict[str, Any]] = []
     for category in config.categories:
         scoped = [decision for decision in rows if decision.category == category]
         confirmed, verified = _category_accuracy(scoped, finals)
-        gate = _gate_for(request, tenant, space, category, rows, finals)
+        gate = current_gates[category]
         accuracy = _accuracy(confirmed, verified)
         output.append({"category": category, "total_decisions": len(scoped), "verified": verified,
                        "confirmed": confirmed, "accuracy": accuracy, "accuracy_pct": round(accuracy * 100, 2) if accuracy is not None else None,
@@ -189,7 +197,7 @@ def _recent(rows: list[Decision], finals: Mapping[UUID, str], limit: int) -> lis
 @router.get("/overview")
 async def overview(request: Request, tenant: str = Depends(tenant_id), space_id: UUID | None = None) -> dict[str, Any]:
     space, rows, finals = await _context(request, tenant, space_id)
-    categories = _category_rows(request, tenant, space, rows, finals)
+    categories = await _category_rows(request, tenant, space, rows, finals)
     confirmed, verified = _category_accuracy(rows, finals)
     gates = [row["gate_status"] for row in categories]
     gate_status = "OPEN" if gates and all(status == "OPEN" for status in gates) else "CLOSED"
@@ -203,7 +211,7 @@ async def overview(request: Request, tenant: str = Depends(tenant_id), space_id:
 @router.get("/accuracy-by-category")
 async def accuracy_by_category(request: Request, tenant: str = Depends(tenant_id), space_id: UUID | None = None) -> dict[str, Any]:
     space, rows, finals = await _context(request, tenant, space_id)
-    items = _category_rows(request, tenant, space, rows, finals)
+    items = await _category_rows(request, tenant, space, rows, finals)
     return {"space_id": str(space.id if isinstance(space, Space) else space["id"]), "items": items, "categories": items}
 
 
@@ -572,10 +580,8 @@ async def dashboard_dream_status(request: Request, tenant: str = Depends(tenant_
 async def dashboard_dream_trigger(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     require_role(request, {"owner"})
     scheduler = _dashboard_scheduler(request, tenant)
-    result = scheduler.trigger()
-    from jm_hosted.routers.connectors import _ack_dream_events
-    _ack_dream_events(request, tenant, scheduler.worker.last_processed_event_ids)
-    return cast(dict[str, Any], result)
+    from jm_hosted.routers.connectors import trigger_scheduler
+    return await trigger_scheduler(request, tenant, scheduler)
 
 
 def _feedback_items(request: Request, tenant: str) -> list[dict[str, Any]]:
@@ -650,13 +656,15 @@ async def dashboard_feedback_resolve(feedback_id: UUID, payload: FeedbackResolut
         async with request.app.state.store.space_write(tenant) as session:
             row = (await session.execute(select(feedback_events).where(
                 feedback_events.c.id == str(feedback_id), feedback_events.c.tenant_id == tenant,
-                feedback_events.c.applied.is_(False)))).mappings().first()
+                feedback_events.c.applied.is_(False)).with_for_update())).mappings().first()
             if row is None:
                 raise HTTPException(404, "Feedback item not found")
             try:
                 context = open_sealed(row["context"], tenant, f"feedback.context:{row['id']}")
             except (TypeError, ValueError, KeyError):
                 raise HTTPException(409, "Feedback context unavailable") from None
+            if context.get("dashboard_disposition") in {"confirm", "override", "skip"}:
+                raise HTTPException(404, "Feedback item not found")
             context.update({"dashboard_disposition": payload.action,
                             "dashboard_resolved_at": _now().isoformat()})
             await session.execute(update(feedback_events).where(
@@ -702,7 +710,7 @@ def _merge_items(request: Request, tenant: str) -> list[dict[str, Any]]:
 @router.get("/merge-candidates")
 async def dashboard_merge_candidates(request: Request, tenant: str = Depends(tenant_id),
                                      limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
-    items = _merge_items(request, tenant)[:limit]
+    items = _merge_items(request, tenant)
     if request.app.state.store is not None and items:
         candidate_ids = [item["candidate_id"] for item in items]
         async with request.app.state.store.sessions() as session:
@@ -713,6 +721,7 @@ async def dashboard_merge_candidates(request: Request, tenant: str = Depends(ten
         resolved = {str((row[0] or {}).get("candidate_id")) for row in rows
                     if isinstance(row[0], dict) and (row[0] or {}).get("candidate_id") in candidate_ids}
         items = [item for item in items if item["candidate_id"] not in resolved]
+    items = items[:limit]
     return {"tenant_id": tenant, "items": items, "count": len(items), "limit": limit}
 
 

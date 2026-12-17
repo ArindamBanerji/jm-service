@@ -17,6 +17,7 @@ from jm_hosted.feedback.engine import (FeedbackDisabledError, FeedbackEngine, Re
 from jm_hosted.db.models import decisions, spaces
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.transfer import memory_gate_decisions
 
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.scoring.checkpoint import capture, mac
@@ -110,8 +111,7 @@ async def _context(request: Request, tenant: str, space_id: UUID, receipt_id: UU
 
 
 def _memory_gate(request: Request, context: ReceiptContext) -> str:
-    decisions = [item for item in request.app.state.decisions.values()
-                 if item.tenant == context.tenant_id and item.space_id == context.space_id]
+    decisions = memory_gate_decisions(request.app.state, context.tenant_id, context.space_id)
     sources = {receipt: saved["response"].evidence_source
                for (receipt, _), saved in request.app.state.observations.items()
                if saved["response"].verdict != "NO_LABEL"}
@@ -125,8 +125,7 @@ def _memory_gate(request: Request, context: ReceiptContext) -> str:
 async def _gate_status(request: Request, context: ReceiptContext) -> str:
     if request.app.state.store is None:
         return _memory_gate(request, context)
-    view = await __import__("jm_hosted.storage.flows", fromlist=["gate"]).gate(
-        request.app.state.store, context.tenant_id, context.space_id)
+    view = await flows.gate(request.app.state.store, context.tenant_id, context.space_id, request)
     return next((item.status for item in view.categories if item.category == context.category), "CLOSED")
 
 
@@ -299,7 +298,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
     async with store.space_write(tenant) as session:
         space_row = (await session.execute(select(spaces).where(
             spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))
-        )).mappings().first()
+            .with_for_update(key_share=True))).mappings().first()
         if space_row is None:
             raise HTTPException(404, "Space not found")
         config = SpaceCreate.model_validate(space_row["config"])
@@ -313,7 +312,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
         rows = list((await session.execute(select(feedback_events).where(
             feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
             feedback_events.c.applied.is_(False)).order_by(
-                feedback_events.c.created_at, feedback_events.c.id))).mappings())
+                feedback_events.c.created_at, feedback_events.c.id).with_for_update())).mappings())
         decoded: list[tuple[Any, dict[str, Any], Any]] = []
         for row in rows:
             try:

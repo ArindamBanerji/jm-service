@@ -304,14 +304,14 @@ class PostgresStore:
             return admitted is not None
 
     @asynccontextmanager
-    async def space_write(self, tenant_id: str | None = None) -> AsyncIterator[AsyncSession]:
+    async def space_write(self, tenant_id: str | None = None, *, exclusive: bool = False) -> AsyncIterator[AsyncSession]:
         async with self.sessions.begin() as session:
             # SQLite ignores SELECT FOR UPDATE. Reserve its writer before reading
             # quota, checkpoint or ownership state used by this transaction.
             if self.engine.dialect.name == "sqlite":
                 await session.execute(text("BEGIN IMMEDIATE"))
             elif tenant_id is not None:
-                await lock_lifecycle(session, tenant_id)
+                await lock_lifecycle(session, tenant_id, erasing=exclusive)
             yield session
 
     async def check_space_quota(self, session: AsyncSession, tenant_id: str) -> None:

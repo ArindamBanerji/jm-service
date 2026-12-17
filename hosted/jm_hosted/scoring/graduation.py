@@ -1,12 +1,17 @@
 """Append-only observation of category autonomy-level transitions."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from copy import deepcopy
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from types import MappingProxyType
 from typing import Any, Literal, Mapping
 from uuid import UUID, uuid4
 
+from sqlalchemy import insert, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from jm_hosted.db.models import graduation_ledger
 from jm_hosted.models import Gate
 from jm_hosted.scoring.gate import autonomy, wilson_lower
 
@@ -47,7 +52,11 @@ class GraduationLedger:
 
     @property
     def records(self) -> tuple[GraduationRecord, ...]:
-        return tuple(self._records)
+        return tuple(self._copy_record(record) for record in self._records)
+
+    @staticmethod
+    def _copy_record(record: GraduationRecord) -> GraduationRecord:
+        return replace(record, evidence_snapshot=MappingProxyType(deepcopy(dict(record.evidence_snapshot))))
 
     def current_level(self, category_id: str) -> Level:
         for record in reversed(self._records):
@@ -78,10 +87,10 @@ class GraduationLedger:
             id=uuid4(), tenant_id=tenant_id, space_id=space_id, category_id=category_id,
             previous_level=previous_level, new_level=new_level,
             timestamp=(timestamp or datetime.now(timezone.utc)).astimezone(timezone.utc),
-            evidence_snapshot=MappingProxyType(dict(evidence_snapshot)), trigger=trigger, receipt_id=receipt_id,
+            evidence_snapshot=MappingProxyType(deepcopy(dict(evidence_snapshot))), trigger=trigger, receipt_id=receipt_id,
         )
         self._records.append(record)
-        return record
+        return self._copy_record(record)
 
     def observe(
         self, tenant_id: str, space_id: UUID, category_id: str, gate: Gate, confirmed: int,
@@ -96,9 +105,12 @@ class GraduationLedger:
             "threshold_met" if ("SHADOW", "PROPOSE", "ACT").index(new_level) >
             ("SHADOW", "PROPOSE", "ACT").index(previous) else "evidence_insufficient"
         )
+        snapshot = self.snapshot(gate, confirmed)
+        if forced_shadow:
+            snapshot["conservation_check"] = "CLOSED"
         return self.record_transition(
             tenant_id, space_id, category_id, previous, new_level,
-            self.snapshot(gate, confirmed), selected_trigger, receipt_id,
+            snapshot, selected_trigger, receipt_id,
         )
 
     def summary(self, category_id: str, now: datetime | None = None,
@@ -134,30 +146,38 @@ async def record_gate_transition(
                                 trigger=trigger, forced_shadow=forced_shadow)
         return record.as_dict() if record is not None else None
 
-    from sqlalchemy import insert, select
-    from jm_hosted.db.models import graduation_ledger
+    async with request.app.state.store.space_write(tenant_id, exclusive=True) as session:
+        return await append_db_transition(session, tenant_id, space_id, category_id, gate, confirmed,
+                                          admin_act_enabled, receipt_id, trigger, forced_shadow)
 
-    async with request.app.state.store.sessions.begin() as session:
-        latest = (await session.execute(select(graduation_ledger.c.new_level).where(
-            graduation_ledger.c.tenant_id == tenant_id, graduation_ledger.c.space_id == str(space_id),
-            graduation_ledger.c.category_id == category_id).order_by(
-                graduation_ledger.c.timestamp.desc(), graduation_ledger.c.id.desc()).limit(1))).scalar()
-        previous: Level = latest if latest in {"SHADOW", "PROPOSE", "ACT"} else "SHADOW"
-        new_level: Level = "SHADOW" if forced_shadow else autonomy(gate, confirmed, admin_act_enabled)
-        if previous == new_level:
-            return None
-        selected_trigger: Trigger = trigger or (
-            "threshold_met" if ("SHADOW", "PROPOSE", "ACT").index(new_level) >
-            ("SHADOW", "PROPOSE", "ACT").index(previous) else "evidence_insufficient"
-        )
-        timestamp = datetime.now(timezone.utc)
-        snapshot = GraduationLedger.snapshot(gate, confirmed)
-        identifier = uuid4()
-        await session.execute(insert(graduation_ledger).values(
-            id=str(identifier), tenant_id=tenant_id, space_id=str(space_id), category_id=category_id,
-            previous_level=previous, new_level=new_level, timestamp=timestamp,
-            evidence_json=snapshot, trigger=selected_trigger,
-            receipt_id=str(receipt_id) if receipt_id else None))
+
+async def append_db_transition(
+    session: AsyncSession, tenant_id: str, space_id: UUID, category_id: str, gate: Gate,
+    confirmed: int, admin_act_enabled: bool, receipt_id: UUID | None, trigger: Trigger | None, forced_shadow: bool,
+) -> dict[str, Any] | None:
+    """Append using the same space write transaction that produced the gate."""
+    latest = (await session.execute(select(graduation_ledger.c.new_level).where(
+        graduation_ledger.c.tenant_id == tenant_id, graduation_ledger.c.space_id == str(space_id),
+        graduation_ledger.c.category_id == category_id).order_by(
+            graduation_ledger.c.timestamp.desc(), graduation_ledger.c.id.desc()).limit(1))).scalar()
+    previous: Level = latest if latest in {"SHADOW", "PROPOSE", "ACT"} else "SHADOW"
+    new_level: Level = "SHADOW" if forced_shadow else autonomy(gate, confirmed, admin_act_enabled)
+    if previous == new_level:
+        return None
+    selected_trigger: Trigger = trigger or (
+        "threshold_met" if ("SHADOW", "PROPOSE", "ACT").index(new_level) >
+        ("SHADOW", "PROPOSE", "ACT").index(previous) else "evidence_insufficient"
+    )
+    timestamp = datetime.now(timezone.utc)
+    snapshot = GraduationLedger.snapshot(gate, confirmed)
+    if forced_shadow:
+        snapshot["conservation_check"] = "CLOSED"
+    identifier = uuid4()
+    await session.execute(insert(graduation_ledger).values(
+        id=str(identifier), tenant_id=tenant_id, space_id=str(space_id), category_id=category_id,
+        previous_level=previous, new_level=new_level, timestamp=timestamp,
+        evidence_json=snapshot, trigger=selected_trigger,
+        receipt_id=str(receipt_id) if receipt_id else None))
     return {
         "id": str(identifier), "tenant_id": tenant_id, "space_id": str(space_id),
         "category_id": category_id, "previous_level": previous, "new_level": new_level,

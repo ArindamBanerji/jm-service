@@ -7,10 +7,12 @@ from typing import Any, Mapping
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import Column, Float, ForeignKey, Index, Integer, Table
+from sqlalchemy import Column, Float, ForeignKey, Index, Integer, Table, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.db.models import json_type, metadata, timestamp, uuid_type
 from jm_hosted.models import SpaceCreate
+from jm_hosted.scoring.oracle import Decision
 
 
 transfer_history = Table(
@@ -31,6 +33,20 @@ transfer_history = Table(
 )
 Index("transfer_history_recipient_page", transfer_history.c.tenant_id,
       transfer_history.c.recipient_space_id, transfer_history.c.created_at, transfer_history.c.id)
+
+
+async def db_evidence_boundary(session: AsyncSession, tenant: str, space_id: UUID) -> datetime | None:
+    return await session.scalar(select(func.max(func.coalesce(
+        transfer_history.c.reverted_at, transfer_history.c.created_at))).where(
+            transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id)))
+
+
+def memory_gate_decisions(state: Any, tenant: str, space_id: UUID) -> list[Decision]:
+    history = getattr(state, "transfer_history", {}).get((tenant, space_id), [])
+    boundary = max((datetime.fromisoformat(item["reverted_at"] or item["created_at"]) for item in history),
+                   default=None)
+    return [row for row in state.decisions.values() if row.tenant == tenant and row.space_id == space_id
+            and (boundary is None or row.scored_at > boundary)]
 
 
 @dataclass(frozen=True)

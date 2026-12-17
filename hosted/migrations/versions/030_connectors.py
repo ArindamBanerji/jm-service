@@ -116,6 +116,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Drop connector-owned objects in reverse dependency order."""
+    bind = op.get_bind()
+    for name in ('resolution_candidates', 'connector_events', 'connector_config'):
+        if bind.scalar(sa.select(sa.literal(1)).select_from(sa.table(name)).limit(1)):
+            raise RuntimeError(f"Archive and drain {name} before downgrade")
     op.drop_index("resolution_candidates_review_page", table_name="resolution_candidates")
     op.drop_table("resolution_candidates")
     op.drop_index("connector_events_status_page", table_name="connector_events")

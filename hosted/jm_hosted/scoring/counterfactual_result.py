@@ -64,6 +64,7 @@ class CounterfactualResult:
 
     def as_dict(self) -> dict[str, Any]:
         return {
+            "simulation_basis": "Current scorer checkpoint, with verified outcomes treated as available at replay time",
             "policy_original": dict(self.policy_original),
             "policy_override": dict(self.policy_override),
             "window_size": self.window_size,

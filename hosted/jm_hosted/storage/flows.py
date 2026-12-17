@@ -27,6 +27,8 @@ from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCr
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
+from jm_hosted.scoring.graduation import append_db_transition
+from jm_hosted.scoring.transfer import db_evidence_boundary
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
@@ -155,6 +157,10 @@ async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
     """Resolve the 100 latest category receipts and their finals at one statement snapshot."""
     c = decisions.c
     issued_scope = [c.tenant_id == tenant, c.space_id == str(space_id), c.category == category]
+    if not isolated:
+        boundary = await db_evidence_boundary(session, tenant, space_id)
+        if boundary is not None:
+            issued_scope.append(c.scored_at > boundary)
     if isolated:
         issued_scope.append(c.partition_agent_id == partition)
     if epoch is not None:
@@ -328,7 +334,7 @@ async def list_spaces(store: PostgresStore, tenant: str, limit: int, cursor: UUI
                             for row in rows[:limit]], next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
 
-async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
+async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Request | None = None) -> GateView:
     async with store.sessions() as session:
         if session.get_bind().dialect.name == "postgresql":
             await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
@@ -342,9 +348,11 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
         active = await get_active_epoch(session, str(space_id))
         windows = {name: await _gate_window(session, tenant, space_id, name, active["epoch"] if active else None)
                    for name in config.categories}
+        closures = {name: await _durable_gate_closure(session, request, tenant, space_id, name)
+                    for name in config.categories} if request is not None else {}
     return GateView(revision=space["revision"],
                     categories=[category_gate(name, windows[name][0],
-                                              windows[name][1], windows[name][2],
+                                              windows[name][1], windows[name][2], forced_closed=closures.get(name, False),
                                               empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                               else "reported") for name in config.categories])
 
@@ -423,7 +431,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                                   factors, config.categories.index(payload.category))
         window, finals, _ = await _gate_window(session, tenant, space_id, payload.category,
                                                active_epoch_number)
-        gate = category_gate(payload.category, window, finals)
+        gate = category_gate(payload.category, window, finals, forced_closed=await _durable_gate_closure(
+            session, request, tenant, space_id, payload.category))
         confirmed = sum(value == "CONFIRM" for value in finals.values())
         act_enabled = str(space_id) in settings.jm_v3_act_spaces
         tier = autonomy(gate,confirmed,act_enabled)
@@ -507,6 +516,16 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
             billing_accounts.c.effective_at <= now,
             billing_accounts.c.account_status != "pending_checkout").values(pending_plan=None, effective_at=None))
+        # A newly issued, still-unverified receipt can lower coverage or evict
+        # verified evidence even when no verification is submitted.
+        if gate.verified:
+            issued, current_finals, sources = await _gate_window(session, tenant, space_id,
+                                                                  payload.category, active_epoch_number)
+            post_issue = category_gate(payload.category, issued, current_finals, sources,
+                forced_closed=await _durable_gate_closure(session, request, tenant, space_id, payload.category))
+            await append_db_transition(session, tenant, space_id, payload.category, post_issue,
+                                       sum(v == "CONFIRM" for v in current_finals.values()),
+                                       act_enabled, UUID(receipt), None, False)
         await audit_append(session, tenant, "SCORE", object_id=receipt, tenant_locked=True)
         return result
 
@@ -577,6 +596,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 if old["evidence_hash"] != legacy_digest:
                     raise HTTPException(409, "Conflicting evidence replay")
                 await session.execute(update(observations).where(observations.c.id == old["id"]).values(evidence_hash=digest))
+            request.state.replay = True
             return Verification.model_validate(old["response"])
         prior = (await session.execute(select(observations.c.id).where(
             observations.c.receipt_id == str(payload.receipt_id), observations.c.verdict != "NO_LABEL"))).first()
@@ -679,6 +699,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             await budget.refresh(session,tenant,str(space_id),row["category"])
             if not actor or epoch_matches:
                 await integration.final(session,settings,row,observation_id,verdict,resolved)
+        closed = await _durable_gate_closure(session, request, tenant, space_id, decision.category)
+        await append_db_transition(session, tenant, space_id, decision.category, current_gate,
+                                   round((current_gate.q or 0.0) * current_gate.verified),
+                                   str(space_id) in settings.jm_v3_act_spaces, payload.receipt_id,
+                                   "regime_shift" if closed else None, closed)
         if verdict != "NO_LABEL" and row["entity_id"]:
             await create_final_hook(
                 session, tenant_id=tenant, space_id=str(space_id), entity_id=str(row["entity_id"]),

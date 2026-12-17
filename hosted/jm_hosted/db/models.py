@@ -348,9 +348,9 @@ graduation_ledger = Table("graduation_ledger", metadata,
     Column("receipt_id", uuid_type, ForeignKey("decisions.receipt_id", ondelete="SET NULL")),
     CheckConstraint("previous_level IN ('SHADOW','PROPOSE','ACT')", name="ck_graduation_previous_level"),
     CheckConstraint("new_level IN ('SHADOW','PROPOSE','ACT')", name="ck_graduation_new_level"),
-    CheckConstraint("trigger IN ('threshold_met','regime_shift','admin_override','requalification_passed','evidence_insufficient')",
+    CheckConstraint("trigger IN ('threshold_met','regime_shift','admin_override','requalification_passed','evidence_insufficient','transfer_applied')",
                     name="ck_graduation_trigger"),
-    CheckConstraint("previous_level <> new_level", name="ck_graduation_transition"))
+    CheckConstraint("(previous_level <> new_level) OR trigger = 'transfer_applied'", name="ck_graduation_transition"))
 Index("graduation_scope_page", graduation_ledger.c.tenant_id, graduation_ledger.c.space_id,
       graduation_ledger.c.timestamp, graduation_ledger.c.id)
 Index("graduation_category_page", graduation_ledger.c.tenant_id, graduation_ledger.c.space_id,

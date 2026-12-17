@@ -128,8 +128,17 @@ code { color: var(--accent); }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-heading, .panel-heading { align-items: flex-start; flex-direction: column; }
   .legend { justify-content: flex-start; }
-  .bar-chart { min-width: 640px; }
-  .chart-panel { overflow-x: auto; }
+  .bar-chart { min-width: 0; }
+  .chart-panel { overflow-x: hidden; }
+  .recent-panel table, .entity-table { min-width: 0; }
+  .request-log-panel table { min-width: 0; }
+  .recent-panel th:nth-child(1), .recent-panel td:nth-child(1),
+  .recent-panel th:nth-child(4), .recent-panel td:nth-child(4),
+  .recent-panel th:nth-child(5), .recent-panel td:nth-child(5),
+  .entity-table th:nth-child(5), .entity-table td:nth-child(5),
+  .request-log-panel th:nth-child(3), .request-log-panel td:nth-child(3),
+  .request-log-panel th:nth-child(4), .request-log-panel td:nth-child(4),
+  .request-log-panel th:nth-child(5), .request-log-panel td:nth-child(5) { display: none; }
   .detail-grid { grid-template-columns: 1fr; }
   .entity-search { width: 100%; }
   .entity-search input { min-width: 0; flex: 1; }

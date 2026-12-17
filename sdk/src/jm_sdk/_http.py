@@ -38,18 +38,19 @@ class _HTTP:
                 idempotency_key: str | None = None,
                 allow_empty: bool = False,
                 allow_list: bool = False,
-                allow_text: bool = False) -> Any:
+                allow_text: bool = False, retry: bool = True) -> Any:
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
-        for attempt in range(self.max_retries + 1):
+        retries = self.max_retries if retry else 0
+        for attempt in range(retries + 1):
             try:
                 response = self.client.request(method, path, json=json, params=params, headers=headers)
             except httpx.TimeoutException as exc:
-                if attempt == self.max_retries:
+                if attempt == retries:
                     raise JMTimeoutError("jm-service request timed out") from exc
                 time.sleep(0.5 * 2 ** attempt)
                 continue
             except httpx.RequestError as exc:
-                if attempt == self.max_retries:
+                if attempt == retries:
                     raise JMConnectionError("jm-service connection failed") from exc
                 time.sleep(0.5 * 2 ** attempt)
                 continue
@@ -77,7 +78,7 @@ class _HTTP:
                 except (KeyError, ValueError):
                     pass
             if response.status_code in (408, 429) or response.status_code >= 500:
-                if attempt < self.max_retries:
+                if attempt < retries:
                     time.sleep(retry_after if retry_after is not None else 0.5 * 2 ** attempt)
                     continue
             try:
