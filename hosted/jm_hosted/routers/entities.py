@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from jm_hosted._typing import Request
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -65,7 +66,7 @@ def _memory_entity(request: Request, tenant: str, entity_id: UUID) -> dict[str, 
 
 
 def _event_store(request: Request, tenant: str, entity_id: UUID) -> list[dict[str, Any]]:
-    return request.app.state.entity_timeline.setdefault((tenant, entity_id), [])
+    return cast(list[dict[str, Any]], request.app.state.entity_timeline.setdefault((tenant, entity_id), []))
 
 
 def _append_memory_event(request: Request, tenant: str, entity_id: UUID,

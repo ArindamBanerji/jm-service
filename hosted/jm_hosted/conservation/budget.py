@@ -74,7 +74,7 @@ async def locked(s: AsyncSession, tenant: str) -> Any:
     return row
 
 
-async def save(s: AsyncSession, table: Any, key: dict, values: dict) -> None:
+async def save(s: AsyncSession, table: Any, key: dict[str, Any], values: dict[str, Any]) -> None:
     stmt: PgInsert | SQLiteInsert = (
         pg_insert(table)
         if s.get_bind().dialect.name == "postgresql"
@@ -243,7 +243,7 @@ async def refresh_space(s: AsyncSession, tenant: str, space: str) -> None:
         await refresh(s, tenant, space, category)
 
 
-def ranking(row: Mapping[Any, Any], mode: str) -> tuple:
+def ranking(row: Mapping[Any, Any], mode: str) -> tuple[Any, ...]:
     stable = (
         -row["opened_seq"],
         row["space_id"],

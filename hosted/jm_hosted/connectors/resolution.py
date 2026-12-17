@@ -256,7 +256,7 @@ class ResolutionPipeline:
         return {"merges": state.merges, "created": state.created, "candidates": state.candidates,
                 "links": state.links, "false_merges": state.false_merges, "false_links": state.false_links,
                 "false_merge_rate": state.false_merge_rate, "false_link_rate": state.false_link_rate,
-                "last_batch": self.last_batch_metrics}  # type: ignore[dict-item]
+                "last_batch": self.last_batch_metrics}
 
     def begin_batch(self) -> None:
         self._batch_baseline = {"merges": self.metrics_state.merges, "created": self.metrics_state.created,

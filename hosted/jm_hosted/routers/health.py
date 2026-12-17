@@ -1,5 +1,6 @@
 """Readiness includes the expected durable schema revision."""
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
+from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -8,7 +9,7 @@ from jm_hosted.models import Health, MisconfiguredHealth
 router = APIRouter()
 
 
-def configuration_response(request: Request) -> JSONResponse:  # type: ignore[type-arg]
+def configuration_response(request: Request) -> JSONResponse:
     settings = request.app.state.settings
     if settings.configuration_errors:
         return JSONResponse(status_code=503, content=MisconfiguredHealth(
@@ -18,7 +19,7 @@ def configuration_response(request: Request) -> JSONResponse:  # type: ignore[ty
 
 @router.get("/v1/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})
 @router.get("/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})
-async def health(request: Request) -> Health | JSONResponse:  # type: ignore[type-arg]
+async def health(request: Request) -> Health | JSONResponse:
     if not request.app.state.in_memory and request.app.state.settings.configuration_errors:
         return configuration_response(request)
     store = request.app.state.store

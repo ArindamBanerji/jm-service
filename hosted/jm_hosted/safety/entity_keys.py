@@ -6,7 +6,7 @@ import hashlib
 import hmac
 import json
 import os
-from typing import Any
+from typing import Any, cast
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -56,7 +56,7 @@ def open_sealed(value: Any, tenant: str, context: str) -> dict[str, Any]:
             decoded = json.loads(Fernet(cipher_key).decrypt(token.encode()).decode())
             if not isinstance(decoded, dict):
                 raise ValueError("sealed entity payload is not an object")
-            return decoded
+            return cast(dict[str, Any], decoded)
         except (InvalidToken, ValueError, TypeError, json.JSONDecodeError):
             continue
     raise ValueError("sealed entity payload is unavailable")
@@ -80,6 +80,6 @@ def read_cursor(cursor: str, *, tenant: str, scope: str, secret: str | None = No
         payload = json.loads(base64.urlsafe_b64decode(padded).decode())
         if payload.get("tenant") != tenant or payload.get("scope") != scope:
             raise ValueError
-        return payload
+        return cast(dict[str, Any], payload)
     except (ValueError, TypeError, KeyError, json.JSONDecodeError):
         raise ValueError("invalid cursor") from None

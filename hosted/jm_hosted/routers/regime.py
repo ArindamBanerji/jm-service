@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from sqlalchemy import String, column, insert, select, table, update
 
 from jm_hosted.db.models import uuid_type, json_type, timestamp
@@ -85,7 +86,7 @@ async def resolve_regime(space_id: UUID, regime_id: UUID, payload: RegimeResolut
         event = request.app.state.regime_detector.resolve(tenant, space_id, regime_id, payload.resolution)
         if event is None:
             raise HTTPException(404, "Regime event not found")
-        return event
+        return cast(dict[str, Any], event)
     now = datetime.now(timezone.utc)
     async with request.app.state.store.sessions.begin() as session:
         result = await session.execute(update(_regime_meta).where(
@@ -102,7 +103,7 @@ async def resolve_regime(space_id: UUID, regime_id: UUID, payload: RegimeResolut
 async def qualification_status(space_id: UUID, request: Request,
                                tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     await _space(request, tenant, space_id)
-    return request.app.state.qualification_engine.status(tenant, space_id)
+    return cast(dict[str, Any], request.app.state.qualification_engine.status(tenant, space_id))
 
 
 @router.get("/spaces/{space_id}/qualification/status")

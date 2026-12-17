@@ -9,7 +9,8 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import numpy as np
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import String, column, func, insert, null, select, table, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
@@ -18,6 +19,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
 from jm_hosted.conservation import budget, partitions, integration
+from jm_hosted.conservation.schema import policy as conservation_policy
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.db.models import json_type, timestamp, uuid_type
@@ -289,7 +291,7 @@ async def _revalidate_entity_snapshot(session: AsyncSession, snapshot: EntitySna
 
 
 async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
-                       *, scorer: Any = None) -> Space:  # type: ignore[type-arg]
+                       *, scorer: Any = None) -> Space:
     if scorer is None:
         scorer = await asyncio.to_thread(build_scorer, payload)
     space_id = str(uuid4())
@@ -313,8 +315,8 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
             tensor_cold=scorer.mu.flatten(order="C").tolist(), tensor=scorer.mu.flatten(order="C").tolist(),
             revision=0, engine_version=ENGINE_VERSION, scorer_runtime=initial,
             checkpoint_mac=mac(initial, tenant, space_id, request.app.state.settings.zdr_master_key.encode())))
-        await session.execute(update(budget.policy).where(budget.policy.c.tenant_id == tenant)
-            .values(seq=budget.policy.c.seq + 1))
+        await session.execute(update(conservation_policy).where(conservation_policy.c.tenant_id == tenant)
+            .values(seq=conservation_policy.c.seq + 1))
     return Space(id=UUID(space_id), config=payload, revision=0,
                  evidence_policy=payload.evidence_policy)
 
@@ -348,7 +350,7 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID) -> GateView:
 
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
-                request_key: UUID, request: Request) -> Score:  # type: ignore[type-arg]
+                request_key: UUID, request: Request) -> Score:
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:
@@ -510,7 +512,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
 
 
 async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: VerifyIn,
-                 request: Request) -> Verification:  # type: ignore[type-arg]
+                 request: Request) -> Verification:
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:

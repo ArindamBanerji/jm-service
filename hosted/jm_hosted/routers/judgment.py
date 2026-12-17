@@ -8,7 +8,8 @@ from datetime import date, datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from fastapi.responses import Response
 from pydantic import Field
 from sqlalchemy import insert, select, update

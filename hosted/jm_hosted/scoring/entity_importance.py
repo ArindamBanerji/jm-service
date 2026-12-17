@@ -55,13 +55,13 @@ class ImportanceProjection:
         }
 
 
-def _finite_unit_array(value: Any) -> np.ndarray:
+def _finite_unit_array(value: Any) -> np.ndarray[Any, Any]:
     """Convert a tensor to bounded finite values without propagating NaN."""
     array = np.asarray(value, dtype=np.float64)
     return np.nan_to_num(array, nan=0.0, posinf=1.0, neginf=0.0).clip(0.0, 1.0)
 
 
-def _prior_array(prior: Any, shape: tuple[int, ...], factors: Sequence[str]) -> np.ndarray:
+def _prior_array(prior: Any, shape: tuple[int, ...], factors: Sequence[str]) -> np.ndarray[Any, Any]:
     """Normalize the supported persisted prior representations."""
     if isinstance(prior, Mapping):
         for key in ("centroids", "prior", "values"):
@@ -79,12 +79,12 @@ def _prior_array(prior: Any, shape: tuple[int, ...], factors: Sequence[str]) -> 
     raise ValueError("epoch prior shape does not match scorer tensor")
 
 
-def _category_tensor(array: np.ndarray, category_index: int, factor_count: int) -> np.ndarray:
+def _category_tensor(array: np.ndarray[Any, Any], category_index: int, factor_count: int) -> np.ndarray[Any, Any]:
     """Return action-by-factor values for the requested category."""
     if array.ndim == 3:
         if not 0 <= category_index < array.shape[0]:
             raise IndexError("category index is outside scorer tensor")
-        return array[category_index]
+        return cast(np.ndarray[Any, Any], array[category_index])
     if array.ndim == 2:
         return array
     if array.ndim == 1 and array.size == factor_count:

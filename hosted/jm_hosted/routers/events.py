@@ -8,7 +8,8 @@ from threading import RLock
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
+from jm_hosted._typing import Request
 
 from jm_hosted.auth import tenant_id
 from jm_hosted.events import DEFAULT_MAPPING, EventNormalizer

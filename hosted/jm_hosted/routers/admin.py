@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
 from sqlalchemy.exc import IntegrityError

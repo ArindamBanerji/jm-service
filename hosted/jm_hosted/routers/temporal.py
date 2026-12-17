@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from sqlalchemy import case, func, select
 
 from jm_hosted.auth import tenant_id

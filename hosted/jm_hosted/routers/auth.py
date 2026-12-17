@@ -12,7 +12,8 @@ from uuid import uuid4
 
 from dakshineshwari_common.auth import hash_key
 from dakshineshwari_common.egress import no_egress
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, insert, select, update
 

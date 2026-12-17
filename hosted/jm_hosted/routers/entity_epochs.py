@@ -4,7 +4,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import insert, select
 
 from jm_hosted.auth import tenant_id

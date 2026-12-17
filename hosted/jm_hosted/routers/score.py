@@ -6,7 +6,8 @@ import numpy as np
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from typing import Any, cast
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
+from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.metering import ScoreLimitExceeded
@@ -22,7 +23,7 @@ from jm_hosted.entities.relationships import memory_edges, endpoints
 router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
-async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:  # type: ignore[type-arg]
+async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:
     if request.app.state.store is not None:
         require_role(request, {"owner", "scorer"})
         if validate_no_pii({"reference": payload.reference.model_dump()}):

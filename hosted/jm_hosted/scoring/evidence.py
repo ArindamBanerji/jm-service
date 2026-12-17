@@ -11,7 +11,8 @@ from uuid import UUID
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
+from jm_hosted._typing import Request
 from pydantic import AwareDatetime, TypeAdapter, ValidationError
 
 from jm_hosted.models import EvidencePolicy, EvidenceSource, Name, Opaque, VerifyIn, Wire
@@ -85,7 +86,7 @@ def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
         raise HTTPException(503, "Evidence verification key invalid") from None
 
 
-def resolve_evidence(request: Request, decision: Decision, policy: str,  # type: ignore[type-arg]
+def resolve_evidence(request: Request, decision: Decision, policy: str,
                      payload: VerifyIn, evidence_policy: EvidencePolicy) -> tuple[TrustedEvidence, EvidenceSource]:
     if payload.observed_at > datetime.now(timezone.utc) + timedelta(hours=24):
         raise HTTPException(422, "Observation time is invalid")

@@ -8,7 +8,7 @@ import ipaddress
 import re
 from sqlalchemy import select
 from datetime import datetime, timezone
-from fastapi import Request
+from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse, Response
 from dakshineshwari_common.auth import hash_key, resolve_principal
 

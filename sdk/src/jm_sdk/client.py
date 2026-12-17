@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from math import isfinite
-from typing import Any, Literal, Mapping
+from typing import Any, Literal, Mapping, cast
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
@@ -51,6 +51,14 @@ def _name(value: str, field: str) -> str:
     if not isinstance(value, str) or not 1 <= len(value) <= 128 or not value.strip():
         raise _invalid(f"{field} must be a nonblank string of at most 128 characters")
     return value
+
+
+def _object(value: Any) -> dict[str, Any]:
+    return cast(dict[str, Any], value)
+
+
+def _objects(value: Any) -> list[dict[str, Any]]:
+    return cast(list[dict[str, Any]], value)
 
 
 class JMClient:
@@ -145,14 +153,14 @@ class JMClient:
             not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 128
         ):
             raise _invalid("idempotency_key must contain 1 to 128 characters")
-        return self._http.request(
+        return _object(self._http.request(
             "POST", "/v1/events", json=dict(payload), idempotency_key=idempotency_key,
-        )
+        ))
 
     def judgment_capital(self, space_id: UUID | str) -> dict[str, Any]:
         """Return estimate-labelled institutional knowledge value for a space."""
         space = _uuid(space_id, "space_id")
-        return self._http.request("GET", f"/v1/spaces/{space}/judgment-capital")
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/judgment-capital"))
 
     def graduation(self, space_id: UUID | str, *, category: str | None = None,
                    limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
@@ -165,7 +173,7 @@ class JMClient:
             if not isinstance(cursor, str) or not cursor:
                 raise _invalid("cursor must be a nonempty string")
             params["cursor"] = cursor
-        return self._http.request("GET", f"/v1/spaces/{space}/graduation", params=params)
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/graduation", params=params))
 
     def graduation_export(self, space_id: UUID | str, format: Literal["json", "csv"] = "json") -> Any:
         """Export the graduation ledger as JSON or CSV."""
@@ -186,9 +194,9 @@ class JMClient:
             raise _invalid("window must be an integer from 0 to 1000")
         if policy_override is not None and not isinstance(policy_override, Mapping):
             raise _invalid("policy_override must be a mapping")
-        return self._http.request("POST", f"/v1/spaces/{space}/counterfactual", json={
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/counterfactual", json={
             "policy_override": dict(policy_override or {}), "decision_window": window,
-        })
+        }))
 
     def counterfactual_compare(self, space_id: UUID | str,
                                policies: list[Mapping[str, Any]], window: int = 200) -> list[dict[str, Any]]:
@@ -206,9 +214,9 @@ class JMClient:
             if not isinstance(overrides, Mapping):
                 raise _invalid("policy overrides must be mappings")
             body_policies.append({"name": policy["name"], "overrides": dict(overrides)})
-        return self._http.request("POST", f"/v1/spaces/{space}/counterfactual/compare", json={
+        return _objects(self._http.request("POST", f"/v1/spaces/{space}/counterfactual/compare", json={
             "policies": body_policies, "decision_window": window,
-        })
+        }))
 
     def create_entity(self, entity_type: EntityType, state: Mapping[str, Any], *,
                       space_id: UUID | str | None = None, external_id: UUID | str | None = None,
@@ -428,8 +436,8 @@ class JMClient:
     def feedback(self, space_id: UUID | str, receipt_id: UUID | str, correct_action: str) -> dict[str, Any]:
         """Submit an explicit correction for a scored receipt."""
         space, receipt = _uuid(space_id, "space_id"), _uuid(receipt_id, "receipt_id")
-        return self._http.request("POST", f"/v1/spaces/{space}/feedback",
-                                  json={"receipt_id": receipt, "correct_action": _name(correct_action, "correct_action")})
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/feedback",
+                                  json={"receipt_id": receipt, "correct_action": _name(correct_action, "correct_action")}))
 
     def implicit_feedback(self, space_id: UUID | str, receipt_id: UUID | str,
                           signal_type: Literal["accepted", "overridden"],
@@ -441,18 +449,18 @@ class JMClient:
         body: dict[str, Any] = {"receipt_id": receipt, "signal_type": signal_type}
         if chosen_action is not None:
             body["chosen_action"] = _name(chosen_action, "chosen_action")
-        return self._http.request("POST", f"/v1/spaces/{space}/feedback/implicit", json=body)
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/feedback/implicit", json=body))
 
     def feedback_stats(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return self._http.request("GET", f"/v1/spaces/{space}/feedback/stats")
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/feedback/stats"))
 
     def feedback_config(self, space_id: UUID | str, **kwargs: Any) -> dict[str, Any]:
         allowed = {"implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled"}
         if set(kwargs) - allowed:
             raise _invalid("unknown feedback config field")
         space = _uuid(space_id, "space_id")
-        return self._http.request("PUT", f"/v1/spaces/{space}/feedback/config", json=kwargs)
+        return _object(self._http.request("PUT", f"/v1/spaces/{space}/feedback/config", json=kwargs))
 
     def validate_transfer(self, recipient_space_id: UUID | str, donor_space_id: UUID | str,
                           mapping: Mapping[str, Mapping[str, str]] | None = None) -> dict[str, Any]:
@@ -462,7 +470,7 @@ class JMClient:
             if not isinstance(mapping, Mapping):
                 raise _invalid("mapping must be a mapping")
             body["mapping"] = {str(axis): dict(values) for axis, values in mapping.items()}
-        return self._http.request("POST", f"/v1/spaces/{recipient}/transfer/validate", json=body)
+        return _object(self._http.request("POST", f"/v1/spaces/{recipient}/transfer/validate", json=body))
 
     def apply_transfer(self, recipient_space_id: UUID | str, donor_space_id: UUID | str,
                        mapping: Mapping[str, Mapping[str, str]] | None = None,
@@ -473,26 +481,26 @@ class JMClient:
             if not isinstance(mapping, Mapping):
                 raise _invalid("mapping must be a mapping")
             body["mapping"] = {str(axis): dict(values) for axis, values in mapping.items()}
-        return self._http.request("POST", f"/v1/spaces/{recipient}/transfer/apply", json=body)
+        return _object(self._http.request("POST", f"/v1/spaces/{recipient}/transfer/apply", json=body))
 
     def transfer_history(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return self._http.request("GET", f"/v1/spaces/{space}/transfer/history")
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/transfer/history"))
 
     def revert_transfer(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return self._http.request("POST", f"/v1/spaces/{space}/transfer/revert", json={})
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/transfer/revert", json={}))
 
     def regimes(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return self._http.request("GET", f"/v1/spaces/{space}/regimes")
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/regimes"))
 
     def resolve_regime(self, space_id: UUID | str, regime_id: UUID | str, resolution: str) -> dict[str, Any]:
         space, regime = _uuid(space_id, "space_id"), _uuid(regime_id, "regime_id")
         if resolution not in {"adapted", "reverted", "acknowledged"}:
             raise _invalid("resolution must be adapted, reverted or acknowledged")
-        return self._http.request("POST", f"/v1/spaces/{space}/regimes/{regime}/resolve",
-                                  json={"resolution": resolution})
+        return _object(self._http.request("POST", f"/v1/spaces/{space}/regimes/{regime}/resolve",
+                                  json={"resolution": resolution}))
 
     def timeline(self, space_id: UUID | str, from_dt: datetime, to_dt: datetime, *,
                  limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
@@ -503,23 +511,23 @@ class JMClient:
         params: dict[str, Any] = {"from": from_dt.isoformat(), "to": to_dt.isoformat(), "limit": _limit(limit)}
         if cursor is not None:
             params["cursor"] = cursor
-        return self._http.request("GET", f"/v1/spaces/{space}/timeline", params=params)
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/timeline", params=params))
 
     def entity_validity(self, entity_id: UUID | str) -> dict[str, Any]:
         entity = _uuid(entity_id, "entity_id")
-        return self._http.request("GET", f"/v1/entities/{entity}/validity")
+        return _object(self._http.request("GET", f"/v1/entities/{entity}/validity"))
 
     def space_diff(self, space_id: UUID | str, from_dt: datetime, to_dt: datetime) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
         if (not isinstance(from_dt, datetime) or from_dt.tzinfo is None
                 or not isinstance(to_dt, datetime) or to_dt.tzinfo is None):
             raise _invalid("from_dt and to_dt must be timezone-aware datetimes")
-        return self._http.request("GET", f"/v1/spaces/{space}/diff",
-                                  params={"from": from_dt.isoformat(), "to": to_dt.isoformat()})
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/diff",
+                                  params={"from": from_dt.isoformat(), "to": to_dt.isoformat()}))
 
     def qualification_status(self, space_id: UUID | str) -> dict[str, Any]:
         space = _uuid(space_id, "space_id")
-        return self._http.request("GET", f"/v1/spaces/{space}/qualification")
+        return _object(self._http.request("GET", f"/v1/spaces/{space}/qualification"))
 
     def jev(self, space_id: UUID | str) -> Jev:
         space = _uuid(space_id, "space_id")

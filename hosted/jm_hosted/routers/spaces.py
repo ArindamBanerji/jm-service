@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 import asyncio
 from typing import Any, cast
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import func, insert, select, update
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.common.pii_validator import validate_no_pii, valid_machine_id
@@ -30,7 +31,7 @@ class TransferApplyIn(TransferValidateIn):
     confirm_overwrite: bool = False
 
 @router.post("/spaces", response_model=Space, status_code=201)
-async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:  # type: ignore[type-arg]
+async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:
     if request.app.state.store is not None:
         require_role(request, {"owner"})
     if any(not v.strip() for v in [payload.name, payload.oracle_policy, *payload.categories, *payload.actions, *payload.factors]):
@@ -326,7 +327,7 @@ async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depend
         return {"reverted": True, "decisions_since_transfer": since}
 
 @router.delete("/spaces/{space_id}", status_code=204)
-async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> None:  # type: ignore[type-arg]
+async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> None:
     require_role(request, {"owner"})
     if request.app.state.store is None:
         with request.app.state.write_lock:
@@ -338,7 +339,7 @@ async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(t
 
 
 @router.get("/spaces", response_model=SpacePage)
-async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit: int = 50, cursor: UUID | None = None) -> SpacePage:  # type: ignore[type-arg]
+async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit: int = 50, cursor: UUID | None = None) -> SpacePage:
     if limit < 1 or limit > 100:
         raise HTTPException(422, "Invalid page limit")
     if request.app.state.store is not None:

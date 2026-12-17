@@ -5,7 +5,8 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from sqlalchemy import func, select
 
 from jm_hosted.auth import require_role, tenant_id

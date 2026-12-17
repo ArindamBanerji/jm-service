@@ -10,7 +10,8 @@ from typing import Any, Literal
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Float, and_, cast, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,7 +60,7 @@ async def permission(
 @router.put("/tenants/{tenant_id}/conservation-permissions/{key_id}")
 async def grant_owner(
     tenant_id: UUID, key_id: UUID, request: Request, admin: bool = True
-) -> dict:
+) -> dict[str, Any]:
     # Both credentials are required. Middleware authenticates the tenant owner.
     expected = request.app.state.settings.operator_token
     given = request.headers.get("X-JM-Operator-Token", "")
@@ -105,7 +106,7 @@ async def configure(
     request: Request,
     revision: int = Header(alias="If-Revision", ge=0),
     request_key: UUID = Header(alias="Idempotency-Key"),
-) -> dict:
+) -> dict[str, Any]:
     tenant = str(tenant_id)
     if getattr(request.state, "tenant_id", None) != tenant:
         raise HTTPException(404, "Tenant unavailable")
@@ -236,7 +237,7 @@ async def report_snapshot(
 
 
 @router.get("/tenants/{tenant_id}/gate")
-async def gate(tenant_id: UUID, request: Request) -> dict:
+async def gate(tenant_id: UUID, request: Request) -> dict[str, Any]:
     tenant = str(tenant_id)
     async with report_snapshot(request, tenant) as (s, p):
         return await summary(s, p, datetime.now(timezone.utc).date())
@@ -249,7 +250,7 @@ async def report(
     day: date | None = None,
     cursor: str | None = None,
     limit: int = Query(50, ge=1, le=100),
-) -> dict:
+) -> dict[str, Any]:
     tenant = str(tenant_id)
     day = day or datetime.now(timezone.utc).date()
     scope = "conservation/" + day.isoformat()

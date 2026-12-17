@@ -7,7 +7,8 @@ from uuid import UUID, uuid4
 
 from cryptography.fernet import Fernet
 from dakshineshwari_common.egress import no_egress
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,7 +83,7 @@ async def _reserve_hook(session: AsyncSession, tenant: str, space_id: UUID, hook
 
 @router.post("/spaces/{space_id}/webhooks", response_model=HookCreated, status_code=201)
 async def create_webhook(space_id: UUID, payload: HookIn, request: Request,
-                         tenant: str = Depends(tenant_id)) -> HookCreated:  # type: ignore[type-arg]
+                         tenant: str = Depends(tenant_id)) -> HookCreated:
     await _full_access(request, tenant)
     await _space_exists(request, tenant, space_id)
     key = _wrapping_key(request)
@@ -106,7 +107,7 @@ async def create_webhook(space_id: UUID, payload: HookIn, request: Request,
 
 @router.get("/spaces/{space_id}/webhooks", response_model=HookPage)
 async def list_webhooks(space_id: UUID, request: Request, query: PageQuery = Depends(),
-                        tenant: str = Depends(tenant_id)) -> HookPage:  # type: ignore[type-arg]
+                        tenant: str = Depends(tenant_id)) -> HookPage:
     await _full_access(request, tenant)
     await _space_exists(request, tenant, space_id)
     try:
@@ -134,7 +135,7 @@ async def list_webhooks(space_id: UUID, request: Request, query: PageQuery = Dep
 
 @router.patch("/spaces/{space_id}/webhooks/{hook_id}", response_model=Hook)
 async def patch_webhook(space_id: UUID, hook_id: UUID, payload: HookPatch, request: Request,
-                        tenant: str = Depends(tenant_id)) -> Hook:  # type: ignore[type-arg]
+                        tenant: str = Depends(tenant_id)) -> Hook:
     if payload.active:
         await _full_access(request, tenant)
     elif request.app.state.store is not None:
@@ -161,7 +162,7 @@ async def patch_webhook(space_id: UUID, hook_id: UUID, payload: HookPatch, reque
 
 @router.delete("/spaces/{space_id}/webhooks/{hook_id}", response_model=Hook)
 async def delete_webhook(space_id: UUID, hook_id: UUID, request: Request,
-                         tenant: str = Depends(tenant_id)) -> Hook:  # type: ignore[type-arg]
+                         tenant: str = Depends(tenant_id)) -> Hook:
     if request.app.state.store is not None:
         require_role(request, {"owner"})
     await _space_exists(request, tenant, space_id)

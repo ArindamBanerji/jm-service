@@ -148,7 +148,7 @@ class TransferPolicy:
 
     @staticmethod
     def remap_tensor(tensor: Any, donor_space: SpaceCreate | Any, recipient_space: SpaceCreate | Any,
-                     mapping: Mapping[str, dict[str, str]]) -> np.ndarray:
+                     mapping: Mapping[str, dict[str, str]]) -> np.ndarray[Any, Any]:
         donor, recipient = _config(donor_space), _config(recipient_space)
         source = np.asarray(tensor, dtype=np.float64).reshape(
             (len(donor.categories), len(donor.actions), len(donor.factors)), order="C")

@@ -9,7 +9,8 @@ from uuid import UUID, uuid4
 
 from jm_hosted.common.pii_validator import valid_machine_id
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.models import Verification, VerifyIn
@@ -28,7 +29,7 @@ router = APIRouter()
 
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
-async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:  # type: ignore[type-arg]
+async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:
     if not valid_machine_id(payload.evidence_id):
         raise HTTPException(422, "Sensitive data is not allowed in evidence identifiers")
     if request.app.state.store is not None:

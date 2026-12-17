@@ -7,8 +7,9 @@ import os
 from typing import Any, Literal
 
 from anyio import to_thread
-from requests.exceptions import RequestException  # type: ignore[import-untyped]
-from fastapi import APIRouter, Depends, HTTPException, Request
+from requests.exceptions import RequestException
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict
 
 from jm_hosted.auth import require_role, tenant_id

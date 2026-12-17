@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 
 from jm_hosted.auth import tenant_id
 from jm_hosted.models import GateView
@@ -14,7 +15,7 @@ router = APIRouter()
 
 
 @router.get("/spaces/{space_id}/gate", response_model=GateView)
-async def get_gate(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> GateView:  # type: ignore[type-arg]
+async def get_gate(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> GateView:
     if request.app.state.store is not None:
         result = await flows.gate(request.app.state.store, tenant, space_id)
         admin_act = str(space_id) in getattr(request.app.state.settings, "jm_v3_act_spaces", ())

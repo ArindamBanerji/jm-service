@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid5
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from jm_hosted.config import Settings
@@ -23,7 +24,7 @@ def grant(request: Request, tenant: str, space: str) -> dict[str, set[str]]:
     settings = request.app.state.settings
     if not settings.jm_v3_propagation:
         raise HTTPException(404, "Propagation is disabled")
-    return settings.jm_v3_propagation_fields.get(space, {})
+    return cast(dict[str, set[str]], settings.jm_v3_propagation_fields.get(space, {}))
 
 
 def routes() -> APIRouter:

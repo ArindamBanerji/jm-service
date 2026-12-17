@@ -8,7 +8,7 @@ from threading import RLock
 from time import perf_counter
 from typing import Any, Awaitable, Callable
 
-from fastapi import Request
+from jm_hosted._typing import Request
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,8 @@ from typing import Any
 import json
 import os
 import logging
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException
+from jm_hosted._typing import Request
 from dakshineshwari_common.billing.paddle import ingest, verify_signature
 from jm_hosted.billing.paddle import belongs_to_jm, process_event_safely
 
@@ -51,7 +52,7 @@ def _validate_event(event: object) -> dict[str, Any]:
 
 
 @router.post("/billing/events")
-async def events(request: Request, tasks: BackgroundTasks) -> dict[str, bool]:  # type: ignore[type-arg]
+async def events(request: Request, tasks: BackgroundTasks) -> dict[str, bool]:
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > MAX_EVENT_BYTES:

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import and_, case, func, select
 
 from jm_hosted.auth import require_role, tenant_id
@@ -55,7 +56,7 @@ async def _jev(request: Request, tenant: str, space_id: UUID) -> Jev:
 
 @router.get("/spaces/{space_id}/jev", response_model=Jev)
 async def get_jev(space_id: UUID, request: Request,
-                  tenant: str = Depends(tenant_id)) -> Jev:  # type: ignore[type-arg]
+                  tenant: str = Depends(tenant_id)) -> Jev:
     if request.app.state.store is not None:
         require_role(request, {"owner"})
         # The paid plan retains read-only JEV access while payment is past due.
@@ -66,5 +67,5 @@ async def get_jev(space_id: UUID, request: Request,
 
 @router.get("/spaces/{space_id}/jev/report", response_model=Jev)
 async def get_jev_report(space_id: UUID, request: Request,
-                         tenant: str = Depends(tenant_id)) -> Jev:  # type: ignore[type-arg]
+                         tenant: str = Depends(tenant_id)) -> Jev:
     return await _jev(request, tenant, space_id)

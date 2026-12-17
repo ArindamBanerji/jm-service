@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from jm_hosted.agents.router import AgentBody, AgentPatchBody, CredentialBody
@@ -44,7 +45,7 @@ async def owned(s: AsyncSession, tenant: str, space: str) -> Any:
     return value
 
 
-def validate(data: dict, config: dict) -> None:
+def validate(data: dict[str, Any], config: dict[str, Any]) -> None:
     if (
         set(data["allowed_categories"]) - set(config["categories"])
         or set(data["allowed_entity_types"])
@@ -57,7 +58,7 @@ def validate(data: dict, config: dict) -> None:
 
 
 @router.post(PATH, status_code=201)
-async def register(space_id: UUID, body: AgentBody, request: Request) -> dict:
+async def register(space_id: UUID, body: AgentBody, request: Request) -> dict[str, Any]:
     tenant = context(request)
     require_role(request, {"owner"})
     async with _store(request).space_write(tenant) as s:
@@ -106,7 +107,7 @@ async def register(space_id: UUID, body: AgentBody, request: Request) -> dict:
 
 
 @router.get(PATH)
-async def listing(space_id: UUID, request: Request) -> dict:
+async def listing(space_id: UUID, request: Request) -> dict[str, Any]:
     tenant = context(request)
     require_role(request, {"owner"})
     async with _store(request).sessions() as s:
@@ -128,7 +129,7 @@ async def listing(space_id: UUID, request: Request) -> dict:
 @router.patch(PATH + "/{agent_id}")
 async def patch(
     space_id: UUID, agent_id: UUID, body: AgentPatchBody, request: Request
-) -> dict:
+) -> dict[str, Any]:
     tenant = context(request)
     require_role(request, {"owner"})
     async with _store(request).space_write(tenant) as s:
@@ -170,7 +171,7 @@ async def patch(
 @router.post(PATH + "/{agent_id}/credentials", status_code=201)
 async def bind(
     space_id: UUID, agent_id: UUID, body: CredentialBody, request: Request
-) -> dict:
+) -> dict[str, Any]:
     tenant = context(request)
     require_role(request, {"owner"})
     async with _store(request).space_write(tenant) as s:
@@ -246,7 +247,7 @@ async def readable(
 @router.get(PATH + "/{agent_id}/gate")
 async def agent_gate(
     space_id: UUID, agent_id: UUID, category: str, request: Request
-) -> dict:
+) -> dict[str, Any]:
     tenant = context(request)
     async with _store(request).sessions() as s:
         a = await readable(s, request, tenant, str(space_id), str(agent_id), category)
@@ -330,7 +331,7 @@ async def agent_gate(
 @router.get(PATH + "/{agent_id}/importance")
 async def importance(
     space_id: UUID, agent_id: UUID, category: str, request: Request
-) -> dict:
+) -> dict[str, Any]:
     tenant = context(request)
     async with _store(request).sessions() as s:
         await readable(s, request, tenant, str(space_id), str(agent_id), category)

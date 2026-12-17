@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
+from jm_hosted._typing import Request
 from sqlalchemy import CursorResult, delete, select, text, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 

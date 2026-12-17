@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import case, func, select, tuple_
@@ -77,7 +78,7 @@ def _utc(value: datetime) -> datetime:
 
 
 @router.get("/spaces/{space_id}/ledger", response_model=LedgerPage)
-async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),  # type: ignore[type-arg]
+async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
                  limit: int = Query(50, ge=1, le=100), cursor: str | None = None) -> JSONResponse:
     require_role(request, {"owner"})
     store = request.app.state.store

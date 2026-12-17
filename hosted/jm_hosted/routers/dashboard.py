@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import insert, select, update
 
@@ -64,7 +65,7 @@ def _memory_space(request: Request, tenant: str, space_id: UUID | None) -> Space
         row = rows[0] if rows else None
     if row is None:
         raise HTTPException(404, "Space not found")
-    return row
+    return cast(Space, row)
 
 
 def _memory_decisions(request: Request, tenant: str, space_id: UUID) -> list[Decision]:
@@ -372,7 +373,7 @@ def _factor_items(request: Request, tenant: str, row: Any, decision_rows: list[A
                       "importance": round(abs(displacement), 6), "missing": not bool(values),
                       "defaulted": not bool(values)})
     items.sort(key=lambda item: (-item["importance"], item["factor"]))
-    return items
+    return cast(list[dict[str, Any]], items)
 
 
 def _pattern_links(request: Request, tenant: str, entity_id: str,
@@ -564,7 +565,7 @@ def _dashboard_scheduler(request: Request, tenant: str) -> Any:
 @router.get("/dream")
 async def dashboard_dream_status(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     scheduler = _dashboard_scheduler(request, tenant)
-    return scheduler.status()
+    return cast(dict[str, Any], scheduler.status())
 
 
 @router.post("/dream/trigger")
@@ -574,7 +575,7 @@ async def dashboard_dream_trigger(request: Request, tenant: str = Depends(tenant
     result = scheduler.trigger()
     from jm_hosted.routers.connectors import _ack_dream_events
     _ack_dream_events(request, tenant, scheduler.worker.last_processed_event_ids)
-    return result
+    return cast(dict[str, Any], result)
 
 
 def _feedback_items(request: Request, tenant: str) -> list[dict[str, Any]]:

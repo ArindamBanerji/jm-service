@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from jm_hosted._typing import Request
 from sqlalchemy import insert, select, update
 
 from jm_hosted.auth import require_role, tenant_id

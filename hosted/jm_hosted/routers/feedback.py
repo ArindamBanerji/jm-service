@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted._typing import Request
 from pydantic import Field
 from sqlalchemy import Boolean, Float, Integer, String, case, column, func, insert, select, table, update
 
@@ -57,7 +58,7 @@ class FeedbackConfigPatch(Wire):
 
 
 def _engine(request: Request) -> FeedbackEngine:
-    return request.app.state.feedback_engine
+    return cast(FeedbackEngine, request.app.state.feedback_engine)
 
 
 def _space_config(request: Request, tenant: str, space_id: UUID) -> Any:
@@ -213,7 +214,7 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
         await _persist_db_event(request, tenant, space_id, context, result["event_id"], result)
         if await apply_queued_feedback(request, tenant, space_id):
             result["applied"] = True
-    return result
+    return cast(dict[str, Any], result)
 
 
 @router.post("/spaces/{space_id}/feedback")

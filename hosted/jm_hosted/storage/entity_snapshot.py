@@ -9,7 +9,7 @@ after the score issuance snapshot has been built.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -55,7 +55,7 @@ def _map_extract(state: dict[str, Any], entity_type: str, category: str,
     compiled = compile_map(definition, list(config.categories), list(config.factors))
     aggregates = {name: spec["aggregate"] for name, spec in linked_specs(definition, entity_type, category).items()}
     values, _ = extract(state, entity_type, category, list(config.factors), compiled, linked, aggregates)
-    return vector(config, values).tolist()
+    return cast(list[float], vector(config, values).tolist())
 
 
 def linked_specs(definition: Any, entity_type: str, category: str) -> dict[str, Any]:

@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Integer, func, insert, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -95,7 +96,7 @@ def build_router(grant: Callable[[Request, str, str], Fields]) -> APIRouter:
     @router.post(path, status_code=201)
     async def create(
         space_id: UUID, body: RuleWrite, request: Request, tenant: str = Depends(tenant_id)
-    ) -> dict:
+    ) -> dict[str, Any]:
         require_role(request, {"owner"})
         async with request.app.state.store.space_write(tenant) as s:
             return await install(
@@ -115,7 +116,7 @@ def build_router(grant: Callable[[Request, str, str], Fields]) -> APIRouter:
         enabled: bool | None = None,
         cursor: str | None = None,
         limit: int = Query(50, ge=1, le=100),
-    ) -> dict:
+    ) -> dict[str, Any]:
         require_role(request, {"owner"})
         scope = f"propagation-rules:{space_id}:{enabled}"
         async with request.app.state.store.space_write(tenant) as s:

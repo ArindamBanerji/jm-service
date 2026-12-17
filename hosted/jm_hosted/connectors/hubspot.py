@@ -8,7 +8,7 @@ import random
 import time
 from typing import Any
 
-import requests  # type: ignore[import-untyped]
+import requests
 
 from .base import ConnectorBase, NormalizedEvent, RawEvent
 

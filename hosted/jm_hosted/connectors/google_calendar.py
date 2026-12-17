@@ -10,7 +10,7 @@ import time
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
-import requests  # type: ignore[import-untyped]
+import requests
 
 from .base import ConnectorBase, NormalizedEvent, RawEvent
 from .google_calendar_fixtures import default_calendar_fixtures

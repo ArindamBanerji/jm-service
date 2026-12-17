@@ -1,5 +1,7 @@
 """Revision 029 storage. Keep older migration table definitions frozen."""
 
+from typing import Any
+
 import sqlalchemy as sa
 from jm_hosted.db.models import (
     tenants,
@@ -13,7 +15,7 @@ from jm_hosted.db.models import (
 metadata = sa.MetaData()
 
 
-def tenant_key() -> sa.Column:
+def tenant_key() -> sa.Column[Any]:
     return sa.Column(
         "tenant_id",
         uuid_type,
@@ -22,7 +24,7 @@ def tenant_key() -> sa.Column:
     )
 
 
-def counter(name: str) -> sa.Column:
+def counter(name: str) -> sa.Column[Any]:
     return sa.Column(name, sa.BigInteger, nullable=False, server_default="0")
 
 
@@ -78,7 +80,7 @@ changes = sa.Table(
 )
 
 
-def totals() -> list:
+def totals() -> list[Any]:
     return [
         counter("issued"),
         counter("act_authorized"),

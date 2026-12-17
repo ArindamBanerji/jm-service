@@ -5,7 +5,7 @@ import json
 import math
 import re
 from copy import deepcopy
-from typing import Any
+from typing import Any, cast
 
 from fastapi import HTTPException
 
@@ -52,7 +52,7 @@ def canonical_state(value: Any) -> dict[str, Any]:
         raise HTTPException(422, "state is not valid JSON") from None
     if len(encoded) > 65_536:
         raise HTTPException(413, "state exceeds the maximum size")
-    return result
+    return cast(dict[str, Any], result)
 
 
 def merge_patch(original: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:

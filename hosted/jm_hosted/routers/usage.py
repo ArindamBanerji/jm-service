@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
+from jm_hosted._typing import Request
 from jm_hosted.auth import tenant_id
 from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.billing.tiers import tier
@@ -11,7 +12,7 @@ from jm_hosted.models import Usage
 router = APIRouter()
 
 @router.get("/usage", response_model=Usage)
-async def usage(request: Request, tenant: str = Depends(tenant_id)) -> Usage:  # type: ignore[type-arg]
+async def usage(request: Request, tenant: str = Depends(tenant_id)) -> Usage:
     now = datetime.now(timezone.utc)
     month = now.date().replace(day=1)
     store = request.app.state.store

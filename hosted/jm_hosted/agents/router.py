@@ -9,7 +9,8 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query
+from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from jm_hosted.agents.models import AgentCreate, AgentPatch

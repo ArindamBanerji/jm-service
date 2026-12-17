@@ -23,6 +23,7 @@ from jm_hosted.storage.database_url import normalize_database_url, pool_options
 from jm_hosted.storage.erasure import ErasureJournal, async_url, event_bindings
 from jm_hosted.storage.purge import erase, lock_billing_intake, lock_lifecycle
 from jm_hosted.storage.schema import jm_schema
+from jm_hosted.conservation.schema import policy as conservation_policy
 
 
 class InactiveKey(LookupError):
@@ -229,7 +230,7 @@ class PostgresStore:
                 oldest = rows[0].minute
                 if oldest.tzinfo is None:
                     oldest = oldest.replace(tzinfo=timezone.utc)
-                return max(1, ceil((oldest - cutoff).total_seconds()))
+                return int(max(1, ceil((oldest - cutoff).total_seconds())))
             statement: Any = (pg_insert(public_rate_windows) if self.engine.dialect.name == "postgresql"
                               else sqlite_insert(public_rate_windows))
             await session.execute(statement.values(route="/register", ip_hash=ip_hash, minute=now, used=1)
@@ -347,8 +348,8 @@ class PostgresStore:
                 billing_accounts.c.writable_space == space_id).values(writable_space=None))
             from jm_hosted.conservation import budget
             await budget.refresh_space(session, tenant_id, space_id)
-            await session.execute(update(budget.policy).where(budget.policy.c.tenant_id == tenant_id)
-                .values(seq=budget.policy.c.seq + 1))
+            await session.execute(update(conservation_policy).where(conservation_policy.c.tenant_id == tenant_id)
+                .values(seq=conservation_policy.c.seq + 1))
         return True
 
     async def space(self, tenant_id: str, space_id: str) -> Mapping[str, Any] | None:

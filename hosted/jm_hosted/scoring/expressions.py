@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import math
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, cast
 
 
 class ExpressionCompileError(ValueError):
@@ -116,7 +116,7 @@ class CompiledExpression:
         return floor
 
     def to_dict(self) -> dict[str, Any]:
-        return json.loads(json.dumps(self.definition, sort_keys=True, separators=(",", ":")))
+        return cast(dict[str, Any], json.loads(json.dumps(self.definition, sort_keys=True, separators=(",", ":"))))
 
 
 def _path(definition: Mapping[str, Any]) -> str:
