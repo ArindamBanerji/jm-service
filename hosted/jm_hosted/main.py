@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual
+from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
@@ -308,6 +308,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(dashboard.router, prefix="/v1/dashboard")
     # The same static build targets the public JM prefix in both deployment topologies.
     app.include_router(dashboard.router, prefix="/jm/v1/dashboard", include_in_schema=False)
+    app.include_router(pricing.router)
     dashboard_dist = os.path.join(os.path.dirname(__file__), "dashboard", "dist")
     if os.path.isdir(dashboard_dist):
         app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
