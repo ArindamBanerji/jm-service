@@ -12,6 +12,8 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import event as sa_event, func, insert, select, text, update
+from sqlalchemy.pool import QueuePool
+from jm_hosted.score_trace import enabled, trace
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -28,6 +30,23 @@ from jm_hosted.conservation.schema import policy as conservation_policy
 
 class InactiveKey(LookupError):
     """The key was revoked or erased after principal lookup."""
+
+
+def _trace_pool(engine: AsyncEngine, step: str) -> None:
+    if enabled():
+        pool = engine.pool
+        if isinstance(pool, QueuePool):
+            trace(f"POOL step={step} size={pool.size()} checkedout={pool.checkedout()} overflow={pool.overflow()}")
+        else:
+            trace(f"POOL step={step} type={type(pool).__name__}")
+
+
+class _SessionFactory(async_sessionmaker[AsyncSession]):
+    def __call__(self, **local_kw: Any) -> AsyncSession:
+        session = super().__call__(**local_kw)
+        if isinstance(session.bind, AsyncEngine):
+            _trace_pool(session.bind, "sessions")
+        return session
 
 
 class PostgresStore:
@@ -62,7 +81,7 @@ class PostgresStore:
                 finally:
                     cursor.close()
         self.engine = engine
-        self.sessions = async_sessionmaker(engine, expire_on_commit=False)
+        self.sessions: async_sessionmaker[AsyncSession] = _SessionFactory(engine, expire_on_commit=False)
         journal_url = settings.jm_purge_journal_url if settings else os.environ.get("JM_PURGE_JOURNAL_URL")
         self.journal = ErasureJournal(journal_url, engine.url) if journal_url else None
 
@@ -305,6 +324,7 @@ class PostgresStore:
 
     @asynccontextmanager
     async def space_write(self, tenant_id: str | None = None, *, exclusive: bool = False) -> AsyncIterator[AsyncSession]:
+        _trace_pool(self.engine, "space_write")
         # Keep the transaction lifecycle explicit.  A score may commit its
         # read phase before CPU-bound scorer initialization and start a fresh
         # transaction for the write tail; ``async_sessionmaker.begin`` treats

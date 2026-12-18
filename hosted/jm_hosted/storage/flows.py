@@ -6,6 +6,8 @@ import hashlib
 import json
 import logging
 import os
+import sys
+from jm_hosted.score_trace import trace
 from time import perf_counter
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -377,7 +379,6 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Reque
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
                 request_key: UUID, request: Request) -> Score:
-    import sys
     print("FLOWS_SCORE_ENTRY", file=sys.stderr, flush=True)
     debug = _score_debug_enabled()
     started = perf_counter()
@@ -386,7 +387,9 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     _score_debug(debug, started, "transaction_wait_begin")
+    trace("FLOWS before=space_write")
     async with store.space_write(tenant) as session:
+        trace("FLOWS inside=space_write")
         _score_debug(debug, started, "transaction_open")
         if debug and store.engine.dialect.name == "postgresql":
             schema = await session.scalar(text("SELECT current_schema()"))
@@ -456,6 +459,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             request.state.replay = True
             return Score.model_validate(old["score_response"])
         part = None
+        trace("FLOWS before=scorer_init")
         if actor:
             part,prior,live = await partitions.partition(session,config,actor,active,
                 entity_snapshot.map_revision if entity_snapshot else None,settings,create=True)

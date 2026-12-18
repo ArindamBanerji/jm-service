@@ -2,16 +2,35 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+import sys
 from uuid import UUID
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from jm_hosted.score_trace import trace
+
+
+async def _body_entity(request: Request) -> UUID | None:
+    trace("FENCE before=body")
+    body = await request.body()
+    trace(f"FENCE after=body bytes={len(body)}")
+    try:
+        value = json.loads(body)
+        if isinstance(value, dict) and isinstance(value.get("entity_id"), str):
+            return UUID(value["entity_id"])
+    except (ValueError, UnicodeDecodeError):
+        pass
+    return None
 
 
 async def check(request: Request) -> JSONResponse | None:
-    import sys
     print(f"FENCE_CHECK path={request.url.path}", file=sys.stderr, flush=True)
+    result = await _check(request)
+    trace(f"FENCE return={result.status_code if result is not None else None}")
+    return result
+
+
+async def _check(request: Request) -> JSONResponse | None:
     store = getattr(request.app.state, "store", None)
     tenant = getattr(request.state, "tenant_id", None)
     if store is None:
@@ -21,15 +40,7 @@ async def check(request: Request) -> JSONResponse | None:
         if request.method == "DELETE" and "/entities/" in path:
             return None
         if path.endswith("/score") or path.endswith("/verify"):
-            body = await request.body()
-            async def receive_memory() -> dict[str, Any]:
-                return {"type": "http.request", "body": body, "more_body": False}
-            request._receive = receive_memory  # type: ignore[method-assign]
-            try:
-                value = json.loads(body or b"{}")
-                entity = UUID(value["entity_id"]) if value.get("entity_id") else None
-            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
-                entity = None
+            entity = await _body_entity(request)
             if entity is not None and (tenant, entity) in getattr(request.app.state, "retired_entity_keys", set()):
                 return JSONResponse({"detail": "Entity is fenced for erasure"}, status_code=410)
             return None
@@ -56,16 +67,10 @@ async def check(request: Request) -> JSONResponse | None:
         except ValueError:
             entity_id = None
     elif path.endswith("/score") or path.endswith("/verify"):
-        body = await request.body()
-        async def receive() -> dict[str, Any]:
-            return {"type": "http.request", "body": body, "more_body": False}
-        request._receive = receive  # type: ignore[method-assign]
-        try:
-            value = json.loads(body or b"{}")
-            entity_id = str(UUID(value["entity_id"])) if value.get("entity_id") else None
-        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
-            entity_id = None
+        subject = await _body_entity(request)
+        entity_id = str(subject) if subject is not None else None
     space_id = path.split("/spaces/", 1)[1].split("/", 1)[0] if "/spaces/" in path else None
+    trace("FENCE before=session")
     async with store.sessions() as session:
         # entity_erasure_barriers is provisioned by Alembic; never run DDL in
         # the score/verify request path because PostgreSQL schema locks block it.
@@ -80,6 +85,7 @@ async def check(request: Request) -> JSONResponse | None:
                 "WHERE s.tenant_id=:tenant AND b.space_id=:space"), {"tenant": tenant, "space": space_id})
         else:
             hit = None
+    trace("FENCE after=session")
     if hit:
         return JSONResponse({"detail": "Entity is fenced for erasure"}, status_code=410)
     return None

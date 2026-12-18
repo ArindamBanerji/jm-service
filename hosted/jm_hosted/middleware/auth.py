@@ -15,13 +15,14 @@ from dakshineshwari_common.auth import hash_key, resolve_principal
 from jm_hosted.storage.postgres import InactiveKey, PostgresStore
 from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.middleware.fence import check as check_erasure_fence
+from jm_hosted.score_trace import timed
 
 
-async def authenticate(request: Request, store: PostgresStore) -> Response | None:
+async def authenticate(request: Request, store: PostgresStore, *, route_prefix: str = "") -> Response | None:
     # Mounted deployments expose /jm/... externally while hosted routers still
     # match /... internally. Apply public-route rules to the router path.
     route_path = request.scope.get("path", "")
-    root_path = request.scope.get("root_path", "").rstrip("/")
+    root_path = route_prefix or request.scope.get("root_path", "").rstrip("/")
     if root_path and route_path.startswith(root_path + "/"):
         route_path = route_path[len(root_path):]
     if request.method in {"GET", "HEAD"} and re.fullmatch(
@@ -36,14 +37,15 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
         address = request.client.host if request.client is not None else "unknown"
         ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
         if registration:
-            retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))
+            with timed("registration_retry_after"):
+                retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))
             if retry:
                 return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
                                     headers={"Retry-After": str(retry)})
             return None
         assert maximum is not None
-        allowed = await store.public_rate_limit(route_path, ip_hash, maximum,
-                                                 datetime.now(timezone.utc))
+        with timed("public_rate_limit"):
+            allowed = await store.public_rate_limit(route_path, ip_hash, maximum, datetime.now(timezone.utc))
         if not allowed:
             return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                                 headers={"Retry-After": "60"})
@@ -54,16 +56,19 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     if not authorization.startswith("Bearer ") or authorization.count(" ") != 1:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
     pepper = request.app.state.settings.key_pepper
-    principal = await resolve_principal(authorization, pepper, store)
+    with timed("resolve_principal"):
+        principal = await resolve_principal(authorization, pepper, store)
     if principal is None:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
     now = datetime.now(timezone.utc)
     async with store.sessions() as session:
-        snapshot = await usage_snapshot(session, principal.tenant_id, now)
+        with timed("usage_snapshot"):
+            snapshot = await usage_snapshot(session, principal.tenant_id, now)
         if principal.role in {"scorer", "verifier"}:
             from jm_hosted.conservation.partitions import credentials
-            binding = (await session.execute(select(credentials).filter_by(
-                tenant_id=principal.tenant_id, key_id=principal.key_id).limit(1))).mappings().first()
+            with timed("credential_lookup"):
+                binding = (await session.execute(select(credentials).filter_by(
+                    tenant_id=principal.tenant_id, key_id=principal.key_id).limit(1))).mappings().first()
             if binding:
                 # Bound keys may only use endpoints that enforce the registry field/category grants.
                 path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|agents/([^/]+)/(?:gate|importance))", route_path)
@@ -86,7 +91,8 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     request.state.account_status = snapshot.account_status
     maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)
     try:
-        admitted = await store.rate_limit(principal.key_id, maximum, now)
+        with timed("rate_limit"):
+            admitted = await store.rate_limit(principal.key_id, maximum, now)
     except InactiveKey:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
     if not admitted:
@@ -95,7 +101,8 @@ async def authenticate(request: Request, store: PostgresStore) -> Response | Non
     request.state.tenant_id = principal.tenant_id
     request.state.key_role = principal.role
     request.state.key_id = principal.key_id
-    fenced = await check_erasure_fence(request)
+    with timed("check_erasure_fence"):
+        fenced = await check_erasure_fence(request)
     if fenced is not None:
         return fenced
     return None

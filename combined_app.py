@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.main import app as jm_app
 from jm_hosted.middleware.auth import authenticate
+from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
@@ -68,14 +69,18 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         if limited is not None:
             return limited
     if store is not None:
-        # authenticate() expects the path relative to the JM app. Use a copy
-        # so the real scope still matches the /jm-prefixed routes.
-        auth_scope = dict(request.scope, root_path="/jm",
-                          state=request.scope.setdefault("state", {}))
-        denial = await authenticate(Request(auth_scope, receive=request.receive), store)
+        # Starlette forwards the body cache on this middleware's Request.
+        trace("HANDLING before=authenticate")
+        denial = await authenticate(request, store, route_prefix="/jm")
+        trace("HANDLING after=authenticate")
     else:
         denial = None
-    response = denial if denial is not None else await call_next(request)
+    if denial is None:
+        trace("HANDLING before=call_next")
+        response = await call_next(request)
+        trace(f"HANDLING after=call_next status={response.status_code}")
+    else:
+        response = denial
     if getattr(request.state, "replay", False) and response.status_code == 201:
         response.status_code = 200
     fields = {
@@ -118,7 +123,11 @@ async def dlj_access_logging(request: Request, call_next: Any) -> Any:
 async def jm_request_logging(request: Request, call_next: Any) -> Any:
     if not request.url.path.startswith("/jm/"):
         return await call_next(request)
-    return await request_log_middleware(request, call_next)
+    trace(f"JM_LOG entry {request.method} {request.url.path}")
+    try:
+        return await request_log_middleware(request, call_next)
+    finally:
+        trace(f"JM_LOG exit {request.method} {request.url.path}")
 
 
 from jm_hosted.conservation.integration import routes as v3_routes

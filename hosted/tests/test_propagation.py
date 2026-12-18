@@ -172,7 +172,7 @@ async def graph(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterato
     url = "sqlite:///" + (tmp_path / "branch.db").as_posix()
     monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
-    command.upgrade(Config("alembic.ini"), "027_jm_v3_propagation")
+    command.upgrade(Config("alembic.ini"), "head")
     db = create_async_engine(url.replace("sqlite:", "sqlite+aiosqlite:"))
     try:
         yield Graph(async_sessionmaker(db))

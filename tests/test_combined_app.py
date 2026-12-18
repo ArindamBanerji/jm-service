@@ -2,13 +2,53 @@
 
 import asyncio
 import json
+from unittest.mock import MagicMock
+from uuid import uuid4
 
 import httpx
 from fastapi.responses import JSONResponse
 
 import combined_app
+from jm_hosted.middleware.fence import check as check_fence
 from jm_hosted.main import app as jm_app
 from jm_service import app as dlj_app
+
+
+def test_fence_body_reaches_score_through_combined_middleware(monkeypatch) -> None:
+    store = MagicMock()
+    session = store.sessions.return_value.__aenter__.return_value
+    session.scalar.return_value = None
+    monkeypatch.setattr(combined_app.app.state, "store", store)
+
+    async def authenticate(request, candidate, **kwargs):
+        request.state.tenant_id = "tenant-a"
+        request.state.key_role = "verifier"
+        return await check_fence(request)
+
+    monkeypatch.setattr(combined_app, "authenticate", authenticate)
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=combined_app.app),
+                                     base_url="http://test") as client:
+            entity = str(uuid4())
+            async def chunks():
+                yield b'{"reference":{"reference_id":"case-1"},"category":"routine",'
+                yield json.dumps({"entity_id": entity}).encode()[1:]
+
+            async def send():
+                return await asyncio.wait_for(client.post(
+                    f"/jm/v1/spaces/{uuid4()}/score", content=chunks(),
+                    headers={"Content-Type": "application/json", "Idempotency-Key": str(uuid4())}),
+                    timeout=2)
+
+            response = await send()
+            assert response.status_code == 403
+            assert response.json()["detail"] == "Insufficient key role"
+            assert session.scalar.await_args.args[1]["entity"] == entity
+            session.scalar.return_value = 1
+            assert (await send()).status_code == 410
+
+    asyncio.run(check())
 
 
 def test_jm_routes_are_prefixed_and_dlj_stays_mounted() -> None:
@@ -44,9 +84,9 @@ def test_jm_authentication_still_guards_included_routes(monkeypatch) -> None:
     monkeypatch.setattr(combined_app.app.state, "store", store)
     seen = []
 
-    async def deny(request, candidate):
+    async def deny(request, candidate, *, route_prefix):
         assert candidate is store
-        seen.append((request.scope["path"], request.scope["root_path"]))
+        seen.append((request.scope["path"], route_prefix))
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
 
     monkeypatch.setattr(combined_app, "authenticate", deny)
@@ -93,7 +133,7 @@ def test_jm_authenticated_state_reaches_router(monkeypatch) -> None:
     store = object()
     monkeypatch.setattr(combined_app.app.state, "store", store)
 
-    async def allow(request, candidate):
+    async def allow(request, candidate, *, route_prefix):
         assert candidate is store
         request.state.tenant_id = "tenant-a"
         request.state.key_role = "owner"

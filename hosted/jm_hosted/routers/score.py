@@ -4,6 +4,8 @@ import hashlib
 import json
 import logging
 import os
+import sys
+from jm_hosted.score_trace import trace
 import numpy as np
 from datetime import datetime, timezone
 from time import perf_counter
@@ -34,7 +36,6 @@ def _score_debug_enabled() -> bool:
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
 async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:
-    import sys
     print("SCORE_ENTRY", file=sys.stderr, flush=True)
     started = perf_counter()
     debug = _score_debug_enabled()
@@ -44,9 +45,11 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
     if request.app.state.store is not None:
         print("REQUIRE_ROLE_BEFORE", file=sys.stderr, flush=True)
         require_role(request, {"owner", "scorer"})
+        trace("REQUIRE_ROLE_AFTER")
         if validate_no_pii({"reference": payload.reference.model_dump()}):
             raise HTTPException(422, "Sensitive data is not allowed in reference")
         try:
+            trace("BEFORE_FLOWS_SCORE")
             result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
             if debug:
                 _score_log.info("score step=router_response elapsed_ms=%.2f status=201 replay=%r",

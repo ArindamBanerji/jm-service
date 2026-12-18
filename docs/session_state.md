@@ -5061,3 +5061,46 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Verification: Alembic reports `035_entity_erasure_barriers (head)`. Focused migration and entity-erasure regression passed `24 passed, 1 skipped`; mypy passed with no issues for `entity_erasure.py` and `fence.py`; `git diff --check` passed. The requested hosted suite completed with exit code 1 after emitting the existing concurrency/timeout failure set; its captured output showed score requests reaching the flow and successful 201 responses, so no migration-focused failure was indicated. The full-suite result is therefore reported as not clean rather than claimed passing.
 - Files changed for this task: `hosted/jm_hosted/storage/entity_erasure.py`, `hosted/jm_hosted/middleware/fence.py`, `hosted/migrations/versions/035_entity_erasure_barriers.py`, and this entry. Unrelated JE demo edits and generated artifacts were preserved and not staged.
 - Line-by-line review: re-read the barrier cache, fallback schema, erase insert, fence comment/query, migration upgrade/downgrade, compatibility branch, verification results, and this entry. Confirmed no fence query, barrier behavior, tenant scope, or unrelated worktree content was altered.
+
+## Score POST stalls before router entry on Railway
+
+- 2026-12-17. Hypothesis A reproduced on the combined ASGI entry point. At revision `9e521ee`, `combined_app.py:75` constructed a second Request over the original receive channel. The DB fence drained the body at `hosted/jm_hosted/middleware/fence.py:59` and installed a replay function on that second object at line 62. The downstream middleware forwarded the original object. Its empty cache caused a second read of an exhausted ASGI stream. GET and space creation bypass that body read. Standalone hosted middleware already passes its original request into auth.
+- Starlette 1.10.0 waits on receive until the next message or disconnect. FastAPI 0.163.1's body parser converts unexpected read exceptions (including ClientDisconnect) to HTTP 400 at `fastapi/routing.py:497`. Field validation returns 422. The inspected path contains no 30-second body timer. The observed interval is consistent with an upstream disconnect, whose precise source requires Railway telemetry.
+- Middleware executes in this order on entry: JM request logging, DLJ access logging (passes JM through), JM request handling, authentication and fence, then the JM router. Responses unwind in reverse. The fence is the only middleware here that reads the body. The combined router registers score before the final DLJ mount. The auth usage session and the fence session both exit before the handler starts. The PostgreSQL store supplies search_path to its engine when JM schema selection is enabled, including the sessions used by the fence.
+- The fix passes the same request to auth and supplies the JM route prefix separately. Starlette forwards the cached bytes once, including chunked bodies. The fence still evaluates the submitted entity and checks the space for requests without an entity. The regression exercises both successful body parsing at the score router (a verifier key gets the expected role denial) and a 410 at the fence.
+- With `JM_DEBUG=true`, stderr traces are flushed at each boundary. Expected sequence for a fresh score:
+
+  ```text
+  JM_LOG entry POST /jm/v1/spaces/<id>/score
+  HANDLING before=authenticate
+  AUTH before=<step>
+  AUTH after=<step> elapsed_ms=<ms>
+  FENCE_CHECK path=<path>
+  FENCE before=body
+  FENCE after=body bytes=<count>
+  FENCE before=session
+  FENCE after=session
+  FENCE return=None
+  AUTH after=check_erasure_fence elapsed_ms=<ms>
+  HANDLING after=authenticate
+  HANDLING before=call_next
+  SCORE_ENTRY
+  REQUIRE_ROLE_BEFORE
+  REQUIRE_ROLE_AFTER
+  BEFORE_FLOWS_SCORE
+  FLOWS_SCORE_ENTRY
+  FLOWS before=space_write
+  FLOWS inside=space_write
+  FLOWS before=scorer_init
+  HANDLING after=call_next status=201
+  AUTH_COMPLETE
+  JM_LOG exit POST /jm/v1/spaces/<id>/score
+  ```
+
+- Auth steps include `resolve_principal`, `usage_snapshot`, conditional `credential_lookup`, `rate_limit`, and `check_erasure_fence`. Public routes may emit `registration_retry_after` or `public_rate_limit`. The fence markers appear inside the auth fence step. A denial emits `FENCE return=410` and returns before downstream dispatch. An idempotent replay can return before scorer initialization.
+- `POOL_OPTIONS role=<role> {'pool_size': N, 'max_overflow': M, 'pool_timeout': S}` prints on first configuration per role. PostgreSQL defaults (size, overflow, timeout seconds) are API (20, 5, 10), worker (4, 0, 10), other (2, 0, 10). API size falls back to DATABASE_POOL_SIZE. JM_<ROLE>_POOL_SIZE, OVERFLOW and TIMEOUT override defaults using the same role prefix. `POOL step=sessions|space_write size=N checkedout=N overflow=N` reports queue pool state at each boundary. Other pool implementations report `type=<class>`.
+- Verification: combined-app baseline 6 passed and hosted score baseline 12 passed. The new regression timed out before router entry on the old implementation and passed after the change (combined module 7 passed). Real tenant creation, auth, space creation, and scoring through the combined application returned HTTP 201 in 108.75 ms on temporary SQLite and 168.15 ms in an isolated PostgreSQL test schema. These are single local requests. The PostgreSQL fence step took 4.91 ms. Mypy passed on the six requested files. No migration or Railway deployment.
+- A controlled ASGI disconnect using the old request-copy pattern produced HTTP 400 with detail `There was an error parsing the body` before the route function ran.
+- Full hosted verification exited 1 under the requested 60-second timeout before pytest could report totals. The test process omitted the ambient DLJ database fallback. The concurrency module ran separately with its PostgreSQL fixture enabled (14 passed). The 1,000-request privacy workload passed in isolation in 74.77 seconds with a longer timeout.
+- During verification, the health check still expected 034 and the propagation integration fixture created a separate revision-027 database per test. The previous process-wide barrier flag skipped initialization in subsequent historical databases. Corrected the readiness head to 035 and migrated the runtime fixture to head. The historical migration round-trip still exercises 026/027. Operations, isolation and propagation passed together (31 tests). Mypy passed across all nine production files checked.
+- Reviewed the changed middleware, fence, auth steps, score dispatch, session factory, pool options, readiness constant, regression tests and traces. The diagnostic helper is `hosted/jm_hosted/score_trace.py`.

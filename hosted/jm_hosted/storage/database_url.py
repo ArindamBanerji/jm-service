@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from jm_hosted.score_trace import enabled, trace
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
@@ -30,6 +31,9 @@ def normalize_database_url(url: str) -> tuple[str, dict[str, bool]]:
     return clean_url, {}
 
 
+_reported_roles: set[str] = set()
+
+
 def pool_options(role: str) -> dict[str, int]:
     """Return a bounded per-process PostgreSQL connection budget."""
     prefix = f"JM_{role.upper()}_POOL_"
@@ -39,4 +43,8 @@ def pool_options(role: str) -> dict[str, int]:
     timeout = int(os.environ.get(prefix + "TIMEOUT", "10"))
     if size < 1 or overflow < 0 or timeout < 1:
         raise ValueError(f"Invalid {prefix}SIZE, OVERFLOW or TIMEOUT (API size defaults to DATABASE_POOL_SIZE)")
-    return {"pool_size": size, "max_overflow": overflow, "pool_timeout": timeout}
+    options = {"pool_size": size, "max_overflow": overflow, "pool_timeout": timeout}
+    if enabled() and role not in _reported_roles:
+        trace(f"POOL_OPTIONS role={role} {options}")
+        _reported_roles.add(role)
+    return options
