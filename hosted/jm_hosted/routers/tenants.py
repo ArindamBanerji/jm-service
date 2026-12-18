@@ -1,6 +1,6 @@
-"""tenants router reserved for its later implementation prompt."""
+"""Operator-authenticated tenant provisioning."""
 from fastapi import APIRouter
-router = APIRouter()
+from jm_hosted.routers.admin import create_tenant
 
-def not_implemented() -> None:
-    raise NotImplementedError("tenants router is scheduled for a later prompt")
+router = APIRouter()
+router.add_api_route("/tenants", create_tenant, methods=["POST"], status_code=201)

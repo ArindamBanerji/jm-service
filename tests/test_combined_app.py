@@ -55,6 +55,7 @@ def test_jm_routes_are_prefixed_and_dlj_stays_mounted() -> None:
     paths = set(combined_app.app.openapi()["paths"])
     expected = {"/jm" + path for path in jm_app.openapi()["paths"]
                 if path in {"/health", "/register"} or path.startswith("/v1/")}
+    expected.update(path for path in jm_app.openapi()["paths"] if path.startswith("/jm/pricing"))
     assert expected == paths
     assert "/jm/health" in paths
     assert "/jm/register" in paths

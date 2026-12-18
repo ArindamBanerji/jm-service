@@ -289,24 +289,30 @@ async def create_entity(payload: EntityCreate, request: Request,
         return _entity_response(request, tenant, row)
 
 
+@router.get("/spaces/{space_id}/entities", response_model=EntityListResponse)
 @router.get("/entities", response_model=EntityListResponse)
 async def list_entities(request: Request, tenant: str = Depends(tenant_id), entity_type: str | None = None,
-                        limit: int = Query(default=50), cursor: str | None = None) -> EntityListResponse:
+                        limit: int = Query(default=50), cursor: str | None = None,
+                        space_id: UUID | None = None) -> EntityListResponse:
     require_role(request, {"owner"}); _allow_persistent(request, tenant); size = _limit(limit)
     if entity_type is not None and entity_type not in ENTITY_TYPES:
         raise HTTPException(422, "Invalid entity type")
-    last = _cursor(request, cursor, tenant, "entities")
+    scope = f"entities:{space_id}" if space_id else "entities"
+    last = _cursor(request, cursor, tenant, scope)
     if request.app.state.store is None:
         rows = [row for (owner, _), row in request.app.state.entities.items() if owner == tenant and
+                (space_id is None or str(row.get("space_id")) == str(space_id)) and
                 (entity_type is None or row["entity_type"] == entity_type) and (last is None or str(row["id"]) > last)]
         rows.sort(key=lambda value: str(value["id"]))
     else:
         query = select(entities).where(entities.c.tenant_id == tenant)
+        if space_id is not None:
+            query = query.where(entities.c.space_id == str(space_id))
         if entity_type is not None: query = query.where(entities.c.entity_type == entity_type)
         if last is not None: query = query.where(entities.c.id > last)
         async with request.app.state.store.sessions() as session:
             rows = list((await session.execute(query.order_by(entities.c.id).limit(size + 1))).mappings())
-    page = rows[:size]; token = _next_cursor(request, tenant, "entities", page[-1]["id"]) if len(rows) > size else None
+    page = rows[:size]; token = _next_cursor(request, tenant, scope, page[-1]["id"]) if len(rows) > size else None
     return EntityListResponse(items=[_entity_response(request, tenant, row) for row in page], next_cursor=token)
 
 

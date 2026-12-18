@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
+import numpy as np
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from sqlalchemy import func, select
@@ -161,10 +163,8 @@ async def get_importance(
                 entity_epochs.c.state == "active").order_by(entity_epochs.c.epoch.desc()))).mappings().first()
             active_epoch = int(active["epoch"]) if active is not None else 0
             requested_epoch = active_epoch if epoch is None else int(epoch)
-            current = space["tensor"]
-            prior = active["prior"] if active is not None else config.get("prior")
-            if prior is None:
-                prior = current
+            current = np.asarray(space["tensor"]).reshape(space["shape"])
+            prior = active["prior"] if active is not None else space["tensor_cold"]
             count_query = select(func.count()).select_from(
                 observations.join(decisions, observations.c.receipt_id == decisions.c.receipt_id)
             ).where(

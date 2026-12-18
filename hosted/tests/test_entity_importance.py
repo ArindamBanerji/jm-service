@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 
 from jm_hosted.config import Settings
 from jm_hosted.main import create_app
-from jm_hosted.routers import entity_importance
 from jm_hosted.scoring.entity_importance import project_importance
 from jm_hosted.scoring.scorer_wrapper import build_scorer
 
@@ -20,9 +19,6 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer
 def importance_client(api_environment: None) -> Iterator[TestClient]:
     settings = Settings().model_copy(update={"entity_features_enabled": True})
     app = create_app(in_memory=True, settings=settings)
-    # This branch owns the test mount; the shared application mount is left to
-    # the V2-07 serial join.
-    app.include_router(entity_importance.router, prefix="/v1")
     with TestClient(app) as client:
         yield client
 

@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
+from jm_hosted.routers import entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.middleware.fence import check as check_erasure_fence
@@ -285,6 +286,10 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
     app.include_router(entities.router, prefix="/v1")
+    app.include_router(entity_importance.router, prefix="/v1")
+    app.include_router(features.router, prefix="/v1")
+    app.include_router(mcp.router, prefix="/v1/mcp")
+    app.include_router(tenants_router.router, prefix="/v1")
     app.include_router(entity_epochs.router, prefix="/v1")
     app.include_router(entity_dream.router, prefix="/v1")
     app.include_router(connectors.router, prefix="/v1")

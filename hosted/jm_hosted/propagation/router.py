@@ -108,6 +108,7 @@ def build_router(grant: Callable[[Request, str, str], Fields]) -> APIRouter:
                 grant(request, tenant, str(space_id)),
             )
 
+    @router.get("/spaces/{space_id}/propagation")
     @router.get(path)
     async def listing(
         space_id: UUID,

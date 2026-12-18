@@ -175,7 +175,6 @@ async def provision_owner(request: Request, email: str, zdr: bool, *, key_prefix
     return tenant_id, token
 
 
-@router.post("/tenants", status_code=201)
 async def create_tenant(payload: TenantCreate, request: Request) -> dict[str, str | bool]:
     _operator(request, 401)
     try:

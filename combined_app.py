@@ -12,7 +12,11 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
+from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
+from jm_hosted.routers import entity_importance, features, mcp, pricing, tenants
 from jm_hosted.middleware.auth import authenticate
 from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
@@ -45,10 +49,31 @@ async def lifespan(_: FastAPI):
                 await pg_handler.aclose()
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-# Included JM endpoints see the combined app as request.app. Share the same
-# state that JM's lifespan manages; mounted DLJ continues to use its own state.
+class JMCORS(CORSMiddleware):
+    """Apply the JM browser origin allowlist only to JM routes."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("/jm/"):
+            await super().__call__(scope, receive, send)
+        else:
+            await self.app(scope, receive, send)
+
+
+class CombinedApp(FastAPI):
+    def build_middleware_stack(self) -> ASGIApp:
+        return JMCORS(super().build_middleware_stack(), allow_origins=self.state.settings.cors_origins,
+                      allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+                      allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"])
+
+
+app = CombinedApp(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+# Included JM endpoints share the state managed by the hosted lifespan.
 app.state = jm_app.state
+
+
+@app.exception_handler(ScoreLimitExceeded)
+async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:
+    return JSONResponse(status_code=429, content=exc.body)
 
 
 @app.exception_handler(RequestValidationError)
@@ -136,6 +161,11 @@ app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
+app.include_router(entity_importance.router, prefix="/jm/v1")
+app.include_router(features.router, prefix="/jm/v1")
+app.include_router(mcp.router, prefix="/jm/v1/mcp")
+app.include_router(pricing.router)
+app.include_router(tenants.router, prefix="/jm/v1")
 app.include_router(entity_epochs.router, prefix="/jm/v1")
 app.include_router(entity_dream.router, prefix="/jm/v1")
 app.include_router(connectors.router, prefix="/jm/v1")
