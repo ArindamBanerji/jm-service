@@ -7,7 +7,6 @@ from uuid import UUID
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from jm_hosted.storage.entity_erasure import ensure_barrier_table
 
 
 async def check(request: Request) -> JSONResponse | None:
@@ -68,7 +67,8 @@ async def check(request: Request) -> JSONResponse | None:
             entity_id = None
     space_id = path.split("/spaces/", 1)[1].split("/", 1)[0] if "/spaces/" in path else None
     async with store.sessions() as session:
-        await ensure_barrier_table(session)
+        # entity_erasure_barriers is provisioned by Alembic; never run DDL in
+        # the score/verify request path because PostgreSQL schema locks block it.
         if entity_id is not None:
             hit = await session.scalar(text(
                 "SELECT 1 FROM entity_erasure_barriers b JOIN entities e ON e.space_id=b.space_id "

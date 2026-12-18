@@ -18,21 +18,28 @@ from jm_hosted.storage.erasure import ErasureJournal
 from jm_hosted.entities.relationships import lock_graph
 
 
+_barrier_table_checked = False
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
 async def ensure_barrier_table(session: AsyncSession) -> None:
-    """Install the 020 barrier on old development databases without a migration."""
+    """Install the barrier once for legacy development databases."""
+    global _barrier_table_checked
+    if _barrier_table_checked:
+        return
     dialect = session.get_bind().dialect.name
     if dialect == "postgresql":
         await session.execute(text("""CREATE TABLE IF NOT EXISTS entity_erasure_barriers (
             space_id uuid PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE,
-            entity_id uuid NOT NULL, requested_at timestamptz NOT NULL DEFAULT now())"""))
+            entity_id uuid, created_at timestamptz NOT NULL DEFAULT now())"""))
     else:
         await session.execute(text("""CREATE TABLE IF NOT EXISTS entity_erasure_barriers (
-            space_id varchar(36) PRIMARY KEY, entity_id varchar(36) NOT NULL,
-            requested_at timestamp NOT NULL)"""))
+            space_id varchar(36) PRIMARY KEY, entity_id varchar(36),
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP)"""))
+    _barrier_table_checked = True
 
 
 async def barrier(session: AsyncSession, space_id: str, entity_id: str | None = None) -> bool:
@@ -102,7 +109,7 @@ async def erase_db(store: Any, tenant_id: str, entity_id: UUID, *, replay: bool 
         if existing is not None and str(existing[0]) != entity_text:
             raise HTTPException(409, "Another entity erasure is active for this space")
         if existing is None:
-            await session.execute(text("INSERT INTO entity_erasure_barriers(space_id,entity_id,requested_at) VALUES (:space,:entity,:at)"),
+            await session.execute(text("INSERT INTO entity_erasure_barriers(space_id,entity_id,created_at) VALUES (:space,:entity,:at)"),
                                    {"space": space_id, "entity": entity_text, "at": _now()})
     await journal.request_entity(tenant_id, space_id, entity_text)
     async with store.space_write(tenant_id) as session:
