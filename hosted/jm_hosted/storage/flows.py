@@ -4,6 +4,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
+import os
+from time import perf_counter
 from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -34,6 +37,7 @@ from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.storage.purge import lock_lifecycle
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
 from jm_hosted.storage.entity_snapshot import (
@@ -44,6 +48,20 @@ from jm_hosted.storage.entity_hooks import create_final_hook
 from jm_hosted.regime.integration import record_verification
 
 ENGINE_VERSION = "gae-0.8.0"
+
+_score_log = logging.getLogger("jm_hosted.score")
+
+
+def _score_debug_enabled() -> bool:
+    return os.environ.get("JM_DEBUG", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _score_debug(enabled: bool, started: float, step: str, **fields: object) -> None:
+    if enabled:
+        elapsed_ms = (perf_counter() - started) * 1000
+        details = " ".join(f"{key}={value!r}" for key, value in sorted(fields.items()))
+        _score_log.info("score step=%s elapsed_ms=%.2f%s", step, elapsed_ms,
+                        f" {details}" if details else "")
 
 _regime_events = table(
     "regime_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
@@ -359,19 +377,32 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Reque
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
                 request_key: UUID, request: Request) -> Score:
+    debug = _score_debug_enabled()
+    started = perf_counter()
+    _score_debug(debug, started, "entry", tenant=tenant, space_id=str(space_id),
+                 dialect=store.engine.dialect.name)
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
+    _score_debug(debug, started, "transaction_wait_begin")
     async with store.space_write(tenant) as session:
+        _score_debug(debug, started, "transaction_open")
+        if debug and store.engine.dialect.name == "postgresql":
+            schema = await session.scalar(text("SELECT current_schema()"))
+            search_path = await session.scalar(text("SHOW search_path"))
+            _score_debug(debug, started, "db_connection", current_schema=schema,
+                         search_path=search_path)
         if settings.jm_v3_agents or settings.jm_v3_propagation or str(space_id) in settings.jm_v3_act_spaces:
             from jm_hosted.entities.relationships import lock_graph
             await lock_graph(session,tenant,writing=False)
             await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id==tenant,spaces.c.id==str(space_id)).with_for_update())
         tenant_row = (await session.execute(select(tenants.c.id, tenants.c.zdr)
             .where(tenants.c.id == tenant))).mappings().first()
+        _score_debug(debug, started, "tenant_query", found=tenant_row is not None)
         if tenant_row is None:
             raise HTTPException(404, "Tenant not found")
         row = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                         spaces.c.id == str(space_id)))).mappings().first()
+        _score_debug(debug, started, "space_query", found=row is not None)
         if row is None:
             raise HTTPException(404, "Space not found")
         active = await get_active_epoch(session, str(space_id))
@@ -403,6 +434,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 factors = vector(config, payload.factors)
             except (TypeError, ValueError):
                 raise HTTPException(422, "Invalid factors") from None
+        _score_debug(debug, started, "factors_ready", factor_count=int(factors.size), entity=payload.entity_id is not None)
         zdr = bool(tenant_row["zdr"])
         def request_digest(key_version: int) -> str:
             if zdr:
@@ -415,6 +447,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
+        _score_debug(debug, started, "idempotency_query", replay=old is not None)
         if old is not None:
             if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
@@ -427,10 +460,25 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             axis = config.categories.index(payload.category)
             ranked,cold = score_factors(live,factors,axis),score_factors(prior,factors,axis)[0].action
         else:
+            # Do not hold the lifecycle advisory lock while GAE constructs and
+            # restores the scorer.  On PostgreSQL this used to keep a shared
+            # transaction lock open for the entire CPU path, allowing an
+            # erasure/transfer fence to make every first score wait for the
+            # database lock timeout.  Re-acquire the shared fence before the
+            # subsequent gate reads.  SQLite gets its writer reservation back
+            # through the same BEGIN IMMEDIATE behavior used by space_write.
+            _score_debug(debug, started, "scorer_init_begin")
+            await session.commit()
             ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
                                                   factors, config.categories.index(payload.category))
+            if store.engine.dialect.name == "sqlite":
+                await session.execute(text("BEGIN IMMEDIATE"))
+            else:
+                await lock_lifecycle(session, tenant)
+            _score_debug(debug, started, "scorer_init_end", action=ranked[0].action)
         window, finals, _ = await _gate_window(session, tenant, space_id, payload.category,
                                                active_epoch_number)
+        _score_debug(debug, started, "gate_read", issued=len(window), verified=len(finals))
         gate = category_gate(payload.category, window, finals, forced_closed=await _durable_gate_closure(
             session, request, tenant, space_id, payload.category))
         confirmed = sum(value == "CONFIRM" for value in finals.values())
@@ -451,6 +499,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         # Audit, quota, and month-close share a tenant fence. Hold it only for
         # the commit tail; centroid scoring above uses plain reads.
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
+        _score_debug(debug, started, "commit_tail_begin")
         if not await session.scalar(select(spaces.c.id).where(
                 spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))):
             raise HTTPException(404, "Space not found")
@@ -527,6 +576,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                        sum(v == "CONFIRM" for v in current_finals.values()),
                                        act_enabled, UUID(receipt), None, False)
         await audit_append(session, tenant, "SCORE", object_id=receipt, tenant_locked=True)
+        _score_debug(debug, started, "response", receipt_id=receipt, action=result.action)
         return result
 
 

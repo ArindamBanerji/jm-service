@@ -305,14 +305,26 @@ class PostgresStore:
 
     @asynccontextmanager
     async def space_write(self, tenant_id: str | None = None, *, exclusive: bool = False) -> AsyncIterator[AsyncSession]:
-        async with self.sessions.begin() as session:
+        # Keep the transaction lifecycle explicit.  A score may commit its
+        # read phase before CPU-bound scorer initialization and start a fresh
+        # transaction for the write tail; ``async_sessionmaker.begin`` treats
+        # that legitimate hand-off as a closed context-manager error.
+        async with self.sessions() as session:
             # SQLite ignores SELECT FOR UPDATE. Reserve its writer before reading
             # quota, checkpoint or ownership state used by this transaction.
             if self.engine.dialect.name == "sqlite":
                 await session.execute(text("BEGIN IMMEDIATE"))
-            elif tenant_id is not None:
-                await lock_lifecycle(session, tenant_id, erasing=exclusive)
-            yield session
+            else:
+                await session.begin()
+                if tenant_id is not None:
+                    await lock_lifecycle(session, tenant_id, erasing=exclusive)
+            try:
+                yield session
+            except BaseException:
+                await session.rollback()
+                raise
+            else:
+                await session.commit()
 
     async def check_space_quota(self, session: AsyncSession, tenant_id: str) -> None:
         from jm_hosted.billing.metering import current_plan

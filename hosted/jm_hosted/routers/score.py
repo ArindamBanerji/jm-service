@@ -2,8 +2,11 @@
 from __future__ import annotations
 import hashlib
 import json
+import logging
+import os
 import numpy as np
 from datetime import datetime, timezone
+from time import perf_counter
 from uuid import UUID, uuid4
 from typing import Any, cast
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -23,21 +26,39 @@ from jm_hosted.routers.entities import _append_memory_event, _memory_entity
 from jm_hosted.storage.entity_snapshot import build_snapshot, linked_specs
 from jm_hosted.entities.relationships import memory_edges, endpoints
 router = APIRouter()
+_score_log = logging.getLogger("jm_hosted.score")
+
+
+def _score_debug_enabled() -> bool:
+    return os.environ.get("JM_DEBUG", "").strip().lower() in {"1", "true", "yes", "on"}
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
 async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:
+    started = perf_counter()
+    debug = _score_debug_enabled()
+    if debug:
+        _score_log.info("score step=router_entry elapsed_ms=%.2f tenant=%r space_id=%r category=%r",
+                        0.0, tenant, str(space_id), payload.category)
     if request.app.state.store is not None:
         require_role(request, {"owner", "scorer"})
         if validate_no_pii({"reference": payload.reference.model_dump()}):
             raise HTTPException(422, "Sensitive data is not allowed in reference")
         try:
             result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+            if debug:
+                _score_log.info("score step=router_response elapsed_ms=%.2f status=201 replay=%r",
+                                (perf_counter() - started) * 1000, getattr(request.state, "replay", False))
             if request.app.state.feedback_engine.config(tenant, space_id).enabled:
                 result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             return result
         except ScoreLimitExceeded as exc:
             prefix = request.url.path.partition("/v1/")[0]
             return JSONResponse(status_code=429, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
+        except Exception as exc:
+            if debug:
+                _score_log.exception("score step=router_error elapsed_ms=%.2f error_type=%s",
+                                     (perf_counter() - started) * 1000, type(exc).__name__)
+            raise
     with request.app.state.write_lock:
         return _score_memory(space_id, payload, request, tenant, idempotency_key)
 
