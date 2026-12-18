@@ -11,6 +11,8 @@ from jm_hosted.storage.entity_erasure import ensure_barrier_table
 
 
 async def check(request: Request) -> JSONResponse | None:
+    import sys
+    print(f"FENCE_CHECK path={request.url.path}", file=sys.stderr, flush=True)
     store = getattr(request.app.state, "store", None)
     tenant = getattr(request.state, "tenant_id", None)
     if store is None:

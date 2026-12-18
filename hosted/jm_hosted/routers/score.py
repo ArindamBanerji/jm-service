@@ -34,12 +34,15 @@ def _score_debug_enabled() -> bool:
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
 async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:
+    import sys
+    print("SCORE_ENTRY", file=sys.stderr, flush=True)
     started = perf_counter()
     debug = _score_debug_enabled()
     if debug:
         _score_log.info("score step=router_entry elapsed_ms=%.2f tenant=%r space_id=%r category=%r",
                         0.0, tenant, str(space_id), payload.category)
     if request.app.state.store is not None:
+        print("REQUIRE_ROLE_BEFORE", file=sys.stderr, flush=True)
         require_role(request, {"owner", "scorer"})
         if validate_no_pii({"reference": payload.reference.model_dump()}):
             raise HTTPException(422, "Sensitive data is not allowed in reference")

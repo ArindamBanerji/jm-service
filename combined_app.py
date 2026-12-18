@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 from time import perf_counter
 from typing import Any
@@ -88,6 +89,7 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         logging.getLogger("jm_hosted.telemetry").info(
             json.dumps({"event": "request_complete", **fields}), extra=fields,
         )
+    print("AUTH_COMPLETE", file=sys.stderr, flush=True)
     return response
 
 

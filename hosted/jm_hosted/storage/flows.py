@@ -377,6 +377,8 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Reque
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
                 request_key: UUID, request: Request) -> Score:
+    import sys
+    print("FLOWS_SCORE_ENTRY", file=sys.stderr, flush=True)
     debug = _score_debug_enabled()
     started = perf_counter()
     _score_debug(debug, started, "entry", tenant=tenant, space_id=str(space_id),
