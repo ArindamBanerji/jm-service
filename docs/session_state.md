@@ -5156,3 +5156,12 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Decisions: configured entries are normalized to their first 10 characters so documented longer examples remain compatible while no full API key is stored in configuration. No schema or migration changes were needed.
 - Files modified: `hosted/jm_hosted/config.py`, `hosted/jm_hosted/middleware/auth.py`, `hosted/tests/test_auth.py`, and this entry. Files created: none. Migrations: none.
 - Mypy is clean on all three changed Python files; `git diff --check` passed. Re-read the modified settings validator, authentication flow and all auth tests line by line after verification.
+
+## ROLE · Registered owner-key feedback diagnosis
+
+- Date: 2026-12-19. Status: PASS; no source change was required.
+- Diagnosis: `/register` calls `jm_hosted.routers.admin.provision_owner()`, which delegates to `PostgresStore.provision_tenant()`. That store method inserts the first registration key with `role="owner"`; it does not assign `scorer`.
+- Authentication resolves the stored role through `resolve_principal()` and places it in `request.state.key_role`. Feedback and database-backed verify correctly retain the `{"owner", "verifier"}` allow-set. Adding `scorer` would be an unnecessary authorization broadening.
+- Existing regression `test_registered_owner_key_can_score` exercises the registered key through owner-only space creation, and the focused pre-check/final verification passed `52 passed, 837 deselected`.
+- Verification: mypy passed for `jm_hosted/routers/register.py`, `jm_hosted/routers/feedback.py`, and `jm_hosted/middleware/auth.py`; `git diff --check` passed.
+- Files modified: this entry only. Files created: none. Migrations: none. Decision: preserve the current owner role and feedback/verify authorization boundaries; investigate deployment/runtime drift if Railway still returns 403.
