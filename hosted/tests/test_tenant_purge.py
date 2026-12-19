@@ -178,6 +178,7 @@ def test_erases_only_requested_tenant_and_replays_backup(
     counts = [record.__dict__["deleted_counts"] for record in caplog.records if "deleted_counts" in record.__dict__]
     expected_counts = {name: len(keys) for name, keys in expected.items()}
     expected_counts["billing_events"] -= 1  # the unbound event is shared and survives
+    expected_counts["entity_erasure_barriers"] = 0  # Migration 035 table, unseeded by populate().
     assert counts == [expected_counts]
     assert purge.main(["request", target]) == 0
     assert purge.main(["run-due"]) == 0

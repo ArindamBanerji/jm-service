@@ -5172,3 +5172,8 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Both attempts at `test_erases_only_requested_tenant_and_replays_backup` reached the same assertion at `hosted/tests/test_tenant_purge.py:181`. Purge logged zero deletions for `entity_erasure_barriers`. The expected counts come from SQLAlchemy metadata and omit this migration-managed table. This reproduces the failure recorded before P3.
 - The GAE 0.11.1 release wheel imported the scorer, shadow evaluator and safety contract directly. SHA-256 `776ddbb9892f2fa058a5f6755459b8e6ded9b56a81ec6c760fd77678545740f4`. Hosted project metadata declares JM 3.3.0 and pins GAE 0.8.0. Active environment metadata reports jm-hosted 0.1.0, GAE 0.11.1, NumPy 1.26.4 and Alembic 1.17.2. Migration head is `035_entity_erasure_barriers`.
 - Section 2 requires stopping on a repeated baseline failure. Only this session entry changed. Brain ingestion, migration, endpoints and exit verification are pending. No outcome producer was enabled or measured. The proposed quality unit is a scalar from 0 to 1, with higher values indicating better outcomes.
+
+## JEPA-P3 pre-check repair — tenant purge counts
+
+- 2026-12-19. Reproduced the purge count mismatch with 1 failed, 7 passed and 2 skipped. Added the expected zero deletions for the unseeded migration 035 table `entity_erasure_barriers` in `hosted/tests/test_tenant_purge.py`. Both the original purge and backup replay compare the complete count dictionary.
+- Verification passed with 8 tests passing and 2 PostgreSQL concurrency cases skipped because `JM_PURGE_TEST_POSTGRES_URL` was unset. Mypy passed on the test file and `git diff --check` passed.
