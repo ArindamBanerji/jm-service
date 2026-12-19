@@ -1,6 +1,7 @@
 """Tenant- and space-scoped expert feedback routes."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, Literal, cast
 from uuid import UUID
@@ -13,7 +14,7 @@ from sqlalchemy import Boolean, Float, Integer, String, case, column, func, inse
 from jm_hosted.db.models import uuid_type, json_type, timestamp
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackEvent, FeedbackStats
-from jm_hosted.feedback.engine import (FeedbackDisabledError, FeedbackEngine, ReceiptContext)
+from jm_hosted.feedback.engine import (DuplicateCorrectionError, FeedbackDisabledError, FeedbackEngine, ReceiptContext)
 from jm_hosted.db.models import decisions, spaces
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
@@ -166,31 +167,42 @@ async def _save_db_config(request: Request, tenant: str, space_id: UUID,
 
 
 async def _persist_db_event(request: Request, tenant: str, space_id: UUID, context: ReceiptContext,
-                            event: FeedbackEvent, result: dict[str, Any]) -> None:
-    event_id = event.event_id
+                            engine: FeedbackEngine, record: Callable[[list[str] | None], dict[str, Any]],
+                            explicit: bool) -> dict[str, Any]:
     async with request.app.state.store.space_write(tenant) as session:
         await session.execute(select(spaces.c.id).where(
             spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).with_for_update())
-        existing = (await session.execute(select(feedback_events.c.id, feedback_events.c.applied).where(
-            feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
-            feedback_events.c.receipt_id == str(context.receipt_id),
-            feedback_events.c.feedback_type == event.feedback_type,
-            feedback_events.c.preferred_action == event.preferred_action,
-            feedback_events.c.rejected_action == event.rejected_action))).mappings().first()
-        if existing is not None:
-            result["event_id"] = UUID(str(existing["id"]))
-            result["applied"] = bool(existing["applied"])
-            return
+        c = feedback_events.c
+        scope = (c.tenant_id == tenant, c.space_id == str(space_id), c.receipt_id == str(context.receipt_id))
+        prior = None
+        if explicit:
+            actions = select(c.preferred_action).where(
+                *scope, c.feedback_type == "explicit_correction").order_by(c.created_at, c.id)
+            prior = list((await session.scalars(actions)).all())
+        result = record(prior)
+        event = engine.event(tenant, space_id, result["event_id"])
+        assert event is not None
+        event_id = event.event_id
+        if not explicit:
+            existing = (await session.execute(select(c.id, c.applied).where(
+                *scope, c.feedback_type == event.feedback_type, c.preferred_action == event.preferred_action,
+                c.rejected_action == event.rejected_action))).mappings().first()
+            if existing is not None:
+                result["event_id"] = UUID(str(existing["id"]))
+                result["applied"] = bool(existing["applied"])
+                return result
         await session.execute(insert(feedback_events).values(
             id=str(event_id), tenant_id=tenant, space_id=str(space_id), receipt_id=str(context.receipt_id),
             feedback_type=event.feedback_type, preferred_action=event.preferred_action,
             rejected_action=event.rejected_action, weight=event.weight,
             context=seal(event.context or {}, tenant, f"feedback.context:{event_id}"), applied=bool(result.get("applied")),
             created_at=event.created_at or datetime.now(timezone.utc)))
+        return result
 
 
 async def _process(request: Request, tenant: str, space_id: UUID, context: ReceiptContext,
-                   operation: Any, *, explicit: bool) -> dict[str, Any]:
+                   operation: Callable[[FeedbackEngine, str, list[str] | None], dict[str, Any]],
+                   *, explicit: bool) -> dict[str, Any]:
     engine = _engine(request)
     gate = await _gate_status(request, context)
     if request.app.state.store is not None:
@@ -206,24 +218,29 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
         scorer = request.app.state.scorers.get((tenant, space_id))
         if scorer is not None:
             engine.register_scorer(tenant, space_id, scorer)
-    try:
-        result = operation(engine, gate)
-    except FeedbackDisabledError as exc:
-        raise HTTPException(403, str(exc)) from exc
-    except LookupError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    if request.app.state.store is not None:
-        event = engine.event(tenant, space_id, result["event_id"])
-        assert event is not None
-        await _persist_db_event(request, tenant, space_id, context, event, result)
-        await apply_queued_feedback(request, tenant, space_id)
-        async with request.app.state.store.sessions() as session:
-            result["applied"] = bool(await session.scalar(select(feedback_events.c.applied).where(
-                feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
-                feedback_events.c.id == str(result["event_id"]))))
-    return cast(dict[str, Any], result)
+
+    def record(prior: list[str] | None) -> dict[str, Any]:
+        try:
+            return operation(engine, gate, prior)
+        except DuplicateCorrectionError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except FeedbackDisabledError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    if request.app.state.store is None:
+        with request.app.state.write_lock:
+            return record(None)
+    result = await _persist_db_event(request, tenant, space_id, context, engine, record, explicit)
+    await apply_queued_feedback(request, tenant, space_id)
+    async with request.app.state.store.sessions() as session:
+        result["applied"] = bool(await session.scalar(select(feedback_events.c.applied).where(
+            feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
+            feedback_events.c.id == str(result["event_id"]))))
+    return result
 
 
 @router.post("/spaces/{space_id}/feedback")
@@ -232,9 +249,9 @@ async def submit_feedback(space_id: UUID, payload: ExplicitFeedbackIn, request: 
     require_role(request, {"owner", "verifier"})
     context = await _context(request, tenant, space_id, payload.receipt_id)
     return await _process(request, tenant, space_id, context,
-                          lambda engine, gate: engine.process_explicit_correction(
+                          lambda engine, gate, prior: engine.process_explicit_correction(
                               payload.receipt_id, payload.correct_action, receipt=context,
-                              tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=True)
+                              tenant_id=tenant, space_id=space_id, gate_status=gate, prior_actions=prior), explicit=True)
 
 
 @router.post("/spaces/{space_id}/feedback/implicit")
@@ -243,7 +260,7 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
     require_role(request, {"owner", "verifier"})
     context = await _context(request, tenant, space_id, payload.receipt_id)
     return await _process(request, tenant, space_id, context,
-                          lambda engine, gate: engine.process_implicit_signal(
+                          lambda engine, gate, prior: engine.process_implicit_signal(
                               payload.receipt_id, payload.signal_type, chosen_action=payload.chosen_action,
                               receipt=context, tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=False)
 

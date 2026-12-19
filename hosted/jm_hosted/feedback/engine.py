@@ -55,6 +55,10 @@ class FeedbackDisabledError(PermissionError):
     """Raised when a tenant has not explicitly enabled feedback learning."""
 
 
+class DuplicateCorrectionError(ValueError):
+    """This action was already recorded as an expert correction for the receipt."""
+
+
 class FeedbackEngine:
     """Store and apply explicit/implicit feedback for scoped spaces."""
 
@@ -77,16 +81,24 @@ class FeedbackEngine:
     def process_explicit_correction(self, receipt_id: UUID, correct_action: str, *,
                                     receipt: ReceiptContext | None = None,
                                     tenant_id: str = "default", space_id: UUID | None = None,
-                                    gate_status: str = "CLOSED") -> dict[str, Any]:
+                                    gate_status: str = "CLOSED",
+                                    prior_actions: Sequence[str] | None = None) -> dict[str, Any]:
         context = self._context(receipt_id, receipt, tenant_id, space_id)
         config = self.config(context.tenant_id, context.space_id)
         self._require_enabled(config)
         if correct_action not in context.actions:
             raise ValueError("Unknown action")
-        if correct_action == context.scored_action:
+        if prior_actions is None:
+            prior_actions = [item.event.preferred_action for item in self._events.get(
+                (context.tenant_id, context.space_id), []) if item.event.receipt_id == receipt_id
+                and item.event.feedback_type == "explicit_correction"]
+        if correct_action in prior_actions:
+            raise DuplicateCorrectionError("Correction already recorded for this receipt")
+        rejected = prior_actions[-1] if prior_actions else context.scored_action
+        if correct_action == rejected:
             raise ValueError("Correct action must differ from the scored action")
         return self._record(context, "explicit_correction", correct_action,
-                            context.scored_action, config.explicit_weight, gate_status)
+                            rejected, config.explicit_weight, gate_status)
 
     def process_implicit_signal(self, receipt_id: UUID, signal_type: SignalType, *,
                                 chosen_action: str | None = None,

@@ -70,6 +70,11 @@ async def _check(request: Request) -> JSONResponse | None:
         subject = await _body_entity(request)
         entity_id = str(subject) if subject is not None else None
     space_id = path.split("/spaces/", 1)[1].split("/", 1)[0] if "/spaces/" in path else None
+    if space_id:
+        try:
+            space_id = str(UUID(space_id))
+        except ValueError:
+            return JSONResponse({"detail": "Invalid space ID"}, status_code=422)
     trace("FENCE before=session")
     async with store.sessions() as session:
         # entity_erasure_barriers is provisioned by Alembic; never run DDL in

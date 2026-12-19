@@ -48,11 +48,12 @@ def _open_space(client: TestClient) -> tuple[str, dict[str, str], str, dict[str,
     return space_id, headers, tenant_id, last
 
 
-def _submit(client: TestClient, space_id: str, headers: dict[str, str], score: dict[str, Any]) -> Any:
+def _submit(client: TestClient, space_id: str, headers: dict[str, str], score: dict[str, Any],
+            status: int = 200) -> Any:
     action = "wait" if score["action"] == "do" else "do"
     response = client.post(f"/v1/spaces/{space_id}/feedback", headers=headers,
                            json={"receipt_id": score["receipt_id"], "correct_action": action})
-    assert response.status_code == 200, response.text
+    assert response.status_code == status, response.text
     return response
 
 
@@ -70,12 +71,12 @@ def test_apply_three_corrections_survives_restart(db_client: TestClient, migrate
 def test_duplicate_correction_is_applied_once(db_client: TestClient, migrated_url: str) -> None:
     space_id, headers, tenant_id, score = _open_space(db_client)
     first = _submit(db_client, space_id, headers, score).json()
-    second = _submit(db_client, space_id, headers, score).json()
-    assert first["event_id"] == second["event_id"]
+    second = _submit(db_client, space_id, headers, score, status=409).json()
+    assert second["detail"] == "Correction already recorded for this receipt"
     with create_engine(migrated_url).connect() as connection:
         rows = connection.execute(select(feedback_events.c.id).where(
             feedback_events.c.tenant_id == tenant_id, feedback_events.c.space_id == space_id)).all()
-    assert len(rows) == 1
+    assert [str(row.id) for row in rows] == [first["event_id"]]
 
 
 def test_correction_on_closed_category_is_held(db_client: TestClient, migrated_url: str) -> None:

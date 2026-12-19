@@ -183,6 +183,9 @@ def test_feedback_router_config_stats_and_explicit_flow(monkeypatch: pytest.Monk
                             json={"enabled": True, "min_feedback_before_update": 1})
         response = client.post(f"/v1/spaces/{space}/feedback", headers=headers,
                                json={"receipt_id": score["receipt_id"], "correct_action": "reject"})
+        duplicate = client.post(f"/v1/spaces/{space}/feedback", headers=headers,
+                                json={"receipt_id": score["receipt_id"], "correct_action": "reject"})
+        assert duplicate.status_code == 409
         stats = client.get(f"/v1/spaces/{space}/feedback/stats", headers=headers)
     assert config.status_code == 200 and response.status_code == 200
     assert response.json()["applied"] is True and stats.json()["total_events"] == 1

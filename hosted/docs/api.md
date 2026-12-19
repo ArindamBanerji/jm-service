@@ -35,7 +35,9 @@ The email supplied to `/register` is not verified. Treat it as an unverified acc
 
 Spaces use `evidence_policy: "reported"` by default. With this policy, omit `signed_evidence` to report that `executed_action` succeeded; the server records `evidence_source: "reported"`, and these final labels count toward the gate and learning. To require signatures, create the space with `evidence_policy: "attested_only"`; an unsigned verify then returns `422`. A supplied signature is always checked, including in reported spaces. `Verification` includes the server-assigned `evidence_source`, and each gate category includes `evidence_basis`, `reported_count`, and `attested_count` for final labels in the current 100-score window.
 
-For an unsigned report, submit `receipt_id`, a new `evidence_id`, an aware `observed_at`, and `executed_action`. The reported action must belong to the space. An existing final label cannot be replaced; retrying identical evidence returns its saved result.
+For an unsigned report, submit `receipt_id`, a new `evidence_id`, an aware `observed_at`, and `executed_action`. The reported action must belong to the space. An exact retry returns HTTP 200 with the saved result and applies learning once. A conflicting final verification returns HTTP 409.
+
+An explicit expert correction at `POST /v1/spaces/{id}/feedback` returns HTTP 200 on acceptance. Repeating a correction for the same receipt and action returns HTTP 409 and leaves the event count unchanged. A subsequent correction to a different valid action creates a new preference event, including when an expert changes back to the originally scored action.
 
 #### Signed evidence
 

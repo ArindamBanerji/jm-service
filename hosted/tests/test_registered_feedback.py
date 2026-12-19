@@ -64,8 +64,8 @@ def test_feedback_stats_increment_once(db_client, registered, open_receipt):
     headers, sid = registered
     path = f"/v1/spaces/{sid}/feedback/stats"
     assert db_client.get(path, headers=headers).json()["total_events"] == 0
-    for _ in range(2):
-        assert correct(db_client, registered, open_receipt).status_code == 200
+    assert correct(db_client, registered, open_receipt).status_code == 200
+    assert correct(db_client, registered, open_receipt).status_code == 409
     stats = db_client.get(path, headers=headers).json()
     assert stats["total_events"] == stats["explicit_count"] == stats["preference_updates_applied"] == 1
 
