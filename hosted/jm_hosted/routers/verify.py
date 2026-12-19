@@ -26,35 +26,14 @@ from jm_hosted.storage.entity_hooks import create_memory_hook
 from jm_hosted.routers.feedback import apply_queued_feedback
 from jm_hosted.regime.integration import record_verification
 from jm_hosted.scoring.graduation import record_gate_transition
-from jm_hosted.score_trace import verify_debug
 
 router = APIRouter()
 
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
 async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:
-    verify_debug("receipt_received", tenant=tenant, space_id=str(space_id), receipt_id=str(payload.receipt_id))
-    try:
-        result = await _verify_impl(space_id, payload, request, tenant)
-    except HTTPException as exc:
-        verify_debug("final_outcome", status=exc.status_code, reason=exc.detail,
-                     receipt_id=str(payload.receipt_id))
-        raise
-    except Exception as exc:
-        verify_debug("final_outcome", status=500, reason=type(exc).__name__,
-                     receipt_id=str(payload.receipt_id))
-        raise
-    verify_debug("final_outcome", status=200, reason="verification_complete",
-                 receipt_id=str(payload.receipt_id), verdict=result.verdict, learned=result.learned)
-    return result
-
-
-async def _verify_impl(space_id: UUID, payload: VerifyIn, request: Request, tenant: str) -> Verification:
     if not valid_machine_id(payload.evidence_id):
-        verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="INVALID",
-                     reason="invalid_machine_id")
         raise HTTPException(422, "Sensitive data is not allowed in evidence identifiers")
-    verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="FORMAT_VALID")
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
         result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
@@ -63,44 +42,19 @@ async def _verify_impl(space_id: UUID, payload: VerifyIn, request: Request, tena
         return result
     with request.app.state.write_lock:
         space = request.app.state.spaces.get((tenant, space_id))
-        verify_debug("receipt_lookup", tenant=tenant, space_id=str(space_id), receipt_id=str(payload.receipt_id),
-                     table="memory.decisions", result="SPACE_FOUND" if space is not None else "SPACE_NOT_FOUND")
         if space is None:
             raise HTTPException(404, "Space not found")
         now = datetime.now(timezone.utc)
         decision = cast(Decision | None, request.app.state.decisions.get(payload.receipt_id))
-        receipt_found = decision is not None and decision.tenant == tenant and decision.space_id == space_id
-        verify_debug("receipt_lookup_result", tenant=tenant, space_id=str(space_id),
-                     receipt_id=str(payload.receipt_id), table="memory.decisions",
-                     result="FOUND" if receipt_found else "NOT_FOUND")
         if decision is None or decision.tenant != tenant or decision.space_id != space_id:
             raise HTTPException(404, "Receipt not found")
-        verify_debug("receipt_data", receipt_id=str(payload.receipt_id), category=decision.category,
-                     action=decision.recommended_action, revision=space.revision)
-        action_valid = payload.executed_action in space.config.actions
-        verify_debug("executed_action_validation", receipt_id=str(payload.receipt_id),
-                     executed_action=payload.executed_action, result="VALID" if action_valid else "INVALID",
-                     in_space_actions=action_valid)
-        if not action_valid:
+        if payload.executed_action not in space.config.actions:
             raise HTTPException(422, "Unknown action")
-        try:
-            evidence, evidence_source = resolve_evidence(request, decision, space.config.oracle_policy,
-                                                         payload, space.evidence_policy)
-        except Exception as exc:
-            verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="INVALID",
-                         error_type=type(exc).__name__)
-            raise
-        verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="VALID",
-                     source=evidence_source, state=evidence.state)
+        evidence, evidence_source = resolve_evidence(request, decision, space.config.oracle_policy,
+                                                     payload, space.evidence_policy)
         if evidence.observed_at != payload.observed_at:
-            verify_debug("observed_at_validation", receipt_id=str(payload.receipt_id), result="INVALID",
-                         reason="trusted_evidence_mismatch")
             raise HTTPException(422, "Observation time does not match trusted evidence")
-        observed_at_valid = decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc)
-        verify_debug("observed_at_validation", receipt_id=str(payload.receipt_id),
-                     observed_at=payload.observed_at, scored_at=decision.scored_at,
-                     result="VALID" if observed_at_valid else "INVALID")
-        if not observed_at_valid:
+        if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
             raise HTTPException(422, "Observation time is invalid")
         digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"} if payload.outcome_quality is not None else {"signed_evidence", "outcome_quality"}),
             "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},
@@ -139,13 +93,8 @@ async def _verify_impl(space_id: UUID, payload: VerifyIn, request: Request, tena
         active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if decision.entity_id is not None else None
         epoch_matches = decision.entity_id is None or (active_epoch is not None and decision.epoch == active_epoch.epoch)
         learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN" and epoch_matches
-        verify_debug("learning_guard", receipt_id=str(payload.receipt_id), gate_status=current_gate.status,
-                     epoch_matches=epoch_matches, verdict=verdict, learned=learned)
         if learned:
             scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
-            verify_debug("scorer_state_before_update", receipt_id=str(payload.receipt_id),
-                         scorer_type=type(scorer).__name__, revision=space.revision,
-                         mu_shape=getattr(getattr(scorer, "mu", None), "shape", None))
             scorer.update(np.asarray(decision.factors, dtype=np.float64),
                           category_index=space.config.categories.index(decision.category),
                           action_index=space.config.actions.index(decision.recommended_action),

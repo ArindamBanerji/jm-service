@@ -7,9 +7,7 @@ import json
 import logging
 import os
 import sys
-from contextlib import asynccontextmanager
 from jm_hosted.score_trace import trace
-from jm_hosted.score_trace import verify_debug
 from time import perf_counter
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -67,21 +65,6 @@ def _score_debug(enabled: bool, started: float, step: str, **fields: object) -> 
         details = " ".join(f"{key}={value!r}" for key, value in sorted(fields.items()))
         _score_log.info("score step=%s elapsed_ms=%.2f%s", step, elapsed_ms,
                         f" {details}" if details else "")
-
-
-@asynccontextmanager
-async def _verify_transaction(store: PostgresStore, tenant: str):
-    """Trace the durable verify transaction without changing its lifecycle."""
-    verify_debug("db_session_opening", tenant=tenant)
-    try:
-        async with store.space_write(tenant) as session:
-            verify_debug("db_session_opened", tenant=tenant, table="spaces")
-            yield session
-    except Exception as exc:
-        verify_debug("transaction_rollback", tenant=tenant, error_type=type(exc).__name__)
-        raise
-    else:
-        verify_debug("transaction_commit", tenant=tenant)
 
 _regime_events = table(
     "regime_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
@@ -608,8 +591,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                  request: Request) -> Verification:
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
-    verify_debug("verify_flow_entry", tenant=tenant, space_id=str(space_id), receipt_id=str(payload.receipt_id))
-    async with _verify_transaction(store, tenant) as session:
+    async with store.space_write(tenant) as session:
         if settings.jm_v3_propagation:
             from jm_hosted.entities.relationships import lock_graph
             await lock_graph(session,tenant)
@@ -620,19 +602,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             raise HTTPException(404, "Space not found")
         now = datetime.now(timezone.utc)
         config = SpaceCreate.model_validate(space["config"])
-        verify_debug("receipt_lookup", tenant=tenant, space_id=str(space_id), receipt_id=str(payload.receipt_id),
-                     table="decisions", where="tenant_id AND space_id AND receipt_id")
         row = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                           decisions.c.space_id == str(space_id),
                                                           decisions.c.receipt_id == str(payload.receipt_id)))).mappings().first()
-        verify_debug("receipt_lookup_result", tenant=tenant, space_id=str(space_id),
-                     receipt_id=str(payload.receipt_id), table="decisions",
-                     row_count=1 if row is not None else 0,
-                     result="FOUND" if row is not None else "NOT_FOUND")
         if row is None:
             raise HTTPException(404, "Receipt not found")
-        verify_debug("receipt_data", receipt_id=str(payload.receipt_id), category=row["category"],
-                     action=row["action"], revision=row["revision"])
         active = await get_active_epoch(session, str(space_id))
         active_epoch_number = int(active["epoch"]) if active is not None else None
         partition_id = row["partition_agent_id"]
@@ -645,26 +619,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             actor = await partitions.actor(session,tenant,str(space_id),getattr(request.state,"key_id",None),
                 partition_id,row["category"],enabled=settings.jm_v3_agents,verify=True)
         decision = _decision(row, tenant)
-        try:
-            evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
-                                                         space["evidence_policy"])
-        except Exception as exc:
-            verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="INVALID",
-                         error_type=type(exc).__name__)
-            raise
-        verify_debug("evidence_validation", receipt_id=str(payload.receipt_id), result="VALID",
-                     source=evidence_source, state=evidence.state)
-        observed_at_valid = evidence.observed_at == payload.observed_at and decision.scored_at <= payload.observed_at <= now
-        verify_debug("observed_at_validation", receipt_id=str(payload.receipt_id),
-                     observed_at=payload.observed_at, scored_at=decision.scored_at,
-                     result="VALID" if observed_at_valid else "INVALID")
-        if not observed_at_valid:
+        evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
+                                                     space["evidence_policy"])
+        if evidence.observed_at != payload.observed_at or not decision.scored_at <= payload.observed_at <= now:
             raise HTTPException(422, "Observation time is invalid")
-        action_valid = payload.executed_action in config.actions
-        verify_debug("executed_action_validation", receipt_id=str(payload.receipt_id),
-                     executed_action=payload.executed_action, result="VALID" if action_valid else "INVALID",
-                     in_space_actions=action_valid)
-        if not action_valid:
+        if payload.executed_action not in config.actions:
             raise HTTPException(422, "Unknown action")
         request_fields = payload.model_dump(mode="json", exclude={"factors", "signed_evidence"})
         if payload.outcome_quality is None:
@@ -737,8 +696,6 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                    and current_gate.status == "OPEN" and epoch_matches)
         if actor:
             learned = learned and agent_gate.status=="OPEN" and agent_gate.verified>=actor["gate_overrides"].get(decision.category,20)
-        verify_debug("learning_guard", receipt_id=str(payload.receipt_id), gate_status=current_gate.status,
-                     epoch_matches=epoch_matches, verdict=verdict, learned=learned)
         revision = partition_row["scorer_revision"] if partition_row else space["revision"]
         if learned:
             if row["tenant_zdr"]:
@@ -755,9 +712,6 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             else:
                 factors = np.asarray(decision.factors, dtype=np.float64)
             scorer = agent_scorer if partition_row else _scorer(space, tenant, _checkpoint_secret(settings, space))
-            verify_debug("scorer_state_before_update", receipt_id=str(payload.receipt_id),
-                         scorer_type=type(scorer).__name__, revision=revision,
-                         mu_shape=getattr(getattr(scorer, "mu", None), "shape", None))
             scorer.update(factors, category_index=config.categories.index(decision.category),
                           action_index=config.actions.index(decision.recommended_action),
                           correct=verdict == "CONFIRM",

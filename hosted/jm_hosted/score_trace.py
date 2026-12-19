@@ -1,5 +1,4 @@
 """Flushed diagnostic markers for Railway request tracing."""
-import json
 import os
 import sys
 from contextlib import contextmanager
@@ -14,15 +13,6 @@ def enabled() -> bool:
 def trace(message: str) -> None:
     if enabled():
         print(message, file=sys.stderr, flush=True)
-
-
-def verify_debug(event: str, **fields: object) -> None:
-    """Emit one structured verify diagnostic when JM_VERIFY_DEBUG is enabled."""
-    if os.getenv("JM_VERIFY_DEBUG", "").strip().lower() not in {"1", "true", "yes", "on"}:
-        return
-    payload = {"event": event, **fields}
-    print(f"[VERIFY-DEBUG] {json.dumps(payload, default=str, sort_keys=True, separators=(',', ':'))}",
-          file=sys.stderr, flush=True)
 
 
 @contextmanager
