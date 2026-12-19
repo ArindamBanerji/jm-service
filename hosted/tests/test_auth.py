@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+from datetime import datetime, timezone
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import insert
 
+from jm_hosted.db.models import rate_windows
 from jm_hosted.middleware.auth import hash_key
 from tests.p3_helpers import tenant, space
 
@@ -57,16 +63,43 @@ def test_verifier_cannot_score(db_client) -> None:
 
 
 def test_http_rate_limit(db_client) -> None:
-    import asyncio
-    from datetime import datetime, timezone
-    from sqlalchemy import insert
-    from jm_hosted.db.models import rate_windows
     tid, headers = tenant(db_client)
-    async def fill() -> None:
-        store = db_client.app.state.store
-        async with store.sessions.begin() as session:
-            await session.execute(insert(rate_windows).values(tenant_id=tid,
-                minute=datetime.now(timezone.utc).replace(second=0, microsecond=0), used=60))
-    asyncio.run(fill())
+    _fill_rate_window(db_client, tid)
     response = db_client.get("/v1/spaces", headers=headers)
     assert response.status_code == 429 and response.headers["Retry-After"] == "60"
+
+
+def _fill_rate_window(client: TestClient, tenant_id: str) -> None:
+    async def fill() -> None:
+        store = cast(Any, client.app).state.store
+        async with store.sessions.begin() as session:
+            await session.execute(insert(rate_windows).values(
+                tenant_id=tenant_id, minute=datetime.now(timezone.utc).replace(second=0, microsecond=0), used=60))
+    asyncio.run(fill())
+
+
+def test_exempt_key_no_rate_limit(db_client) -> None:
+    tenant_id, headers = tenant(db_client)
+    key = headers["Authorization"][7:]
+    db_client.app.state.settings = db_client.app.state.settings.model_copy(
+        update={"jm_rate_limit_exempt_keys": {key[:10]}})
+    _fill_rate_window(db_client, tenant_id)
+    responses = [db_client.get("/v1/spaces", headers=headers) for _ in range(50)]
+    assert all(response.status_code == 200 for response in responses)
+
+
+def test_non_exempt_key_still_limited(db_client) -> None:
+    tenant_id, headers = tenant(db_client)
+    _fill_rate_window(db_client, tenant_id)
+    responses = [db_client.get("/v1/spaces", headers=headers) for _ in range(50)]
+    assert all(response.status_code == 429 for response in responses)
+
+
+def test_exempt_still_authenticates(db_client) -> None:
+    _, headers = tenant(db_client)
+    key = headers["Authorization"][7:]
+    wrong_key = key[:-1] + ("A" if key[-1] != "A" else "B")
+    db_client.app.state.settings = db_client.app.state.settings.model_copy(
+        update={"jm_rate_limit_exempt_keys": {key[:10]}})
+    response = db_client.get("/v1/spaces", headers={"Authorization": "Bearer " + wrong_key})
+    assert response.status_code == 401

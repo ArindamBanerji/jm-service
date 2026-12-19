@@ -5145,3 +5145,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Reviewed the embedded cases, state transitions, rendering, chart series, request bodies and test assertions. Files modified: experiments/je-demo/expert.html, experiments/je-demo/tests/test_expert_demo.py and docs/session_state.md. Files created: none. Migrations: none.
 - Root suite: 809 passed, 1 load test deselected, 0 reruns. The isolated load test then passed all 1,065 internal assertions with a scoring p95 of 386.3 ms over 25 batches.
 - Hosted suite: 880 passed, 5 skipped, 1 failed after 1 rerun. The previously recorded test_erases_only_requested_tenant_and_replays_backup failure compares expected deletion counts with a result that also includes entity_erasure_barriers. This demo commit changes no hosted code.
+
+## RATE-LIMIT · Configurable test-key exemptions
+
+- Date: 2026-12-18. Status: PASS for the requested rate-limit scope.
+- Root suite: 809 passed, 1 deselected, 0 reruns.
+- Hosted suite: 883 passed, 5 skipped, 1 failure after 1 rerun. The failure is the existing `test_erases_only_requested_tenant_and_replays_backup` deletion-count assertion involving `entity_erasure_barriers`, unrelated to authentication or rate limiting and matching the prior session-state failure.
+- Added `JM_RATE_LIMIT_EXEMPT_KEYS` as a comma-separated `Settings` field with whitespace trimming. Authenticated API keys whose first 10 characters match a configured prefix skip only the per-minute limiter; principal resolution, usage, credential, allowlist and erasure checks remain active.
+- Added `test_exempt_key_no_rate_limit`, `test_non_exempt_key_still_limited`, and `test_exempt_still_authenticates`. Focused auth verification passed 12 tests.
+- Decisions: configured entries are normalized to their first 10 characters so documented longer examples remain compatible while no full API key is stored in configuration. No schema or migration changes were needed.
+- Files modified: `hosted/jm_hosted/config.py`, `hosted/jm_hosted/middleware/auth.py`, `hosted/tests/test_auth.py`, and this entry. Files created: none. Migrations: none.
+- Mypy is clean on all three changed Python files; `git diff --check` passed. Re-read the modified settings validator, authentication flow and all auth tests line by line after verification.

@@ -1,8 +1,9 @@
 """Hosted API settings captured once for the application."""
 from functools import cached_property
+from typing import Annotated
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from sqlalchemy.exc import ArgumentError
 from jm_hosted.storage.database_url import normalize_database_url
@@ -33,12 +34,20 @@ class Settings(BaseSettings):
     jm_v3_agents: bool = False
     jm_v3_propagation: bool = False
     jm_v3_act_spaces: set[str] = Field(default_factory=set)
+    jm_rate_limit_exempt_keys: Annotated[set[str], NoDecode] = Field(default_factory=set)
     jm_v3_propagation_fields: dict[str, dict[str, set[str]]] = Field(default_factory=dict)
     dream_enabled: bool = True
     dream_poll_seconds: int = Field(default=15, ge=1, le=60)
     dream_lease_seconds: int = Field(default=45, ge=15, le=300)
     dream_shutdown_grace_seconds: int = Field(default=15, ge=1, le=60)
     dream_worker_slots: int = Field(default=2, ge=1, le=2)
+
+    @field_validator("jm_rate_limit_exempt_keys", mode="before")
+    @classmethod
+    def _parse_rate_limit_exempt_keys(cls, value: object) -> object:
+        if isinstance(value, str):
+            return {item.strip() for item in value.split(",") if item.strip()}
+        return value
 
     @cached_property
     def configuration_errors(self) -> dict[str, str]:

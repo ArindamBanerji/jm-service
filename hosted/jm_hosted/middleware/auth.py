@@ -60,6 +60,10 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
         principal = await resolve_principal(authorization, pepper, store)
     if principal is None:
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+    key_prefix = authorization[7:17]
+    exempt_prefixes = {prefix.strip()[:10] for prefix in request.app.state.settings.jm_rate_limit_exempt_keys
+                       if prefix.strip()}
+    rate_limit_exempt = key_prefix in exempt_prefixes
     now = datetime.now(timezone.utc)
     async with store.sessions() as session:
         with timed("usage_snapshot"):
@@ -90,14 +94,15 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
     request.state.plan = plan
     request.state.account_status = snapshot.account_status
     maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)
-    try:
-        with timed("rate_limit"):
-            admitted = await store.rate_limit(principal.key_id, maximum, now)
-    except InactiveKey:
-        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
-    if not admitted:
-        return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
-                            headers={"Retry-After": "60"})
+    if not rate_limit_exempt:
+        try:
+            with timed("rate_limit"):
+                admitted = await store.rate_limit(principal.key_id, maximum, now)
+        except InactiveKey:
+            return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+        if not admitted:
+            return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
+                                headers={"Retry-After": "60"})
     request.state.tenant_id = principal.tenant_id
     request.state.key_role = principal.role
     request.state.key_id = principal.key_id
