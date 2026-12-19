@@ -25,7 +25,15 @@ Opaque = Annotated[str, Field(strict=True, min_length=1, max_length=64,
 class Reference(Wire):
     reference_id: Opaque
     reference_tags: list[Opaque] = Field(default_factory=list, max_length=5)
+class BrainConfig(Wire):
+    enabled: bool = False
+    k: int = Field(default=10, strict=True, ge=1, le=100)
+    risk_threshold: Unit = 0.5
+    outcome_schema: Literal["quality_v1"] = "quality_v1"
+
+
 class SpaceCreate(Wire):
+    brain: BrainConfig | None = None
     name: Name
     categories: list[Name] = Field(min_length=1, max_length=32)
     actions: list[Name] = Field(min_length=2, max_length=32)
@@ -63,6 +71,10 @@ class SignedEvidence(Wire):
     successful_action: Name | None = None
     signature: str = Field(pattern=r"^[0-9a-f]{128}$", min_length=128, max_length=128)
 class VerifyIn(Wire):
+    outcome_quality: Unit | None = Field(default=None, description=(
+        "Measured quality from the tenant's oracle, from 0 to 1 (higher is better). "
+        "Include the numeric outcome_quality and outcome_schema='quality_v1' in signed evidence claims."
+    ))
     receipt_id: UUID
     evidence_id: Name
     observed_at: AwareDatetime

@@ -15,6 +15,7 @@ from jm_hosted.billing.tiers import enforce_space_limit
 from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_table
 from jm_hosted.models import Space, SpaceCreate, SpacePage, Wire
 from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.scoring.evidence import require_quality_producer
 from jm_hosted.scoring.checkpoint import capture, mac
 from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.transfer import (TransferPackage, TransferPolicy,
@@ -35,6 +36,8 @@ class TransferApplyIn(TransferValidateIn):
 async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:
     if request.app.state.store is not None:
         require_role(request, {"owner"})
+    if payload.brain and payload.brain.enabled:
+        require_quality_producer(tenant, payload.oracle_policy)
     if any(not v.strip() for v in [payload.name, payload.oracle_policy, *payload.categories, *payload.actions, *payload.factors]):
         raise HTTPException(422, "Blank names are not allowed")
     if not valid_machine_id(payload.oracle_policy):

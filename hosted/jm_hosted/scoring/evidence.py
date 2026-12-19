@@ -86,12 +86,27 @@ def _public_key(tenant: str, policy: str, key_id: str) -> Ed25519PublicKey:
         raise HTTPException(503, "Evidence verification key invalid") from None
 
 
+def require_quality_producer(tenant: str, policy: str) -> None:
+    """An enabled space needs a provisioned measurement signer for its oracle policy."""
+    try:
+        keys = _registry(os.environ.get("JM_EVIDENCE_PUBLIC_KEYS", "{}"))[tenant][policy]
+        if isinstance(keys, dict) and keys:
+            for encoded in keys.values():
+                _decode_key(encoded)
+            return
+    except (KeyError, TypeError, ValueError):
+        pass
+    raise HTTPException(422, "Configure a trusted measurement source for this oracle policy")
+
+
 def resolve_evidence(request: Request, decision: Decision, policy: str,
                      payload: VerifyIn, evidence_policy: EvidencePolicy) -> tuple[TrustedEvidence, EvidenceSource]:
     if payload.observed_at > datetime.now(timezone.utc) + timedelta(hours=24):
         raise HTTPException(422, "Observation time is invalid")
     envelope = payload.signed_evidence
     if envelope is None:
+        if payload.outcome_quality is not None:
+            raise HTTPException(422, "Measured quality requires signed evidence")
         if evidence_policy == "attested_only":
             raise HTTPException(422, "Signed evidence required")
         environment = request.app.state.settings.jm_env
@@ -114,7 +129,7 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
         observed_at = payload.observed_at.astimezone(timezone.utc)
     except OverflowError:
         raise HTTPException(422, "Observation time is invalid") from None
-    claims = {
+    claims: dict[str, object] = {
         "protocol": "jm-evidence-v1",
         "key_id": envelope.key_id,
         "tenant_id": decision.tenant,
@@ -128,6 +143,8 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
         "state": envelope.state,
         "successful_action": envelope.successful_action,
     }
+    if payload.outcome_quality is not None:
+        claims.update(outcome_schema="quality_v1", outcome_quality=payload.outcome_quality)
     message = json.dumps(claims, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")
     key = _public_key(decision.tenant, policy, envelope.key_id)
     try:

@@ -134,13 +134,15 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         previous_events = list(request.app.state.entity_timeline.get(timeline_key, [])) if timeline_key else None
         previous_usage = request.app.state.usage_counts.get(tenant)
         try:
+            brain_epoch = request.app.state.entity_epochs.active(tenant, space_id) if space.config.brain and space.config.brain.enabled else None
             request.app.state.decisions[receipt_id] = Decision(tenant=tenant, space_id=space_id, receipt_id=receipt_id,
                 reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),
                 category=payload.category, factors=tuple(float(x) for x in factors),
                 recommended_action=result.action, cold_action=cold, confidence=result.confidence,
                 entity_id=payload.entity_id,
                 snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
-                agent_id=payload.agent_id,
+                agent_id=payload.agent_id, tenant_zdr=tenant in request.app.state.zdr_tenants,
+                brain_epoch=brain_epoch.epoch if brain_epoch else 0,
                 epoch=active_epoch.epoch if active_epoch is not None else 0)
             request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
                 "cold_action": cold, "reference": payload.reference.model_dump()}

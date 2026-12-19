@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from jm_hosted.config import Settings
+from jm_hosted.brain import JMBrain
 from jm_hosted.conservation import budget, partitions, integration
 from jm_hosted.conservation.schema import policy as conservation_policy
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
@@ -625,6 +626,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if payload.executed_action not in config.actions:
             raise HTTPException(422, "Unknown action")
         request_fields = payload.model_dump(mode="json", exclude={"factors", "signed_evidence"})
+        if payload.outcome_quality is None:
+            request_fields.pop("outcome_quality", None)  # Preserve the digest of pre-036 evidence.
         if payload.factors is not None:
             try:
                 supplied = ScoreIn(reference=Reference(reference_id=row["reference_id"],
@@ -743,6 +746,14 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             evidence_source=evidence_source,
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json"), epoch=int(row["epoch"] or 0)))
+        if (config.brain and config.brain.enabled and verdict != "NO_LABEL" and epoch_matches
+                and evidence_source == "attested" and payload.outcome_quality is not None
+                and not row["tenant_zdr"] and not getattr(request.state, "zdr", False)
+                and (partition_id is None or actor is not None)):
+            brain = JMBrain(config.brain.k, session=session, epoch=active_epoch_number or 0, partition=partition_id)
+            await brain.on_decision_verified(tenant_id=tenant, space_id=str(space_id), receipt_id=str(payload.receipt_id),
+                factors=dict(zip(config.factors, decision.factors, strict=True)), executed_action=payload.executed_action,
+                outcome_quality=payload.outcome_quality, category=decision.category, epoch=decision.epoch, partition=partition_id)
         if verdict != "NO_LABEL":
             regime_events_detected = record_verification(request, tenant, space_id, decision, verdict,
                                                          payload.executed_action)

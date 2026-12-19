@@ -75,7 +75,7 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
                     tenant_id=principal.tenant_id, key_id=principal.key_id).limit(1))).mappings().first()
             if binding:
                 # Bound keys may only use endpoints that enforce the registry field/category grants.
-                path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|agents/([^/]+)/(?:gate|importance))", route_path)
+                path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|predict|warn|brain|agents/([^/]+)/(?:gate|importance))", route_path)
                 if (not binding["active"] or not request.app.state.settings.jm_v3_agents
                         or path is None or path[1] != binding["space_id"]
                         or (path[3] is not None and path[3] != binding["agent_id"])):

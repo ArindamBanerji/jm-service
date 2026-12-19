@@ -14,6 +14,7 @@ from jm_hosted._typing import Request
 
 from jm_hosted.scoring.transfer import memory_gate_decisions
 from jm_hosted.auth import tenant_id, require_role
+from jm_hosted.brain import JMBrain
 from jm_hosted.models import Verification, VerifyIn
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import category_gate
@@ -55,7 +56,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             raise HTTPException(422, "Observation time does not match trusted evidence")
         if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
             raise HTTPException(422, "Observation time is invalid")
-        digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"}),
+        digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"} if payload.outcome_quality is not None else {"signed_evidence", "outcome_quality"}),
             "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},
             "evidence_source": evidence_source, "evidence": {
             "tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
@@ -108,6 +109,17 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
+        if (space.config.brain and space.config.brain.enabled and verdict != "NO_LABEL"
+                and payload.outcome_quality is not None and evidence_source == "attested"
+                and not decision.tenant_zdr and tenant not in request.app.state.zdr_tenants
+                and decision.agent_id is None and epoch_matches):
+            active = request.app.state.entity_epochs.active(tenant, space_id)
+            brain = JMBrain(space.config.brain.k, memory=request.app.state.brain_records,
+                            epoch=active.epoch if active else 0)
+            await brain.on_decision_verified(tenant_id=tenant, space_id=str(space_id),
+                receipt_id=str(payload.receipt_id), factors=dict(zip(space.config.factors, decision.factors, strict=True)),
+                executed_action=payload.executed_action, outcome_quality=payload.outcome_quality,
+                category=decision.category, epoch=decision.brain_epoch, partition=None)
         if verdict != "NO_LABEL" and decision.entity_id is not None:
             create_memory_hook(request, tenant_id=tenant, space_id=space_id, entity_id=decision.entity_id,
                                epoch=decision.epoch, hook_type="final_observation", receipt_id=payload.receipt_id,

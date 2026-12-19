@@ -162,6 +162,7 @@ def erase_memory(request: Request, tenant: str, entity_id: UUID) -> bool:
                 events[:] = [event for event in events if event["event_data"].get("receipt_id") not in removed_ids]
         for rid in receipt_ids:
             request.app.state.decisions.pop(rid, None)
+            request.app.state.brain_records.pop((tenant, str(space_id), str(rid)), None)
             request.app.state.finals.pop(rid, None)
             for key2 in list(request.app.state.observations):
                 if key2[0] == rid: request.app.state.observations.pop(key2, None)
