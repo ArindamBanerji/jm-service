@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from pydantic import Field
 from sqlalchemy import Boolean, Float, Integer, String, case, column, func, insert, select, table, update
@@ -129,13 +129,13 @@ async def _gate_status(request: Request, context: ReceiptContext) -> str:
     return next((item.status for item in view.categories if item.category == context.category), "CLOSED")
 
 
-async def _db_config(request: Request, tenant: str, space_id: UUID) -> FeedbackConfig:
+async def _db_config(request: Request, tenant: str, space_id: UUID) -> FeedbackConfig | None:
     async with request.app.state.store.sessions() as session:
         result = (await session.execute(select(feedback_config).where(
             feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)))).mappings().first()
     config = (FeedbackConfig.model_validate({key: result[key] for key in (
         "implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled")})
-              if result is not None else FeedbackConfig())
+              if result is not None else None)
     return config
 
 
@@ -166,11 +166,11 @@ async def _save_db_config(request: Request, tenant: str, space_id: UUID,
 
 
 async def _persist_db_event(request: Request, tenant: str, space_id: UUID, context: ReceiptContext,
-                            event_id: UUID, result: dict[str, Any]) -> None:
-    event = request.app.state.feedback_engine.event(tenant, space_id, event_id)
-    if event is None:
-        return
-    async with request.app.state.store.sessions.begin() as session:
+                            event: FeedbackEvent, result: dict[str, Any]) -> None:
+    event_id = event.event_id
+    async with request.app.state.store.space_write(tenant) as session:
+        await session.execute(select(spaces.c.id).where(
+            spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).with_for_update())
         existing = (await session.execute(select(feedback_events.c.id, feedback_events.c.applied).where(
             feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
             feedback_events.c.receipt_id == str(context.receipt_id),
@@ -190,19 +190,24 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
 
 
 async def _process(request: Request, tenant: str, space_id: UUID, context: ReceiptContext,
-                   operation: Any) -> dict[str, Any]:
+                   operation: Any, *, explicit: bool) -> dict[str, Any]:
     engine = _engine(request)
-    config = engine.config(tenant, space_id)
-    if request.app.state.store is not None:
-        config = await _db_config(request, tenant, space_id)
-        engine.set_config(tenant, space_id, config)
     gate = await _gate_status(request, context)
+    if request.app.state.store is not None:
+        # Stage only this receipt. Durable learning restores and commits the checkpoint under lock.
+        engine = FeedbackEngine()
+        config = await _db_config(request, tenant, space_id)
+        if config is None and explicit and gate != "OPEN":
+            raise HTTPException(409, "Explicit feedback requires an OPEN category gate")
+        if config is None:
+            config = FeedbackConfig(enabled=explicit, min_feedback_before_update=1)
+        engine.set_config(tenant, space_id, config)
     if request.app.state.store is None:
         scorer = request.app.state.scorers.get((tenant, space_id))
         if scorer is not None:
             engine.register_scorer(tenant, space_id, scorer)
     try:
-        result = operation(gate)
+        result = operation(engine, gate)
     except FeedbackDisabledError as exc:
         raise HTTPException(403, str(exc)) from exc
     except LookupError as exc:
@@ -210,9 +215,14 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     if request.app.state.store is not None:
-        await _persist_db_event(request, tenant, space_id, context, result["event_id"], result)
-        if await apply_queued_feedback(request, tenant, space_id):
-            result["applied"] = True
+        event = engine.event(tenant, space_id, result["event_id"])
+        assert event is not None
+        await _persist_db_event(request, tenant, space_id, context, event, result)
+        await apply_queued_feedback(request, tenant, space_id)
+        async with request.app.state.store.sessions() as session:
+            result["applied"] = bool(await session.scalar(select(feedback_events.c.applied).where(
+                feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
+                feedback_events.c.id == str(result["event_id"]))))
     return cast(dict[str, Any], result)
 
 
@@ -222,9 +232,9 @@ async def submit_feedback(space_id: UUID, payload: ExplicitFeedbackIn, request: 
     require_role(request, {"owner", "verifier"})
     context = await _context(request, tenant, space_id, payload.receipt_id)
     return await _process(request, tenant, space_id, context,
-                          lambda gate: _engine(request).process_explicit_correction(
+                          lambda engine, gate: engine.process_explicit_correction(
                               payload.receipt_id, payload.correct_action, receipt=context,
-                              tenant_id=tenant, space_id=space_id, gate_status=gate))
+                              tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=True)
 
 
 @router.post("/spaces/{space_id}/feedback/implicit")
@@ -233,9 +243,9 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
     require_role(request, {"owner", "verifier"})
     context = await _context(request, tenant, space_id, payload.receipt_id)
     return await _process(request, tenant, space_id, context,
-                          lambda gate: _engine(request).process_implicit_signal(
+                          lambda engine, gate: engine.process_implicit_signal(
                               payload.receipt_id, payload.signal_type, chosen_action=payload.chosen_action,
-                              receipt=context, tenant_id=tenant, space_id=space_id, gate_status=gate))
+                              receipt=context, tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=False)
 
 
 @router.get("/spaces/{space_id}/feedback/stats", response_model=FeedbackStats)
@@ -254,6 +264,25 @@ async def feedback_stats(space_id: UUID, request: Request,
         ).where(events.tenant_id == tenant, events.space_id == str(space_id)))).one()
     return FeedbackStats(total_events=total, explicit_count=explicit, implicit_count=total - explicit,
                          preference_updates_applied=applied, last_feedback_at=last)
+
+
+@router.get("/spaces/{space_id}/feedback/history")
+async def feedback_history(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
+                           limit: int = Query(50, ge=1, le=100)) -> dict[str, Any]:
+    require_role(request, {"owner", "verifier"})
+    store = request.app.state.store
+    if store is None:
+        _space_config(request, tenant, space_id)
+        return {"items": _engine(request).history(tenant, space_id, limit)}
+    if await store.space(tenant, str(space_id)) is None:
+        raise HTTPException(404, "Space not found")
+    c = feedback_events.c
+    async with store.sessions() as session:
+        rows = (await session.execute(select(c.id.label("event_id"), c.receipt_id, c.feedback_type,
+            c.preferred_action, c.rejected_action, c.created_at, c.applied).where(
+            c.tenant_id == tenant, c.space_id == str(space_id)).order_by(
+            c.created_at.desc(), c.id.desc()).limit(limit))).mappings()
+        return {"items": [dict(row) for row in rows]}
 
 
 @router.put("/spaces/{space_id}/feedback/config", response_model=FeedbackConfig)
@@ -306,7 +335,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
             feedback_config.c.tenant_id == tenant, feedback_config.c.space_id == str(space_id)))).mappings().first()
         feedback_settings = FeedbackConfig.model_validate({key: feedback_row[key] for key in (
             "implicit_weight", "explicit_weight", "min_feedback_before_update", "enabled")}) \
-            if feedback_row is not None else FeedbackConfig()
+            if feedback_row is not None else FeedbackConfig(enabled=True, min_feedback_before_update=1)
         if not feedback_settings.enabled:
             return 0
         rows = list((await session.execute(select(feedback_events).where(
@@ -315,6 +344,8 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
                 feedback_events.c.created_at, feedback_events.c.id).with_for_update())).mappings())
         decoded: list[tuple[Any, dict[str, Any], Any]] = []
         for row in rows:
+            if feedback_row is None and row["feedback_type"] != "explicit_correction":
+                continue
             try:
                 context = open_sealed(row["context"], tenant, f"feedback.context:{row['id']}")
                 disposition = context.get("dashboard_disposition")
@@ -332,6 +363,8 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
         counts: dict[str, int] = {}
         for _, context, _ in decoded:
             counts[str(context.get("category", ""))] = counts.get(str(context.get("category", "")), 0) + 1
+        if not decoded:
+            return 0
         scorer = flows._scorer(space_row, tenant, flows._checkpoint_secret(settings, space_row))
         revision = int(space_row["revision"])
         for row, context, decision in decoded:

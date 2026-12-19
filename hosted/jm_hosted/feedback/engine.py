@@ -128,7 +128,7 @@ class FeedbackEngine:
         for stored in sorted(events, key=lambda item: item.event.created_at or datetime.min.replace(tzinfo=timezone.utc)):
             if stored.applied:
                 continue
-            if self._apply(stored, config):
+            if self._apply(stored, self._scorers.get(key)):
                 stored.applied = True
                 applied += 1
         return applied
@@ -152,13 +152,17 @@ class FeedbackEngine:
     def pending_events(self, tenant_id: str, space_id: UUID) -> list[FeedbackEvent]:
         return [stored.event for stored in self._events.get((tenant_id, space_id), []) if not stored.applied]
 
+    def history(self, tenant_id: str, space_id: UUID, limit: int) -> list[dict[str, Any]]:
+        fields = {"event_id", "receipt_id", "feedback_type", "preferred_action", "rejected_action", "created_at"}
+        return [{**item.event.model_dump(include=fields), "applied": item.applied}
+                for item in reversed(self._events.get((tenant_id, space_id), [])[-limit:])]
+
     def apply_persisted_event(self, event: FeedbackEvent, context: ReceiptContext, scorer: Any,
                               *, config: FeedbackConfig | None = None) -> bool:
         """Apply one durable event through the same bounded preference update."""
-        self.register_scorer(context.tenant_id, context.space_id, scorer)
         stored = _StoredEvent(event=event, tenant_id=context.tenant_id,
                               space_id=context.space_id, context=context)
-        return self._apply(stored, config or self.config(context.tenant_id, context.space_id))
+        return self._apply(stored, scorer)
 
     def _record(self, context: ReceiptContext, feedback_type: FeedbackType, preferred: str,
                 rejected: str | None, weight: float, gate_status: str) -> dict[str, Any]:
@@ -184,10 +188,9 @@ class FeedbackEngine:
         return {"event_id": event.event_id, "applied": applied or stored.applied,
                 "gate_status": gate_status, "feedback_type": feedback_type}
 
-    def _apply(self, stored: _StoredEvent, config: FeedbackConfig) -> bool:
+    def _apply(self, stored: _StoredEvent, scorer: Any) -> bool:
         if stored.event.rejected_action is None:
             return False
-        scorer = self._scorers.get((stored.tenant_id, stored.space_id))
         if scorer is None:
             return False
         weight = float(stored.event.weight)
