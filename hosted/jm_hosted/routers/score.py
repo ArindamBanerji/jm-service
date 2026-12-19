@@ -6,6 +6,7 @@ import logging
 import os
 import sys
 from jm_hosted.score_trace import trace
+from jm_hosted.score_trace import verify_debug
 import numpy as np
 from datetime import datetime, timezone
 from time import perf_counter
@@ -51,6 +52,8 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str 
         try:
             trace("BEFORE_FLOWS_SCORE")
             result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+            verify_debug("score_receipt_stored", receipt_id=str(result.receipt_id), table="decisions",
+                         tenant=tenant, space_id=str(space_id), commit="confirmed")
             if debug:
                 _score_log.info("score step=router_response elapsed_ms=%.2f status=201 replay=%r",
                                 (perf_counter() - started) * 1000, getattr(request.state, "replay", False))
