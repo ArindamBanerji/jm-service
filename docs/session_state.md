@@ -5165,3 +5165,10 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Existing regression `test_registered_owner_key_can_score` exercises the registered key through owner-only space creation, and the focused pre-check/final verification passed `52 passed, 837 deselected`.
 - Verification: mypy passed for `jm_hosted/routers/register.py`, `jm_hosted/routers/feedback.py`, and `jm_hosted/middleware/auth.py`; `git diff --check` passed.
 - Files modified: this entry only. Files created: none. Migrations: none. Decision: preserve the current owner role and feedback/verify authorization boundaries; investigate deployment/runtime drift if Railway still returns 403.
+
+## JEPA-P3 — Baseline stopped before implementation
+
+- 2026-12-19. Hosted verify, score and tenant purge returned 32 passed, 2 skipped and 1 failure after 1 rerun. Root combined route parity passed all 8 tests.
+- Both attempts at `test_erases_only_requested_tenant_and_replays_backup` reached the same assertion at `hosted/tests/test_tenant_purge.py:181`. Purge logged zero deletions for `entity_erasure_barriers`. The expected counts come from SQLAlchemy metadata and omit this migration-managed table. This reproduces the failure recorded before P3.
+- The GAE 0.11.1 release wheel imported the scorer, shadow evaluator and safety contract directly. SHA-256 `776ddbb9892f2fa058a5f6755459b8e6ded9b56a81ec6c760fd77678545740f4`. Hosted project metadata declares JM 3.3.0 and pins GAE 0.8.0. Active environment metadata reports jm-hosted 0.1.0, GAE 0.11.1, NumPy 1.26.4 and Alembic 1.17.2. Migration head is `035_entity_erasure_barriers`.
+- Section 2 requires stopping on a repeated baseline failure. Only this session entry changed. Brain ingestion, migration, endpoints and exit verification are pending. No outcome producer was enabled or measured. The proposed quality unit is a scalar from 0 to 1, with higher values indicating better outcomes.
