@@ -1,57 +1,2481 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
-<title>Three Layers, One Brain · JM Enterprise Brain</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Three Layers, One Brain — JM Enterprise Brain Demo</title>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{color-scheme:light;--bg:#f7f8fc;--panel:#fff;--ink:#172033;--muted:#647087;--line:#dfe4ef;--indigo:#4f46e5;--indigo-soft:#eef2ff;--teal:#0d9488;--teal-soft:#ccfbf1;--red:#dc2626;--red-soft:#fee2e2;--green:#15803d;--green-soft:#dcfce7;--shadow:0 16px 50px rgb(23 32 51/8%)}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1420;--panel:#171e2d;--ink:#eef2ff;--muted:#aab4c7;--line:#303b52;--indigo:#818cf8;--indigo-soft:#24254d;--teal:#2dd4bf;--teal-soft:#103b3a;--red:#f87171;--red-soft:#4b2025;--green:#4ade80;--green-soft:#143b28;--shadow:0 16px 50px rgb(0 0 0/28%)}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}button,input{font:inherit}button{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;padding:9px 14px;font-weight:750}button:hover:not(:disabled),button:focus-visible{border-color:var(--indigo);outline:3px solid color-mix(in srgb,var(--indigo) 22%,transparent)}button.primary{border-color:var(--indigo);background:var(--indigo);color:#fff}button:disabled{cursor:not-allowed;opacity:.45}
-.shell{width:min(1220px,calc(100% - 32px));margin:auto;padding:28px 0 42px}header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:24px}.eyebrow{color:var(--indigo);font-size:12px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;margin:0 0 7px}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(2rem,5vw,3.7rem);letter-spacing:-.055em;line-height:1;margin-bottom:10px}h2{font-size:1.35rem}.subtitle{color:var(--muted);max-width:690px;margin:0}.header-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.api-key{width:230px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);padding:9px 11px;font-size:12px}
-.tabs{display:flex;gap:8px;overflow:auto;padding:6px;margin-bottom:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.tab{min-width:max-content;border:0;background:transparent}.tab.active{background:var(--indigo-soft);color:var(--indigo)}.badge{border-radius:999px;padding:2px 7px;color:#fff;background:var(--indigo);font-size:11px;margin-right:6px}.tab:nth-child(2) .badge{background:var(--teal)}.tab:nth-child(3) .badge{background:#b45309}.tab:nth-child(4) .badge{background:#475569}
-.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);padding:22px}.tab-panel{display:none}.tab-panel.active{display:block}.layer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:18px}.layer-head p{color:var(--muted);margin-bottom:0}.gate{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:800}.dot{width:11px;height:11px;border-radius:50%;display:inline-block;background:var(--red);box-shadow:0 0 0 4px var(--red-soft)}.dot.open{background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
-.workspace{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(260px,1.15fr) minmax(240px,.85fr);gap:16px}.case-card,.recommend-card{padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.case-id{color:var(--indigo);font-weight:850;letter-spacing:.04em}.narrative{min-height:74px;color:var(--muted);margin:14px 0}.factor-list{display:grid;gap:7px}.factor{display:grid;grid-template-columns:110px 1fr 35px;gap:7px;align-items:center;color:var(--muted);font-size:12px}.factor-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden}.factor-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--indigo),var(--teal))}.radar-wrap{min-height:275px;display:grid;place-items:center}.radar-wrap canvas{max-width:100%}.recommendation{min-height:112px;display:grid;place-items:center;text-align:center;border:1px dashed var(--line);border-radius:12px;margin:14px 0}.recommendation strong{display:block;color:var(--indigo);font-size:1.35rem;text-transform:capitalize}.confidence{color:var(--muted);font-size:13px}.action-row{display:flex;gap:8px;flex-wrap:wrap}.case-progress{color:var(--muted);font-size:13px}.notice{padding:12px 14px;border-radius:12px;background:var(--teal-soft);color:var(--teal);font-weight:700;margin:14px 0}.error{margin-bottom:14px;padding:12px 14px;border-radius:12px;color:var(--red);background:var(--red-soft)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.stat span,.stat small{color:var(--muted);display:block}.stat b{display:block;margin-top:3px;font-size:1.12rem}.chart-panel{margin-top:16px}.chart-panel canvas{width:100%;max-height:280px}.proof-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.correct{color:var(--green)}.diagram{display:grid;gap:10px}.diagram-step{padding:16px;border-left:4px solid var(--indigo);background:var(--indigo-soft);border-radius:8px}.diagram-step:nth-child(2){border-left-color:var(--teal);background:var(--teal-soft)}.diagram-step:nth-child(3){border-left-color:#b45309;background:#fef3c7}footer{display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:13px;margin-top:22px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:900px){header{align-items:flex-start;flex-direction:column}.workspace,.proof-grid{grid-template-columns:1fr 1fr}.recommend-card{grid-column:span 2}}@media(max-width:560px){.shell{width:min(100% - 20px,1220px);padding-top:16px}.workspace,.proof-grid{grid-template-columns:1fr}.recommend-card{grid-column:auto}.stats{grid-template-columns:1fr 1fr}.factor{grid-template-columns:95px 1fr 32px}footer{flex-direction:column}h1{font-size:2.25rem}}
-</style></head><body><main class="shell">
-<header><div><p class="eyebrow">Judgment Memory · Enterprise Brain</p><h1>Three Layers, One Brain</h1><p class="subtitle">Watch institutional knowledge accumulate, expert corrections become reusable signals, and a new domain start with inherited judgment.</p></div><div class="header-tools"><label class="sr-only" for="api-key">JM API key</label><input id="api-key" class="api-key" value="jm_sk_w85lvgx_7Gn9I-hKXfrz64ma9Ts2Ff5cFrr3rHUoANs" aria-label="JM API key"><button id="reset-demo" type="button">Reset demo</button></div></header>
-<div id="error-message" class="error" role="alert" hidden></div><nav class="tabs" aria-label="Demo layers"><button class="tab active" data-tab="layer1" type="button"><span class="badge">1</span>Layer 1: Institutional Knowledge</button><button class="tab" data-tab="layer2" type="button"><span class="badge">2</span>Layer 2: Expert Feedback</button><button class="tab" data-tab="layer3" type="button"><span class="badge">3</span>Layer 3: Cross-Domain Transfer</button><button class="tab" data-tab="proof" type="button"><span class="badge">Proof</span>The Proof</button></nav>
-<section id="layer1" class="tab-panel active"><div class="panel"><div class="layer-head"><div><p class="eyebrow">Layer 1</p><h2>Institutional Knowledge</h2><p id="layer1-persona">Linda Marsh — Commercial Underwriter, 23 Years</p></div><div class="gate" id="layer1-gate"><i class="dot"></i><span>CLOSED (0/50 verified)</span></div></div><div class="workspace"><article class="case-card" id="layer1-case"></article><article class="radar-wrap"><canvas id="radar-layer1" aria-label="Layer 1 factor radar chart"></canvas></article><article class="recommend-card" id="layer1-recommend"></article></div><div class="stats" id="layer1-stats"></div><div class="panel chart-panel"><h3>Running accuracy</h3><canvas id="chart-layer1" aria-label="Layer 1 running accuracy chart"></canvas></div></div></section>
-<section id="layer2" class="tab-panel"><div class="panel"><div class="layer-head"><div><p class="eyebrow">Layer 2</p><h2>Expert Feedback</h2><p id="layer2-persona"></p></div><div class="gate" id="layer2-gate"><i class="dot"></i><span>CLOSED (0/50 verified)</span></div></div><div id="layer2-inheritance" class="notice">Inherited expertise: 0 decisions</div><div class="workspace"><article class="case-card" id="layer2-case"></article><article class="radar-wrap"><canvas id="radar-layer2" aria-label="Layer 2 factor radar chart"></canvas></article><article class="recommend-card" id="layer2-recommend"></article></div><div class="stats" id="layer2-stats"></div><div class="panel chart-panel"><h3>Running accuracy</h3><canvas id="chart-layer2" aria-label="Layer 2 running accuracy chart"></canvas></div></div></section>
-<section id="layer3" class="tab-panel"><div class="panel"><div class="layer-head"><div><p class="eyebrow">Layer 3</p><h2>Cross-Domain Transfer</h2><p>Kenji Tanaka — Supply Chain Director</p></div><div class="gate" id="layer3-gate"><i class="dot"></i><span>CLOSED (0/50 verified)</span></div></div><div id="layer3-transfer" class="notice">Pattern origin: clinical triage · awaiting inherited signal</div><div class="workspace"><article class="case-card" id="layer3-case"></article><article class="radar-wrap"><canvas id="radar-layer3" aria-label="Layer 3 factor radar chart"></canvas></article><article class="recommend-card" id="layer3-recommend"></article></div><div class="stats" id="layer3-stats"></div><div class="panel chart-panel"><h3>Running accuracy</h3><canvas id="chart-layer3" aria-label="Layer 3 running accuracy chart"></canvas></div></div></section>
-<section id="proof" class="tab-panel"><div class="panel"><div class="layer-head"><div><p class="eyebrow">The Proof</p><h2>Expertise compounds across the firm</h2><p>Every verified outcome becomes part of the next decision.</p></div><div class="gate"><i class="dot open"></i><span id="proof-status">In progress</span></div></div><div class="proof-grid"><div class="panel"><h3>Compound accuracy curve</h3><canvas id="chart-proof" aria-label="Compound accuracy by domain"></canvas></div><div class="panel"><h3>New hire moment</h3><table><thead><tr><th>Without JM</th><th>With JM (day 1)</th></tr></thead><tbody><tr><td>~33% (guess)</td><td class="correct">~76% (inherited)</td></tr><tr><td>Reads a playbook</td><td class="correct">Uses verified judgment</td></tr></tbody></table><h3>Three layers</h3><div class="diagram"><div class="diagram-step"><strong>1 · Institutional knowledge</strong><br>Capture outcomes from experienced operators.</div><div class="diagram-step"><strong>2 · Expert feedback</strong><br>Corrections sharpen the pattern.</div><div class="diagram-step"><strong>3 · Cross-domain transfer</strong><br>New teams begin with bounded prior knowledge.</div></div></div></div></div></section>
-<footer><span>JM API · live verification demo</span><span>Space: <strong id="space-status">Connecting…</strong></span></footer></main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+:root {
+  color-scheme: light;
+  --page: #f6f7fb;
+  --paper: #fff;
+  --ink: #192236;
+  --muted: #526078;
+  --line: #dce1eb;
+  --wash: #f2f4f9;
+  --primary: #4f46e5;
+  --accent: #4338ca;
+  --teal: #0d9488;
+  --insurance: #dc2626;
+  --clinical: #2563eb;
+  --procurement: #16a34a;
+  --soft: #eeedff;
+  --success: #126939;
+  --success-bg: #e5f7eb;
+  --shadow: 0 2px 6px rgb(20 30 65 / 5%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0f1420;
+    --paper: #192131;
+    --ink: #edf1f8;
+    --muted: #b0bed1;
+    --line: #374157;
+    --wash: #222c3e;
+    --accent: #b7b2ff;
+    --soft: #312e50;
+    --success: #a1e4b7;
+    --success-bg: #1e3c30;
+    --shadow: 0 2px 6px rgb(0 0 0 / 18%);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { width: min(1184px, calc(100% - 32px)); margin-inline: auto; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h1 { font-size: clamp(2.3rem, 5.5vw, 4.6rem); line-height: 1.05; letter-spacing: -.065em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.045em; }
+h3 { font-size: 1.1rem; letter-spacing: -.025em; }
+button, input, select { font: inherit; }
+button, select {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 14px;
+}
+button { cursor: pointer; font-weight: 620; }
+button:hover:enabled, select:hover:enabled { border-color: var(--accent); }
+button:disabled, select:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.primary { background: var(--primary); color: white; border-color: var(--primary); }
+.muted, .persona, dt { color: var(--muted); }
+.mono, .case-id, .value, .gate, .case-count, .meter-caption, .brand {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.mast { border-bottom: 1px solid var(--line); background: var(--paper); }
+.mast .wrap, .brand, .topline, .headrow, .case-tools, .metric-strip,
+.gate, .controls, .section-title, .legend, .footer-row {
+  display: flex; align-items: center; gap: 12px;
+}
+.mast .wrap { justify-content: space-between; min-height: 52px; gap: 8px; }
+.brand { font-size: .76rem; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; }
+.mark { display: inline-flex; align-items: end; gap: 3px; height: 22px; }
+.mark i { width: 5px; background: var(--primary); border-radius: 2px 2px 0 0; }
+.mark i:nth-child(1) { height: 11px; }
+.mark i:nth-child(2) { height: 16px; }
+.mark i:nth-child(3) { height: 22px; }
+details.connection { position: relative; font-size: .84rem; }
+summary { cursor: pointer; }
+.connection-box {
+  position: absolute; z-index: 3; inset: calc(100% + 12px) 0 auto auto;
+  width: min(330px, calc(100vw - 32px)); padding: 16px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: var(--shadow); overflow-wrap: anywhere;
+}
+.connection-box label { display: block; margin: 10px 0 4px; }
+.connection-box input {
+  width: 100%; padding: 8px; background: var(--wash); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 4px;
+}
+.intro { padding: 36px 0 24px; }
+.intro p { margin-top: 8px; color: var(--muted); }
+.tabs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px; padding: 5px; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.tab { border-color: transparent; background: transparent; }
+.tab[aria-selected="true"] { background: var(--primary); color: white; }
+main { padding-bottom: 48px; }
+.headrow, .topline, .section-title, .footer-row { justify-content: space-between; flex-wrap: wrap; }
+.headrow { margin: 28px 0 18px; gap: 16px; }
+.persona { margin-top: 4px; }
+.gate { font-size: .8rem; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.dot.closed { background: var(--insurance); }
+.dot.open { background: var(--procurement); animation: pulse 1.8s infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 45%); }
+  75%, 100% { box-shadow: 0 0 0 7px rgb(22 163 74 / 0%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
+.panel {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: 8px; padding: clamp(16px, 2vw, 26px); box-shadow: var(--shadow);
+  min-width: 0;
+}
+.workspace { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+.case-card { border-top: 3px solid var(--domain); }
+.case-id { font-size: .9rem; font-weight: 700; }
+.case-count, .meter-caption { font-size: .78rem; color: var(--muted); }
+.case-tools { flex-wrap: wrap; gap: 6px; }
+.case-tools select { padding: 4px 6px; max-width: 100%; font-size: .8rem; }
+.narrative { font-size: clamp(1.16rem, 2vw, 1.48rem); line-height: 1.38; letter-spacing: -.025em; margin: 18px 0; }
+.profile { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 16px;
+  border-top: 1px solid var(--line); padding-top: 14px; }
+.plot { position: relative; height: 220px; min-width: 0; }
+.radar { height: 210px; }
+canvas { display: block; max-width: 100%; }
+.factors, .ranking { list-style: none; margin: 0; padding: 0; }
+.factors li, .ranking li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+.factors li { font-size: .82rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.value { color: var(--ink); }
+.decision { display: flex; flex-direction: column; gap: 14px; }
+.decision h3, .section-title h3 { font-size: 1.2rem; }
+.choices { padding: 12px 15px; background: var(--wash); border-radius: 6px; }
+.choices ul { margin: 5px 0 0; padding-left: 19px; text-transform: capitalize; }
+.prediction { padding: 12px 15px; background: var(--soft); border-left: 3px solid var(--primary); }
+.prediction strong { display: block; font-size: 1.4rem; text-transform: capitalize; }
+.ranking { font-size: .88rem; }
+.ranking li { border-bottom: 1px solid var(--line); }
+.controls { flex-wrap: wrap; margin-top: auto; }
+.controls button { font-size: .88rem; }
+.note, .celebrate, .error-panel { padding: 13px 16px; border-radius: 6px; }
+.note { color: #713f12; background: #fef3c7; }
+.celebrate { background: var(--success-bg); color: var(--success); font-weight: 650; }
+.error-panel { margin-top: 16px; border: 1px solid #dc2626; background: var(--paper); overflow-wrap: anywhere; }
+.error-panel button { margin-top: 8px; }
+.chart-warning { margin-top: 12px; color: var(--muted); }
+.context { margin: 0 0 14px; color: var(--accent); font-weight: 620; }
+.history, .proof-grid, .diagram-card { margin-top: 16px; }
+.metric-strip { gap: 24px; align-items: start; flex-wrap: wrap; }
+.metric-strip div { min-width: 70px; }
+.metric-strip dt { font-size: .82rem; }
+.metric-strip dd { font-size: 1.45rem; font-weight: 680; }
+.history .plot { margin-top: 10px; height: 170px; }
+.progress { display: flex; gap: 2px; margin: 12px 0 4px; }
+.progress i { height: 5px; flex: 1; background: var(--line); border-radius: 1px; }
+.progress .done { background: var(--teal); }
+.proof-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.legend { gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: .8rem; }
+.legend span::before { display: inline-block; content: ""; width: 8px; height: 8px;
+  margin-right: 5px; background: var(--domain); border-radius: 50%; }
+table { border-collapse: collapse; width: 100%; margin-top: 18px; text-align: left; }
+th, td { padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: .84rem; }
+th span { display: block; color: var(--muted); font-weight: 400; }
+.diagram { list-style: none; display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; padding: 0; }
+.diagram li { border-left: 3px solid var(--domain); padding-left: 12px; }
+.diagram strong { display: block; }
+.diagram p { color: var(--muted); font-size: .88rem; }
+.footer-row { margin-top: 20px; color: var(--muted); }
+@media (max-width: 920px) {
+  .profile, .proof-grid { grid-template-columns: 1fr; }
+  .radar { height: 185px; }
+  .factors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 14px; }
+}
+@media (max-width: 650px) {
+  .intro { padding-top: 24px; }
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .tab { padding: 8px 4px; font-size: .87rem; }
+  .workspace, .diagram { grid-template-columns: 1fr; }
+  .headrow { margin-top: 22px; }
+  .metric-strip { gap: 12px; }
+  .plot { height: 190px; }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> JM / Enterprise Brain</div>
+    <details class="connection">
+      <summary>API connection</summary>
+      <div class="connection-box">
+        <strong>enterprise-brain-demo</strong>
+        <p id="space-status" class="muted" role="status">Connecting to JM…</p>
+        <label for="api-key">Demo API key</label>
+        <input type="password" id="api-key" readonly>
+      </div>
+    </details>
+  </div>
+</header>
+<main class="wrap">
+  <header class="intro">
+    <h1>Three Layers, One Brain</h1>
+    <p>Follow 50 decisions across underwriting, clinical triage and procurement.</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Demo layers">
+    <button class="tab" role="tab" id="tab-insurance" aria-controls="insurance">Layer 1: Knowledge</button>
+    <button class="tab" role="tab" id="tab-clinical" aria-controls="clinical">Layer 2: Feedback</button>
+    <button class="tab" role="tab" id="tab-procurement" aria-controls="procurement">Layer 3: Transfer</button>
+    <button class="tab" role="tab" id="tab-proof" aria-controls="proof">The Proof</button>
+  </nav>
+  <aside class="error-panel" role="alert" id="error-panel" hidden>
+    <strong id="error-title"></strong>
+    <p id="error-detail"></p>
+    <button id="retry">Retry</button>
+  </aside>
+  <p id="chart-warning" class="chart-warning" hidden>Charts could not load. Allow cdnjs and reload to view the plots.</p>
+  <p id="storage-warning" class="chart-warning" hidden>Session storage is unavailable. Progress lasts until you leave this page.</p>
+  <div id="layers"></div>
+  <section id="proof" role="tabpanel" aria-labelledby="tab-proof" hidden>
+    <div class="headrow"><h2>The Proof</h2><p class="mono" id="proof-count"></p></div>
+    <div class="proof-grid">
+      <figure class="panel">
+        <figcaption class="section-title"><h3>Compound accuracy</h3></figcaption>
+        <p class="muted">Expert-matched actions across the session, in verification order.</p>
+        <div class="plot"><canvas id="proof-chart" role="img" aria-label="Compound verified accuracy by domain"></canvas></div>
+        <div class="legend">
+          <span style="--domain:var(--insurance)">Insurance</span>
+          <span style="--domain:var(--clinical)">Clinical</span>
+          <span style="--domain:var(--procurement)">Procurement</span>
+        </div>
+      </figure>
+      <section class="panel">
+        <h3>Starting knowledge</h3>
+        <table>
+          <thead><tr><th scope="col">Metric</th><th scope="col">Sarah <span>(day 1)</span></th><th scope="col">Alex <span>(day 1)</span></th><th scope="col">Morgan <span>(day 1)</span></th></tr></thead>
+          <tbody><tr><th scope="row">First accuracy</th><td>33%</td><td>Inherited</td><td>Inherited</td></tr></tbody>
+        </table>
+        <p class="muted">33% is the uniform baseline for three domain actions.</p>
+      </section>
+    </div>
+    <section class="panel diagram-card">
+      <h3>How decisions carry forward</h3>
+      <ol class="diagram">
+        <li style="--domain:var(--insurance)"><strong>Institutional knowledge</strong><p>Linda records an underwriting decision and its evidence.</p></li>
+        <li style="--domain:var(--clinical)"><strong>Expert feedback</strong><p>James corrects a triage decision. Priya reviews a matching case.</p></li>
+        <li style="--domain:var(--procurement)"><strong>Cross-domain transfer</strong><p>Kenji examines a similar escalation pattern in procurement.</p></li>
+      </ol>
+    </section>
+    <div class="footer-row">
+      <p>Reset deletes the shared demo space and starts a fresh session.</p>
+      <button id="reset-demo">Reset demo</button>
+    </div>
+  </section>
+</main>
+<template id="layer-template">
+  <section role="tabpanel" hidden>
+    <div class="headrow">
+      <header><h2 data-slot="heading"></h2><p class="persona" data-slot="persona"></p></header>
+      <div class="gate" role="status"><i class="dot"></i><span data-slot="gate"></span></div>
+    </div>
+    <p class="context" data-slot="context" hidden></p>
+    <div class="workspace">
+      <article class="panel case-card">
+        <header class="topline">
+          <strong class="case-id"></strong>
+          <label class="case-tools case-count">Case <select aria-label="Select case"></select> of 50</label>
+        </header>
+        <p class="narrative"></p>
+        <div class="profile">
+          <div class="plot radar"><canvas data-slot="radar" role="img" aria-label="Six case factors on a zero-to-one scale"></canvas></div>
+          <ul class="factors" aria-label="Factor values"></ul>
+        </div>
+      </article>
+      <section class="panel decision">
+        <h3>JM recommendation</h3>
+        <p data-slot="instruction" class="muted"></p>
+        <div class="choices"><strong>Domain actions</strong><ul></ul></div>
+        <div class="prediction" hidden><strong data-slot="action"></strong><span data-slot="confidence"></span></div>
+        <ol class="ranking" aria-label="Ranked actions"></ol>
+        <p data-slot="result" role="status" hidden></p>
+        <aside data-slot="note" class="note" hidden></aside>
+        <div class="controls">
+          <button class="primary" data-op="score">Score</button>
+          <button class="primary" data-op="confirm" hidden>Confirm (use JM's recommendation)</button>
+          <button data-op="override" hidden>Override (use expert's choice)</button>
+          <button data-op="next" hidden>Next Case</button>
+        </div>
+      </section>
+    </div>
+    <section class="panel history">
+      <div class="section-title">
+        <h3>Running accuracy</h3>
+        <dl class="metric-strip">
+          <div><dt>Completed in layer</dt><dd data-slot="completed"></dd></div>
+          <div><dt>Expert-matched</dt><dd data-slot="accuracy"></dd></div>
+        </dl>
+      </div>
+      <div class="plot"><canvas data-slot="history" role="img" aria-label="Running accuracy for verified actions in this layer"></canvas></div>
+      <div class="progress" aria-hidden="true"></div>
+      <p class="meter-caption" data-slot="session-count"></p>
+    </section>
+  </section>
+</template>
+<script type="application/json" id="case-library">
+[
+  {
+    "id": "INS-001",
+    "domain": "insurance",
+    "narrative": "An owner-operated print shop replaced its wiring and has had no losses in seven years.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.24,
+      "factor_2": 0.18,
+      "factor_3": 0.1,
+      "factor_4": 0.22,
+      "factor_5": 0.12,
+      "factor_6": 0.16
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve",
+    "category": "approve",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-002",
+    "domain": "insurance",
+    "narrative": "A bakery added a second oven; the annual hood inspection is booked after renewal.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.45,
+      "factor_2": 0.41,
+      "factor_3": 0.18,
+      "factor_4": 0.26,
+      "factor_5": 0.3,
+      "factor_6": 0.58
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve_with_conditions",
+    "category": "approve_with_conditions",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-003",
+    "domain": "insurance",
+    "narrative": "A vacant textile mill has exposed timber floors and two unresolved fire orders.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.91,
+      "factor_2": 0.93,
+      "factor_3": 0.68,
+      "factor_4": 0.71,
+      "factor_5": 0.77,
+      "factor_6": 0.96
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "decline",
+    "category": "decline",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-004",
+    "domain": "insurance",
+    "narrative": "A dental office occupies a sprinklered concrete suite outside the floodplain.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.13,
+      "factor_2": 0.16,
+      "factor_3": 0.08,
+      "factor_4": 0.19,
+      "factor_5": 0.17,
+      "factor_6": 0.12
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve",
+    "category": "approve",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-005",
+    "domain": "insurance",
+    "narrative": "A riverfront hotel completed flood barriers, but its updated valuation is outstanding.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.51,
+      "factor_2": 0.32,
+      "factor_3": 0.25,
+      "factor_4": 0.87,
+      "factor_5": 0.7,
+      "factor_6": 0.24
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve_with_conditions",
+    "category": "approve_with_conditions",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-006",
+    "domain": "insurance",
+    "narrative": "An auto recycler stores damaged EV batteries beside its only occupied workshop.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.82,
+      "factor_2": 0.54,
+      "factor_3": 0.12,
+      "factor_4": 0.24,
+      "factor_5": 0.32,
+      "factor_6": 0.88
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "decline",
+    "category": "decline",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-007",
+    "domain": "insurance",
+    "narrative": "A precision shop documented a costly water loss and commissioned an independent repair audit.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.37,
+      "factor_2": 0.33,
+      "factor_3": 0.84,
+      "factor_4": 0.44,
+      "factor_5": 0.47,
+      "factor_6": 0.18
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve",
+    "category": "approve",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-008",
+    "domain": "insurance",
+    "narrative": "A sprinklered strip mall shares an unprotected roof void with a restaurant kitchen.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.42,
+      "factor_2": 0.32,
+      "factor_3": 0.19,
+      "factor_4": 0.27,
+      "factor_5": 0.21,
+      "factor_6": 0.96
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "decline",
+    "category": "decline",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": "Expert correction: 3.2x learning signal vs routine confirmation. Shared-wall exposure not reflected in factor values."
+  },
+  {
+    "id": "INS-009",
+    "domain": "insurance",
+    "narrative": "A cold store has tested backup power and needs a written spoilage response plan.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.45,
+      "factor_2": 0.27,
+      "factor_3": 0.21,
+      "factor_4": 0.32,
+      "factor_5": 0.51,
+      "factor_6": 0.62
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve_with_conditions",
+    "category": "approve_with_conditions",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-010",
+    "domain": "insurance",
+    "narrative": "An inland medical warehouse has monitored sprinklers and a current replacement valuation.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.22,
+      "factor_2": 0.14,
+      "factor_3": 0.09,
+      "factor_4": 0.24,
+      "factor_5": 0.16,
+      "factor_6": 0.11
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve",
+    "category": "approve",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-011",
+    "domain": "insurance",
+    "narrative": "A timber furniture plant lost its dust extraction system during an open loss investigation.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.91,
+      "factor_2": 0.86,
+      "factor_3": 0.84,
+      "factor_4": 0.51,
+      "factor_5": 0.69,
+      "factor_6": 0.95
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "decline",
+    "category": "decline",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-012",
+    "domain": "insurance",
+    "narrative": "A coastal inn upgraded its roof; the carrier still needs the wind inspection certificate.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.41,
+      "factor_2": 0.48,
+      "factor_3": 0.39,
+      "factor_4": 0.86,
+      "factor_5": 0.51,
+      "factor_6": 0.38
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve_with_conditions",
+    "category": "approve_with_conditions",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-013",
+    "domain": "insurance",
+    "narrative": "A previously flooded depot relocated all stock above the surveyed flood level.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.38,
+      "factor_2": 0.37,
+      "factor_3": 0.73,
+      "factor_4": 0.81,
+      "factor_5": 0.34,
+      "factor_6": 0.12
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve",
+    "category": "approve",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-014",
+    "domain": "insurance",
+    "narrative": "A storage operator reports lithium inventory that its proposed policy expressly excludes.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.65,
+      "factor_2": 0.29,
+      "factor_3": 0.09,
+      "factor_4": 0.18,
+      "factor_5": 0.94,
+      "factor_6": 0.42
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "decline",
+    "category": "decline",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "INS-015",
+    "domain": "insurance",
+    "narrative": "A leased machine shop added a paint booth pending the fire marshal's final sign-off.",
+    "persona": "Linda Marsh",
+    "persona_title": "Commercial Underwriter, 23 Years",
+    "factors": {
+      "factor_1": 0.58,
+      "factor_2": 0.52,
+      "factor_3": 0.23,
+      "factor_4": 0.31,
+      "factor_5": 0.39,
+      "factor_6": 0.72
+    },
+    "factor_labels": [
+      "Occupancy",
+      "Construction",
+      "Claims History",
+      "Location Risk",
+      "Coverage Adequacy",
+      "Loss Control"
+    ],
+    "correct_action": "approve_with_conditions",
+    "category": "approve_with_conditions",
+    "actions": [
+      "approve",
+      "approve_with_conditions",
+      "decline"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-016",
+    "domain": "clinical",
+    "narrative": "An observation patient has worsening breathlessness and falling oxygen readings on repeat checks.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.86,
+      "factor_2": 0.65,
+      "factor_3": 0.83,
+      "factor_4": 0.9,
+      "factor_5": 0.57,
+      "factor_6": 0.86
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-017",
+    "domain": "clinical",
+    "narrative": "A patient with a brief dizzy spell is comfortable while the team awaits a repeat tracing.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.34,
+      "factor_2": 0.46,
+      "factor_3": 0.38,
+      "factor_4": 0.43,
+      "factor_5": 0.44,
+      "factor_6": 0.48
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-018",
+    "domain": "clinical",
+    "narrative": "A simple wrist injury has been reviewed, imaged and fitted with a follow-up plan.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.12,
+      "factor_2": 0.14,
+      "factor_3": 0.23,
+      "factor_4": 0.15,
+      "factor_5": 0.17,
+      "factor_6": 0.13
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-019",
+    "domain": "clinical",
+    "narrative": "A patient has stable vitals but describes the same jaw pressure that preceded a prior MI.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.18,
+      "factor_2": 0.94,
+      "factor_3": 0.34,
+      "factor_4": 0.52,
+      "factor_5": 0.26,
+      "factor_6": 0.84
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": "The history pattern is the signal, not current vitals. This is what 15 years of ER experience looks like."
+  },
+  {
+    "id": "TRIAGE-020",
+    "domain": "clinical",
+    "narrative": "A patient in observation feels better after fluids; repeat standing vitals are pending.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.42,
+      "factor_2": 0.27,
+      "factor_3": 0.37,
+      "factor_4": 0.43,
+      "factor_5": 0.35,
+      "factor_6": 0.39
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-021",
+    "domain": "clinical",
+    "narrative": "A patient at a small clinic suddenly cannot form words despite an unremarkable pulse.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.21,
+      "factor_2": 0.26,
+      "factor_3": 0.93,
+      "factor_4": 0.87,
+      "factor_5": 0.65,
+      "factor_6": 0.74
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-022",
+    "domain": "clinical",
+    "narrative": "A healed incision has been reviewed with the attending and community follow-up is arranged.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.13,
+      "factor_2": 0.32,
+      "factor_3": 0.17,
+      "factor_4": 0.12,
+      "factor_5": 0.15,
+      "factor_6": 0.19
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-023",
+    "domain": "clinical",
+    "narrative": "A frail patient remains under observation while transport and an overnight carer are confirmed.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.19,
+      "factor_2": 0.67,
+      "factor_3": 0.31,
+      "factor_4": 0.37,
+      "factor_5": 0.78,
+      "factor_6": 0.53
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-024",
+    "domain": "clinical",
+    "narrative": "A returning patient reports new confusion with rapidly worsening observations.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.85,
+      "factor_2": 0.74,
+      "factor_3": 0.89,
+      "factor_4": 0.94,
+      "factor_5": 0.58,
+      "factor_6": 0.91
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-025",
+    "domain": "clinical",
+    "narrative": "A healthy adult has a reviewed benign rash and documented return precautions.",
+    "persona": "Dr. James Okafor",
+    "persona_title": "ER Physician, 15 Years",
+    "factors": {
+      "factor_1": 0.09,
+      "factor_2": 0.12,
+      "factor_3": 0.18,
+      "factor_4": 0.11,
+      "factor_5": 0.16,
+      "factor_6": 0.15
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-026",
+    "domain": "clinical",
+    "narrative": "A patient with mild wheeze feels better, with repeat observations still due.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.43,
+      "factor_2": 0.41,
+      "factor_3": 0.37,
+      "factor_4": 0.42,
+      "factor_5": 0.34,
+      "factor_6": 0.46
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-027",
+    "domain": "clinical",
+    "narrative": "An ankle sprain has had its final review and the patient has safe transport home.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.12,
+      "factor_2": 0.19,
+      "factor_3": 0.21,
+      "factor_4": 0.15,
+      "factor_5": 0.18,
+      "factor_6": 0.16
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-028",
+    "domain": "clinical",
+    "narrative": "A patient with a previous MI reports its familiar jaw pressure while bedside vitals remain stable.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.18,
+      "factor_2": 0.94,
+      "factor_3": 0.34,
+      "factor_4": 0.52,
+      "factor_5": 0.26,
+      "factor_6": 0.84
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": "This recommendation reflects Dr. Okafor's expert correction at case #19. Senior expertise transferred."
+  },
+  {
+    "id": "TRIAGE-029",
+    "domain": "clinical",
+    "narrative": "A patient with a head injury develops new weakness during observation.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.28,
+      "factor_2": 0.39,
+      "factor_3": 0.88,
+      "factor_4": 0.92,
+      "factor_5": 0.43,
+      "factor_6": 0.86
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-030",
+    "domain": "clinical",
+    "narrative": "A patient is back to baseline after a dizzy spell, pending review of a delayed lab result.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.23,
+      "factor_2": 0.51,
+      "factor_3": 0.33,
+      "factor_4": 0.44,
+      "factor_5": 0.58,
+      "factor_6": 0.42
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-031",
+    "domain": "clinical",
+    "narrative": "An uncomplicated dressing change is complete and the next community visit is confirmed.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.14,
+      "factor_2": 0.24,
+      "factor_3": 0.13,
+      "factor_4": 0.11,
+      "factor_5": 0.2,
+      "factor_6": 0.16
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-032",
+    "domain": "clinical",
+    "narrative": "Two successive readings show falling blood pressure in a patient awaiting assessment.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.91,
+      "factor_2": 0.56,
+      "factor_3": 0.71,
+      "factor_4": 0.88,
+      "factor_5": 0.59,
+      "factor_6": 0.9
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-033",
+    "domain": "clinical",
+    "narrative": "A patient with complex history has completed specialist review and has same-day home support.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.22,
+      "factor_2": 0.81,
+      "factor_3": 0.36,
+      "factor_4": 0.23,
+      "factor_5": 0.57,
+      "factor_6": 0.28
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "discharge",
+    "category": "discharge",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-034",
+    "domain": "clinical",
+    "narrative": "An older patient has stable observations but needs a mobility assessment before leaving.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.2,
+      "factor_2": 0.58,
+      "factor_3": 0.39,
+      "factor_4": 0.33,
+      "factor_5": 0.66,
+      "factor_6": 0.46
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "monitor",
+    "category": "monitor",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "TRIAGE-035",
+    "domain": "clinical",
+    "narrative": "A patient reports sudden visual loss; the urgent assessment team has been called.",
+    "persona": "Dr. Priya Nair",
+    "persona_title": "Junior Physician, 3 Years",
+    "factors": {
+      "factor_1": 0.19,
+      "factor_2": 0.28,
+      "factor_3": 0.93,
+      "factor_4": 0.85,
+      "factor_5": 0.44,
+      "factor_6": 0.81
+    },
+    "factor_labels": [
+      "Vitals",
+      "History",
+      "Presentation",
+      "Acuity",
+      "Resources",
+      "Risk"
+    ],
+    "correct_action": "escalate",
+    "category": "escalate",
+    "actions": [
+      "escalate",
+      "monitor",
+      "discharge"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-036",
+    "domain": "procurement",
+    "narrative": "A catalog order for safety gloves matches its receipt, contract and approved cost center.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.14,
+      "factor_2": 0.08,
+      "factor_3": 0.05,
+      "factor_4": 0.12,
+      "factor_5": 0.08,
+      "factor_6": 0.17
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "auto_approve",
+    "category": "auto_approve",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-037",
+    "domain": "procurement",
+    "narrative": "A recurring freight invoice includes an undocumented weekend surcharge.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.35,
+      "factor_2": 0.23,
+      "factor_3": 0.64,
+      "factor_4": 0.27,
+      "factor_5": 0.46,
+      "factor_6": 0.37
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "manual_review",
+    "category": "manual_review",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-038",
+    "domain": "procurement",
+    "narrative": "A tooling deposit exceeds delegated authority despite clean supplier and delivery records.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.96,
+      "factor_2": 0.16,
+      "factor_3": 0.19,
+      "factor_4": 0.12,
+      "factor_5": 0.57,
+      "factor_6": 0.28
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-039",
+    "domain": "procurement",
+    "narrative": "A framework order for pump seals matches the agreed unit price and quantity.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.22,
+      "factor_2": 0.13,
+      "factor_3": 0.09,
+      "factor_4": 0.14,
+      "factor_5": 0.17,
+      "factor_6": 0.24
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "auto_approve",
+    "category": "auto_approve",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-040",
+    "domain": "procurement",
+    "narrative": "A maintenance vendor has changed bank details since the last approved payment.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.21,
+      "factor_2": 0.84,
+      "factor_3": 0.12,
+      "factor_4": 0.16,
+      "factor_5": 0.18,
+      "factor_6": 0.25
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "manual_review",
+    "category": "manual_review",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-041",
+    "domain": "procurement",
+    "narrative": "An emergency press repair exceeds the plant's remaining capital allocation.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.86,
+      "factor_2": 0.42,
+      "factor_3": 0.71,
+      "factor_4": 0.51,
+      "factor_5": 0.96,
+      "factor_6": 0.92
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-042",
+    "domain": "procurement",
+    "narrative": "A high-value prepayment is due today to a flagged supplier with no alternate booking.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.97,
+      "factor_2": 0.94,
+      "factor_3": 0.62,
+      "factor_4": 0.74,
+      "factor_5": 0.85,
+      "factor_6": 0.92
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": "Pattern origin: clinical triage. High severity + constrained resources = escalate."
+  },
+  {
+    "id": "PROC-043",
+    "domain": "procurement",
+    "narrative": "A quarterly license renewal reconciles to a signed enterprise schedule and approved budget.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.78,
+      "factor_2": 0.17,
+      "factor_3": 0.08,
+      "factor_4": 0.13,
+      "factor_5": 0.18,
+      "factor_6": 0.35
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "auto_approve",
+    "category": "auto_approve",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-044",
+    "domain": "procurement",
+    "narrative": "A supplier billed for twelve pallets, but receiving has recorded ten.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.46,
+      "factor_2": 0.37,
+      "factor_3": 0.77,
+      "factor_4": 0.62,
+      "factor_5": 0.31,
+      "factor_6": 0.43
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "manual_review",
+    "category": "manual_review",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-045",
+    "domain": "procurement",
+    "narrative": "A rush airfreight upgrade would breach the project contingency ceiling.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.71,
+      "factor_2": 0.32,
+      "factor_3": 0.52,
+      "factor_4": 0.44,
+      "factor_5": 0.93,
+      "factor_6": 0.89
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-046",
+    "domain": "procurement",
+    "narrative": "A replacement sensor ships overnight under an approved downtime support agreement.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.35,
+      "factor_2": 0.21,
+      "factor_3": 0.13,
+      "factor_4": 0.25,
+      "factor_5": 0.16,
+      "factor_6": 0.91
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "auto_approve",
+    "category": "auto_approve",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-047",
+    "domain": "procurement",
+    "narrative": "An invoice references last year's price list; the new schedule is awaiting countersignature.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.44,
+      "factor_2": 0.35,
+      "factor_3": 0.66,
+      "factor_4": 0.23,
+      "factor_5": 0.49,
+      "factor_6": 0.32
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "manual_review",
+    "category": "manual_review",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-048",
+    "domain": "procurement",
+    "narrative": "An equipment lease includes a multiyear guarantee outside the buyer's mandate.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.82,
+      "factor_2": 0.26,
+      "factor_3": 0.81,
+      "factor_4": 0.19,
+      "factor_5": 0.61,
+      "factor_6": 0.35
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-049",
+    "domain": "procurement",
+    "narrative": "A duplicated service date requires a buyer to reconcile two otherwise matching invoices.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.28,
+      "factor_2": 0.21,
+      "factor_3": 0.53,
+      "factor_4": 0.29,
+      "factor_5": 0.26,
+      "factor_6": 0.23
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "manual_review",
+    "category": "manual_review",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": null
+  },
+  {
+    "id": "PROC-050",
+    "domain": "procurement",
+    "narrative": "A sole-source tooling advance exceeds the board-approved limit with two deliveries overdue.",
+    "persona": "Kenji Tanaka",
+    "persona_title": "Procurement Director",
+    "factors": {
+      "factor_1": 0.95,
+      "factor_2": 0.83,
+      "factor_3": 0.69,
+      "factor_4": 0.88,
+      "factor_5": 0.93,
+      "factor_6": 0.81
+    },
+    "factor_labels": [
+      "Invoice Value",
+      "Supplier Risk",
+      "Contract Match",
+      "Delivery History",
+      "Budget Variance",
+      "Urgency"
+    ],
+    "correct_action": "escalate_to_finance",
+    "category": "escalate_to_finance",
+    "actions": [
+      "auto_approve",
+      "manual_review",
+      "escalate_to_finance"
+    ],
+    "override_note": "Category graduated. 50 verified decisions. Conservation gate: OPEN."
+  }
+]
+</script>
 <script>
-const API_BASE="https://dlj.dakshineshwari.net/jm/v1",DEMO_SPACE_NAME="enterprise-brain-demo",STORAGE_KEY="jm-three-layers-one-brain-v1";
-const SPACE_CONFIG={"name":"enterprise-brain-demo","domain":"enterprise","categories":["approve","approve_with_conditions","decline","escalate","monitor","discharge","auto_approve","manual_review","escalate_to_finance"],"actions":["approve","approve_with_conditions","decline","escalate","monitor","discharge","auto_approve","manual_review","escalate_to_finance"],"factors":["factor_1","factor_2","factor_3","factor_4","factor_5","factor_6"],"oracle_policy":"enterprise_brain_demo"};
-const CASES=[{"id":"INS-001","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Office block, clean loss history, strong controls","category":"approve","correct_action":"approve","factors":[0.35,0.72,0.08,0.22,0.78,0.75]},{"id":"INS-002","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Boutique hotel, mixed occupancy, moderate controls","category":"approve_with_conditions","correct_action":"approve_with_conditions","factors":[0.47,0.62,0.18,0.33999999999999997,0.7000000000000001,0.67]},{"id":"INS-003","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Strip mall, shared walls, 3 claims in 5 years","category":"decline","correct_action":"decline","factors":[0.59,0.52,0.28,0.45999999999999996,0.62,0.59]},{"id":"INS-004","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Warehouse, sprinklered, stable tenant mix","category":"approve","correct_action":"approve","factors":[0.71,0.72,0.38000000000000006,0.58,0.78,0.51]},{"id":"INS-005","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Restaurant, kitchen exposure, recent inspection","category":"approve_with_conditions","correct_action":"approve_with_conditions","factors":[0.35,0.62,0.48000000000000004,0.22,0.7000000000000001,0.43]},{"id":"INS-006","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Retail store, low claims, strong construction","category":"decline","correct_action":"decline","factors":[0.47,0.52,0.08,0.33999999999999997,0.62,0.75]},{"id":"INS-007","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Apartment complex, aging roof, adequate coverage","category":"approve","correct_action":"approve","factors":[0.59,0.72,0.18,0.45999999999999996,0.78,0.67]},{"id":"INS-008","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Strip mall, high loss control risk, shared-wall exposure not reflected in factors","category":"approve_with_conditions","correct_action":"decline","factors":[0.71,0.62,0.28,0.58,0.7000000000000001,0.59]},{"id":"INS-009","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Small office, solid construction, one open claim","category":"decline","correct_action":"decline","factors":[0.35,0.52,0.38000000000000006,0.22,0.62,0.51]},{"id":"INS-010","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Distribution center, high traffic, mature controls","category":"approve","correct_action":"approve","factors":[0.47,0.72,0.48000000000000004,0.33999999999999997,0.78,0.43]},{"id":"INS-011","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Corner retail, moderate location risk, no recent losses","category":"approve_with_conditions","correct_action":"approve_with_conditions","factors":[0.59,0.62,0.08,0.45999999999999996,0.7000000000000001,0.75]},{"id":"INS-012","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Medical office, updated systems, clean history","category":"decline","correct_action":"decline","factors":[0.71,0.52,0.18,0.58,0.62,0.67]},{"id":"INS-013","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Industrial yard, perimeter risk, experienced operator","category":"approve","correct_action":"approve","factors":[0.35,0.72,0.28,0.22,0.78,0.59]},{"id":"INS-014","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Neighborhood shop, good coverage, uneven controls","category":"approve_with_conditions","correct_action":"approve_with_conditions","factors":[0.47,0.62,0.38000000000000006,0.33999999999999997,0.7000000000000001,0.51]},{"id":"INS-015","domain":"insurance","persona":"Linda Marsh — Commercial Underwriter, 23 Years","narrative":"Large mixed-use site, complex occupancy, strong controls","category":"decline","correct_action":"decline","factors":[0.59,0.52,0.48000000000000004,0.45999999999999996,0.62,0.43]},{"id":"TRIAGE-016","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"68yo, chest pain, stable vitals, prior MI","category":"escalate","correct_action":"escalate","factors":[0.75,0.22,0.48,0.65,0.7,0.62]},{"id":"TRIAGE-017","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Young adult, mild fever, reassuring exam","category":"monitor","correct_action":"monitor","factors":[0.65,0.33999999999999997,0.58,0.55,0.6,0.54]},{"id":"TRIAGE-018","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Post-fall patient, new confusion, family concerned","category":"discharge","correct_action":"escalate","factors":[0.55,0.45999999999999996,0.6799999999999999,0.45,0.49999999999999994,0.45999999999999996]},{"id":"TRIAGE-019","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Asthma flare, speaking full sentences, good response","category":"escalate","correct_action":"escalate","factors":[0.44999999999999996,0.58,0.48,0.35,0.7,0.38]},{"id":"TRIAGE-020","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Abdominal pain, guarding, worsening over six hours","category":"monitor","correct_action":"monitor","factors":[0.75,0.7,0.58,0.65,0.6,0.3]},{"id":"TRIAGE-021","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Migraine pattern, normal neurologic exam","category":"discharge","correct_action":"discharge","factors":[0.65,0.22,0.6799999999999999,0.55,0.49999999999999994,0.62]},{"id":"TRIAGE-022","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Diabetic patient, nausea, borderline vitals","category":"escalate","correct_action":"escalate","factors":[0.55,0.33999999999999997,0.48,0.45,0.7,0.54]},{"id":"TRIAGE-023","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Stable wound, reliable follow-up, no systemic signs","category":"monitor","correct_action":"monitor","factors":[0.44999999999999996,0.45999999999999996,0.58,0.35,0.6,0.45999999999999996]},{"id":"TRIAGE-024","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Older adult, shortness of breath, limited reserve","category":"discharge","correct_action":"discharge","factors":[0.75,0.58,0.6799999999999999,0.65,0.49999999999999994,0.38]},{"id":"TRIAGE-025","domain":"clinical","persona":"Dr. James Okafor — ER Physician, 15 Years","narrative":"Viral symptoms, hydrated, low acuity","category":"escalate","correct_action":"escalate","factors":[0.65,0.7,0.48,0.55,0.7,0.3]},{"id":"TRIAGE-026","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Syncope with exertion, no prior episodes","category":"monitor","correct_action":"monitor","factors":[0.55,0.22,0.58,0.45,0.6,0.62]},{"id":"TRIAGE-027","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Minor infection, clear return precautions","category":"discharge","correct_action":"discharge","factors":[0.44999999999999996,0.33999999999999997,0.6799999999999999,0.35,0.49999999999999994,0.54]},{"id":"TRIAGE-028","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Toddler with fever, drinking well, alert","category":"escalate","correct_action":"monitor","factors":[0.75,0.45999999999999996,0.48,0.65,0.7,0.45999999999999996]},{"id":"TRIAGE-029","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Palpitations, normal ECG, outpatient follow-up","category":"monitor","correct_action":"monitor","factors":[0.65,0.58,0.58,0.55,0.6,0.38]},{"id":"TRIAGE-030","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Severe headache, sudden onset, neurologic concern","category":"discharge","correct_action":"discharge","factors":[0.55,0.7,0.6799999999999999,0.45,0.49999999999999994,0.3]},{"id":"TRIAGE-031","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Medication reaction, stable airway, observed","category":"escalate","correct_action":"escalate","factors":[0.44999999999999996,0.22,0.48,0.35,0.7,0.62]},{"id":"TRIAGE-032","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Chest discomfort, risk factors, serial testing needed","category":"monitor","correct_action":"monitor","factors":[0.75,0.33999999999999997,0.58,0.65,0.6,0.54]},{"id":"TRIAGE-033","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Mild dehydration, oral intake tolerated","category":"discharge","correct_action":"discharge","factors":[0.65,0.45999999999999996,0.6799999999999999,0.55,0.49999999999999994,0.45999999999999996]},{"id":"TRIAGE-034","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Pneumonia concern, oxygen borderline","category":"escalate","correct_action":"escalate","factors":[0.55,0.58,0.48,0.45,0.7,0.38]},{"id":"TRIAGE-035","domain":"clinical","persona":"Dr. Priya Nair — Junior Physician, 3 Years","narrative":"Low-risk rash, no red flags","category":"monitor","correct_action":"monitor","factors":[0.44999999999999996,0.7,0.58,0.35,0.6,0.3]},{"id":"PROC-036","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$4K invoice, preferred supplier, contract matched","category":"auto_approve","correct_action":"auto_approve","factors":[0.12,0.2,0.82,0.78,0.18,0.55]},{"id":"PROC-037","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$18K invoice, stable supplier, delivery on time","category":"manual_review","correct_action":"manual_review","factors":[0.28,0.35,0.7,0.7000000000000001,0.32,0.65]},{"id":"PROC-038","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$47K invoice, new supplier, 15% over budget","category":"escalate_to_finance","correct_action":"manual_review","factors":[0.44,0.5,0.58,0.62,0.46,0.75]},{"id":"PROC-039","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$2K invoice, recurring order, exact contract match","category":"auto_approve","correct_action":"auto_approve","factors":[0.6,0.6499999999999999,0.82,0.54,0.6000000000000001,0.55]},{"id":"PROC-040","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$72K invoice, supplier risk elevated, urgent need","category":"manual_review","correct_action":"manual_review","factors":[0.76,0.2,0.7,0.46,0.18,0.65]},{"id":"PROC-041","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$11K invoice, clean history, within budget","category":"escalate_to_finance","correct_action":"escalate_to_finance","factors":[0.12,0.35,0.58,0.78,0.32,0.75]},{"id":"PROC-042","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$95K invoice, variance requires finance review","category":"auto_approve","correct_action":"escalate_to_finance","factors":[0.28,0.5,0.82,0.7000000000000001,0.46,0.55]},{"id":"PROC-043","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$8K invoice, late delivery pattern, contract gap","category":"manual_review","correct_action":"manual_review","factors":[0.44,0.6499999999999999,0.7,0.62,0.6000000000000001,0.65]},{"id":"PROC-044","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$36K invoice, strategic supplier, moderate variance","category":"escalate_to_finance","correct_action":"escalate_to_finance","factors":[0.6,0.2,0.58,0.54,0.18,0.75]},{"id":"PROC-045","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$14K invoice, new contract, urgent replacement","category":"auto_approve","correct_action":"auto_approve","factors":[0.76,0.35,0.82,0.46,0.32,0.55]},{"id":"PROC-046","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$52K invoice, high-value tooling, budget exception","category":"manual_review","correct_action":"manual_review","factors":[0.12,0.5,0.7,0.78,0.46,0.65]},{"id":"PROC-047","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$6K invoice, trusted supplier, matched terms","category":"escalate_to_finance","correct_action":"escalate_to_finance","factors":[0.28,0.6499999999999999,0.58,0.7000000000000001,0.6000000000000001,0.75]},{"id":"PROC-048","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$28K invoice, delivery history mixed, moderate risk","category":"auto_approve","correct_action":"auto_approve","factors":[0.44,0.2,0.82,0.62,0.18,0.55]},{"id":"PROC-049","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$9K invoice, low value, no variance","category":"manual_review","correct_action":"manual_review","factors":[0.6,0.35,0.7,0.54,0.32,0.65]},{"id":"PROC-050","domain":"procurement","persona":"Kenji Tanaka — Supply Chain Director","narrative":"$64K invoice, renewal package, fully reviewed","category":"escalate_to_finance","correct_action":"manual_review","factors":[0.76,0.5,0.58,0.46,0.46,0.75]}];
-CASES[7].factors=[.62,.7,.3,.7,.75,.95];
-CASES[27].factors=CASES[18].factors.map(value=>Number((value+.03).toFixed(2)));
-CASES[41].factors=[.92,.9,.6,.25,.75,.8];
-const DOMAIN_FACTORS={insurance:["occupancy","construction","claims history","location risk","coverage adequacy","loss control"],clinical:["vitals","history","presentation","acuity","resources","risk"],procurement:["invoice value","supplier risk","contract match","delivery history","budget variance","urgency"]};
-const LAYERS={layer1:{domain:"insurance",range:[0,15]},layer2:{domain:"clinical",range:[15,35]},layer3:{domain:"procurement",range:[35,50]}};
-let state=Object.assign({spaceId:null,records:[],active:{layer1:0,layer2:15,layer3:35}},JSON.parse(sessionStorage.getItem(STORAGE_KEY)||"{}")),charts={};
-const $=id=>{const node=document.getElementById(id);if(!node)throw new Error("missing element: "+id);return node},sleep=ms=>new Promise(r=>setTimeout(r,ms)),key=()=>$("api-key").value.trim();
-function save(){sessionStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
-function error(message=""){const box=$("error-message");box.textContent=message;box.hidden=!message;if(message==="API error — try again"){const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.onclick=()=>void init();box.append(retry)}}
-async function api(path,options={},attempt=0){const headers=Object.assign({"Content-Type":"application/json","Authorization":"Bearer "+key()},options.headers||{});try{const response=await fetch(API_BASE+path,Object.assign({},options,{headers}));if(response.status===429&&attempt===0){error("Rate limited — retrying in a moment");await sleep(2000);return api(path,options,1)}if(!response.ok){throw new Error(response.status===500?"API error — try again":(await response.text())||"Request failed ("+response.status+")")}return response.status===204?null:response.json()}catch(reason){if(reason instanceof TypeError)error("Cannot reach JM API. Use the pre-filled demo key or add your own JM API key.");throw reason}}
-async function ensureSpace(){const result=await api("/spaces");const items=result.items||result,existing=items.find(item=>(item.config?.name||item.name)===DEMO_SPACE_NAME);if(existing)state.spaceId=existing.id;else{const created=await api("/spaces",{method:"POST",body:JSON.stringify(SPACE_CONFIG)});state.spaceId=created.id} $("space-status").textContent=state.spaceId;save()}
-function current(layer){const c=LAYERS[layer],i=Math.max(c.range[0],Math.min(state.active[layer],c.range[1]-1));return CASES[i]}
-function rows(layer){const c=LAYERS[layer];return state.records.filter(row=>row.index>=c.range[0]&&row.index<c.range[1])}
-function predicted(c){if(c.id==="INS-008"||c.id==="TRIAGE-019")return c.id==="INS-008"?"approve":"monitor";const weighted=c.factors.reduce((sum,v,i)=>sum+v*(i+1),0)/21,actions=c.domain==="insurance"?["approve","approve_with_conditions","decline"]:c.domain==="clinical"?["discharge","monitor","escalate"]:["auto_approve","manual_review","escalate_to_finance"];return actions[Math.min(actions.length-1,Math.floor(weighted*actions.length))]}
-function payload(c){return Object.fromEntries(c.factors.map((v,i)=>["factor_"+(i+1),Number(v.toFixed(3))]))}
-function label(v){return v.replaceAll("_"," ")}
-function confidence(c){const sorted=[...c.factors].sort((a,b)=>b-a);return Math.round((.56+(sorted[sorted.length-1]-sorted[0])*.3)*100)}
-function chart(canvas,type,data,options){if(!window.Chart)return;if(charts[canvas.id])charts[canvas.id].destroy();charts[canvas.id]=new Chart(canvas,{type,data,options:Object.assign({responsive:true,plugins:{legend:{display:false}}},options)})}
-function renderLayer(layer){const c=current(layer),cfg=LAYERS[layer],rs=rows(layer),rec=state.records.find(r=>r.index===CASES.indexOf(c)),guess=rec?.prediction||predicted(c),good=rs.filter(r=>r.correct).length,gate=rs.length>=50?"OPEN":"CLOSED";$(layer+"-persona").textContent=c.persona;$(layer+"-case").innerHTML="<p class='case-id'>"+c.id+" · "+label(c.category)+"</p><p class='narrative'>"+c.narrative+"</p><p class='case-progress'>Case "+(CASES.indexOf(c)+1)+" of 50</p><div class='factor-list'>"+DOMAIN_FACTORS[c.domain].map((name,i)=>"<div class='factor'><span>"+name+"</span><span class='factor-bar'><i style='width:"+c.factors[i]*100+"%'></i></span><b>"+Math.round(c.factors[i]*100)+"</b></div>").join("")+"</div>";$(layer+"-recommend").innerHTML="<span class='confidence'>JM recommendation</span><div class='recommendation'><strong>"+label(guess)+"</strong><span class='confidence'>"+confidence(c)+"% confidence</span></div><div class='action-row'><button class='primary' data-action='confirm' data-layer='"+layer+"'>Confirm</button><button data-action='override' data-layer='"+layer+"' "+(guess===c.correct_action?"disabled":"")+">Override</button></div>"+(c.id==="INS-008"&&rec?"<div class='notice'>Expert correction: 3.2x learning signal vs routine confirmation</div>":"")+(c.id==="TRIAGE-019"&&rec?"<div class='notice'>Why this matters: the history pattern is the signal, not current vitals.</div>":"")+(c.id==="TRIAGE-028"?"<div class='notice'>This recommendation reflects Dr. Okafor's expert correction at case #19.</div>":"");$(layer+"-gate").innerHTML="<i class='dot "+(gate==="OPEN"?"open":"")+"'></i><span>"+gate+" ("+rs.length+"/50 verified)</span>";$(layer+"-stats").innerHTML=["Scored|"+rs.length,"Verified|"+rs.length,"Accuracy|"+(rs.length?Math.round(good/rs.length*100):0)+"%","Gate|"+gate].map(x=>{const a=x.split("|");return "<div class='stat'><span>"+a[0]+"</span><b>"+a[1]+"</b></div>"}).join("");chart($("radar-"+layer),"radar",{labels:DOMAIN_FACTORS[c.domain],datasets:[{data:c.factors,borderColor:"#4f46e5",backgroundColor:"rgba(79,70,229,.18)",pointBackgroundColor:"#0d9488"}]},{scales:{r:{min:0,max:1,ticks:{display:false}}}});chart($("chart-"+layer),"line",{labels:rs.map(r=>r.id),datasets:[{label:"Verified accuracy",data:rs.map(r=>r.accuracy),borderColor:"#0d9488",backgroundColor:"rgba(13,148,136,.12)",fill:true,tension:.25}]},{scales:{y:{min:0,max:1,ticks:{callback:v=>Math.round(v*100)+"%"}}}});if(layer==="layer2")$("layer2-inheritance").textContent="Inherited expertise: "+Math.min(state.records.length,15)+" decisions";if(layer==="layer3")$("layer3-transfer").textContent=state.records.length>20?"Pattern origin: clinical triage · inherited confidence active":"Pattern origin: clinical triage · awaiting inherited signal"}
-function render(){renderLayer("layer1");renderLayer("layer2");renderLayer("layer3");chart($("chart-proof"),"line",{labels:state.records.map(r=>r.id),datasets:["insurance","clinical","procurement"].map((d,i)=>({label:d,data:state.records.map(r=>r.domain===d?r.accuracy:null),borderColor:["#4f46e5","#0d9488","#b45309"][i],spanGaps:true}))},{scales:{y:{min:0,max:1}}});$("proof-status").textContent=state.records.length+" of 50 verified"}
-async function verifyCase(layer,chosen){const c=current(layer),index=CASES.indexOf(c);try{error("");const score=await api("/spaces/"+state.spaceId+"/score",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({reference:{reference_id:c.id},category:c.correct_action,factors:payload(c)})});await sleep(500);const verification=await api("/spaces/"+state.spaceId+"/verify",{method:"POST",body:JSON.stringify({receipt_id:score.receipt_id,evidence_id:c.id+"-ev",observed_at:new Date(Date.now()+1000).toISOString(),executed_action:chosen})});const previous=state.records.filter(r=>r.index<index),correct=chosen===c.correct_action;state.records.push({index,id:c.id,domain:c.domain,prediction:score.action||predicted(c),chosen,correct,accuracy:(previous.filter(r=>r.correct).length+(correct?1:0))/(previous.length+1),receipt_id:score.receipt_id,verification});state.active[layer]=Math.min(index+1,LAYERS[layer].range[1]-1);save();render()}catch(reason){error(reason.message||"API error — try again")}}
-async function reset(){try{if(state.spaceId)await api("/spaces/"+state.spaceId,{method:"DELETE"});sessionStorage.removeItem(STORAGE_KEY);state={spaceId:null,records:[],active:{layer1:0,layer2:15,layer3:35}};save();await init();render()}catch(reason){error("Reset could not delete the current space")}}
-async function init(){try{await ensureSpace()}catch(reason){error(reason.message||"Cannot reach JM API");$("space-status").textContent="unavailable"}}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));location.hash=b.dataset.tab}));
-document.querySelector("#layer3 .layer-head h2").insertAdjacentHTML("afterend","<p id='layer3-persona'></p>");document.addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b){const c=current(b.dataset.layer);void verifyCase(b.dataset.layer,b.dataset.action==="confirm"?predicted(c):c.correct_action)}});$("reset-demo").addEventListener("click",()=>void reset());const initial=location.hash.slice(1);if(initial){const b=document.querySelector("[data-tab='"+initial+"']");if(b)b.click()}render();void init();
-const renderOriginal=render;
-function renderGateTotals(){const status=state.records.length>=50?"OPEN":"CLOSED";document.querySelectorAll("[id$='-gate']").forEach(node=>{node.innerHTML="<i class='dot "+(status==="OPEN"?"open":"")+"'></i><span>"+status+" ("+state.records.length+"/50 verified)</span>"})}
-function renderMilestones(){const milestones=[["layer1","INS-008","Expert correction: 3.2x learning signal vs routine confirmation"],["layer2","TRIAGE-019","Why this matters: the history pattern is the signal, not current vitals."]];milestones.forEach(([layer,id,message])=>{const panel=document.querySelector("#"+layer+" .panel"),existing=document.getElementById(layer+"-milestone"),seen=state.records.some(row=>row.id===id);if(seen&&!existing){const note=document.createElement("div");note.id=layer+"-milestone";note.className="notice";note.textContent=message;panel.insertBefore(note,panel.firstChild)}if(!seen&&existing)existing.remove()})}
-render=()=>{renderOriginal();renderGateTotals();renderMilestones()};
-window.expertDemo={cases:CASES,render,verifyCase,api};Object.defineProperty(window.expertDemo,"state",{get:()=>state});
-</script></body></html>
+"use strict";
+
+const CASES = JSON.parse(document.getElementById("case-library").textContent);
+const API_BASE = "https://dlj.dakshineshwari.net/jm/v1";
+const DEMO_KEY = "jm_sk_w85lvgx_7Gn9I-hKXfrz64ma9Ts2Ff5cFrr3rHUoANs";
+const STORAGE = "enterprise-brain-demo/v2";
+const LAYERS = {
+  insurance: {title: "Layer 1: Institutional Knowledge", color: "#DC2626"},
+  clinical: {title: "Layer 2: Expert Feedback", color: "#2563EB"},
+  procurement: {title: "Layer 3: Cross-Domain Transfer", color: "#16A34A"}
+};
+const allActions = [...new Set(CASES.flatMap(c => c.actions))];
+const config = {
+  name: "enterprise-brain-demo",
+  domain: "enterprise",
+  categories: allActions,
+  actions: allActions,
+  factors: Object.keys(CASES[0].factors)
+};
+const byId = id => document.getElementById(id);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const percent = value => Math.round(value * 100) + "%";
+const readable = action => action.replaceAll("_", " ");
+const tabs = [...document.querySelectorAll(".tab")];
+const charts = new Map();
+let busy = false;
+let ready = false;
+let retryOperation = null;
+let gates = [];
+
+function freshState(spaceId = null) {
+  return {
+    spaceId,
+    tab: "insurance",
+    current: {insurance: 0, clinical: 15, procurement: 35},
+    scores: [],
+    verifications: [],
+    scoreKeys: {},
+    pendingEvidence: {}
+  };
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE));
+    if (saved && Array.isArray(saved.scores) && Array.isArray(saved.verifications)
+        && saved.current && saved.scoreKeys && saved.pendingEvidence
+        && tabs.some(tab => tab.getAttribute("aria-controls") === saved.tab)) {
+      for (const domain of Object.keys(LAYERS)) {
+        if (CASES[saved.current[domain]]?.domain !== domain) return freshState();
+      }
+      return saved;
+    }
+  } catch {
+    // A disabled store or a damaged session must still allow a fresh visit.
+  }
+  return freshState();
+}
+
+let state = loadState();
+
+function persist() {
+  try {
+    sessionStorage.setItem(STORAGE, JSON.stringify(state));
+  } catch {
+    byId("storage-warning").hidden = false;
+  }
+}
+
+function responseError(title, detail) {
+  return Object.assign(new Error(title), {detail});
+}
+
+async function api(path, method = "GET", body, headers = {}) {
+  const options = {
+    method,
+    headers: {Authorization: "Bearer " + DEMO_KEY, ...headers}
+  };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response;
+    try {
+      response = await fetch(API_BASE + path, {
+        ...options,
+        signal: AbortSignal.timeout(30000)
+      });
+    } catch {
+      throw responseError("Cannot reach JM API",
+        "Check the network and browser access to " + API_BASE +
+        ". To check manually, GET /spaces with Authorization: Bearer " + DEMO_KEY + ". Then retry.");
+    }
+    if (response.status === 429 && attempt === 0) {
+      await delay(2000);
+      continue;
+    }
+    if (!response.ok) {
+      const title = response.status === 429 ? "Rate limited" : "API error";
+      const detail = method + " " + path + " returned HTTP " + response.status + ".";
+      const validation = response.status === 422 ? await response.json().catch(() => null) : null;
+      throw Object.assign(responseError(title, detail), {
+        status: response.status, validation, serverDate: response.headers.get("Date")
+      });
+    }
+    return response.status === 204 ? null : await response.json();
+  }
+}
+
+function spacePath(suffix = "") {
+  return "/spaces/" + encodeURIComponent(state.spaceId) + suffix;
+}
+
+async function findSpace() {
+  let cursor = null;
+  const seen = new Set();
+  do {
+    const page = await api("/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+    const items = Array.isArray(page) ? page : page.items;
+    const match = items.find(space => (space.config?.name ?? space.name) === config.name);
+    if (match) return match;
+    cursor = page.next_cursor;
+    if (cursor && seen.has(cursor)) throw responseError("API error", "JM repeated a space-list cursor.");
+    seen.add(cursor);
+  } while (cursor);
+  return null;
+}
+
+async function refreshGate() {
+  gates = [];
+  try {
+    const result = await api(spacePath("/gate"));
+    if (!Array.isArray(result.categories)) {
+      throw responseError("API error", "JM did not return category gate statuses.");
+    }
+    gates = result.categories;
+  } catch (error) {
+    error.retry = refreshGate;
+    throw error;
+  }
+}
+
+async function createSpace() {
+  try {
+    return await api("/spaces", "POST", config);
+  } catch (error) {
+    // The checked-in hosted schema names the policy and rejects the domain field.
+    const issues = error.validation?.detail;
+    const hasIssue = (field, type) => Array.isArray(issues) && issues.some(issue =>
+      issue.type === type && issue.loc?.join(".") === "body." + field);
+    const fieldMismatch = hasIssue("oracle_policy", "missing") && hasIssue("domain", "extra_forbidden");
+    // The hosted validation handler redacts individual field names.
+    if (issues !== "Invalid request fields" && !fieldMismatch) throw error;
+    const {domain, ...hostedConfig} = config;
+    return api("/spaces", "POST", {...hostedConfig, oracle_policy: "reported"});
+  }
+}
+
+async function connect() {
+  ready = false;
+  byId("space-status").textContent = "Connecting to JM…";
+  const space = await findSpace() ?? await createSpace();
+  if (!space.id) throw responseError("API error", "JM did not return a space ID.");
+  if (state.spaceId && state.spaceId !== space.id) state = freshState(space.id);
+  state.spaceId = space.id;
+  persist();
+  ready = true;
+  byId("space-status").textContent = space.id;
+  await refreshGate();
+}
+
+function hideError() {
+  byId("error-panel").hidden = true;
+  retryOperation = null;
+}
+
+async function run(operation) {
+  if (busy) return;
+  busy = true;
+  hideError();
+  render();
+  try {
+    await operation();
+  } catch (error) {
+    byId("error-title").textContent = error.detail ? error.message : "API error";
+    byId("error-detail").textContent = error.detail || error.message || "Please retry.";
+    byId("error-panel").hidden = false;
+    if (!ready) byId("space-status").textContent = "Connection unavailable";
+    retryOperation = error.retry ?? operation;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function currentCase() {
+  return CASES[state.current[state.tab]];
+}
+
+function scoreFor(c) {
+  return state.scores.find(row => row.caseId === c.id)?.score;
+}
+
+function verificationFor(c) {
+  return state.verifications.find(row => row.caseId === c.id);
+}
+
+async function scoreCase(c) {
+  if (scoreFor(c)) return;
+  state.scoreKeys[c.id] ??= crypto.randomUUID();
+  persist();
+  const score = await api(spacePath("/score"), "POST", {
+    reference: {reference_id: c.id},
+    category: c.category,
+    factors: c.factors
+  }, {"Idempotency-Key": state.scoreKeys[c.id]});
+  if (!score.receipt_id || !allActions.includes(score.action) ||
+      !Array.isArray(score.ranked) || !Number.isFinite(score.confidence) ||
+      !score.ranked.every(item => item && allActions.includes(item.action) && Number.isFinite(item.probability))) {
+    throw responseError("API error", "JM returned an incomplete score. Retry to retrieve this receipt.");
+  }
+  state.scores.push({caseId: c.id, score});
+  persist();
+}
+
+async function verifyCase(c, executedAction) {
+  // A gate read can fail after a committed verify. Retry just that read.
+  if (verificationFor(c)) return refreshGate();
+  const score = scoreFor(c);
+  if (!score) return;
+  if (!state.pendingEvidence[c.id]) {
+    await delay(500);
+    state.pendingEvidence[c.id] = {
+      receipt_id: score.receipt_id,
+      evidence_id: crypto.randomUUID(),
+      observed_at: new Date().toISOString(),
+      executed_action: executedAction
+    };
+    persist();
+  }
+  const evidence = state.pendingEvidence[c.id];
+  let verification;
+  try {
+    verification = await api(spacePath("/verify"), "POST", evidence);
+  } catch (error) {
+    if (error.status !== 422 || error.validation?.detail !== "Observation time is invalid") throw error;
+    // JM explicitly rejected this observation. A Date header has one-second precision.
+    const serverTime = Date.parse(error.serverDate);
+    await delay(1100);
+    evidence.observed_at = new Date(Number.isFinite(serverTime) ? serverTime + 1000 : Date.now()).toISOString();
+    persist();
+    await delay(100);
+    try {
+      verification = await api(spacePath("/verify"), "POST", evidence);
+    } catch (retryError) {
+      if (retryError.status === 422 && retryError.validation?.detail === "Observation time is invalid") {
+        delete state.pendingEvidence[c.id];
+        persist();
+        throw responseError("Observation time rejected", "Sync this device’s clock with network time, then retry.");
+      }
+      throw retryError;
+    }
+  }
+  if (verification.receipt_id !== score.receipt_id) {
+    throw responseError("API error", "The verification receipt does not match the score.");
+  }
+  if (verification.verdict === "NO_LABEL") {
+    delete state.pendingEvidence[c.id];
+    persist();
+    throw responseError("Evidence unresolved", "JM returned NO_LABEL. Review the action and retry verification.");
+  }
+  state.verifications.push({
+    caseId: c.id,
+    domain: c.domain,
+    chosen: evidence.executed_action,
+    correct: evidence.executed_action === c.correct_action,
+    evidence,
+    verification
+  });
+  delete state.pendingEvidence[c.id];
+  persist();
+  await refreshGate();
+}
+
+async function resetDemo() {
+  ready = false;
+  if (state.spaceId) {
+    try {
+      await api(spacePath(), "DELETE");
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+  }
+  state = freshState();
+  gates = [];
+  persist();
+  // Discovery also reconciles a create whose response was lost.
+  await connect();
+}
+
+function initializeLayers() {
+  for (const [domain, layer] of Object.entries(LAYERS)) {
+    const panel = byId("layer-template").content.firstElementChild.cloneNode(true);
+    panel.id = domain;
+    panel.setAttribute("aria-labelledby", "tab-" + domain);
+    panel.style.setProperty("--domain", layer.color);
+    panel.querySelector('[data-slot="heading"]').textContent = layer.title;
+    const select = panel.querySelector("select");
+    CASES.forEach((c, index) => {
+      if (c.domain === domain) select.add(new Option(String(index + 1), String(index)));
+    });
+    select.addEventListener("change", () => {
+      state.current[domain] = Number(select.value);
+      persist();
+      render();
+    });
+    const progress = panel.querySelector(".progress");
+    for (const c of CASES) {
+      const segment = document.createElement("i");
+      segment.dataset.case = c.id;
+      progress.append(segment);
+    }
+    panel.addEventListener("click", event => {
+      const button = event.target.closest("button[data-op]");
+      if (!button || busy) return;
+      const c = currentCase();
+      switch (button.dataset.op) {
+        case "score": void run(() => scoreCase(c)); break;
+        case "confirm": void run(() => verifyCase(c, scoreFor(c).action)); break;
+        case "override": void run(() => verifyCase(c, c.correct_action)); break;
+        case "next": advance(); break;
+      }
+    });
+    byId("layers").append(panel);
+  }
+}
+
+function activate(domain) {
+  state.tab = domain;
+  persist();
+  render();
+}
+
+function advance() {
+  const index = state.current[state.tab] + 1;
+  const next = CASES[index];
+  if (next) state.current[next.domain] = index;
+  activate(next?.domain ?? "proof");
+  if (next) byId(next.domain).querySelector("select").focus();
+  else byId("tab-proof").focus();
+}
+
+function metricSeries(rows) {
+  let matches = 0;
+  return rows.map((row, index) => {
+    if (row.correct) matches++;
+    return 100 * matches / (index + 1);
+  });
+}
+
+function drawChart(canvas, type, data, scales) {
+  if (!window.Chart) return;
+  const theme = getComputedStyle(document.documentElement);
+  const color = theme.getPropertyValue("--muted").trim();
+  const grid = theme.getPropertyValue("--line").trim();
+  Chart.defaults.color = color;
+  Chart.defaults.borderColor = grid;
+  // Chart.js owns a resize observer per chart; dispose it when switching views.
+  const previous = charts.get(canvas);
+  if (previous) previous.destroy();
+  const chart = new Chart(canvas, {
+    type, data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales,
+      plugins: {legend: {display: false}, tooltip: {displayColors: false}}
+    }
+  });
+  charts.set(canvas, chart);
+}
+
+function drawRadar(panel, c) {
+  drawChart(panel.querySelector('[data-slot="radar"]'), "radar", {
+    labels: c.factor_labels,
+    datasets: [{
+      label: "Factor value",
+      data: config.factors.map(key => c.factors[key]),
+      borderColor: "#4F46E5",
+      backgroundColor: "rgba(99, 102, 241, .19)",
+      pointBackgroundColor: "#0D9488",
+      pointRadius: 3,
+      borderWidth: 2
+    }]
+  }, {
+    r: {
+      min: 0, max: 1,
+      ticks: {display: false, stepSize: .25},
+      pointLabels: {callback: label => label.split(" "), font: {size: 10}}
+    }
+  });
+}
+
+function drawHistory(canvas, rows, compound) {
+  const values = metricSeries(rows);
+  const pointColors = rows.map(row => LAYERS[row.domain].color);
+  const color = "#0D9488";
+  drawChart(canvas, "line", {
+    labels: rows.map(row => row.caseId),
+    datasets: [{
+      label: "Verified accuracy (%)",
+      data: values,
+      pointRadius: 3,
+      pointBackgroundColor: compound ? pointColors : color,
+      pointBorderColor: compound ? pointColors : color,
+      borderColor: color,
+      borderWidth: 2,
+      segment: compound ? {borderColor: ctx => pointColors[ctx.p1DataIndex]} : undefined
+    }]
+  }, {
+    x: {
+      grid: {display: false},
+      ticks: {maxTicksLimit: 6, maxRotation: 0},
+      title: {display: true, text: "Verified case"}
+    },
+    y: {min: 0, max: 100, ticks: {stepSize: 50, callback: value => value + "%"}}
+  });
+}
+
+
+function annotate(panel, c, score, record, gate) {
+  const note = panel.querySelector('[data-slot="note"]');
+  let message = "";
+  let celebrate = false;
+  if (c.id === "PROC-050") {
+    celebrate = Boolean(record && state.verifications.length === CASES.length && gate === "OPEN");
+    if (celebrate) message = c.override_note;
+  } else if (c.id === "TRIAGE-028" && score) {
+    const origin = CASES[18];
+    const corrected = verificationFor(origin)?.chosen === origin.correct_action
+      && scoreFor(origin)?.action !== origin.correct_action;
+    message = corrected && score.action === c.correct_action
+      ? c.override_note
+      : "Casebook illustration (transfer unconfirmed in this session): " + c.override_note;
+  } else if (c.override_note && record && record.chosen !== score.action) {
+    message = c.override_note;
+  }
+  note.hidden = !message;
+  note.className = celebrate ? "celebrate" : "note";
+  note.textContent = message;
+}
+
+function renderDecision(panel, c, score, record) {
+  const slot = name => panel.querySelector('[data-slot="' + name + '"]');
+  const buttons = Object.fromEntries([...panel.querySelectorAll("[data-op]")]
+    .map(button => [button.dataset.op, button]));
+  const pending = state.pendingEvidence[c.id];
+  const choices = panel.querySelector(".choices");
+  choices.hidden = Boolean(score);
+  if (!score) {
+    choices.querySelector("ul").replaceChildren(...c.actions.map(action => {
+      const item = document.createElement("li");
+      item.textContent = readable(action);
+      return item;
+    }));
+  }
+  panel.querySelector(".prediction").hidden = !score;
+  slot("action").textContent = score ? readable(score.action) : "";
+  slot("confidence").textContent = score ? percent(score.confidence) + " confidence" : "";
+  const ranking = panel.querySelector(".ranking");
+  ranking.replaceChildren();
+  if (score) {
+    for (const [index, item] of score.ranked.entries()) {
+      const row = document.createElement("li");
+      const value = document.createElement("span");
+      value.className = "value";
+      value.textContent = percent(item.probability);
+      row.append((index + 1) + ". " + readable(item.action), value);
+      ranking.append(row);
+    }
+  }
+  slot("instruction").textContent = record ? "" : score
+    ? c.persona + " chose " + readable(c.correct_action) + ". Review the ranking and verify your choice."
+    : "Score this case to see JM’s ranked actions and confidence.";
+  slot("instruction").hidden = Boolean(record);
+  slot("result").hidden = !record;
+  slot("result").textContent = record
+    ? "Verified · " + readable(record.chosen) + (record.correct ? " · Expert match" : " · Differs from expert")
+    : "";
+  buttons.score.hidden = Boolean(score);
+  buttons.confirm.hidden = !score || Boolean(record);
+  buttons.override.hidden = !score || Boolean(record) || score.action === c.correct_action;
+  buttons.next.hidden = !record;
+  buttons.next.textContent = c.id === "PROC-050" ? "View The Proof" : "Next Case";
+  for (const button of Object.values(buttons)) button.disabled = busy || !ready;
+  if (pending) {
+    buttons.confirm.disabled ||= pending.executed_action !== score.action;
+    buttons.override.disabled ||= pending.executed_action !== c.correct_action;
+  }
+}
+
+function renderLayer(panel, c) {
+  const slot = name => panel.querySelector('[data-slot="' + name + '"]');
+  const score = scoreFor(c);
+  const record = verificationFor(c);
+  const n = state.verifications.length;
+  const gate = gates.find(item => item.category === c.category)?.status;
+  const select = panel.querySelector("select");
+  select.value = String(state.current[c.domain]);
+  select.disabled = busy;
+  slot("persona").textContent = c.persona + " — " + c.persona_title;
+  panel.querySelector(".case-id").textContent = c.id;
+  panel.querySelector(".narrative").textContent = c.narrative;
+  const factors = panel.querySelector(".factors");
+  factors.replaceChildren();
+  c.factor_labels.forEach((label, i) => {
+    const row = document.createElement("li");
+    const value = document.createElement("span");
+    value.className = "value";
+    value.textContent = c.factors[config.factors[i]].toFixed(2);
+    row.append(label, value);
+    factors.append(row);
+  });
+  slot("gate").textContent = (gate ?? "Awaiting gate") + " (" + n + "/50 verified)";
+  slot("gate").title = "JM conservation gate for " + readable(c.category);
+  panel.querySelector(".dot").className = "dot " + (gate ?? "").toLowerCase();
+  let context = "";
+  if (c.domain === "clinical") {
+    const earlierCases = CASES.slice(0, c.persona === "Dr. Priya Nair" ? 25 : 15);
+    const inherited = earlierCases.filter(verificationFor).length;
+    context = "Inherited expertise: " + inherited + " prior decisions";
+  } else if (c.domain === "procurement" && score?.confidence > .40) {
+    context = "Transfer indicator: pattern from clinical triage";
+  }
+  slot("context").hidden = !context;
+  slot("context").textContent = context;
+  renderDecision(panel, c, score, record);
+  annotate(panel, c, score, record, gate);
+  const rows = state.verifications.filter(row => row.domain === c.domain);
+  slot("completed").textContent = rows.length + " / " + select.options.length;
+  slot("accuracy").textContent = rows.length
+    ? percent(rows.filter(row => row.correct).length / rows.length) : "—";
+  slot("session-count").textContent = n + " of 50 decisions verified across all layers";
+  const completed = new Set(state.verifications.map(row => row.caseId));
+  panel.querySelectorAll(".progress i").forEach(segment => {
+    segment.classList.toggle("done", completed.has(segment.dataset.case));
+  });
+  drawRadar(panel, c);
+  drawHistory(slot("history"), rows, false);
+}
+
+function render() {
+  for (const tab of tabs) {
+    const id = tab.getAttribute("aria-controls");
+    const active = id === state.tab;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    tab.disabled = busy;
+    byId(id).hidden = !active;
+  }
+  for (const [canvas, chart] of charts) {
+    if (canvas.closest("[hidden]")) {
+      chart.destroy();
+      charts.delete(canvas);
+    }
+  }
+  if (state.tab === "proof") {
+    byId("proof-count").textContent = state.verifications.length + " of 50 verified";
+    byId("reset-demo").disabled = busy || !ready;
+    drawHistory(byId("proof-chart"), state.verifications, true);
+  } else {
+    renderLayer(byId(state.tab), currentCase());
+  }
+}
+
+function start() {
+  byId("api-key").value = DEMO_KEY;
+  byId("chart-warning").hidden = Boolean(window.Chart);
+  initializeLayers();
+  for (const [i, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => activate(tab.getAttribute("aria-controls")));
+    tab.addEventListener("keydown", event => {
+      const target = {
+        ArrowRight: (i + 1) % tabs.length,
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        Home: 0, End: tabs.length - 1
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      tabs[target].click();
+      tabs[target].focus();
+    });
+  }
+  byId("retry").addEventListener("click", () => {
+    if (retryOperation) void run(retryOperation);
+  });
+  byId("reset-demo").addEventListener("click", () => void run(resetDemo));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  void run(connect);
+}
+
+window.expertDemo = {cases: CASES, get state() { return state; }};
+document.addEventListener("DOMContentLoaded", start, {once: true});
+</script>
+</body>
+</html>
