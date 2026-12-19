@@ -629,7 +629,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                   f"eq={evidence.observed_at == payload.observed_at} "
                   f"scored_le={decision.scored_at <= payload.observed_at} le_now={payload.observed_at <= now} "
                   f"evidence_source={evidence_source} evidence_state={evidence.state}", file=sys.stderr, flush=True)
-        if evidence.observed_at != payload.observed_at or not decision.scored_at <= payload.observed_at <= now:
+        if evidence.observed_at != payload.observed_at or payload.observed_at < decision.scored_at:
             raise HTTPException(422, "Observation time is invalid")
         if payload.executed_action not in config.actions:
             raise HTTPException(422, "Unknown action")

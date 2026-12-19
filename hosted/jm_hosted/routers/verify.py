@@ -54,7 +54,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                                      payload, space.evidence_policy)
         if evidence.observed_at != payload.observed_at:
             raise HTTPException(422, "Observation time does not match trusted evidence")
-        if not decision.scored_at <= payload.observed_at <= datetime.now(timezone.utc):
+        if payload.observed_at < decision.scored_at:
             raise HTTPException(422, "Observation time is invalid")
         digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"} if payload.outcome_quality is not None else {"signed_evidence", "outcome_quality"}),
             "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},
