@@ -621,6 +621,14 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         decision = _decision(row, tenant)
         evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
                                                      space["evidence_policy"])
+        if os.environ.get("JM_VERIFY_DEBUG", "").lower() in ("1", "true"):
+            print(f"[VD] receipt={decision.receipt_id} evidence.observed_at={evidence.observed_at!r} "
+                  f"type={type(evidence.observed_at).__name__} payload.observed_at={payload.observed_at!r} "
+                  f"type={type(payload.observed_at).__name__} decision.scored_at={decision.scored_at!r} "
+                  f"type={type(decision.scored_at).__name__} now={now!r} "
+                  f"eq={evidence.observed_at == payload.observed_at} "
+                  f"scored_le={decision.scored_at <= payload.observed_at} le_now={payload.observed_at <= now} "
+                  f"evidence_source={evidence_source} evidence_state={evidence.state}", file=sys.stderr, flush=True)
         if evidence.observed_at != payload.observed_at or not decision.scored_at <= payload.observed_at <= now:
             raise HTTPException(422, "Observation time is invalid")
         if payload.executed_action not in config.actions:

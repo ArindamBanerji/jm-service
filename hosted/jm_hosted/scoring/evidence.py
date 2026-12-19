@@ -4,6 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 import json
 import os
+import sys
 from datetime import timedelta, timezone, datetime
 from pathlib import Path
 from typing import cast
@@ -101,7 +102,12 @@ def require_quality_producer(tenant: str, policy: str) -> None:
 
 def resolve_evidence(request: Request, decision: Decision, policy: str,
                      payload: VerifyIn, evidence_policy: EvidencePolicy) -> tuple[TrustedEvidence, EvidenceSource]:
+    debug = os.environ.get("JM_VERIFY_DEBUG", "").lower() in ("1", "true")
+    if debug:
+        print(f"[VD] resolve receipt={decision.receipt_id} input={payload.observed_at!r}", file=sys.stderr, flush=True)
     if payload.observed_at > datetime.now(timezone.utc) + timedelta(hours=24):
+        if debug:
+            print(f"[VD] resolve receipt={decision.receipt_id} rejected=future_over_24h", file=sys.stderr, flush=True)
         raise HTTPException(422, "Observation time is invalid")
     envelope = payload.signed_evidence
     if envelope is None:
@@ -113,14 +119,21 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
         if environment == "sandbox":
             path = os.environ.get("JM_SANDBOX_EVIDENCE_FILE")
             if path:
+                if debug:
+                    print(f"[VD] resolve receipt={decision.receipt_id} time_from=sandbox_file", file=sys.stderr, flush=True)
                 return _file_evidence(path, decision, policy, payload), "reported"
         if environment in {"development", "sandbox"}:
             fixture = cast(TrustedEvidence | None, request.app.state.evidence.get(
                 (decision.tenant, decision.receipt_id, payload.evidence_id)))
             if fixture is not None:
+                if debug:
+                    print(f"[VD] resolve receipt={decision.receipt_id} time_from=fixture observed_at={fixture.observed_at!r}",
+                          file=sys.stderr, flush=True)
                 if fixture.evidence_id != payload.evidence_id:
                     raise HTTPException(422, "Fixture evidence ID mismatch")
                 return fixture, "reported"
+        if debug:
+            print(f"[VD] resolve receipt={decision.receipt_id} time_from=payload", file=sys.stderr, flush=True)
         return TrustedEvidence(decision.tenant, decision.receipt_id, decision.reference_id,
                                payload.evidence_id, payload.observed_at, "success",
                                payload.executed_action), "reported"
@@ -128,7 +141,12 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
     try:
         observed_at = payload.observed_at.astimezone(timezone.utc)
     except OverflowError:
+        if debug:
+            print(f"[VD] resolve receipt={decision.receipt_id} rejected=utc_overflow", file=sys.stderr, flush=True)
         raise HTTPException(422, "Observation time is invalid") from None
+    if debug:
+        print(f"[VD] resolve receipt={decision.receipt_id} time_from=signed_payload utc={observed_at!r}",
+              file=sys.stderr, flush=True)
     claims: dict[str, object] = {
         "protocol": "jm-evidence-v1",
         "key_id": envelope.key_id,
