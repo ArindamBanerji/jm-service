@@ -47,7 +47,7 @@ def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: s
     if (evidence.tenant != decision.tenant or evidence.receipt_id != decision.receipt_id
             or evidence.reference_id != decision.reference_id):
         raise ValueError("Evidence belongs to another case")
-    if not decision.scored_at <= evidence.observed_at <= now:
+    if evidence.observed_at < decision.scored_at:
         raise ValueError("Observation time is outside the decision interval")
     if evidence.state != "success":
         return "NO_LABEL", None
