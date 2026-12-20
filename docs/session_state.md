@@ -5260,3 +5260,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Evidence decisions: all 48 comparison cells carry sources and scope notes. Distinguish configurable workflows and undocumented capabilities. The local scorer and complete request measured 1.79 ms and 186.40 ms P95 respectively. The $0.00002 compute example is modeled separately from hosted prices and the token-based LLM example. Clinical pre-disposition flags remain unmeasured.
 - Verification: Edge/Playwright passed at 375, 768 and 1440 px in light and dark modes. Checked page overflow, SVG text bounds, tab selection, keyboard navigation, deep links, all scenario dialogs, the calculator, comparison source selection, gallery navigation, image loading and screenshot aspect ratios. All ten requested URLs matched exactly. Local paths and anchors resolved. No external runtime assets. Git whitespace checks passed.
 - Root / hosted / mypy: not run for this HTML and session-log change.
+
+## EB-LAUNCH-V6: Enterprise Brain review revisions
+
+- Date: 2026-12-20
+- Status: PASS for local delivery. Created `experiments/je-demo/brain_landing_v6.html` (482,333 bytes) and appended this entry to `docs/session_state.md`.
+- Added the product definition below the headline, direct executive contact links, above-fold pricing, founder credentials, a two-bar SVG evidence chart and benchmark context. Used the final requested section order. The scenario tab, panel and full-story order is Insurance EB-01, Procurement EB-03, SOC EB-02, Clinical EB-04.
+- Enlarged the hero drawing and loop labels, retained three real product captures, and embedded five compressed YouTube posters with centered play overlays. All 48 comparison entries retain their source links. Symbols are neutral, the JM column has a light tint, and the scroll indicator clears at the last column.
+- Pricing decisions: show the supplied Starter $49 and Pro $199 rates as proposed Enterprise Brain plans. Keep the existing Builder $19 and Team $49 rates under current hosted API plans. The cost example is $20 of compute divided across four million scores, or $0.005 per thousand. Sub-millisecond latency describes the measured 0.75 ms median scorer time.
+- Founder details use the company biography and existing site portrait. The publication count is shown as 45+ because the public research profile lists 46.
+- Verification: Playwright in Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in light and dark. Verified above-fold pricing at all widths, panel and dialog mapping, executive links, all embedded image decodes, chart scale, neutral styles, sticky labels and edge fade at 375 px, source selection and gallery controls. Compared the three screenshot payloads, 48 comparison sources and five video destinations with v5. All fragment and repository links resolve. Git whitespace checks passed.
+- Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
