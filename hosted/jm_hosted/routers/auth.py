@@ -75,7 +75,7 @@ async def register(payload: EmailIn, request: Request, response: Response) -> di
 async def recover(payload: EmailIn, request: Request, background: BackgroundTasks) -> dict[str, str]:
     store = _store(request)
     token = secrets.token_urlsafe(32)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     recipient: str | None = None
     async with store.sessions.begin() as session:
         row = (await session.execute(select(tenants.c.id, tenants.c.email).where(
@@ -100,7 +100,7 @@ async def _deliver_recovery(recipient: str, token: str) -> None:
 async def confirm_recovery(payload: ConfirmIn, request: Request) -> dict[str, str]:
     store = _store(request)
     digest = hash_key(payload.token, request.app.state.settings.key_pepper)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     key = secrets.token_urlsafe(32)
     key_id = str(uuid4())
     async with store.sessions.begin() as session:

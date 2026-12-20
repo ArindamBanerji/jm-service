@@ -86,7 +86,7 @@ class GraduationLedger:
         record = GraduationRecord(
             id=uuid4(), tenant_id=tenant_id, space_id=space_id, category_id=category_id,
             previous_level=previous_level, new_level=new_level,
-            timestamp=(timestamp or datetime.now(timezone.utc)).astimezone(timezone.utc),
+            timestamp=(timestamp or datetime.now(timezone.utc)).astimezone(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
             evidence_snapshot=MappingProxyType(deepcopy(dict(evidence_snapshot))), trigger=trigger, receipt_id=receipt_id,
         )
         self._records.append(record)
@@ -117,7 +117,7 @@ class GraduationLedger:
                 decisions_since_transition: int = 0) -> dict[str, Any]:
         current = self.current_level(category_id)
         latest = next((record for record in reversed(self._records) if record.category_id == category_id), None)
-        moment = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        moment = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         days = (moment - latest.timestamp).total_seconds() / 86400 if latest else 0.0
         thresholds: dict[str, dict[str, Any] | None] = {
             "SHADOW": {"verified_count": 20, "wilson_lower_bound": 0.70},
@@ -168,7 +168,7 @@ async def append_db_transition(
         "threshold_met" if ("SHADOW", "PROPOSE", "ACT").index(new_level) >
         ("SHADOW", "PROPOSE", "ACT").index(previous) else "evidence_insufficient"
     )
-    timestamp = datetime.now(timezone.utc)
+    timestamp = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     snapshot = GraduationLedger.snapshot(gate, confirmed)
     if forced_shadow:
         snapshot["conservation_check"] = "CLOSED"

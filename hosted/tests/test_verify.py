@@ -88,8 +88,9 @@ def test_before_score_time_rejected(client: TestClient, headers: dict, created_s
 
 def test_future_time_rejected(client: TestClient, headers: dict, created_space: str, sample_score_input: dict) -> None:
     score = score_case(client, created_space, headers, sample_score_input)
+    # The shared future guard allows a full 24 hours for clock skew.
     body, _ = verify_case(client, created_space, headers, sample_score_input, score,
-                          observed_at=datetime.now(timezone.utc) + timedelta(days=1))
+                          observed_at=datetime.now(timezone.utc) + timedelta(hours=25))
     assert client.post(f"/v1/spaces/{created_space}/verify", headers=headers, json=body).status_code == 422
 
 

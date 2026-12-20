@@ -167,7 +167,7 @@
     </section>
 
     <footer>
-      <p>Data from 50-stream × 2,000-decision experiment. Reproduce: <code>pip install graph-attention-engine&gt;=0.11.0</code></p>
+      <p>Synthetic controlled experiment. Data from 50-stream × 2,000-decision experiment. Reproduce: <code>pip install graph-attention-engine&gt;=0.11.0</code></p>
       <a href="/evals/">Explore the evaluation evidence</a> ·
       <a href="https://github.com/ArindamBanerji/graph-attention-engine" rel="noreferrer">Graph Attention Engine on GitHub</a>
     </footer>
@@ -1174,7 +1174,7 @@
 
     function stopRun() {
       if (state.timer) window.clearInterval(state.timer);
-      state.timer = null; state.running = false; renderCase();
+      state.timer = null; state.running = false; renderCase(); if (state.revealed >= rows.length) { $("reveal").innerHTML = "<strong>Complete.</strong> Learning scorer gained <strong>+16.2 pp</strong> over frozen baseline across 60 cases. <a href=\"/evals/\">See full experiment evidence →</a>"; }
     }
 
     $("reveal-action").addEventListener("click", revealNext);

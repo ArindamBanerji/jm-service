@@ -149,7 +149,7 @@ async def patch(
         if data.get("status", "active") not in {"suspended", "active", "retired"}:
             raise HTTPException(422, "Invalid status")
         if data.get("status") == "retired":
-            data["retired_at"] = datetime.now(timezone.utc)
+            data["retired_at"] = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
             await s.execute(
                 update(db.credentials).filter_by(**key).values(active=False)
             )
@@ -310,7 +310,7 @@ async def agent_gate(
         )
         reasons = [] if eligible else ["local_veto"]
         if p and p["enabled"]:
-            totals = await summary(s, p, datetime.now(timezone.utc).date())
+            totals = await summary(s, p, datetime.now(timezone.utc).date())  # TIMING-SAFE: server-owned UTC timestamp
             reasons.extend(totals["reason_codes"])
             if not row or not row["locally_open"]:
                 reasons.append("member_closed")

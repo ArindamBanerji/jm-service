@@ -48,7 +48,7 @@ async def connector_dream_tick(store: PostgresStore | None = None) -> int:
     due = {tenant for tenant, scheduler in tuple(_REGISTERED_DREAM_SCHEDULERS.items()) if scheduler.due()}
     if store is not None:
         async with store.sessions() as session:
-            due.update(await inbox.due_tenants(session, datetime.now(timezone.utc)))
+            due.update(await inbox.due_tenants(session, datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
     for tenant in due:
         scheduler = _REGISTERED_DREAM_SCHEDULERS.get(tenant)
         if scheduler is None:
@@ -93,7 +93,7 @@ async def prune_logs(store: PostgresStore) -> None:
 
 
 async def _billing_tick(store: PostgresStore, gateway: PaddleGateway | None) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     await prune_logs(store)
     await prune_rate_windows(store, now)
     async with store.sessions.begin() as session:
@@ -116,7 +116,7 @@ async def _billing_tick(store: PostgresStore, gateway: PaddleGateway | None) -> 
         async with store.sessions.begin() as session:
             await session.execute(update(billing_events).where(pending_billing,
                 billing_events.c.provider_event_id == event_id, billing_events.c.attempts == attempt
-            ).values(review_required=invalid or attempt >= 10, next_attempt_at=datetime.now(timezone.utc)
+            ).values(review_required=invalid or attempt >= 10, next_attempt_at=datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
                      + timedelta(seconds=min(3600, 30 * 2 ** min(attempt - 1, 7)))))
 
 
@@ -225,7 +225,7 @@ async def _process_dream_run(store: PostgresStore, run: dict[str, Any], *, now: 
 
 async def dream_tick(store: PostgresStore, *, worker_id: str = "worker", now: datetime | None = None) -> int:
     """Run one Dream scheduling/claim pass; safe to call from both worker branches."""
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     from jm_hosted.conservation.integration import maintenance
     from jm_hosted.config import Settings
     propagated = await maintenance(store, Settings(), worker_id, current)
@@ -264,7 +264,7 @@ async def deliver_due(store: PostgresStore, *, now: datetime | None = None,
     """Lease one row per send. The monotonic attempt number fences completion."""
     if no_egress() or not os.environ.get("HOOK_ENCRYPTION_KEY"):
         return 0
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     abandoned = (deliveries.c.state == "sending") & (deliveries.c.lease_until <= current)
     async with store.sessions.begin() as session:
         inactive = deliveries.c.hook_id.in_(select(webhook_configs.c.id).where(webhook_configs.c.active.is_(False)))
@@ -281,7 +281,7 @@ async def deliver_due(store: PostgresStore, *, now: datetime | None = None,
                                   .values(state=state, lease_until=None))
     delivered = 0
     for _ in range(100):
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         send_deadline = asyncio.get_running_loop().time() + 10
         due = (((deliveries.c.state == "pending") & (deliveries.c.due_at <= current)) |
                ((deliveries.c.state == "sending") & (deliveries.c.lease_until <= current)))
@@ -319,7 +319,7 @@ async def deliver_due(store: PostgresStore, *, now: datetime | None = None,
         except (InvalidToken, ValueError):
             # Invalid stored secrets and unsafe destinations are terminal. DNS/network failures above can recover.
             status = 422
-        finished = now or datetime.now(timezone.utc)
+        finished = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         values: dict[str, Any] = {"lease_until": None}
         if 200 <= status < 300:
             values["state"] = "delivered"

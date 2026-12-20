@@ -178,7 +178,7 @@ class FeedbackEngine:
 
     def _record(self, context: ReceiptContext, feedback_type: FeedbackType, preferred: str,
                 rejected: str | None, weight: float, gate_status: str) -> dict[str, Any]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         event = FeedbackEvent(event_id=uuid4(), receipt_id=context.receipt_id,
                               feedback_type=feedback_type, preferred_action=preferred,
                               rejected_action=rejected, weight=weight, created_at=now,

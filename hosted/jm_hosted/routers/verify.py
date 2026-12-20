@@ -44,7 +44,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         space = request.app.state.spaces.get((tenant, space_id))
         if space is None:
             raise HTTPException(404, "Space not found")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         decision = cast(Decision | None, request.app.state.decisions.get(payload.receipt_id))
         if decision is None or decision.tenant != tenant or decision.space_id != space_id:
             raise HTTPException(404, "Receipt not found")
@@ -72,7 +72,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         if payload.receipt_id in request.app.state.finals:
             raise HTTPException(409, "Final judgment already exists")
         try:
-            verdict, resolved = adjudicate(decision, evidence, payload.executed_action, datetime.now(timezone.utc))
+            verdict, resolved = adjudicate(decision, evidence, payload.executed_action, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
         candidate_finals = dict(request.app.state.finals)

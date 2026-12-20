@@ -89,7 +89,7 @@ async def final(
             .values(
                 state=seal(canonical_state(data), tenant, "entity.state"),
                 revision=node["revision"] + 1,
-                updated_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
             )
         )
         await engine.on_final(

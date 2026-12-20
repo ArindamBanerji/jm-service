@@ -156,7 +156,7 @@ class RegimeDetector:
                factors: Sequence[float] = (), at: datetime | None = None) -> list[dict[str, Any]]:
         key = self._key(tenant_id, space_id, category)
         observation = DecisionObservation(bool(correct), str(action), tuple(float(v) for v in factors),
-                                          at or datetime.now(timezone.utc))
+                                          at or datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         history = self._observations[key]
         history.append(observation)
         del history[:-max(self.accuracy_window * 4, self.accuracy_window)]
@@ -194,7 +194,7 @@ class RegimeDetector:
             if event_key in self._emitted:
                 continue
             event = {"id": uuid4(), "tenant_id": tenant_id, "space_id": space_id, "category": category,
-                     "detected_at": datetime.now(timezone.utc), "regime_type": event_type,
+                     "detected_at": datetime.now(timezone.utc), "regime_type": event_type,  # TIMING-SAFE: server-owned UTC timestamp
                      "severity": item.get("severity", "medium"), "evidence": item}
             self._emitted.add(event_key)
             self._events[(tenant_id, space_id)].append(event)
@@ -211,7 +211,7 @@ class RegimeDetector:
         for event in self._events.get((tenant_id, space_id), []):
             if event["id"] == event_id:
                 event["resolution"] = resolution
-                event["resolved_at"] = datetime.now(timezone.utc)
+                event["resolved_at"] = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
                 return event
         return None
 

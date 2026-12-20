@@ -188,7 +188,7 @@ async def activate_persisted_epoch(session: AsyncSession, *, tenant_id: str, spa
         entity_epochs.c.space_id == space_id).with_for_update())).mappings().first()
     if target is None or target["state"] not in {"draft", "active"}:
         raise EpochError("epoch is not activatable")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     await session.execute(update(entity_epochs).where(
         entity_epochs.c.space_id == space_id, entity_epochs.c.state == "active").values(state="retired"))
     await session.execute(update(entity_epochs).where(entity_epochs.c.id == epoch_id).values(

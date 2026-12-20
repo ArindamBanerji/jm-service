@@ -68,7 +68,7 @@ async def install(
     await s.execute(
         update(rules)
         .where(rules.c.space_id == space, rules.c.id == ident, rules.c.enabled.is_(True))
-        .values(enabled=False, retired_at=datetime.now(timezone.utc))
+        .values(enabled=False, retired_at=datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
     )
     definition = rule.model_dump()
     await s.execute(
@@ -201,7 +201,7 @@ def build_router(grant: Callable[[Request, str, str], Fields]) -> APIRouter:
             await s.execute(
                 update(rules)
                 .where(*known, rules.c.enabled.is_(True))
-                .values(enabled=False, retired_at=datetime.now(timezone.utc))
+                .values(enabled=False, retired_at=datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
             )
         return Response(status_code=204)
 

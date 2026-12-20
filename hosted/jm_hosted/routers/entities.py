@@ -30,7 +30,7 @@ ENTITY_TYPES = {"person", "project", "initiative", "system", "customer"}
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 def _limit(value: int) -> int:

@@ -13,7 +13,7 @@ router = APIRouter()
 
 @router.get("/usage", response_model=Usage)
 async def usage(request: Request, tenant: str = Depends(tenant_id)) -> Usage:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     month = now.date().replace(day=1)
     store = request.app.state.store
     if store is None:

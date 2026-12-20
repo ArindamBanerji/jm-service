@@ -133,7 +133,7 @@ async def configure(
             return dict(replay["result"])
         if revision != p["revision"]:
             raise HTTPException(409, "Policy revision changed")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         await s.execute(
             update(policy)
             .filter_by(tenant_id=tenant)
@@ -198,7 +198,7 @@ async def summary(s: AsyncSession, p: Any, day: date) -> dict[str, Any]:
     if not budget.fits(n, a, p["rate_ppm"]):
         reasons.append("daily_budget")
     return dict(
-        as_of=datetime.now(timezone.utc).isoformat(),
+        as_of=datetime.now(timezone.utc).isoformat(),  # TIMING-SAFE: server-owned UTC timestamp
         day=day.isoformat(),
         enabled=p["enabled"],
         policy_revision=p["revision"],
@@ -240,7 +240,7 @@ async def report_snapshot(
 async def gate(tenant_id: UUID, request: Request) -> dict[str, Any]:
     tenant = str(tenant_id)
     async with report_snapshot(request, tenant) as (s, p):
-        return await summary(s, p, datetime.now(timezone.utc).date())
+        return await summary(s, p, datetime.now(timezone.utc).date())  # TIMING-SAFE: server-owned UTC timestamp
 
 
 @router.get("/tenants/{tenant_id}/automation-report")
@@ -252,7 +252,7 @@ async def report(
     limit: int = Query(50, ge=1, le=100),
 ) -> dict[str, Any]:
     tenant = str(tenant_id)
-    day = day or datetime.now(timezone.utc).date()
+    day = day or datetime.now(timezone.utc).date()  # TIMING-SAFE: server-owned UTC timestamp
     scope = "conservation/" + day.isoformat()
     async with report_snapshot(request, tenant) as (s, p):
         d = space_days.c

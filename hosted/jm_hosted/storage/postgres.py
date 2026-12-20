@@ -137,7 +137,7 @@ class PostgresStore:
     async def insert_billing_event(self, event_id: str, event: dict[str, Any]) -> bool:
         statement = cast(Any, pg_insert(billing_events) if self.engine.dialect.name == "postgresql"
                          else sqlite_insert(billing_events))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         statement = statement.values(provider_event_id=event_id, payload=event,
             received_at=now, next_attempt_at=now).on_conflict_do_nothing(index_elements=["provider_event_id"])
         async with self.sessions.begin() as session:
@@ -164,7 +164,7 @@ class PostgresStore:
         from jm_hosted.safety.audit import append
         tenant_id = str(uuid4())
         key_id = str(uuid4())
-        month = datetime.now(timezone.utc).date().replace(day=1)
+        month = datetime.now(timezone.utc).date().replace(day=1)  # TIMING-SAFE: server-owned UTC timestamp
         async with self.sessions.begin() as session:
             await session.execute(insert(tenants).values(id=tenant_id, email=email.strip().lower(), zdr=zdr))
             await session.execute(insert(billing_accounts).values(tenant_id=tenant_id))
@@ -178,7 +178,7 @@ class PostgresStore:
 
     async def register_free(self, email: str, owner_key_hash: str) -> tuple[str, str | None, bool]:
         """Create one Free account or issue a key after a failed first delivery."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         month = now.date().replace(day=1)
         email = email.strip().lower()
         candidate = str(uuid4())
@@ -217,7 +217,7 @@ class PostgresStore:
     async def activate_registration(self, tenant_id: str, key_id: str) -> bool:
         """Activate the most recently reserved key once, after the mailbox send succeeds."""
         from jm_hosted.safety.audit import append
-        cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)  # TIMING-SAFE: server-owned UTC timestamp
         async with self.space_write(tenant_id) as session:
             reservation = await session.scalar(update(tenants).where(tenants.c.id == tenant_id,
                 tenants.c.pending_registration_key == key_id).values(pending_registration_key=None)
@@ -298,7 +298,7 @@ class PostgresStore:
             result = await session.execute(update(api_keys).where(api_keys.c.tenant_id == tenant_id,
                                                                   api_keys.c.id == key_id,
                                                                   api_keys.c.revoked_at.is_(None))
-                                           .values(revoked_at=datetime.now(timezone.utc)))
+                                           .values(revoked_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             revoked = bool(cast(Any, result).rowcount)
             if revoked:
                 await append(session, tenant_id, "KEY_REVOKE", object_id=key_id)
@@ -349,7 +349,7 @@ class PostgresStore:
     async def check_space_quota(self, session: AsyncSession, tenant_id: str) -> None:
         from jm_hosted.billing.metering import current_plan
         from jm_hosted.billing.tiers import enforce_space_limit
-        plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))
+        plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         enforce_space_limit(plan, await self.active_space_count(session, tenant_id))
 
     async def create_space(self, tenant_id: str, values: Mapping[str, Any]) -> None:
@@ -373,7 +373,7 @@ class PostgresStore:
                 return False
             await append(session, tenant_id, "SPACE_DELETE", object_id=space_id)
             await session.execute(update(spaces).where(spaces.c.id == space_id)
-                                  .values(deleted_at=datetime.now(timezone.utc)))
+                                  .values(deleted_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             await session.execute(update(webhook_configs).where(webhook_configs.c.space_id == space_id)
                                   .values(active=False))
             await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id,

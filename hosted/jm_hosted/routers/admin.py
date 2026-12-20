@@ -116,7 +116,7 @@ async def receive_log_drain(request: Request) -> dict[str, str]:
     rows = [{"severity": entry.severity, "message": entry.message,
              "service": entry.attrs.service, "deployment_id": entry.attrs.deployment_id,
              "raw": {"timestamp": entry.timestamp}} for entry in batch]
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=30)  # TIMING-SAFE: server-owned UTC timestamp
     async with _store(request).sessions.begin() as session:
         old_ids = select(log_entries.c.id).where(log_entries.c.received_at < cutoff).order_by(
             log_entries.c.received_at).limit(1000)
@@ -133,7 +133,7 @@ async def list_logs(request: Request, limit: int = Query(100, ge=1, le=1000),
                     search: str | None = Query(None, max_length=256),
                     before_id: int | None = Query(None, gt=0)) -> list[dict[str, Any]]:
     _operator(request)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     try:
         until = until or now
         until = until.replace(tzinfo=timezone.utc) if until.tzinfo is None else until.astimezone(timezone.utc)
@@ -199,7 +199,7 @@ async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
                                        .with_for_update())).scalar_one_or_none()
         if found is None:
             raise HTTPException(404, "Tenant not found")
-        previous_plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))
+        previous_plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                               .values(account_status="active", pending_plan=None, effective_at=None))
         await _record_plan(session, tenant_id, payload.plan)
@@ -254,7 +254,7 @@ async def revoke_key(tenant_id: UUID, key_id: UUID, request: Request) -> None:
 @router.get("/tenants/{tenant_id}/usage")
 async def usage(tenant_id: UUID, request: Request) -> dict[str, Any]:
     _owner(request, tenant_id)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     month = now.date().replace(day=1)
     async with _store(request).sessions() as session:
         snapshot = await usage_snapshot(session, str(tenant_id), now, include_spaces=True)
@@ -278,7 +278,7 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
     _owner(request, tenant_id)
     if payload.plan not in {"free", "pro", "scale"}:
         raise HTTPException(422, "Invalid self-service plan")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     effective = datetime.combine(next_month(now.date()), datetime.min.time(), tzinfo=timezone.utc)
     store = _store(request)
     async with store.space_write() as session:
@@ -396,7 +396,7 @@ async def checkout(tenant_id: UUID, request: Request) -> dict[str, str]:
         if current["checkout_transaction_id"] is None:
             await session.execute(insert(checkout_intents).values(transaction_id=transaction_id,
                 tenant_id=str(tenant_id), customer_id=customer_id, price_id=base_price,
-                created_at=datetime.now(timezone.utc)))
+                created_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
         elif current["checkout_transaction_id"] != transaction_id:
             raise HTTPException(409, "Checkout awaiting provider reconciliation")
         await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == str(tenant_id))

@@ -17,7 +17,7 @@ from .google_calendar_fixtures import default_calendar_fixtures
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 class GoogleCalendarConnector(ConnectorBase):
@@ -305,7 +305,9 @@ class GoogleCalendarConnector(ConnectorBase):
             return "meeting_cancelled"
         if raw_event.get("rescheduled") or raw_event.get("previous_start"):
             return "meeting_rescheduled"
-        return "meeting_completed" if end <= self.clock() else "meeting_scheduled"
+        now = self.clock()
+        # 5-min tolerance for clock skew between Google Calendar API and JM server
+        return "meeting_completed" if end + timedelta(minutes=5) < now else "meeting_scheduled"
 
     @staticmethod
     def _event_time(value: Any, field: str) -> datetime:

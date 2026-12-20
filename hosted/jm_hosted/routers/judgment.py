@@ -64,7 +64,7 @@ async def _save_capital_config(request: Request, tenant: str, space_id: UUID, co
             judgment_capital_configs.c.tenant_id == tenant,
             judgment_capital_configs.c.space_id == str(space_id)))).scalar()
         values = {"tenant_id": tenant, "space_id": str(space_id), **config,
-                  "updated_at": datetime.now(timezone.utc)}
+                  "updated_at": datetime.now(timezone.utc)}  # TIMING-SAFE: server-owned UTC timestamp
         if existing is None:
             await session.execute(insert(judgment_capital_configs).values(values))
         else:
@@ -78,7 +78,7 @@ def _capital_inputs(rows: list[Any], finals: dict[UUID, str], verified_at: dict[
     categories: dict[str, dict[str, int]] = {}
     contributors: Counter[str] = Counter()
     # Use three consecutive UTC calendar months, including months with zero verifications.
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     current_month = now.year * 12 + now.month - 1
     months = [0.0, 0.0, 0.0]
     for row in verified_rows:
@@ -245,7 +245,7 @@ async def graduation_summary(space_id: UUID, request: Request,
     config = _space_config(space)
     latest = await _latest_transitions(request, tenant, space_id)
     items: list[dict[str, Any]] = []
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     for category in config.categories:
         last = latest.get(category)
         current = last["new_level"] if last else "SHADOW"

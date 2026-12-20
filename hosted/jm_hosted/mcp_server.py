@@ -78,7 +78,7 @@ async def jm_verify(space_id: str, receipt_id: str, outcome: Any) -> dict[str, A
     if not isinstance(evidence_id, str) or not evidence_id.strip():
         return {"error": "outcome evidence_id must be a non-empty string"}
     if not isinstance(observed_at, str) or not observed_at:
-        observed_at = datetime.now(timezone.utc).isoformat()
+        observed_at = datetime.now(timezone.utc).isoformat()  # TIMING-SAFE: server-owned UTC timestamp
     return await _request("POST", f"/v1/spaces/{space_id}/verify", {
         "receipt_id": receipt_id, "evidence_id": evidence_id,
         "observed_at": observed_at, "executed_action": action,

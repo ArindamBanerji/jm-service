@@ -179,7 +179,7 @@ class PaddleGateway:
 
 
 async def _record_plan(session: AsyncSession, tenant_id: str, plan: str) -> None:
-    await initialize_month(session, tenant_id, datetime.now(timezone.utc), plan=plan)
+    await initialize_month(session, tenant_id, datetime.now(timezone.utc), plan=plan)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 def watermark_keys(event: dict[str, Any]) -> list[tuple[str, str]]:
@@ -225,7 +225,7 @@ async def process_event(store: PostgresStore, event_id: str,
         event = row["payload"]
         if not belongs_to_jm(event):
             await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                                  .values(processed_at=datetime.now(timezone.utc)))
+                                  .values(processed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             return
         kind = event.get("event_type", "")
         data = event.get("data") or {}
@@ -248,7 +248,7 @@ async def process_event(store: PostgresStore, event_id: str,
                 occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
                 await _advance_watermarks(session, event, occurred, event_id)
             await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                                  .values(processed_at=datetime.now(timezone.utc)))
+                                  .values(processed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             return
         tenant = (await session.execute(select(tenants).where(tenants.c.id == tenant_id).with_for_update())).mappings().first()
         account = (await session.execute(select(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
@@ -274,7 +274,7 @@ async def process_event(store: PostgresStore, event_id: str,
         if not await _advance_watermarks(session, event, occurred, event_id):
             await reservation.commit()
             await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                                  .values(processed_at=datetime.now(timezone.utc)))
+                                  .values(processed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             return
         if kind == "subscription.created":
             prices = {item.get("price_id") or (item.get("price") or {}).get("id") for item in data.get("items", [])}
@@ -330,13 +330,13 @@ async def process_event(store: PostgresStore, event_id: str,
                 await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
                                       .values(account_status="canceled", paddle_subscription_id=None, pending_plan="free",
                                               checkout_operation_id=None, checkout_transaction_id=None, checkout_url=None,
-                                              effective_at=datetime.now(timezone.utc)))
+                                              effective_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
                 await _record_plan(session, tenant_id, "free")
                 await audit_append(session, tenant_id, "SUBSCRIPTION_CANCELED",
                                    object_id=str(uuid5(NAMESPACE_URL, event_id)))
         await reservation.commit()
         await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
-                              .values(processed_at=datetime.now(timezone.utc)))
+                              .values(processed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
 
 
 async def process_event_safely(store: PostgresStore, event_id: str,

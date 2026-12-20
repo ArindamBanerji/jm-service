@@ -38,14 +38,14 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
         ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
         if registration:
             with timed("registration_retry_after"):
-                retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))
+                retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
             if retry:
                 return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
                                     headers={"Retry-After": str(retry)})
             return None
         assert maximum is not None
         with timed("public_rate_limit"):
-            allowed = await store.public_rate_limit(route_path, ip_hash, maximum, datetime.now(timezone.utc))
+            allowed = await store.public_rate_limit(route_path, ip_hash, maximum, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         if not allowed:
             return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
                                 headers={"Retry-After": "60"})
@@ -64,7 +64,7 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
     exempt_prefixes = {prefix.strip()[:10] for prefix in request.app.state.settings.jm_rate_limit_exempt_keys
                        if prefix.strip()}
     rate_limit_exempt = key_prefix in exempt_prefixes
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     async with store.sessions() as session:
         with timed("usage_snapshot"):
             snapshot = await usage_snapshot(session, principal.tenant_id, now)

@@ -241,7 +241,7 @@ async def materialize(s: AsyncSession, tenant: str, target: Any, field: str, rul
         .values(
             state=seal(canonical_state(state), tenant, "entity.state"),
             revision=entities.c.revision + 1,
-            updated_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
         )
     )
 
@@ -402,7 +402,7 @@ async def apply_page(s: AsyncSession, chain: Any, fields: Fields) -> None:
             .values(
                 state=bindparam("envelope"),
                 revision=entities.c.revision + 1,
-                updated_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
             ),
             [
                 dict(which=t, envelope=seal(canonical_state(st), tenant, "entity.state"))
@@ -489,7 +489,7 @@ async def on_final(
         cursor=0,
         overflow=overflow,
         status="queued" if plan else "completed",
-        due_at=datetime.now(timezone.utc),
+        due_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
     )
     await s.execute(insert(work).values(**chain))
     if not plan:

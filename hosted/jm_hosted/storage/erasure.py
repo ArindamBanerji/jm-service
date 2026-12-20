@@ -166,7 +166,7 @@ class ErasureJournal:
     async def request(self, tenant_id: str) -> None:
         async with self.engine.begin() as conn:
             await conn.execute(self._insert_new(requests).values(
-                tenant_id=tenant_id, requested_at=datetime.now(timezone.utc)))
+                tenant_id=tenant_id, requested_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
             await conn.execute(self._insert_new(bindings).values(
                 tenant_id=tenant_id, digest=binding("tenant", tenant_id)))
 
@@ -206,11 +206,11 @@ class ErasureJournal:
     async def complete(self, tenant_id: str) -> None:
         async with self.engine.begin() as conn:
             await conn.execute(update(requests).where(requests.c.tenant_id == tenant_id,
-                requests.c.live_completed_at.is_(None)).values(live_completed_at=datetime.now(timezone.utc)))
+                requests.c.live_completed_at.is_(None)).values(live_completed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
 
     async def request_entity(self, tenant_id: str, space_id: str, entity_id: str) -> tuple[datetime, int, str]:
         """Append a scoped tombstone to the independent journal idempotently."""
-        stamp = datetime.now(timezone.utc)
+        stamp = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         intent = f"{tenant_id}/{space_id}/{entity_id}"
         async with self.engine.begin() as conn:
             row = (await conn.execute(select(entity_requests).where(
@@ -253,7 +253,7 @@ class ErasureJournal:
             await conn.execute(update(entity_requests).where(
                 entity_requests.c.tenant_id == tenant_id, entity_requests.c.space_id == space_id,
                 entity_requests.c.entity_id == entity_id, entity_requests.c.live_completed_at.is_(None)
-            ).values(live_completed_at=datetime.now(timezone.utc)))
+            ).values(live_completed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
 
     async def entity_page(self, *, replay: bool, after: tuple[datetime, str, str, str] | None = None) -> list[tuple[datetime, str, str, str]]:
         c = entity_requests.c

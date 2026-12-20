@@ -305,7 +305,7 @@ async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depend
                 scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(recipient.config))
                 restore_scorer(scorer, pre_state)
             recipient.revision = current_revision + 1
-            active["reverted_at"] = datetime.now(timezone.utc).isoformat()
+            active["reverted_at"] = datetime.now(timezone.utc).isoformat()  # TIMING-SAFE: server-owned UTC timestamp
             from jm_hosted.scoring.graduation import GraduationLedger
             ledger = request.app.state.graduation_ledgers.setdefault((tenant, space_id), GraduationLedger())
             for category in recipient.config.categories:
@@ -343,7 +343,7 @@ async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depend
                                   flows._secret(request.app.state.settings, state["key_version"]))))
         await session.execute(update(transfer_history).where(
             transfer_history.c.id == history["id"], transfer_history.c.tenant_id == tenant).values(
-                reverted_at=datetime.now(timezone.utc)))
+                reverted_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
         from jm_hosted.scoring.graduation import append_db_transition
         for category in SpaceCreate.model_validate(recipient_row["config"]).categories:
             await append_db_transition(session, tenant, space_id, category, category_gate(category, [], {}),

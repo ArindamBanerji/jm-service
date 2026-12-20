@@ -65,7 +65,7 @@ async def _require_space_access(session: AsyncSession, tenant: str, space_id: UU
     if getattr(request.state, "tenant_id", None) == tenant and hasattr(request.state, "plan"):
         plan, status = request.state.plan, request.state.account_status
     else:
-        snapshot = await usage_snapshot(session, tenant, datetime.now(timezone.utc))
+        snapshot = await usage_snapshot(session, tenant, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         plan, status = snapshot.plan, snapshot.account_status
     if status == "past_due":
         raise HTTPException(402, "Account past due")

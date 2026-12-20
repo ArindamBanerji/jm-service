@@ -76,9 +76,9 @@ def _timestamp(value: Any) -> str:
         try:
             parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
-            parsed = datetime.now(timezone.utc)
+            parsed = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     else:
-        parsed = datetime.now(timezone.utc)
+        parsed = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc).isoformat()

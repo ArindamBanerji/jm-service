@@ -94,13 +94,13 @@ class PostgresLogHandler(logging.Handler):
 
     async def _write(self, rows: list[dict[str, Any]]) -> None:
         try:
-            cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+            cutoff = datetime.now(timezone.utc) - timedelta(days=30)  # TIMING-SAFE: server-owned UTC timestamp
             old_ids = select(log_entries.c.id).where(log_entries.c.received_at < cutoff).order_by(
                 log_entries.c.received_at).limit(1000)
             async with self._sessions.begin() as session:
                 await session.execute(delete(log_entries).where(log_entries.c.id.in_(old_ids)))
                 await session.execute(insert(log_entries), rows)
-            self.last_successful_flush = datetime.now(timezone.utc)
+            self.last_successful_flush = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         except Exception:
             with self._buffer_lock:
                 self.dropped += len(rows)

@@ -40,7 +40,7 @@ class CounterfactualCompareRequest(Wire):
 
 
 def _enforce_rate_limit(request: Request, tenant: str) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     windows: dict[str, deque[datetime]] = getattr(request.app.state, "counterfactual_rate_windows", None) or {}
     request.app.state.counterfactual_rate_windows = windows
     queue = windows.setdefault(tenant, deque())

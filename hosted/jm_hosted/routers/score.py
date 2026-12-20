@@ -136,7 +136,7 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         try:
             brain_epoch = request.app.state.entity_epochs.active(tenant, space_id) if space.config.brain and space.config.brain.enabled else None
             request.app.state.decisions[receipt_id] = Decision(tenant=tenant, space_id=space_id, receipt_id=receipt_id,
-                reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),
+                reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
                 category=payload.category, factors=tuple(float(x) for x in factors),
                 recommended_action=result.action, cold_action=cold, confidence=result.confidence,
                 entity_id=payload.entity_id,

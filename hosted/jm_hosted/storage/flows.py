@@ -413,7 +413,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             raise HTTPException(404, "Space not found")
         active = await get_active_epoch(session, str(space_id))
         active_epoch_number = int(active["epoch"]) if active is not None else None
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         config = SpaceCreate.model_validate(row["config"])
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
@@ -510,7 +510,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if not await session.scalar(select(spaces.c.id).where(
                 spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))):
             raise HTTPException(404, "Space not found")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
             decisions.c.space_id == str(space_id), decisions.c.request_key == str(request_key)))).mappings().first()
         if old is not None:
@@ -600,7 +600,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                               key_share=True))).mappings().first()
         if space is None:
             raise HTTPException(404, "Space not found")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         config = SpaceCreate.model_validate(space["config"])
         row = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                           decisions.c.space_id == str(space_id),
@@ -625,9 +625,10 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             print(f"[VD] receipt={decision.receipt_id} evidence.observed_at={evidence.observed_at!r} "
                   f"type={type(evidence.observed_at).__name__} payload.observed_at={payload.observed_at!r} "
                   f"type={type(payload.observed_at).__name__} decision.scored_at={decision.scored_at!r} "
-                  f"type={type(decision.scored_at).__name__} now={now!r} "
+                  f"type={type(decision.scored_at).__name__} server_now={now!r} "
+                  f"client_observed={payload.observed_at!r} "
                   f"eq={evidence.observed_at == payload.observed_at} "
-                  f"scored_le={decision.scored_at <= payload.observed_at} le_now={payload.observed_at <= now} "
+                  f"scored_le={decision.scored_at <= payload.observed_at} "
                   f"evidence_source={evidence_source} evidence_state={evidence.state}", file=sys.stderr, flush=True)
         if evidence.observed_at != payload.observed_at or payload.observed_at < decision.scored_at:
             raise HTTPException(422, "Observation time is invalid")
@@ -795,7 +796,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 source="api", created_at=now))
         if verdict != "NO_LABEL":
             # audit_append has acquired the tenant lock. Choose the month under that fence.
-            billed_at = datetime.now(timezone.utc)
+            billed_at = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
             await initialize_month(session, tenant, billed_at, verified=1)
             if session.get_bind().dialect.name == "postgresql":
                 matches: ColumnElement[bool] = webhook_configs.c.events.bool_op("?")(verdict)

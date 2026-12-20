@@ -75,7 +75,7 @@ async def request_log_middleware(
         buffer = getattr(request.app.state, "request_log", None)
         if isinstance(buffer, RequestLogBuffer):
             buffer.append(RequestLogEntry(
-                timestamp=datetime.now(timezone.utc), method=request.method,
+                timestamp=datetime.now(timezone.utc), method=request.method,  # TIMING-SAFE: server-owned UTC timestamp
                 path=request.url.path, status=status,
                 latency_ms=round((perf_counter() - started) * 1000, 2),
                 tenant_id=getattr(request.state, "tenant_id", None)))

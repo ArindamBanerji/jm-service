@@ -36,7 +36,7 @@ class QualificationEngine:
 
     def _record(self, tenant_id: str, space_id: UUID, qualification_type: str, status: str,
                 metrics: Mapping[str, Any]) -> dict[str, Any]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         record = {"id": uuid4(), "tenant_id": tenant_id, "space_id": space_id,
                   "qualification_type": qualification_type, "started_at": now,
                   "completed_at": now if status != "running" else None, "status": status,

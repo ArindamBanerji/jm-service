@@ -5,7 +5,6 @@ from functools import lru_cache
 import json
 import os
 import sys
-from datetime import timedelta, timezone, datetime
 from pathlib import Path
 from typing import cast
 from uuid import UUID
@@ -13,11 +12,14 @@ from uuid import UUID
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException
+from datetime import timezone
+
 from jm_hosted._typing import Request
 from pydantic import AwareDatetime, TypeAdapter, ValidationError
 
 from jm_hosted.models import EvidencePolicy, EvidenceSource, Name, Opaque, VerifyIn, Wire
 from jm_hosted.scoring.oracle import Decision, EvidenceState, TrustedEvidence
+from jm_hosted.timing import is_not_future
 
 
 class _FixtureRecord(Wire):
@@ -105,7 +107,7 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
     debug = os.environ.get("JM_VERIFY_DEBUG", "").lower() in ("1", "true")
     if debug:
         print(f"[VD] resolve receipt={decision.receipt_id} input={payload.observed_at!r}", file=sys.stderr, flush=True)
-    if payload.observed_at > datetime.now(timezone.utc) + timedelta(hours=24):
+    if not is_not_future(payload.observed_at):
         if debug:
             print(f"[VD] resolve receipt={decision.receipt_id} rejected=future_over_24h", file=sys.stderr, flush=True)
         raise HTTPException(422, "Observation time is invalid")

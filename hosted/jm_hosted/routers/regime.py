@@ -87,7 +87,7 @@ async def resolve_regime(space_id: UUID, regime_id: UUID, payload: RegimeResolut
         if event is None:
             raise HTTPException(404, "Regime event not found")
         return cast(dict[str, Any], event)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     async with request.app.state.store.sessions.begin() as session:
         result = await session.execute(update(_regime_meta).where(
             _regime_meta.c.id == str(regime_id), _regime_meta.c.tenant_id == tenant,

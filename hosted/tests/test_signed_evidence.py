@@ -106,7 +106,8 @@ def test_signature_binds_request_and_stored_context(
         assert response.status_code == 422, field
     invalid_cases: tuple[dict[str, Any], ...] = ({"key_id": "unknown"}, {"state": "success", "successful_action": None},
                     {"state": "pending"}, {"successful_action": "other"},
-                    {"observed_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(timespec="microseconds")})
+                        # The shared future guard allows a full 24 hours for clock skew.
+                        {"observed_at": (datetime.now(timezone.utc) + timedelta(hours=25)).isoformat(timespec="microseconds")})
     for changes in invalid_cases:
         assert client.post(path, headers=headers, json=_body(key, {**claims, **changes})).status_code == 422
     assert client.post(path, headers=headers, json=body).json()["verdict"] == "CONFIRM"

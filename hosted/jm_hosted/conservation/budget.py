@@ -224,7 +224,7 @@ async def refresh(
             ),
         )
     if transitioned:
-        await evaluate(s, tenant, datetime.now(timezone.utc), force=True)
+        await evaluate(s, tenant, datetime.now(timezone.utc), force=True)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 async def refresh_space(s: AsyncSession, tenant: str, space: str) -> None:

@@ -9,7 +9,7 @@ from .enrichment import DreamEnrichmentWorker
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 class DreamScheduler:

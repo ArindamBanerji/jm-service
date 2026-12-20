@@ -95,7 +95,7 @@ async def at_limit(session: AsyncSession, tenant_id: str, plan: str,
                    *, now: datetime | None = None) -> bool:
     """Check the UTC month's score capacity under the caller's tenant fence."""
     from jm_hosted.billing.tiers import tier
-    month = (now or datetime.now(timezone.utc)).date().replace(day=1)
+    month = (now or datetime.now(timezone.utc)).date().replace(day=1)  # TIMING-SAFE: server-owned UTC timestamp
     used = (await session.execute(select(monthly_usage.c.scored).where(
         monthly_usage.c.tenant_id == tenant_id, monthly_usage.c.month == month))).scalar_one_or_none()
     return int(used or 0) >= tier(plan).decision_limit

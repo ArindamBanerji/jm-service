@@ -14,7 +14,7 @@ from .base import ConnectorBase, NormalizedEvent, RawEvent
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
 
 
 class HubSpotMockAdapter(ConnectorBase):

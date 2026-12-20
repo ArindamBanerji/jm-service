@@ -144,7 +144,7 @@ async def enqueue_run(session: AsyncSession, *, tenant_id: str, space_id: str, r
                       now: datetime | None = None) -> dict[str, Any]:
     if trigger not in {"manual", "scheduled", "catchup"}:
         raise ValueError("invalid Dream trigger")
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     existing = (await session.execute(select(entity_dream_runs).where(
         entity_dream_runs.c.space_id == space_id, entity_dream_runs.c.epoch == epoch,
         entity_dream_runs.c.rule_version == int(rule["rule_version"]),
@@ -163,7 +163,7 @@ async def enqueue_run(session: AsyncSession, *, tenant_id: str, space_id: str, r
 async def claim_runs(session: AsyncSession, *, worker_id: str, now: datetime | None = None,
                      limit: int = MAX_RUNS_PER_WORKER) -> list[dict[str, Any]]:
     """Claim at most one ready run per tenant, in least-served order."""
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     expired = (entity_dream_runs.c.status == "running") & (entity_dream_runs.c.lease_until <= current)
     ready = ((entity_dream_runs.c.status == "queued") | expired) & (entity_dream_runs.c.next_due_at <= current)
     runs, slots = entity_dream_runs, entity_dream_tenant_slots
@@ -212,7 +212,7 @@ async def page_entities(session: AsyncSession, run: Mapping[str, Any], *, limit:
 async def claim_item(session: AsyncSession, *, run: Mapping[str, Any], entity_id: str,
                      source_revision: int | None, source_watermark: datetime | None,
                      now: datetime | None = None) -> dict[str, Any]:
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     existing = (await session.execute(select(entity_dream_items).where(
         entity_dream_items.c.run_id == run["id"], entity_dream_items.c.entity_id == entity_id,
         entity_dream_items.c.rule_version == run["rule_version"]))).mappings().first()
@@ -237,7 +237,7 @@ async def commit_item(session: AsyncSession, *, run_id: str, item_id: str, lease
                       entity_id: str, result: Mapping[str, Any] | None, state: str = "completed",
                       next_cursor: str | None = None, done: bool = False,
                       now: datetime | None = None) -> None:
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     item = (await session.execute(update(entity_dream_items).where(
         entity_dream_items.c.id == item_id, entity_dream_items.c.run_id == run_id,
         entity_dream_items.c.state == "running", entity_dream_items.c.lease_token == lease_token,

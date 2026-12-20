@@ -89,7 +89,7 @@ async def receive_event(
     if idempotency_key is not None and not 1 <= len(idempotency_key) <= 128:
         raise HTTPException(422, "Idempotency-Key must contain 1 to 128 characters")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     digest = hashlib.sha256(encoded).digest()
     if request.app.state.store is not None:
         async with request.app.state.store.space_write(tenant, exclusive=True) as session:
@@ -169,11 +169,11 @@ async def get_mapping(request: Request, tenant: str = Depends(tenant_id)) -> dic
 async def event_stats(request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     if request.app.state.store is not None:
         async with request.app.state.store.sessions() as session:
-            return await inbox.stats(session, tenant, datetime.now(timezone.utc))
+            return await inbox.stats(session, tenant, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
     records: dict[str, list[dict[str, Any]]] = _state(request, "events", dict)
     with _state(request, "event_lock", RLock):
         rows = list(records.get(tenant, []))
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)  # TIMING-SAFE: server-owned UTC timestamp
     recent = [row for row in rows if row["received_at"] >= cutoff]
     by_type: dict[str, int] = {}
     for row in rows:

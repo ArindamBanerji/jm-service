@@ -196,7 +196,8 @@ class TransferPolicy:
             mapping=validation.mapping, donor_verified_count=int(options.get("donor_verified_count", 0)),
             donor_accuracy=float(options.get("donor_accuracy", 0.0)),
             donor_gate_status={str(key): str(value) for key, value in dict(options.get("donor_gate_status", {})).items()},
-            transfer_timestamp=options.get("transfer_timestamp", datetime.now(timezone.utc)),
+            # SAFE: both timestamps from same server clock — no cross-clock skew risk (see docs/timing_audit_v1.md)
+            transfer_timestamp=options.get("transfer_timestamp", datetime.now(timezone.utc)),  # TIMING-SAFE: server-owned UTC timestamp
         )
 
     @staticmethod

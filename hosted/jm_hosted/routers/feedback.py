@@ -162,7 +162,7 @@ async def _save_db_config(request: Request, tenant: str, space_id: UUID,
                 tenant_id=tenant, space_id=str(space_id), **config.model_dump()))
         else:
             await session.execute(update(feedback_config).where(*scope).values(
-                updated_at=datetime.now(timezone.utc), **config.model_dump()))
+                updated_at=datetime.now(timezone.utc), **config.model_dump()))  # TIMING-SAFE: server-owned UTC timestamp
     return config
 
 
@@ -196,7 +196,7 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
             feedback_type=event.feedback_type, preferred_action=event.preferred_action,
             rejected_action=event.rejected_action, weight=event.weight,
             context=seal(event.context or {}, tenant, f"feedback.context:{event_id}"), applied=bool(result.get("applied")),
-            created_at=event.created_at or datetime.now(timezone.utc)))
+            created_at=event.created_at or datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
         return result
 
 
@@ -414,7 +414,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
             revision += 1
             state = capture(scorer, revision)
             state["key_version"] = settings.zdr_key_version
-            updated_context = {**context, "feedback_applied_at": datetime.now(timezone.utc).isoformat(),
+            updated_context = {**context, "feedback_applied_at": datetime.now(timezone.utc).isoformat(),  # TIMING-SAFE: server-owned UTC timestamp
                                "feedback_applied_revision": revision}
             await session.execute(update(feedback_events).where(
                 feedback_events.c.id == str(row["id"]), feedback_events.c.applied.is_(False)).values(

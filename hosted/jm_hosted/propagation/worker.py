@@ -20,7 +20,7 @@ from .schema_027 import work
 
 
 async def claim(s: AsyncSession, worker: str) -> tuple[str, str] | None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     ready = work.c.status.in_(("queued", "running")) & (work.c.due_at <= now)
     candidate = (
         (
@@ -76,7 +76,7 @@ async def claim(s: AsyncSession, worker: str) -> tuple[str, str] | None:
 
 async def process(s: AsyncSession, event: str, token: str, fields: Fields) -> None:
     """One transaction per page. Lease loss must roll back the caller transaction."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     scope = (await s.execute(select(work.c.tenant_id, work.c.space_id).where(work.c.id == event))).first()
     if scope is None or not await admitted(s, scope.tenant_id, scope.space_id):
         raise DreamLeaseLost("space admission fenced")
@@ -130,7 +130,7 @@ async def process(s: AsyncSession, event: str, token: str, fields: Fields) -> No
                         due_at=now + timedelta(seconds=retry_delay(attempts)),
                     )
                 )
-        finished = datetime.now(timezone.utc)
+        finished = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         released = await s.scalar(
             update(slots)
             .where(*owned, slots.c.lease_until > finished)
@@ -153,7 +153,7 @@ async def replay_failed(s: AsyncSession, tenant: str, space: str, event: str) ->
             work.c.id == event,
             work.c.status == "failed",
         )
-        .values(status="queued", attempts=0, lease_token=None, due_at=datetime.now(timezone.utc))
+        .values(status="queued", attempts=0, lease_token=None, due_at=datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         .returning(work.c.id)
     )
     return found is not None

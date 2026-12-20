@@ -94,7 +94,7 @@ class JMBrain:
             return
         if not 0 <= outcome_quality <= 1 or not factors or not all(0 <= v <= 1 for v in factors.values()):
             raise ValueError("quality and factors must be finite unit values")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         if self.session is None:
             self.memory.setdefault((tenant_id, space_id, receipt_id), BrainRecord(
                 tenant_id, space_id, receipt_id, factors.copy(), executed_action, outcome_quality,

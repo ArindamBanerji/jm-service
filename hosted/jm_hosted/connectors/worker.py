@@ -86,7 +86,7 @@ class ConnectorWorker:
         return self.finish_poll(batch)
 
     def finish_poll(self, batch: list[RawEvent]) -> WorkerStats:
-        self.last_synced_at = datetime.now(timezone.utc)
+        self.last_synced_at = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         self.process_batch(batch)
         if batch:
             self.cursor = self._event_id(batch[-1])

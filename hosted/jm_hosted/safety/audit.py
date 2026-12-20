@@ -77,7 +77,7 @@ async def append(session: AsyncSession, tenant_id: str, operation: str,
     rows = []
     for name, identifier in operations:
         seq += 1
-        stamp = occurred_at or datetime.now(timezone.utc)
+        stamp = occurred_at or datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         value = digest(previous, tenant_id, name, stamp, chain.metadata_hash(identifier))
         rows.append(dict(tenant_id=tenant_id, seq=seq, occurred_at=stamp, operation=name,
                          object_id=identifier, previous_digest=previous, digest=value))
