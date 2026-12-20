@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JM Enterprise Brain · Decisions that learn from outcomes</title>
+<meta name="description" content="See how an adjuster can use a colleague’s last correction. Explore outcome-linked decisions for claims, procurement, security operations and clinical quality review.">
+<style>
+:root{color-scheme:light;--paper:#f7f7f1;--ink:#152e29;--muted:#405950;--green:#00634e;--rule:#c6d3c8;--lime:#dcf0ae;font:16px/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}a{color:var(--green);text-underline-offset:.23em}button,summary{cursor:pointer}button{font:inherit}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #df7c15;outline-offset:4px}h1,h2,h3,p,figure,dl,dd{margin:0}h1,h2,h3{line-height:1.08;text-wrap:balance}h1,h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.045em}h1{font-size:clamp(3.2rem,5.9vw,6.2rem)}h2{font-size:clamp(2.1rem,4vw,3.8rem)}h3{font-size:1.35rem}p+p{margin-top:.85rem}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}.mast,nav,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:1.3rem}.mast{justify-content:space-between;padding:1.1rem 0;border-bottom:1px solid var(--rule)}.brand{font-weight:750;letter-spacing:-.03em;text-decoration:none;color:var(--ink)}.mark{background:var(--ink);color:var(--lime);padding:.3em .45em;margin-right:.5rem}.mast a,nav details{font-size:.9rem}.note-trigger{background:none;color:var(--green);padding:0;border:0;text-decoration:underline;text-underline-offset:.23em}.hero,.pair{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(2rem,5vw,5rem);align-items:center}.hero{padding:clamp(3rem,6vw,6rem) 0}.eyebrow,.tag,dt{font:650 .76rem/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}.eyebrow{margin-bottom:1rem;color:var(--green)}.lede{font-size:1.16rem;max-width:58ch;margin:1.4rem 0;color:var(--muted)}.actions{gap:1rem}.button{display:inline-block;text-decoration:none;background:var(--green);color:white;border-radius:.4rem;padding:.65rem 1rem;font-weight:650}.case{box-shadow:0 12px 32px #18322013;border:1px solid var(--rule);border-radius:1rem;overflow:hidden;background:white}.case header,.case footer,.case article{padding:1.2rem 1.5rem}.case header{background:var(--ink);color:white;display:flex;justify-content:space-between;gap:.5rem}.case article{padding-block:1.7rem}.case dl{margin:1rem 0;display:grid;gap:.8rem}.case dl div{border-left:2px solid var(--rule);padding-left:1rem}dt{color:var(--muted)}.case footer{background:#eff4e7;color:var(--muted)}summary{font-weight:650}.band{border-top:1px solid var(--rule);padding:clamp(2.3rem,4vw,4rem) 0}.steps,.stack{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:1.8rem}.steps article,.stack article{border-top:2px solid var(--green);padding-top:1rem}.steps h3,.stack h3{margin-bottom:.6rem}.proof{background:#e6eee5}.plot{width:100%;border:1px solid var(--rule);border-radius:.7rem;display:block}.tag{color:var(--green);letter-spacing:.04em}.basis,figcaption{font-size:.92rem;color:var(--muted)}figcaption{margin-top:.7rem}.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.4rem 0 .8rem}.tabs a{padding:.46rem .85rem;border:1px solid var(--rule);border-radius:99px;text-decoration:none;font-weight:650}.tabs [aria-selected=true]{background:var(--ink);color:white}.panel{max-width:58rem;background:white;padding:clamp(1rem,3vw,2rem);border:1px solid var(--rule);border-radius:.8rem}.panel h3{margin:.35rem 0 .75rem}.panel p,.panel details{margin-bottom:.75rem}.panel details{color:var(--muted)}.stack{grid-template-columns:repeat(2,1fr)}.faq{margin:1rem 0}.faq details{border-bottom:1px solid var(--rule);padding:.8rem 0}.pilot{background:var(--ink);color:white}.pilot .eyebrow{color:var(--lime)}.pilot .button{background:var(--lime);color:var(--ink);margin-top:1rem}footer.wrap{padding:1.1rem 0}.skip{position:absolute;left:-9999px}.skip:focus{left:1rem;background:white;padding:.5rem;z-index:5}dialog{width:min(56rem,95vw);max-height:86vh;margin:auto;padding:0;color:var(--ink);border:1px solid var(--rule);border-radius:.7rem}dialog::backdrop{background:#132a24a6}dialog header{display:flex;align-items:center;justify-content:space-between;gap:1rem;position:sticky;top:0;background:var(--paper);padding:.8rem 1rem;border-bottom:1px solid var(--rule)}dialog header button{color:var(--ink);background:white;border:1px solid var(--rule);border-radius:.3rem;padding:.3rem .8rem}dialog article{padding:1.3rem}dialog h2{font-size:2rem}dialog h3{margin:1.5rem 0 .5rem}dialog table{border-collapse:collapse;width:100%;font-size:.88rem}dialog th,dialog td{padding:.5rem;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;overflow-wrap:anywhere}dialog li+li{margin-top:.6rem}
+@media(max-width:760px){.wrap{width:min(100% - 32px,640px)}.hero,.pair,.steps,.stack{grid-template-columns:1fr;gap:1.5rem}.mast{gap:.8rem}.hero{padding:2.7rem 0}.tabs{gap:.3rem}.tabs a{padding:.45rem .6rem;font-size:.9rem}.case article,.case header,.case footer{padding:1rem}.mast nav{gap:.8rem}}
+@media(max-width:430px){.mast{align-items:flex-start}.brand{width:100%}h1{font-size:3.15rem}.panel h3{line-height:1.16}.tabs a{font-size:.86rem}.steps,.stack{gap:1rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<dialog id="changes" aria-labelledby="changes-title"><header><strong id="changes-title">CHANGES · Evidence and revisions</strong><form method="dialog"><button autofocus>Close</button></form></header><article><p>The left column records withdrawn or reclassified figures from the earlier editions. Only the right column supplies figures for outreach. MODELED designates a fictional input or a calculation using those inputs. OBSERVED identifies a saved experimental result. SOURCED identifies a published measurement with its original population and unit.</p>
+<table>
+<thead>
+<tr>
+<th>Earlier figure or assertion</th>
+<th>Replacement and reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deloitte $4,200 per misroute and $6.3M annually</td>
+<td>MODELED labor-only example. Basis: 3 extra handling hours × $60/hour = $180 per error. At 1,500 additional errors, exposure is $270,000/year. No matching Deloitte unit-cost benchmark was located.</td>
+</tr>
+<tr>
+<td>10,000 verified decisions, 15-point gap inferred from escalation</td>
+<td>MODELED throughput and independent accuracy assumptions. Basis: 40 decisions/day × 250 days = 10,000/year. 91% − 76% = 15 percentage points. Apply the gap only to comparable reviewed work.</td>
+</tr>
+<tr>
+<td>McKinsey six-month ramp, 73% to 85% by week three, 82% at month six</td>
+<td>MODELED planning horizon. Basis: an assumed 600 reviews ÷ 100 reviews/month = 6 months of review capacity. Proficiency and an accelerated learning curve still require measurement. The McKinsey material located concerns life-insurance agents.</td>
+</tr>
+<tr>
+<td>Linda’s 23 years, 180 adjusters, six offices, three junior staff, six dashboard rows, 90-day mentor/history, two cases delayed 48 hours, 11/19/24/26/27% escalations and 22% loss ratio / eight-point advantage</td>
+<td>Retired. The new case follows one route through to its disposition. No employee or carrier data supports the old comparisons.</td>
+</tr>
+<tr>
+<td>$14,000 residential claim, second in 18 months, 12-day wait, 340 cases, 83% accuracy, 84/79% confidence, 0.92 documentation score, 47 desk reviews/two escalations, 40/35% estimate premiums and 18-month learning history</td>
+<td>MODELED commercial-property example uses the estimate band as a declared input. Removed the unrelated residential claim, inferred gate threshold and unsourced score snapshots.</td>
+</tr>
+<tr>
+<td>Ardent $47 per escalation and 8% industry exception rate</td>
+<td>SOURCED context: best-in-class / all others incur $2.78 / $12.88 per invoice and 9% / 22% exceptions. MODELED cost per escalation: 0.5 hour × $94/hour = $47. MODELED local exception mix: 1,200 ÷ 15,000 = 8%. <a href="https://go.corcentric.com/rs/787-PWO-482/images/Ardent-Partners-State-of-ePayables-2024.pdf#page=23">Ardent Partners, State of ePayables 2024, table 2</a></td>
+</tr>
+<tr>
+<td>$16,000 absence overhead, $20,680 / $36,660 / $21,620 processing costs</td>
+<td>MODELED escalation labor only. Basis: 440 / 780 / 460 escalations × $47 each. Absence adds $15,980 against normal. The two absence policies differ by $15,040.</td>
+</tr>
+<tr>
+<td>$400M revenue, eight processors, 11/3 years on staff, 15/2-year suppliers, six weeks away, 3,000 verified exceptions, 12 late payments, two discounts worth $8,400, zero discounts lost and 2.1/4.7/2.3 days to clear</td>
+<td>Retired. No payroll, payment terms, dated invoices or clearance observations support those figures.</td>
+</tr>
+<tr>
+<td>$14.20 × 200 = $2,840 NovaParts variance versus a $15 Precision Tooling variance, 100% escalation, 92/87% confidence, 5:1 penalty</td>
+<td>MODELED matched variance in both cases: ($12.43 − $12.40) × 500 units = $15. Hold exposure constant and show the reviewed reasons. Processor owns approval. Retire narration rounding ($21,600), approval/rejection mix (680/340/660 and 80) and implied automation threshold.</td>
+</tr>
+<tr>
+<td>Ponemon $340 per escalation, $28,000/week, approximately $16,000 versus $5,400</td>
+<td>MODELED unit cost: 4 analyst-hours × $85/hour = $340. MODELED absence increment: (47 − 14) × $340 = $11,220/week. MODELED policy difference during absence: (47 − 16) × $340 = $10,540/week. The original headline matches neither comparison.</td>
+</tr>
+<tr>
+<td>Ponemon 94% all-alert false positives, 94 false to six real, 2,000 alerts/day, “triple” or 2–3× escalations</td>
+<td>MODELED scoped history: 303 ÷ 312 reviewed alerts = 97.1% false positives for this source/type. Use 2,000 alerts <strong>per week</strong> in each budget row. The three escalation counts are inputs. Neither Ponemon claim was verified.</td>
+</tr>
+<tr>
+<td>12 facilities, three analysts, five years, 60% share, 12/4% yield, nine source systems, quarterly/annual tuning, 500 closures, 180 investigations, 22/19/21 threats, one missed for 36 hours versus zero</td>
+<td>Retired. Staffing, investigation yield, missed threats and policy impact need case-level data and independent review.</td>
+</tr>
+<tr>
+<td>200 alerts/week from one source, 25 minutes versus ten seconds, 91/82% confidence, 88% accuracy, four correlations versus 0.3 (13×), eight of nine near matches</td>
+<td>Retire timing, confidence and prevalence extrapolations. Retain the correlated-alert cue and the limited reviewed subgroup in the modeled case.</td>
+</tr>
+<tr>
+<td>47 cardiac events or ICU cases, 30% event rate, 9% baseline, 3× risk, 5–7% adverse events and 10–14/day</td>
+<td>MODELED retrospective dispositions. Basis: 14 ICU + 11 monitored + 22 discharged = 47 synthetic encounters. 14 ÷ 47 = 29.8% ICU disposition within four hours. A corresponding Yancey adverse-event rate and a matched baseline were not verified.</td>
+</tr>
+<tr>
+<td>400 beds, 200 visits/day, 14 nurses, 400 presentations, age 58 / over 55, after 10 PM / 11:40 PM, two waiting-room events, 30–90 / 60–90 minute waits, six-month cohort, 312 records, 86% accuracy, 81% confidence</td>
+<td>Retired. The clinical card shows a fictional cohort and the question the quality lead can investigate.</td>
+</tr>
+<tr>
+<td>ESI-3 to ESI-2, 20:1 penalty, nine/three/two diagnoses, 45-minute test, 2:20 AM intervention and 50 minutes gained</td>
+<td>Retired. No paired timestamps, independent baseline, treatment-effect evidence or validated direction policy. The catalog retains the published ESI framework only.</td>
+</tr>
+<tr>
+<td>First score in five minutes, learning at ~200, six numeric factors, under 15 ms P95, 10K/month free, $0.00002/decision, four-factor quickstart and 0.87 confidence</td>
+<td>Withdrawn from launch copy. Timing, pricing, schema, retention and learning depend on the deployment. A recorded action by itself cannot verify an outcome.</td>
+</tr>
+<tr>
+<td>Five-line quickstart, zero training data, nine patents, 20+ years, seven copilots, eight-minute/90-second videos, version 0.11.1</td>
+<td>Removed from the proof strip. Replace counts and credentials with an inspectable result. OBSERVED: learning 42/60 and frozen 38/60 label matches in experiment exp_rgi_compounding_v1, development seed 0, saved replay. <a href="replay_data.json">Experiment artifact</a></td>
+</tr>
+<tr>
+<td>Five steps per decision, a better 10,000th decision, zero risk, 20+ years in production, and universal improvement after every verification</td>
+<td>Retired. The page now shows who can act, when learning can update, and what the recorded comparison actually measured.</td>
+</tr>
+<tr>
+<td>Two-minute demos with setup at 0:00, turns at 0:25 and 0:55, reveal at 1:30 and close at 1:50</td>
+<td>Replaced scripted timing with operator-controlled screens. The user can inspect the receipt, source record and outcome at their own pace.</td>
+</tr>
+<tr>
+<td>Month-three reinforcement, three weeks before retirement, 35/40% estimate anomalies, 25-minute SOC review, normal/PTO cost shorthand and 50/312/340 as gate-opening counts</td>
+<td>Retired inferred latencies and sample thresholds. Gate status comes from the category. The retained 50 and 312 are fictional reviewed cohort sizes.</td>
+</tr>
+<tr>
+<td>ESI-3 group split 30% / 23% / 47%, 55+ at night and nine diagnoses presented as general risk</td>
+<td>MODELED disposition counts retained. Basis: 14/47 = 29.8%, 11/47 = 23.4% and 22/47 = 46.8%, rounded. Omit diagnostic and risk assertions.</td>
+</tr>
+</tbody>
+</table>
+<p>These are fictional companies, people and pilot configurations. Product names identify the proposed system of record. A customer would supply the integration, policy owner and reviewed outcomes. The numeric impact ratings below are editorial judgments about the closing lines.</p></article></dialog>
+<header class="mast wrap"><a href="#main" class="brand"><span class="mark">JM</span> Enterprise Brain</a><nav aria-label="Site"><a href="#scenarios">Scenarios</a><a href="#evidence">Evidence</a><button class="note-trigger" type="button" data-open="changes">Changes</button></nav></header>
+<main id="main">
+<section class="hero wrap"><div><p class="eyebrow">Decision-learning API</p><h1>Linda retired on Tuesday.</h1><p class="lede"><strong>Wednesday morning. Priya opens her first complex claim.</strong> The estimate looks high. Beside the recommended route, she can open the earlier file where Linda asked for a field inspection.</p><p>An Enterprise Brain connects the decisions your team makes with what happens afterward. JM uses verified outcomes and expert corrections to rank the actions available to the next person. Priya chooses where the claim goes.</p><br><div class="actions"><a class="button" href="#insurance">Explore the decision ↓</a><a href="#pilot">Discuss a pilot</a></div></div>
+<div class="case" aria-label="Illustrative claims workflow"><header><b>Claims workbench</b><span>Illustration</span></header><article><p class="eyebrow">Wednesday · Priya’s queue</p><h3>Commercial property claim</h3><dl><div><dt>Estimate review</dt><dd>Above the regional band for this damage class</dd></div><div><dt>Recommended route</dt><dd><strong>Request a field inspection</strong></dd></div></dl><details><summary>Open Linda’s earlier decision</summary><p>Linda changed the route from desk review to inspection. The supervisor later confirmed the inspection changed the repair scope.</p></details></article><footer>Claim history from the insurer · Routing decision owned by Priya</footer></div></section>
+<section class="band"><div class="wrap"><p class="eyebrow">How the API fits</p><h2>Follow the claim back to its outcome.</h2><div class="steps"><article><h3>Capture →</h3><p>The claims system sends a category and factors. JM returns ranked actions and a receipt. The adjuster records the route taken.</p></article><article><h3>Verify →</h3><p>The supervisor links the reviewed disposition to that receipt. The category’s evidence gate determines whether learning can update the ranking.</p></article><article><h3>Use it on the next claim ↺</h3><p>The next adjuster sees the current ranking. With retrieval enabled, JM can summarize comparable outcomes. The insurer supplies the case notes.</p></article></div></div></section>
+<section class="band proof" id="evidence"><div class="wrap pair"><div><p class="eyebrow">Recorded experiment</p><h2>Did learning change the next decision?</h2><p class="lede">We compared a learning policy with a frozen policy on identical synthetic cases. The score counts recommendations that matched the recorded action label.</p><p><b class="tag">Observed</b> · Learning matched 42 of 60 labels (70.0%). Frozen matched 38 of 60 (63.3%). All replay cases have labels. This development sample measures agreement on synthetic data.</p><p class="basis">Experiment <a href="replay_data.json">exp_rgi_compounding_v1 · development, seed 0, saved replay</a></p></div><figure><img class="plot" alt="Saved replay chart showing cumulative label agreement for the learning and frozen policies on the same synthetic cases" src="data:image/webp;base64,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"><figcaption>OBSERVED · Cumulative agreement in the saved replay. Endpoint difference: (42 − 38) ÷ 60 = 6.7 percentage points, rounded.</figcaption></figure></div></section>
+<section class="band wrap" id="scenarios"><p class="eyebrow">Scenario catalog</p><h2>Which decision does your team make?</h2><div class="tabs" role="tablist" aria-label="Industry scenarios">
+<a role="tab" id="t-insurance" aria-controls="insurance" href="#insurance" aria-selected="true">Insurance</a>
+<a role="tab" id="t-procurement" aria-controls="procurement" href="#procurement" aria-selected="false">Procurement</a>
+<a role="tab" id="t-soc" aria-controls="soc" href="#soc" aria-selected="false">SOC</a>
+<a role="tab" id="t-clinical" aria-controls="clinical" href="#clinical" aria-selected="false">Clinical</a></div>
+<section class="panel" id="insurance" role="tabpanel" aria-labelledby="t-insurance" tabindex="0"><p class="tag">Ridgeline Mutual · Illustrative workflow</p><h3>Does this claim need a field inspection?</h3><p>Priya checks Linda’s earlier correction and the supervisor’s finding. She sends the claim to inspection and keeps the receipt for follow-up.</p><a href="../../docs/design/jm_brain_scenarios_v2.md#insurance" data-open="full-insurance">See full scenario →</a></section>
+<section class="panel" id="procurement" role="tabpanel" aria-labelledby="t-procurement" tabindex="0"><p class="tag">Meridian Manufacturing · MODELED</p><h3>Should Tom release the invoice?</h3><p>Tom checks the supplier’s resolved exceptions. The buyer confirmed rounding on 47 of 50. Tom approves the small variance within policy.</p><p class="basis">Basis · 47 rounding + 3 other = 50 reviewed. At assumed monthly counts, 780 − 460 = 320 fewer escalations.</p><details><summary>Show modeled labor cost</summary><p>MODELED · 0.5 incremental hour × $94/hour = $47 each. 320 × $47 = $15,040 lower monthly escalation expense.</p><label for="hourly-cost">Your loaded hourly cost (USD)</label> <input id="hourly-cost" type="number" min="0" step="0.01" value="94" style="width:7em;font:inherit"> <output id="ap-total" for="hourly-cost" aria-live="polite"></output></details><a href="../../docs/design/jm_brain_scenarios_v2.md#procurement" data-open="full-procurement">See full scenario →</a></section>
+<section class="panel" id="soc" role="tabpanel" aria-labelledby="t-soc" tabindex="0"><p class="tag">Lakeview Health · MODELED</p><h3>Does this alert warrant a case?</h3><p>With Sarah away, the covering analyst checks the related detections, then opens a ServiceNow investigation. Marcus can compare the escalation budgets under each policy.</p><details><summary>Show weekly budget and basis</summary><p>MODELED · Assume 2,000 alerts/week and 4 analyst-hours × $85/hour = $340 per escalation. Staffed: 2,000 × (14/2,000) × $340 = $4,760. PTO: 2,000 × (47/2,000) × $340 = $15,980. PTO with comparison policy: 2,000 × (16/2,000) × $340 = $5,440.</p><p>MODELED · Absence adds (47 − 14) × $340 = $11,220/week. Comparing policies during absence gives (47 − 16) × $340 = $10,540/week.</p></details><a href="../../docs/design/jm_brain_scenarios_v2.md#soc" data-open="full-soc">See full scenario →</a></section>
+<section class="panel" id="clinical" role="tabpanel" aria-labelledby="t-clinical" tabindex="0"><p class="tag">Metro General · MODELED</p><h3>Which assessments should the quality team review?</h3><p>Dr. Okafor selects the synthetic encounters with an ICU disposition within four hours and opens the original assessments with the nursing lead.</p><p class="basis">Basis · 14 ICU + 11 monitored + 22 discharged = 47 encounters. ICU share: 14 ÷ 47 = 29.8%. Pre-disposition flags and comparative lead time are unmeasured.</p><a href="../../docs/design/jm_brain_scenarios_v2.md#clinical" data-open="full-clinical">See full scenario →</a></section></section>
+<section class="band wrap"><p class="eyebrow">Platform partners</p><h2>Bring the system that owns the work.</h2><div class="stack"><article><h3>ServiceNow</h3><p>Keep assignment and resolution in the existing workflow. Compare JM’s recommendation with the current routing policy using the later case disposition.</p></article><article><h3>Palantir</h3><p>Keep the governed Action as the execution step. Score the same cases in shadow and compare the subsequent outcomes.</p></article><article><h3>Databricks</h3><p>Use the existing model endpoint as a baseline. Evaluate whether updating from receipt-linked outcomes improves later recommendations.</p></article><article><h3>Internal ML teams</h3><p>Bring an existing scorer and your own evaluation set. Compare the work of building and maintaining the verification loop with integrating JM’s API.</p></article></div></section>
+<section class="band wrap"><h2>Questions before a pilot</h2><div class="faq"><details><summary>What happens when evidence is sparse?</summary><p>The category can continue collecting outcomes while its learning gate is closed. The optional similar-outcome query reports insufficient history if too few eligible records are available.</p></details><details><summary>Who owns the decision and the data?</summary><p>The workflow owner defines the factors, chooses the action and approves the evidence source. Agree on retention and tenant scope before sending records. Retrieval requires eligible retained outcomes.</p></details><details><summary>Can an expert correct a recommendation?</summary><p>An authorized reviewer can submit an explicit correction under the space’s feedback policy. The later verified outcome records what actually happened.</p></details></div></section>
+<section class="band pilot" id="pilot"><div class="wrap"><p class="eyebrow">Start in shadow mode</p><h2>Choose one queue and one outcome owner.</h2><p class="lede" style="color:white">First, score a case and save its receipt. Next, link a reviewed outcome. As cases close, compare the policies on identical work and review coverage, errors and incremental handling cost.</p><a class="button" href="mailto:banerji.arindam@dakshineshwari.net?subject=Enterprise%20Brain%20pilot">Discuss a one-queue pilot →</a></div></section>
+</main><footer class="wrap mast"><span>JM Enterprise Brain · Dakshineshwari LLC</span><nav aria-label="Resources"><a href="https://abanerji-rgi-demo.static.hf.space/brain.html">Open the demo</a><a href="https://dlj.dakshineshwari.net/jm/docs">API documentation</a></nav></footer>
+<dialog id="full-insurance" aria-label="Full insurance scenario"><header><strong>Scenario catalog</strong><form method="dialog"><button autofocus>Close</button></form></header><article><h2>EB-01 · Linda’s last correction</h2>
+<p>Wednesday morning at Ridgeline Mutual. Priya has inherited a commercial-property queue from Linda Marsh. A contractor’s estimate sits above the regional band. The immediate question is whether to order a field inspection or send the claim to desk review.</p>
+<h3>Before</h3>
+<table>
+<thead>
+<tr>
+<th>Decision step</th>
+<th>Existing system and owner</th>
+<th>What Priya has to reconstruct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assign</td>
+<td>The claims lead assigns the file in Guidewire ClaimCenter.</td>
+<td>The estimate, region and damage class are visible across the claim and estimating records.</td>
+</tr>
+<tr>
+<td>Route</td>
+<td>The adjuster chooses desk review or field inspection.</td>
+<td>Linda’s earlier reason for ordering an inspection sits on a different claim.</td>
+</tr>
+<tr>
+<td>Close</td>
+<td>A supervisor reviews the inspection and the eventual disposition in ClaimCenter.</td>
+<td>A closed file needs a reviewed routing label and a link back to the initial decision.</td>
+</tr>
+</tbody>
+</table>
+<h3>Demo beats</h3>
+<ul>
+<li><strong>Open the claim.</strong> Left pane shows Wednesday’s queue with a commercial-property claim selected. Right pane shows damage class, estimate band, document completeness and the two available routes. A ribbon reads “Illustrative claim.”</li>
+<li><strong>Inspect the recommendation.</strong> Highlight “Field inspection” in the routing pane. Open “Why this route?” to show estimate band as an input. A separate ClaimCenter history drawer shows Linda’s earlier desk-to-field correction and the supervisor’s later finding that inspection changed the repair scope. The drawer belongs to the proposed partner UI.</li>
+<li><strong>Make the decision.</strong> Priya chooses “Request inspection.” Show recommended route, executed route and pending outcome on the same receipt. A correction records expert preference. The confirmed inspection finding arrives separately.</li>
+<li><strong>Close the loop.</strong> The supervisor selects “Inspection changed scope” on the earlier receipt. Display the category’s returned gate state. A closed state keeps the decision reviewable while holding back the learning update. Show “Insufficient history” when the optional similar-outcome lookup lacks eligible records.</li>
+</ul>
+<h3>Evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Claim and basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MODELED</td>
+<td>Annual workload. Basis: assumed 40 claims/day × 250 working days = 10,000 routing decisions.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Illustrative accuracy gap on comparable claims. Basis: assume 91 and 76 correct per 100 adjudicated decisions. (91 − 76)/100 × 10,000 = 1,500 additional routing errors/year if the gap persists.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Incremental rework. Basis: 3 extra hours × $60 loaded hourly cost = $180/error. 1,500 × $180 = $270,000 annual exposure. Excludes indemnity, churn and any claim of realized savings.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Planning horizon. Basis: 600 assumed reviews ÷ 100/month = 6 months. Measure time to independently adjudicated proficiency in the pilot.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Closing line · editorial impact 5/5.</strong> “Linda retired on Tuesday. On Wednesday, Priya can open the claim that explains why an inspection mattered.”</p><p><a href="../../docs/design/jm_brain_scenarios_v2.md#insurance">Open catalog source</a></p></article></dialog>
+<dialog id="full-procurement" aria-label="Full procurement scenario"><header><strong>Scenario catalog</strong><form method="dialog"><button autofocus>Close</button></form></header><article><h2>EB-03 · Maria’s supplier queue</h2>
+<p>At Meridian Manufacturing, AP manager Raj Patel asks Tom to cover Maria’s queue. An invoice from Precision Tooling exceeds its PO. The normal tolerance rule has already referred it to a processor. Tom needs to know how prior exceptions were resolved before he releases it.</p>
+<h3>Before</h3>
+<table>
+<thead>
+<tr>
+<th>Decision step</th>
+<th>Existing system and owner</th>
+<th>What Tom has to reconstruct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Match</td>
+<td>SAP Ariba Invoice Management compares the invoice with the PO and receiving record.</td>
+<td>The exception identifies a price difference.</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>The AP processor opens the reconciliation record and checks the buyer’s tolerance policy.</td>
+<td>The supplier’s reviewed reason codes sit on older exceptions.</td>
+</tr>
+<tr>
+<td>Resolve</td>
+<td>The buyer records rounding, corrected price or an unresolved dispute.</td>
+<td>Approval alone says little about the cause of the variance.</td>
+</tr>
+</tbody>
+</table>
+<h3>Demo beats</h3>
+<ul>
+<li><strong>Select a line item.</strong> Display supplier, PO unit price, invoiced price, quantity and extended variance in one row. The right drawer offers “Approve within policy,” “Ask buyer” and “Hold.”</li>
+<li><strong>Open supplier history.</strong> Show Precision Tooling’s reviewed rounding reasons beside the variance. Tom chooses “Approve within policy.” The receipt retains his action and waits for a buyer-confirmed resolution.</li>
+<li><strong>Change the supplier.</strong> Keep prices and quantity fixed. Select NovaParts and replace the drawer with its genuine-discrepancy count. Highlight “Ask buyer.” For a new supplier display “Insufficient history.”</li>
+<li><strong>Inspect the month.</strong> Show normal staffing, absence with current policy and absence with comparison policy as separate rows. Display the assumed hourly cost next to modeled labor expense. Compare both absence policies against the same workload.</li>
+</ul>
+<h3>Evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Claim and basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SOURCED</td>
+<td>Best-in-class / all other AP teams: $2.78 / $12.88 all-inclusive cost per invoice and 9% / 22% invoice exception rates. These measure whole-invoice costs and population rates. <a href="https://go.corcentric.com/rs/787-PWO-482/images/Ardent-Partners-State-of-ePayables-2024.pdf#page=23">Ardent Partners, State of ePayables 2024, table 2</a></td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Both invoices. Basis: assumed ($12.43 − $12.40) × 500 units = $15 total variance. Fixture counts: 47 rounding + 3 other = 50 reviewed Precision Tooling exceptions (94% rounding). 18 genuine discrepancies + 12 other = 30 NovaParts exceptions (60% genuine).</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Monthly workload. Basis: 15,000 assumed invoices × 8% local exception rate = 1,200 exceptions. Unit cost: 0.5 incremental analyst-hour × $94/hour = $47/escalation. Substitute local loaded labor and handling time.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Normal, absence/current, absence/comparison counts assumed to be 440, 780 and 460. Basis: each × $47 = $20,680, $36,660 and $21,620 respectively. (780 − 440) × $47 = $15,980 additional labor versus normal. (780 − 460) × $47 = 320 × $47 = $15,040 lower modeled escalation labor during absence.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Closing line · editorial impact 5/5.</strong> “Maria’s away. Tom can still explain to the buyer why he released this invoice and held the next one.”</p><p><a href="../../docs/design/jm_brain_scenarios_v2.md#procurement">Open catalog source</a></p></article></dialog>
+<dialog id="full-soc" aria-label="Full soc scenario"><header><strong>Scenario catalog</strong><form method="dialog"><button autofocus>Close</button></form></header><article><h2>EB-02 · Sarah’s week off</h2>
+<p>Marcus Cole leads the SOC at Lakeview Health. During Sarah Chen’s absence, the covering analyst recognizes a noisy source. Several related detections have appeared alongside today’s alert. The analyst must decide whether to open an investigation.</p>
+<h3>Before</h3>
+<table>
+<thead>
+<tr>
+<th>Decision step</th>
+<th>Existing system and owner</th>
+<th>What the covering analyst needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detect</td>
+<td>Splunk Enterprise Security surfaces the detection and related activity.</td>
+<td>A link from the current alert to reviewed source/type history.</td>
+</tr>
+<tr>
+<td>Investigate</td>
+<td>The analyst opens a case in ServiceNow Security Incident Response.</td>
+<td>The specific reason a similar case warranted investigation.</td>
+</tr>
+<tr>
+<td>Close</td>
+<td>The incident owner records the reviewed disposition.</td>
+<td>The case reference and receipt must join. Uninvestigated alerts retain unknown outcomes until independently reviewed.</td>
+</tr>
+</tbody>
+</table>
+<h3>Demo beats</h3>
+<ul>
+<li><strong>Select the alert.</strong> In the source queue show “medium,” the source/type and an expandable reviewed-history drawer. Separate reviewed alerts from all alerts received.</li>
+<li><strong>Inspect the difference.</strong> Open related activity. Hold source and severity fixed and reveal multiple correlated detections. The action card ranks “Investigate” and shows the limited subgroup supporting review.</li>
+<li><strong>Act and verify.</strong> The analyst opens a case. Place its reference beside the receipt. When the case owner files a disposition, replace “Pending” with the reviewed result. Flag alerts lacking independent labels in the coverage panel.</li>
+<li><strong>Read the budget.</strong> Show the same modeled weekly stream under normal staffing and both absence policies. Keep the absence surcharge and the within-absence difference in distinct rows. Track missed threats only with independently adjudicated follow-up.</li>
+</ul>
+<h3>Evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Claim and basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MODELED</td>
+<td>Source/type history. Basis: 303 false + 9 other = 312 reviewed alerts. 303 ÷ 312 = 97.1% rounded. Overlapping correlated subgroup: 8 confirmed + 1 other = 9 reviewed, or 88.9% confirmed. Both groups are selected fictional records.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Incremental Tier 2 cost. Basis: assume 4 analyst-hours × $85 loaded cost/hour = $340/escalation.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Weekly budget on 2,000 assumed alerts. Basis: staffed 2,000 × (14/2,000) × $340 = $4,760. PTO/current 2,000 × (47/2,000) × $340 = $15,980. PTO/comparison 2,000 × (16/2,000) × $340 = $5,440.</td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Absence adds (47 − 14) × $340 = $11,220/week. Comparing the two policies during absence gives (47 − 16) × $340 = $10,540/week. Independent investigation would be needed to estimate detection quality.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Closing line · editorial impact 4/5.</strong> “Sarah is off shift. The analyst who covers her can explain exactly why this alert deserves a case.”</p><p><a href="../../docs/design/jm_brain_scenarios_v2.md#soc">Open catalog source</a></p></article></dialog>
+<dialog id="full-clinical" aria-label="Full clinical scenario"><header><strong>Scenario catalog</strong><form method="dialog"><button autofocus>Close</button></form></header><article><h2>EB-04 · What happened after triage?</h2>
+<p>Dr. Amara Okafor and the ED nursing lead at Metro General are preparing a retrospective quality review. They want to inspect the original assessments behind a group of ICU dispositions. All encounters in the illustration are synthetic.</p>
+<h3>Before</h3>
+<table>
+<thead>
+<tr>
+<th>Review step</th>
+<th>Existing system and owner</th>
+<th>What the reviewers need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assess</td>
+<td>The triage nurse records the assessment in Epic’s ED workflow.</td>
+<td>The original assessment and its recorded time.</td>
+</tr>
+<tr>
+<td>Reconstruct</td>
+<td>Epic holds later care and disposition records.</td>
+<td>A defined observation window and a reliable encounter join.</td>
+</tr>
+<tr>
+<td>Adjudicate</td>
+<td>The quality team reviews the chart and context.</td>
+<td>A reviewer’s assessment of the initial decision. ICU disposition alone cannot supply it.</td>
+</tr>
+</tbody>
+</table>
+<h3>Demo beats</h3>
+<ul>
+<li><strong>Open the retrospective cohort.</strong> Show “Synthetic encounters,” the four-hour ICU disposition window and counts by disposition. Keep the original assessment read-only.</li>
+<li><strong>Choose cases for review.</strong> Select the ICU row. Highlight the cohort size and open a synthetic encounter with its assessment and subsequent disposition side by side. Label history as a fixture in the review application.</li>
+<li><strong>Record the review.</strong> Offer “Review complete” and “Insufficient information,” with a field for the reviewer’s reason. The action is taken in the quality queue after the encounter.</li>
+<li><strong>Inspect the evidence boundary.</strong> Show “Pre-disposition flag count: unavailable” and “Matched baseline: unavailable.” A comparison needs timestamped JM and baseline predictions on the same encounters, a fixed endpoint and complete follow-up.</li>
+</ul>
+<h3>Evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Claim and basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SOURCED</td>
+<td>ESI provides a five-level ED triage framework based on acuity and resource needs. <a href="https://www.govinfo.gov/content/pkg/GOVPUB-HE20_6500-PURL-gpo23161/pdf/GOVPUB-HE20_6500-PURL-gpo23161.pdf#page=16">AHRQ ESI Implementation Handbook, chapter 2</a></td>
+</tr>
+<tr>
+<td>MODELED</td>
+<td>Prior catalog’s synthetic disposition counts. Basis: 14 ICU within four hours + 11 monitored + 22 discharged = 47 encounters. ICU share = 14/47 = 29.8% rounded. This is a case-review denominator. No record of JM scoring these encounters or of comparative lead time accompanies it.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Closing line · editorial impact 4/5 (previously 2/5).</strong> “At handoff, Dr. Okafor can show the incoming shift exactly which assessments deserve a second look.”</p><p><a href="../../docs/design/jm_brain_scenarios_v2.md#clinical">Open catalog source</a></p></article></dialog>
+<script>
+const hourlyCost = document.getElementById('hourly-cost');
+const apTotal = document.getElementById('ap-total');
+const usd = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+function updateEstimate() {
+  const rate = hourlyCost.valueAsNumber;
+  apTotal.textContent = hourlyCost.validity.valid && Number.isFinite(rate) && Number.isFinite(160 * rate)
+    ? 'MODELED · 320 fewer escalations × 0.5 hour × ' + usd.format(rate) + '/hour = ' + usd.format(160 * rate) + '/month.'
+    : 'Enter a nonnegative hourly cost in dollars and cents.';
+}
+hourlyCost.addEventListener('input', updateEstimate);
+updateEstimate();
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+function selectTab(id, moveFocus = false) {
+  for (const tab of tabs) {
+    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+    const selected = panel.id === id;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    panel.hidden = !selected;
+    if (selected && moveFocus) tab.focus();
+  }
+}
+function syncLocation() {
+  const id = location.hash.slice(1);
+  if (tabs.some(tab => tab.getAttribute('aria-controls') === id)) {
+    selectTab(id);
+  } else if (!id || id === 'scenarios') selectTab('insurance');
+}
+selectTab('insurance');
+syncLocation();
+window.addEventListener('hashchange', syncLocation);
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', event => {
+    event.preventDefault();
+    const id = tab.getAttribute('aria-controls');
+    selectTab(id, true);
+    if (location.hash !== tab.hash) history.pushState(null, '', tab.hash);
+  });
+  tab.addEventListener('keydown', event => {
+    const indices = {ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1};
+    if (Object.hasOwn(indices, event.key)) {
+      event.preventDefault();
+      tabs[indices[event.key]].click();
+    }
+  });
+});
+document.querySelectorAll('[data-open]').forEach(link => link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const dialog = document.getElementById(link.dataset.open);
+  if (typeof dialog.showModal === 'function') {
+    event.preventDefault();
+    dialog.showModal();
+  }
+}));
+</script></body></html>

@@ -5238,3 +5238,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: docs/session_state.md (append).
 - Files created: docs/design/brain_landing_review_v1.md.
 - Migrations: none.
+
+## EB-LAUNCH-V4: Enterprise Brain landing page and scenario catalog
+
+- Date: 2026-12-20
+- Status: PASS. Created and reviewed the local launch artifacts.
+- Root / hosted / mypy: not run (HTML and Markdown).
+- Findings fixed: replaced unsupported industry costs with explicit labor assumptions, verified Ardent table 2 and the AHRQ ESI framework, reconciled both SOC comparisons, and limited the clinical case to 14 ICU dispositions within four hours among 47 synthetic encounters. Early flags and comparative lead time remain unmeasured.
+- Decisions: lead with Priya reviewing Linda’s field-inspection correction. Put procurement second, with an adjustable escalation cost. Use a saved development replay for the separate experimental chart. All four full scenarios open in the page with links to the catalog source.
+- Verification: recalculated the model arithmetic, independently counted 42 versus 38 label matches across 60 replay records, inspected source and dollar rows, and checked local links. Edge passed tabs, deep links, dialogs, keyboard navigation, chart loading, width and calculator checks at 375, 768 and 1440 px. Mobile decision panels measured 266–388 px collapsed. Git whitespace checks passed.
+- Files created: experiments/je-demo/brain_landing_v4.html and docs/design/jm_brain_scenarios_v2.md.
+- Files modified: docs/session_state.md (this entry). Migrations: none.
