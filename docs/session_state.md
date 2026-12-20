@@ -5249,3 +5249,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Verification: recalculated the model arithmetic, independently counted 42 versus 38 label matches across 60 replay records, inspected source and dollar rows, and checked local links. Edge passed tabs, deep links, dialogs, keyboard navigation, chart loading, width and calculator checks at 375, 768 and 1440 px. Mobile decision panels measured 266–388 px collapsed. Git whitespace checks passed.
 - Files created: experiments/je-demo/brain_landing_v4.html and docs/design/jm_brain_scenarios_v2.md.
 - Files modified: docs/session_state.md (this entry). Migrations: none.
+
+## EB-LAUNCH-V5: Enterprise Brain visual landing page
+
+- Date: 2026-12-20
+- Status: PASS for local delivery of the standalone page.
+- Files created: `experiments/je-demo/brain_landing_v5.html` (427,853 bytes). Files modified: `docs/session_state.md` (append). Migrations: none.
+- Added theme-aware decision-loop and integration diagrams, four illustrated scenario tabs, a sourced comparison of JM and seven platforms, the Judgment Evals connection, product and video galleries, and a Python SDK quickstart with hosted plan prices. Preserved the v4 case, recorded replay chart, catalog dialogs, cost calculator and pilot CTA.
+- Playwright captured the Brain, Expert and Evals pages at 1440 × 900 with device scale factor 2. Three optimized 1440 × 900 quality-75 JPEGs are embedded. The API documentation returned HTTP 401, so its linked 16:10 card uses the requested screenshot placeholder.
+- Evidence decisions: all 48 comparison cells carry sources and scope notes. Distinguish configurable workflows and undocumented capabilities. The local scorer and complete request measured 1.79 ms and 186.40 ms P95 respectively. The $0.00002 compute example is modeled separately from hosted prices and the token-based LLM example. Clinical pre-disposition flags remain unmeasured.
+- Verification: Edge/Playwright passed at 375, 768 and 1440 px in light and dark modes. Checked page overflow, SVG text bounds, tab selection, keyboard navigation, deep links, all scenario dialogs, the calculator, comparison source selection, gallery navigation, image loading and screenshot aspect ratios. All ten requested URLs matched exactly. Local paths and anchors resolved. No external runtime assets. Git whitespace checks passed.
+- Root / hosted / mypy: not run for this HTML and session-log change.
