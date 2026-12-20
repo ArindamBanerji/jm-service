@@ -5271,3 +5271,22 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Founder details use the company biography and existing site portrait. The publication count is shown as 45+ because the public research profile lists 46.
 - Verification: Playwright in Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in light and dark. Verified above-fold pricing at all widths, panel and dialog mapping, executive links, all embedded image decodes, chart scale, neutral styles, sticky labels and edge fade at 375 px, source selection and gallery controls. Compared the three screenshot payloads, 48 comparison sources and five video destinations with v5. All fragment and repository links resolve. Git whitespace checks passed.
 - Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
+
+## EB-LAUNCH-V7: Video catalog, scenario tabs, pilot CTAs and page review
+
+- Date: 2026-12-20. Status: PASS for local delivery. Created `experiments/je-demo/brain_landing_v7.html` (481,474 bytes) and appended this entry to `docs/session_state.md`.
+- Audited all seven v6 YouTube link occurrences, including two duplicates in the Evals section. Those shortcuts now point to the corresponding gallery cards. Verified eight unique direct YouTube links, in the following order, with matching first-party thumbnails. Names and running times follow the supplied editorial mapping. YouTube oEmbed identified all eight videos; the publisher title for the JE advert says “120s Overview,” while the requested card says “90s Advert.”
+  - `Mpg6Zp9K6FE` → JE Tech Explainer · Judgment Evals · 7 min
+  - `PcJ7S-BBALo` → JE 90s Advert · Judgment Evals · 90 sec
+  - `YvlqOO5KnVw` → SOC Copilot · AI SOC Analyst · 2 min
+  - `QPJhuYhcDdg` → VC / RGI Overview · Investor deck walkthrough · 8 min
+  - `2kwY-KXPST0` → Trading Copilot: Volatility Intelligence · 2 min
+  - `2ZpbQt5l11E` → Beyond Ontology · Graph reasoning · 3 min
+  - `XRt-L8w2QLw` → DLJ Tech Explainer · Data labeling · 5 min
+  - `WaU2IhcSsZ8` → DLJ Commercial · Data labeling · 90 sec
+- Scenario changes: four native tab buttons, roving focus, arrow/Home/End keys, hash deep links and no localStorage. Three panels carry hidden attributes in the delivered markup. Insurance opens first on an unfragmented URL, including before JavaScript runs. Added a catalog link for readers with scripting disabled.
+- CTA placement: the hero pairs a filled, white-on-accent “Discuss a pilot” mailto with “Try the demo →”. The closing section repeats the pilot button beside the quickstart link. Both hero buttons fit above the fold in every tested viewport.
+- API screenshot decision: Playwright received HTTP 401 at the specified live documentation URL. Visual inspection of `screenshots/jm_swagger.jpg` showed only an “Invalid API key” JSON response. Used the requested styled, linked API Documentation fallback beside the three real product captures. No placeholder img tags.
+- Self-review fixes: added the Notre Dame PhD, labeled modeled costs, observed catalog rates and published survey figures, and removed unsupported historical dollar amounts from the withdrawn-claims column. Repaired the 404 Ardent Partners report link using the same report and table on Medius. Reworded the future sample-size statement as an evaluation requirement. All 48 comparison cells retain scope and sources, now opening normally in a new tab. External links use target blank and noopener. Added reduced-motion-aware smooth scrolling and moved remaining literal component colors into theme tokens.
+- Verification: Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in both color schemes. Checked single-panel rendering, keyboard selection, deep-link reload, all four dialogs, calculator, video rail and Evals shortcuts, image decoding and alt attributes, viewport and SVG/text bounds, side gutters and mobile comparison scrolling with sticky labels. All local paths and fragment targets resolved. The API docs returned 401 and two sources blocked scripted HTTP access with 403; the research profile and ServiceNow agreement were also verified through indexed copies. Git whitespace checks passed.
+- Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
