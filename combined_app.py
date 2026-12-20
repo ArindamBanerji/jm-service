@@ -77,7 +77,8 @@ async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:
 
 
 @app.exception_handler(RequestValidationError)
-async def safe_jm_validation(_: Request, __: RequestValidationError) -> JSONResponse:
+async def safe_jm_validation(_: Request, exc: RequestValidationError) -> JSONResponse:
+    import sys; print(f"[VAL-ERR] {exc.errors()}", file=sys.stderr, flush=True)
     return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
 
 
