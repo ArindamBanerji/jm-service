@@ -5226,3 +5226,15 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Added 14 timing tests, including the 262 ms Railway skew reproduction, 10-second skew, boundary/custom tolerance, server clock properties, ordering, and the CI grep check. Timing tests: 14 passed. Related Calendar, datetime diagnostic, verify, signed-evidence, and Railway diagnostic tests: 20 passed. Mypy passed for the timing utility, evidence resolver, and changed diagnostic tests. The focused live diagnostic suite passed 3 tests.
 - The full hosted suite was run from `hosted/` with `--timeout=60`; after the timing-contract tests were corrected, the remaining cached failures were limited to five pre-existing SQLite/concurrency cases (`test_c9_concurrent_old_and_recent_labels_use_latest_window`, signup explorer registration, billing replay/rollback, and two `test_verified_pilot` project cases). The run had no timing-related failures. Root-level invocation is invalid for this suite because its fixtures resolve `alembic.ini` relative to `hosted/`.
 - Final `scripts/check_timing.sh` output was `Timing check passed`; `git diff --check` passed. No commit was created, and unrelated pre-existing working-tree files remain unstaged.
+
+## EB-LAUNCH-REVIEW: Enterprise Brain landing page and scenario catalog
+
+- Date: 2026-12-20
+- Status: PASS for review delivery. V4 copy and pilot validation remain prospective.
+- Root / hosted / mypy: not run, documentation-only review.
+- Findings: reviewed all four scenarios against CDK, reconciled model arithmetic, and checked eight SOURCED claims. Seven lacked support as stated. The ESI handbook supports a narrower framework description. Provided exact replacement copy, stack positioning and a seven-section v4 page proposal.
+- Verification: four tab clicks at both 1280 and 390 px in local Edge showed one correct panel each. Checked report structure, 28 scenario criteria and local links.
+- Decisions: use insurance for category explanation, AP for adjustable economics and ED for retrospective illustration. Published figures and design behavior are distinguished from fictional examples.
+- Files modified: docs/session_state.md (append).
+- Files created: docs/design/brain_landing_review_v1.md.
+- Migrations: none.
