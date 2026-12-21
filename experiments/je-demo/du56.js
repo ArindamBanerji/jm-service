@@ -6,6 +6,7 @@ const titles={scenarios:"Scenario Walkthroughs",comparison:"Comparison"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
 const percent=(n,total)=>total?(100*n/total).toFixed(1)+"%":"—";
+const formatFactorName=name=>String(name).replace(/_/g," ").replace(/^\w/,c=>c.toUpperCase());
 const options=catalog.map(([_,name],i)=>`<option value="${i}">${name}</option>`).join("");
 let current=null, serial=Promise.resolve(), key="", pendingCleanup=[];
 const panel=s=>document.getElementById("panel-"+s.view);
@@ -59,7 +60,7 @@ async function ready(s){
   if(s.stopped)throw Error("Run closed.");
 }
 function selector(s){
-  panel(s).innerHTML=`<h2>Scenario Walkthroughs</h2><p class="intro">Choose a workflow. Each step calls JM in a temporary space owned by your demo tenant.</p>${auth()}<div class="cards">${catalog.map(([icon,name,sub],i)=>`<button class="pick" data-pick="${i}"><span class="icon" aria-hidden="true">${icon}</span><small>EB-0${i+1} · 2–3 min</small><b>${name}</b><span>${sub}</span></button>`).join("")}</div>${notices}`;
+  panel(s).innerHTML=`<h2>Scenario Walkthroughs</h2><p class="intro">Choose a workflow. Each step calls JM in a temporary space owned by your demo tenant.</p>${auth()}<div class="cards">${catalog.map(([icon,name,sub,,duration],i)=>`<button class="pick" data-pick="${i}"><span class="icon" aria-hidden="true">${icon}</span><small>EB-0${i+1} · ${duration}</small><b>${name}</b><span>${sub}</span></button>`).join("")}</div>${notices}`;
 }
 function showStep(s){
   const st=s.list[s.step],done=s.results[s.step];
@@ -106,7 +107,7 @@ function chart(s,canvas,type,labels,sets){
 function updateFeed(s){
   const f=s.model?.feed||[],n=f.length,last=f.at(-1),unit=catalog[s.index][3];
   const jm=f.filter(x=>x.jmRight).length,base=f.filter(x=>x.staticRight).length,impact=(jm-base)*unit;
-  panel(s).querySelectorAll(".feed-result").forEach((el,i)=>{el.innerHTML=`<strong class="total">${percent(i?base:jm,n)} accuracy</strong>${last?`<p>${esc(last.reference)} · ${esc(last.category)}</p><p>${esc(Object.entries(last.factors).map(([k,v])=>k+" "+v).join(" · "))}</p><p>Recommendation <b>${esc(i?last.static:last.jm)}</b></p><small>Observed · ${esc(last.truth)}${i?"":" · "+esc(last.verdict||"unreviewed")+(last.gate?" · "+esc(last.gate)+" gate":"")}</small>`:"<p>Awaiting the first decision.</p>"}`;});
+  panel(s).querySelectorAll(".feed-result").forEach((el,i)=>{el.innerHTML=`<strong class="total">${percent(i?base:jm,n)} accuracy</strong>${last?`<p>${esc(last.reference)} · ${esc(last.category)}</p><p>${esc(Object.entries(last.factors).map(([k,v])=>formatFactorName(k)+" "+v).join(" · "))}</p><p>Recommendation <b>${esc(i?last.static:last.jm)}</b></p><small>Observed · ${esc(last.truth)}${i?"":" · "+esc(last.verdict||"unreviewed")+(last.gate?" · "+esc(last.gate)+" gate":"")}</small>`:"<p>Awaiting the first decision.</p>"}`;});
   find(s,".metrics").innerHTML=`<strong>${n}/50 decisions</strong><span>${f.filter(x=>x.verdict).length} verified</span><span>${f.filter(x=>x.correction).length} recommendations changed on same-input rescore</span><strong>Modeled impact · ${money(impact)}</strong><small>${money(unit)} per additional correct decision</small>`;
   const sets=["jmRight","staticRight"].map((k,i)=>{let sum=0;return {label:i?"Static":"JM",data:f.map((r,j)=>100*(sum+=Number(r[k]))/(j+1))};});
   const labels=f.map((_,i)=>i+1);

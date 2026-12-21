@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 import type { Space } from '../workspace'
 import { Accuracy, Failure, Meter, Panel, Range } from './panels'
 import {
+  formatFactorName,
   fmt,
   percent,
   spacePath,
@@ -91,7 +92,7 @@ function OverviewTab({ space }: { space: Space }) {
             Name: cfg.name,
             Categories: cfg.categories?.join(', '),
             Actions: cfg.actions?.join(', '),
-            Factors: cfg.factors?.join(', '),
+            Factors: cfg.factors?.map(formatFactorName).join(', '),
             Created: space.created_at ? stamp(space.created_at) : 'Not recorded',
             ...(cfg.effective_from ? { 'Effective from': cfg.effective_from } : {}),
             ...(cfg.effective_until ? { 'Effective until (exclusive)': cfg.effective_until } : {}),
@@ -235,6 +236,18 @@ function Chains({ id, chains, spaces }: { id: string; chains: Chain[]; spaces: S
     .flatMap((row) => row.data?.events ?? [])
     .filter((e) => [...incoming, ...outgoing].some((c) => c.chain_id === e.chain_id))
     .sort((a, b) => Date.parse(b.propagated_at) - Date.parse(a.propagated_at))
+  async function copyId(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      const input = document.createElement('input')
+      input.value = value
+      document.body.append(input)
+      input.select()
+      document.execCommand('copy')
+      input.remove()
+    }
+  }
   return (
     <>
       <Panel title="Connections">
@@ -256,7 +269,7 @@ function Chains({ id, chains, spaces }: { id: string; chains: Chain[]; spaces: S
                     </strong>
                     <br />
                     {Object.entries(c.factor_mapping)
-                      .map(([from, to]) => from + ' → ' + to)
+                      .map(([from, to]) => formatFactorName(from) + ' → ' + formatFactorName(to))
                       .join(', ')}
                   </p>
                 ))
@@ -275,7 +288,14 @@ function Chains({ id, chains, spaces }: { id: string; chains: Chain[]; spaces: S
               <li key={e.chain_id + e.receipt_id}>
                 <time>{stamp(e.propagated_at)}</time>
                 <span>{e.status}</span>
-                <code>{e.receipt_id}</code>
+                <button
+                  className="text-btn"
+                  title={e.receipt_id}
+                  aria-label={'Copy receipt ' + e.receipt_id}
+                  onClick={() => void copyId(e.receipt_id)}
+                >
+                  <code>{e.receipt_id.slice(0, 8)}…</code>
+                </button>
               </li>
             ))}
           </ul>

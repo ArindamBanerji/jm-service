@@ -1,12 +1,12 @@
 import {concise} from "./du56-api.js";
 
 export const catalog=[
-  ["▤","Insurance","Priya inherits Linda’s claims expertise.",600],
-  ["▦","Financial controls","Elena routes journals across a SOX policy change.",150],
-  ["⇄","Procurement","Tom follows a pack correction through AP and Treasury.",40],
-  ["✈","Aviation","Noor separates routine boarding from a conflict.",300],
-  ["▣","Payroll","Maya triages routine corrections and pay exceptions.",45],
-  ["⌁","Field dispatch","Darren looks for one struggling rep in a 200-rep operation.",110]
+  ["▤","Insurance","Priya inherits Linda’s claims expertise.",600,"3 min"],
+  ["▦","Financial controls","Elena routes journals across a SOX policy change.",150,"2–3 min"],
+  ["⇄","Procurement","Tom follows a pack correction through AP and Treasury.",40,"2–3 min"],
+  ["✈","Aviation","Noor separates routine boarding from a conflict.",300,"2 min"],
+  ["▣","Payroll","Maya triages routine corrections and pay exceptions.",45,"2 min"],
+  ["⌁","Field dispatch","Darren looks for one struggling rep in a 200-rep operation.",110,"2–3 min"]
 ];
 const step=(title,narration,why,run)=>({title,narration,why,run});
 const other=(space,s)=>space.config.actions.find(a=>a!==s.action);

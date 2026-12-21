@@ -143,7 +143,7 @@ type Recent = {
   items: { receipt_id: string; timestamp: string; action: string; verdict: string | null }[]
 }
 function Activity({ spaces }: { spaces: Space[] }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(true), [showAll, setShowAll] = useState(false)
   const ledger = useReads<Ledger>(
     open ? spaces.map((s) => spacePath(s.id) + '/ledger?newest_first=true&limit=20') : []
   )
@@ -168,6 +168,7 @@ function Activity({ spaces }: { spaces: Space[] }) {
       space: spaces[i],
       kind: e.kind,
       outcome: e.data.verdict ?? e.data.action,
+      count: 1,
     }))
   )
   recent.rows.forEach((r, i) =>
@@ -178,10 +179,26 @@ function Activity({ spaces }: { spaces: Space[] }) {
         space: limited[i],
         kind: 'score',
         outcome: e.verdict ?? e.action,
+        count: 1,
       })
     )
   )
   events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  const grouped = events.reduce<typeof events>((rows, event) => {
+    const previous = rows.at(-1)
+    if (
+      previous &&
+      previous.space.id === event.space.id &&
+      previous.kind === event.kind &&
+      stamp(previous.at) === stamp(event.at)
+    ) {
+      previous.id += ',' + event.id
+      previous.count += event.count
+      return rows
+    }
+    rows.push({ ...event })
+    return rows
+  }, [])
   const failed =
     ledger.rows.some(
       (r) => r.error && !(r.error instanceof ApiError && [403, 404].includes(r.error.status))
@@ -209,7 +226,7 @@ function Activity({ spaces }: { spaces: Space[] }) {
           )}
           {!failed && !ledger.loading && !recent.loading && !events.length && <p>No recent activity.</p>}
           <ol className="rows activity">
-            {events.slice(0, 20).map((e) => (
+            {grouped.slice(0, showAll ? undefined : 10).map((e) => (
               <li key={e.space.id + e.id}>
                 <span aria-hidden="true" className="event-mark">
                   {e.kind === 'score' ? '↗' : '✓'}
@@ -217,13 +234,20 @@ function Activity({ spaces }: { spaces: Space[] }) {
                 <div>
                   <Link to={detailPath(e.space.id) + '#decisions'}>{e.space.config.name}</Link>
                   <small>
-                    {e.kind === 'score' ? 'Scored' : 'Verified'} · {e.outcome}
+                    {e.count > 1
+                      ? e.count + ' decisions ' + (e.kind === 'score' ? 'scored' : 'verified')
+                      : (e.kind === 'score' ? 'Scored' : 'Verified') + ' · ' + e.outcome}
                   </small>
                 </div>
                 <time>{stamp(e.at)}</time>
               </li>
             ))}
           </ol>
+          {grouped.length > 10 && (
+            <button className="quiet" onClick={() => setShowAll((value) => !value)}>
+              {showAll ? 'Show less' : 'Show more'}
+            </button>
+          )}
         </>
       )}
     </Panel>

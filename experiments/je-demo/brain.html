@@ -33,8 +33,12 @@ header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
 .dot-yellow { background: var(--warn); }
 
 /* Tabs */
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px;
-  border-bottom: 2px solid var(--border); margin-bottom: 16px; }
+.tab-shell { position: relative; display: flex; align-items: stretch; gap: 4px; margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; min-width: 0; flex: 1;
+  border-bottom: 2px solid var(--border); }
+.tab-scroll { display: none; flex: none; width: 30px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 1.1rem; cursor: pointer; }
+.tab-scroll:not([hidden]) { display: block; }
 .tab { flex: none; padding: 8px 10px; cursor: pointer; border: none; background: none;
   color: var(--muted); font-size: 0.9rem; font-weight: 500; white-space: nowrap;
   border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
@@ -121,6 +125,11 @@ footer a { color: var(--accent); }
 #co-close {float:right} #co-title {overflow-wrap:anywhere;clear:both} .co-window {margin:.35rem 0;font-size:.82rem}
 @media(max-width:600px) {.co-grid {grid-template-columns:1fr} #co-detail {width:100vw} #co-detail[open] {animation:none}}
 @media(prefers-reduced-motion:reduce) {#co-detail[open] {animation:none}}
+@media(max-width:650px){
+  .tab-shell { gap: 4px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .tab { flex-shrink: 0; scroll-snap-align: start; }
+}
 
 #panel-transfer-center {overflow-wrap:anywhere}
 #panel-transfer-center select {max-width:100%;display:block;min-width:0;background:var(--surface);color:var(--fg)}
@@ -232,6 +241,8 @@ document.addEventListener("DOMContentLoaded", () => {
     <span id="status-version"></span>
   </div>
 
+  <div class="tab-shell" aria-label="Demo tabs">
+  <button class="tab-scroll" id="tab-scroll-left" type="button" aria-label="Scroll tabs left" hidden>‹</button>
   <div class="tabs" id="tabs">
     <button class="tab active" data-tab="setup">Setup</button>
     <button class="tab" data-tab="score">Score</button>
@@ -249,6 +260,8 @@ document.addEventListener("DOMContentLoaded", () => {
     <button class="tab" data-tab="log">API Log</button>
     <button class="tab" data-tab="scenarios">Scenarios</button>
     <button class="tab" data-tab="comparison">Compare</button>
+  </div>
+  <button class="tab-scroll" id="tab-scroll-right" type="button" aria-label="Scroll tabs right" hidden>›</button>
   </div>
 
   <!-- SETUP -->
@@ -418,8 +431,10 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="btn-row">
         <button class="btn btn-primary" onclick="runFeedbackDemo()">Run Feedback Learning Demo</button>
       </div>
-      <div id="fb-demo-result" style="margin-top:12px"></div>
-      <div class="chart-box" style="height:200px"><canvas id="feedback-chart"></canvas></div>
+      <div id="fb-demo-content" hidden>
+        <div id="fb-demo-result" style="margin-top:12px"></div>
+        <div class="chart-box" style="height:200px"><canvas id="feedback-chart"></canvas></div>
+      </div>
     </div>
 
     <div class="card">
@@ -547,9 +562,9 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="card"><h3>Buyer → AP → Treasury</h3>
       <div class="du-flow">
         <article><h4>Buyer</h4><span id="du-g-buyer">Gate unknown</span></article>
-        <div class="du-edge" id="du-edge-0"><span>pack_factor → invoice_match</span><i></i></div>
+        <div class="du-edge" id="du-edge-0"><span>Pack factor → Invoice match</span><i></i></div>
         <article><h4>AP</h4><span id="du-g-ap">Gate unknown</span></article>
-        <div class="du-edge" id="du-edge-1"><span>invoice_match → forecast_confidence</span><i></i></div>
+        <div class="du-edge" id="du-edge-1"><span>Invoice match → Forecast confidence</span><i></i></div>
         <article><h4>Treasury</h4><span id="du-g-treasury">Gate unknown</span></article>
       </div>
       <p>Load the EB-03 spaces and up to 60 synthetic outcomes. Create Chain connects their verified decisions.</p>
@@ -617,6 +632,9 @@ let spaceId = null;
 let decisions = []; // {ref, receipt, category, action, tier, verified, correct}
 let accuracyChart = null;
 let callCount = 0;
+function formatFactorName(name) {
+  return String(name).replace(/_/g, " ").replace(/^\w/, c => c.toUpperCase());
+}
 
 // Slider labels
 document.querySelectorAll(".factor-slider").forEach(s => {
@@ -631,8 +649,24 @@ document.querySelectorAll(".tab").forEach(t => {
     document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
     t.classList.add("active");
     document.getElementById("panel-" + t.dataset.tab).classList.add("active");
+    t.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
   });
 });
+const tabStrip = document.getElementById("tabs"), tabLeft = document.getElementById("tab-scroll-left"), tabRight = document.getElementById("tab-scroll-right");
+function updateTabScroll() {
+  const overflow = tabStrip.scrollWidth > tabStrip.clientWidth + 1;
+  tabLeft.hidden = !overflow;
+  tabRight.hidden = !overflow;
+  if (overflow) {
+    tabLeft.disabled = tabStrip.scrollLeft <= 1;
+    tabRight.disabled = tabStrip.scrollLeft + tabStrip.clientWidth >= tabStrip.scrollWidth - 1;
+  }
+}
+tabLeft.onclick = () => tabStrip.scrollBy({left:-Math.max(180, tabStrip.clientWidth * .7), behavior:"smooth"});
+tabRight.onclick = () => tabStrip.scrollBy({left:Math.max(180, tabStrip.clientWidth * .7), behavior:"smooth"});
+tabStrip.addEventListener("scroll", updateTabScroll, {passive:true});
+window.addEventListener("resize", updateTabScroll);
+requestAnimationFrame(updateTabScroll);
 
 function log(msg, cls) {
   const el = document.getElementById("api-log");
@@ -1093,6 +1127,7 @@ function updateFeedbackTable() {
 
 async function runFeedbackDemo() {
   if (!spaceId) return;
+  document.getElementById("fb-demo-content").hidden = false;
   const display = document.getElementById("fb-demo-result");
   display.innerHTML = `<p style="color:var(--accent)">Running feedback learning demo...</p>`;
 
@@ -1231,15 +1266,15 @@ async function runFeedbackDemo() {
   }
   function preview() {
     el("arrow").textContent = source() && target() ? source().config.name + " → " + target().config.name +
-      " · " + pairs().map(([a,b]) => a + " → " + b).join(", ") : "Choose two spaces to map factors.";
+      " · " + pairs().map(([a,b]) => formatFactorName(a) + " → " + formatFactorName(b)).join(", ") : "Choose two spaces to map factors.";
   }
   function addMapping() {
     if (!source() || !target()) return;
     const row = node("div",""); row.className = "chain-pair";
     const fields = [["confirmed","Verified recommendation (1 or 0)"],["outcome_quality","Signed outcome quality"],
       ...source().config.actions.map(a => ["action:" + a, "Verified action · " + a]),
-      ...source().config.factors.map(f => ["factor:" + f, f + " (issued factor)"])];
-    for (const [title,items] of [["Source field",fields],["Target factor",target().config.factors.map(f=>[f,f])]]) {
+      ...source().config.factors.map(f => ["factor:" + f, formatFactorName(f) + " (issued factor)"])];
+    for (const [title,items] of [["Source field",fields],["Target factor",target().config.factors.map(f=>[f,formatFactorName(f)])]]) {
       const label = node("label",title), select = document.createElement("select");
       for (const [value,name] of items) select.add(option(value,name));
       select.onchange = preview; label.append(select); row.append(label);
@@ -1328,7 +1363,7 @@ async function runFeedbackDemo() {
   el("after").onclick = () => act(async () => {
     const after = await score(target(), .1, run.ref);
     el("diff").replaceChildren(...target().config.factors.map(f => {
-      const row = node("p",f + " · Before " + (run.baseline.propagated_factors[f] ?? .1) +
+      const row = node("p",formatFactorName(f) + " · Before " + (run.baseline.propagated_factors[f] ?? .1) +
         " → After " + (after.propagated_factors[f] ?? .1) + (f in after.propagated_factors ? " (propagated)" : " (supplied)"));
       row.className="chain-diff-row"; return row;
     }));
@@ -1524,7 +1559,7 @@ async function runFeedbackDemo() {
       " verified · " + gates(p.target.current_gate_status);
     const t = p.will_transfer;
     el("package").textContent = t.centroid_count + " centroid vectors, including initialized priors · " + (t.categories_with_centroids.join(", ") || "No compatible categories");
-    el("factors").replaceChildren(...Object.entries(t.factor_coverage).map(([f,n])=>node("li",f + " · " + n + " vectors")));
+    el("factors").replaceChildren(...Object.entries(t.factor_coverage).map(([f,n])=>node("li",formatFactorName(f) + " · " + n + " vectors")));
     el("estimate").textContent = p.estimated_shadow_decisions == null ? "No recorded donor gate opening." :
       "Estimated shadow period: ~" + p.estimated_shadow_decisions + " decisions, based on the donor’s first open gate. The recipient earns its own gate.";
     el("compat").textContent = [...p.reasons,...p.warnings].join(" ");
@@ -2038,7 +2073,7 @@ async function readLinks(signal) {
     }
     links[i]=found || null;
     const source=found?Object.keys(found.factor_mapping)[0]:allowed[0];
-    by("edge-"+i).querySelector("span").textContent=source+" → "+dest;
+    by("edge-"+i).querySelector("span").textContent=formatFactorName(source)+" → "+formatFactorName(dest);
   }
   put("active",links.every(Boolean)?"Chain active":links.some(Boolean)?"One link active":"No links");
 }
@@ -2057,7 +2092,7 @@ async function readHistory(signal) {
     const status=node("td",e.status==="success"?"✓ Success":"Failed · "+(e.error_detail || "see API log"));
     status.className=e.status==="success"?"du-ok":"du-fail";
     tr.append(node("td",new Date(e.propagated_at).toLocaleString()),node("td",roleNames[e.source]+" → "+roleNames[e.target]),
-      node("td",Object.entries(e.factors_written).map(([f,v])=>f+" = "+v).join(", ") || "—"),status);return tr;
+      node("td",Object.entries(e.factors_written).map(([f,v])=>formatFactorName(f)+" = "+v).join(", ") || "—"),status);return tr;
   }));
   put("log-empty",events.length?"":"No propagation events recorded.");
 }
@@ -2093,7 +2128,7 @@ async function scoreCase(role,signal) {
     for(const [f,v] of Object.entries(incoming)) {
       const event=history[receipts[prev]?.receipt_id];
       const from=event?.factors_written[f]===v?"From "+roleNames[prev]+": ":"Propagated: ";
-      const mark=node("strong",from+f+" = "+v);mark.className="du-highlight";box.append(mark);
+      const mark=node("strong",from+formatFactorName(f)+" = "+v);mark.className="du-highlight";box.append(mark);
     }
     if(!Object.keys(incoming).length) box.append(node("p","No propagated factor for this invoice. Using supplied factors."));
   }
@@ -2112,8 +2147,8 @@ async function verifyCase(role,signal) {
   const e=history[s.receipt_id], index=role==="buyer"?0:1;
   if(e?.status==="success") {
     const edge=by("edge-"+index);edge.classList.remove("sent");void edge.offsetWidth;edge.classList.add("sent");
-    const label=Object.entries(e.factors_written).map(([f,n])=>f+" = "+n).join(", ");
-    edge.querySelector("span").textContent=Object.keys(links[index]?.factor_mapping || edges[index].factor_mapping)[0]+" → "+label;
+    const label=Object.entries(e.factors_written).map(([f,n])=>formatFactorName(f)+" = "+n).join(", ");
+    edge.querySelector("span").textContent=formatFactorName(Object.keys(links[index]?.factor_mapping || edges[index].factor_mapping)[0])+" → "+label;
     put(result,by(result).textContent+" · Sent "+label+" to "+roleNames[e.target]);
   } else put(result,by(result).textContent+" · "+(e?.error_detail || "No handoff recorded."));
   await evidence(role,signal);
@@ -2221,7 +2256,7 @@ document.addEventListener("jm-demo-key",()=>{
   by("log").replaceChildren();put("log-empty","Load the spaces to read their history.");put("active","");
   for(const role of known.chain) put("g-"+role,"Gate unknown");
   for(const side of ["old","new"]) put(side+"-stats","Awaiting live evidence");
-  for(const [i,e] of edges.entries()) by("edge-"+i).querySelector("span").textContent=i===0?"pack_factor → invoice_match":"invoice_match → forecast_confidence";
+  for(const [i,e] of edges.entries()) by("edge-"+i).querySelector("span").textContent=i===0?"Pack factor → Invoice match":"Invoice match → Forecast confidence";
   for(const kind of ["chain","policy"]) put(kind+"-status","Open the tab to inspect this workspace.");
   resetCase();clearRoute();
 });

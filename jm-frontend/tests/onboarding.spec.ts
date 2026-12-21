@@ -58,7 +58,7 @@ test('four domain templates and custom axes',async({page})=>{
   await template(page)
   await expect(page.getByLabel('Template').locator('option')).toHaveText(['Insurance Claims','Invoice Matching','Security Triage','Field Service','Custom'])
   await page.getByLabel('Template').selectOption('Invoice Matching')
-  await expect(page.getByText(/amount_match/)).toBeVisible()
+  await expect(page.getByText(/Amount match/)).toBeVisible()
 })
 test('sliders send the selected factors',async({page})=>{
   await create(page)

@@ -230,7 +230,7 @@ export async function capture(
   if (kind === 'dashboard') {
     await expect(page.getByText('17 propagated')).toBeVisible()
     await expect(page.getByText('3 agents')).toBeVisible()
-    await expect(page.locator('.activity li')).toHaveCount(20)
+    await expect(page.locator('.activity li')).toHaveCount(10)
   }
   await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

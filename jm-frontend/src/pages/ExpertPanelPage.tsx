@@ -8,6 +8,7 @@ import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { TierBadge } from '../components/shared/TierBadge'
 import {
   detailPath,
+  formatFactorName,
   fmt,
   percent,
   spacePath,
@@ -67,8 +68,7 @@ function CorrectionForm({
     const media = matchMedia('(max-width: 600px)')
     const show = () => {
       if (el.open) el.close()
-      if (media.matches) el.showModal()
-      else el.show()
+      el.showModal()
       el.querySelector('select')?.focus()
     }
     show()
@@ -121,7 +121,7 @@ function CorrectionForm({
       <dl className="expert-factors">
         {factors(receipt).map(([k, v]) => (
           <div key={k}>
-            <dt>{k}</dt>
+            <dt>{formatFactorName(k)}</dt>
             <dd>{fmt(v)}</dd>
           </div>
         ))}
@@ -189,7 +189,7 @@ function ReceiptCard({
           .slice(0, 3)
           .map(([k, v]) => (
             <div key={k}>
-              <dt>{k}</dt>
+              <dt>{formatFactorName(k)}</dt>
               <dd>{fmt(v)}</dd>
             </div>
           ))}
@@ -415,7 +415,7 @@ function Workspace({ space }: { space: Space }) {
                   </header>
                   <Meter gate={g} />
                   <p>
-                    {fmt(g.verified)} verified · {percent(g.q)} accuracy
+                    {fmt(g.verified)} verified · {percent(g.q)} accuracy · Signal {g.signal.toFixed(2)} · Threshold {g.theta?.toFixed(2) ?? '—'} · Alpha {g.alpha.toFixed(2)} · q {g.q?.toFixed(2) ?? '—'}
                   </p>
                   <p>
                     {g.status === 'OPEN'

@@ -108,8 +108,8 @@ def test_three_space_cards(chain):
 
 
 def test_edge_mappings(chain):
-    expect(el(chain,"edge-0")).to_contain_text("pack_factor → invoice_match")
-    expect(el(chain,"edge-1")).to_contain_text("invoice_match → forecast_confidence")
+    expect(el(chain,"edge-0")).to_contain_text("Pack factor → Invoice match")
+    expect(el(chain,"edge-1")).to_contain_text("Invoice match → Forecast confidence")
 
 
 def test_history_columns(chain):
@@ -123,7 +123,7 @@ def test_handoff_animation_requires_verified_event(chain):
     }""")
     handoff(chain,"buyer")
     chain.wait_for_function("window.hops.includes('du-hop')")
-    expect(el(chain,"edge-0")).to_contain_text("invoice_match = 0.85")
+    expect(el(chain,"edge-0")).to_contain_text("Invoice match = 0.85")
 
 
 def test_explanations_and_catalog(chain):
@@ -146,10 +146,10 @@ def test_full_cascade_uses_one_reference(chain):
     chain.locator("#du-pack").fill("82")
     handoff(chain,"buyer")
     handoff(chain,"ap")
-    expect(el(chain,"result-score-ap")).to_contain_text("From Buyer: invoice_match = 0.82")
+    expect(el(chain,"result-score-ap")).to_contain_text("From Buyer: Invoice match = 0.82")
     el(chain,"score-treasury").click()
-    expect(el(chain,"result-score-treasury")).to_contain_text("From AP: forecast_confidence = 0.82")
-    expect(el(chain,"log")).to_contain_text("forecast_confidence = 0.82")
+    expect(el(chain,"result-score-treasury")).to_contain_text("From AP: Forecast confidence = 0.82")
+    expect(el(chain,"log")).to_contain_text("Forecast confidence = 0.82")
 
 
 def test_deleted_chain_does_not_propagate(chain):
@@ -179,7 +179,7 @@ def test_history_updates_in_another_view(chain,browser,workspace):
         tab(second,"decision-chain");wait_idle(second,"chain")
         chain.locator("#du-pack").fill("73")
         handoff(chain,"buyer")
-        expect(el(second,"log").locator("tr").first).to_contain_text("invoice_match = 0.73",timeout=15000)
+        expect(el(second,"log").locator("tr").first).to_contain_text("Invoice match = 0.73",timeout=15000)
 
 
 def test_chain_dark(chain, tmp_path):
@@ -270,9 +270,9 @@ def test_existing_eb03_script_mapping_is_preserved(chain,workspace):
     assert legacy.ok
     try:
         el(chain,"log-refresh").click()
-        expect(el(chain,"edge-1")).to_contain_text("match_status → forecast_confidence")
+        expect(el(chain,"edge-1")).to_contain_text("Match status → Forecast confidence")
         handoff(chain,"buyer");handoff(chain,"ap");el(chain,"score-treasury").click()
-        expect(el(chain,"result-score-treasury")).to_contain_text("From AP: forecast_confidence = 0.56")
+        expect(el(chain,"result-score-treasury")).to_contain_text("From AP: Forecast confidence = 0.56")
     finally:
         assert api.delete(path+"/"+legacy.json()["chain_id"],headers=headers).ok
         assert api.post(path,headers=headers,data={"target_space_id":dest,"factor_mapping":edge["factor_mapping"]}).ok

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApi } from '../components/shared/ApiProvider'
 import { TierBadge } from '../components/shared/TierBadge'
 import { CopyButton, CurrentKey, installCommand, post, useAdminSpaces } from './adminShared'
+import { formatFactorName } from './data'
 
 type Axes = { categories:string[]; actions:string[]; factors:string[] }
 const templates: Record<string,Axes> = {
@@ -84,10 +85,10 @@ export function OnboardingPage() {
         <label>Template<select value={template} disabled={!!sid || busy} onChange={e=>{choose(e.target.value);setAxes(templates[e.target.value]);setValues({})}}>
           {Object.keys(templates).map(v=><option key={v}>{v}</option>)}</select></label>
         {template==='Custom' ? <><p>Add at least one category, two actions and three factors.</p>{axesNames.map(k=><Chips key={k} axis={k} values={axes[k]} disabled={!!sid || busy}
-          set={list=>setAxes({...axes,[k]:list})}/>)}</> : <dl className="adm-axes">{axesNames.map(k=><div key={k}><dt>{k}</dt><dd>{axes[k].join(' · ')}</dd></div>)}</dl>}
+          set={list=>setAxes({...axes,[k]:list})}/>)}</> : <dl className="adm-axes">{axesNames.map(k=><div key={k}><dt>{k}</dt><dd>{axes[k].map(k === 'factors' ? formatFactorName : value => value).join(' · ')}</dd></div>)}</dl>}
         <button className="action" disabled={!valid || busy}>{sid?'Continue':'Create Space'}</button></form></>}
       {step===2 && <><h2>Score a decision</h2><p>{name} · Category <strong>{axes.categories[0]}</strong></p>
-        {axes.factors.map(f=><label key={f}>{f}<output>{(values[f]??0.5).toFixed(2)}</output>
+        {axes.factors.map(f=><label key={f}>{formatFactorName(f)}<output>{(values[f]??0.5).toFixed(2)}</output>
           <input type="range" min="0" max="1" step="0.01" value={values[f]??0.5} disabled={busy || !!receipt}
             onChange={e=>{setValues({...values,[f]:Number(e.target.value)});setScoreKey(crypto.randomUUID())}} /></label>)}
         {receipt ? <><div className="adm-result"><div className="adm-heading"><h3>Recommended action · {receipt.action}</h3><TierBadge tier={receipt.tier}/></div>
@@ -102,7 +103,7 @@ export function OnboardingPage() {
           <p>This verification teaches the system. After enough verified decisions, the gate opens and the system starts recommending with confidence.</p>
           <button className="action" onClick={done}>Finish setup</button></> : <button className="action" disabled={busy} onClick={()=>run(verify)}>Verify</button>}</>}
       {step===4 && <><span className="adm-check" aria-hidden="true">✓</span><h2>Your Enterprise Brain is set up</h2>
-        <h3>{name}</h3><p>Factors · {axes.factors.join(', ')}</p><CurrentKey/>
+        <h3>{name}</h3><p>Factors · {axes.factors.map(formatFactorName).join(', ')}</p><CurrentKey/>
         <div className="adm-links"><Link className="action" to="/" state={{ createdSpaceId: sid }}>Dashboard</Link><a href="/jm/docs" target="_blank" rel="noopener noreferrer">API Docs ↗</a>
           <Link to={'/spaces/'+sid+'/expert'}>Expert Panel</Link></div>
         <p>Invite an expert to review outcomes in your <Link to={'/spaces/'+sid+'/expert'}>space’s expert panel</Link>.</p>

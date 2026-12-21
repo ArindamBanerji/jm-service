@@ -6,6 +6,7 @@ import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { TierBadge } from '../components/shared/TierBadge'
 import {
   detailPath,
+  formatFactorName,
   fmt,
   percent,
   spacePath,
@@ -230,7 +231,7 @@ export function Decisions({ space }: { space: Space }) {
                                   {row.factors
                                     ?.map(
                                       (v, i) =>
-                                        (space.config.factors?.[i] ?? 'Factor ' + (i + 1)) + ' ' + fmt(v)
+                                        formatFactorName(space.config.factors?.[i] ?? 'Factor ' + (i + 1)) + ' ' + fmt(v)
                                     )
                                     .join(' · ') || 'Unavailable'}
                                 </p>

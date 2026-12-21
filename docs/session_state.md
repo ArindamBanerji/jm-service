@@ -5612,6 +5612,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Recaptured and visually reviewed all 35 requested JPEGs (9 product, 26 demo). The review caught a clipped fifth cohort bar and a clipped transfer-history heading at 375px. Fixed both embedded layouts and inspected the replacement images. Product images show threshold 1.25, signal 18.89, alpha 0.82, SHADOW rows, 100% acceptance on one applied correction, and the 2 / 1 over-limit badge.
 - Changed the product conservation meter, dashboard/detail views, decisions, feedback and settings, the Brain page and field demo assets, the capture runner and two regression test files. No schema migration. TypeScript and production build passed. Product Playwright passed 105/105 and the full demo suite passed 132/132. Mypy passed on both changed Python files. Verified the 35 JPEG names, formats and widths and ran Git whitespace checks.
 
+## FABLE-REVIEW-2 — Remaining product and demo visual fixes (2026-12-21)
+
+- Fixed the Expert Panel gate sidebar to render signal, threshold, alpha and q to two decimals. Normalized correction markers on the accuracy chart to the percentage axis and added a modal backdrop so the correction form no longer visually overlaps the queue.
+- Capped the Dashboard activity feed at ten visible grouped entries, added Show more/Show less, and preserved refresh and collapse behavior. Propagation log receipt IDs now display the first eight characters with a full-ID tooltip and clipboard copy. Added the shared `formatFactorName` utility and applied it to onboarding, decisions, Expert Panel, chain mappings, transfer coverage, chain results and comparison cards.
+- Added per-scenario walkthrough durations for EB-01 through EB-06. The Brain tab bar uses horizontal scrolling and scroll-snap at mobile widths with left/right overflow controls. The Expert Feedback before/after result and chart remain collapsed until the demo runs.
+- Recaptured and visually reviewed the requested Expert Panel, dashboard, chains, onboarding, feedback, chaining, scenarios and comparison JPEGs. The comparison image still shows 35/50 decisions, 21 verified, JM 57.1% versus Static 51.4%, and modeled $1,200. Verified 14 affected JPEG captures, including the compatibility alias `tab2_expert_1440_light.jpg`.
+- Updated browser expectations for the new visible activity cap and title-cased factor labels. TypeScript, production build, `git diff --check`, product Playwright (68/68), DU-12 (23/23), DU-34/DU-56 (46/46), and the final full demo suite (132/132) passed. No backend or migration changes.
+
 
 ## JM-V36-EXTERNAL — Railway feedback replay recovery and live acceptance
 

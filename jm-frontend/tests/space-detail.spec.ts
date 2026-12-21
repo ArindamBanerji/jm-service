@@ -90,8 +90,8 @@ test('submit a correction and refresh history and totals', async ({ page }) => {
 test('incoming chain includes factor map and source propagation events', async ({ page }) => {
   await workspace(page)
   await visit(page, 'spaces/s2', '#chains')
-  await expect(page.getByRole('region', { name: 'Connections' })).toContainText('confidence → Exposure')
-  await expect(page.getByRole('region', { name: 'Propagation log' })).toContainText(receipt)
+  await expect(page.getByRole('region', { name: 'Connections' })).toContainText('Confidence → Exposure')
+  await expect(page.getByRole('region', { name: 'Propagation log' })).toContainText(receipt.slice(0, 8) + '…')
 })
 test('transfer previews donor and target before explicit confirmation', async ({ page }) => {
   const { writes } = await workspace(page)

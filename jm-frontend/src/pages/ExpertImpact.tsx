@@ -210,7 +210,7 @@ export function AccuracyChart({ points, corrections }: { points: Point[]; correc
           ))}
         </g>
         {markers.map(({ c, t }) => (
-          <circle className="correction-dot" key={c.event_id} cx={x(t)} cy={116} r="3.5">
+          <circle className="correction-dot" key={c.event_id} cx={x(t)} cy={y(1)} r="3.5">
             <title>
               {c.reference_id} · {stamp(c.created_at)}
             </title>

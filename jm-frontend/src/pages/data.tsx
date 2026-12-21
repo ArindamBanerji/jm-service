@@ -169,6 +169,8 @@ export type RecordEvent = {
 export type Ledger = { items: RecordEvent[]; next_cursor: string | null }
 export const fmt = (n?: number | null) =>
   n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: 3 })
+export const formatFactorName = (name: string) =>
+  name.replace(/_/g, ' ').replace(/^\w/, (character) => character.toUpperCase())
 export const percent = (n?: number | null) => (n == null ? '—' : Math.round(n * 100) + '%')
 export const stamp = (s?: string | null) =>
   s ? new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
