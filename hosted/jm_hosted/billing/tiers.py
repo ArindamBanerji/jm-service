@@ -21,7 +21,7 @@ class Entitlement:
 
 
 TIERS: dict[Plan, Entitlement] = {
-    "free": Entitlement(0, 10_000, 1, "PADDLE_FREE_PRICE_ID"),
+    "free": Entitlement(0, 10_000, int(os.environ.get("JM_FREE_MAX_SPACES", "1")), "PADDLE_FREE_PRICE_ID"),
     "pro": Entitlement(1900, 50_000, 5, "PADDLE_PRO_PRICE_ID"),
     "scale": Entitlement(4900, 250_000, 25, "PADDLE_SCALE_PRICE_ID"),
 }
