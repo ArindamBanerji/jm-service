@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from contextlib import AsyncExitStack, asynccontextmanager
+from pathlib import Path
 from time import perf_counter
 from typing import Any
 
@@ -14,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.datastructures import Headers
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -79,7 +80,9 @@ class CombinedApp(FastAPI):
                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"])
 
 
-app = CombinedApp(lifespan=combined_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = CombinedApp(title=jm_app.title, version=jm_app.version, lifespan=combined_lifespan,
+                  docs_url="/jm/docs", redoc_url=None, openapi_url="/jm/openapi.json",
+                  swagger_ui_oauth2_redirect_url=None)
 # Included JM endpoints share the state managed by the hosted lifespan.
 app.state = jm_app.state
 
@@ -101,6 +104,11 @@ app.exception_handler(RequestValidationError)(validation_response)
 @app.middleware("http")
 async def jm_request_handling(request: Request, call_next: Any) -> Any:
     if not request.url.path.startswith("/jm/"):
+        return await call_next(request)
+    path = request.url.path
+    if request.method in {"GET", "HEAD"} and (
+        path in {"/jm/docs", "/jm/openapi.json", "/jm/brain"} or path.startswith("/jm/brain/")
+    ):
         return await call_next(request)
     started = perf_counter()
     denial = await authenticate(request, route_prefix="/jm")
@@ -197,5 +205,20 @@ app.include_router(dashboard.router, prefix="/jm/v1/dashboard")
 dashboard_dist = os.path.join(os.path.dirname(__file__), "hosted", "jm_hosted", "dashboard", "dist")
 if os.path.isdir(dashboard_dist):
     app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
+
+brain_dist = Path(__file__).resolve().parent / "jm-frontend" / "dist"
+if (brain_dist / "assets").is_dir():
+    app.mount("/jm/brain/assets", StaticFiles(directory=brain_dist / "assets"), name="jm-brain-assets")
+
+
+@app.api_route("/jm/brain", methods=["GET", "HEAD"], include_in_schema=False)
+@app.api_route("/jm/brain/{client_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+async def brain_shell(client_path: str = "") -> Response:
+    index = brain_dist / "index.html"
+    if not index.is_file() or client_path.startswith("assets/"):
+        raise StarletteHTTPException(404)
+    return FileResponse(index, headers={"Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})
+
+
 # Keep this catch-all last. DLJ handles its own API and frontend routes.
 app.mount("/", dlj_app)

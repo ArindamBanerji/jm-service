@@ -14,6 +14,27 @@ from jm_hosted.main import app as jm_app
 from jm_service import app as dlj_app
 
 
+def test_brain_shell_and_docs_load_before_tenant_sign_in(monkeypatch, tmp_path) -> None:
+    (tmp_path / "index.html").write_text("<title>Enterprise Brain</title>", encoding="utf-8")
+    monkeypatch.setattr(combined_app, "brain_dist", tmp_path)
+    monkeypatch.setattr(combined_app.app.state, "store", None)
+    monkeypatch.setattr(combined_app.app.state, "in_memory", True)
+
+    async def check() -> None:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=combined_app.app),
+                                     base_url="http://test") as client:
+            for path in ("/jm/brain/", "/jm/brain/spaces/test-id/expert"):
+                response = await client.get(path)
+                assert response.status_code == 200
+                assert response.text == "<title>Enterprise Brain</title>"
+            assert (await client.get("/jm/brain/assets/missing.js")).status_code == 404
+            assert "/jm/openapi.json" in (await client.get("/jm/docs")).text
+            assert "/jm/v1/spaces" in (await client.get("/jm/openapi.json")).json()["paths"]
+            assert (await client.get("/jm/v1/spaces")).status_code == 401
+
+    asyncio.run(check())
+
+
 def test_fence_body_reaches_score_through_combined_middleware(monkeypatch) -> None:
     store = MagicMock()
     session = store.sessions.return_value.__aenter__.return_value
@@ -140,10 +161,11 @@ def test_jm_authenticated_state_reaches_router(monkeypatch) -> None:
         request.state.key_role = "owner"
         return None
 
-    async def list_spaces(candidate, tenant, limit):
+    async def list_spaces(candidate, tenant, limit, cursor, as_of):
         assert candidate is store
         assert tenant == "tenant-a"
         assert limit == 50
+        assert cursor is None and as_of is None
         return {"items": [], "next_cursor": None}
 
     monkeypatch.setattr("jm_hosted.middleware.auth.authenticate", allow)

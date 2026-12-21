@@ -5,6 +5,13 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
+FROM node:22-slim AS brain-build
+WORKDIR /app/jm-frontend
+COPY jm-frontend/package.json jm-frontend/package-lock.json ./
+RUN npm ci
+COPY jm-frontend/ ./
+RUN npm run build
+
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -32,6 +39,7 @@ COPY safety/ safety/
 COPY db/ db/
 COPY backend/static/dlj_client.py backend/static/dlj_client.py
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
+COPY --from=brain-build /app/jm-frontend/dist ./jm-frontend/dist
 COPY docker-entrypoint.sh ./
 RUN mkdir -p /data && chmod +x docker-entrypoint.sh
 

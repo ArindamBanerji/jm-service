@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { version } from '../../package.json'
+import { Icon, type IconName } from './Icon'
+import { TopBar } from './TopBar'
+import { ApiError, KeyPrompt, useApi } from './shared/ApiProvider'
+import { ErrorBoundary } from './shared/ErrorBoundary'
+import { LoadingSkeleton } from './shared/LoadingSkeleton'
+import { useWorkspace } from '../workspace'
+
+function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>, 'spaces' | 'usage'> & { close?: () => void }) {
+  const { pathname } = useLocation()
+  const [expanded, setExpanded] = useState(pathname.startsWith('/spaces/'))
+  function item(to: string, icon: IconName, title: string) {
+    return <NavLink to={to} end={to === '/'} title={title} aria-label={title} onClick={close} className="nav-link">
+      <Icon name={icon} /><span className="nav-label">{title}</span>
+    </NavLink>
+  }
+  const tenant = usage?.tenant_name || usage?.tenant_id || 'Workspace'
+  const amount = usage ? usage.scored.toLocaleString() + (usage.quota === null ? '' : ' / ' + usage.quota.toLocaleString()) : '—'
+  return <div className="sidebar-body">
+    <div className="brand-row">
+      <Link className="brand" to="/" onClick={close} aria-label="Enterprise Brain dashboard">
+        <span className="brand-mark"><Icon name="brand" /></span>
+        <span className="wordmark">Enterprise Brain</span>
+      </Link>
+      <span className="version">v{version}</span>
+      {close && <button className="icon-btn drawer-close" onClick={close} aria-label="Close navigation"><Icon name="close" /></button>}
+    </div>
+    <nav aria-label="Main navigation" className="main-nav">
+      <div className="group-label">Workspace</div>
+      {item('/', 'dashboard', 'Dashboard')}
+      <div className="space-row">{item('/spaces', 'spaces', 'Spaces')}
+        {!!spaces?.length && <button className="space-toggle" aria-expanded={expanded} aria-controls="space-list"
+          aria-label={expanded ? 'Collapse spaces' : 'Expand spaces'} onClick={() => setExpanded(v => !v)}><Icon name="chevron" /></button>}
+      </div>
+      {expanded && !!spaces?.length && <div className="subnav" id="space-list">{spaces.map(s =>
+        <NavLink key={s.id} to={'/spaces/' + encodeURIComponent(s.id)} onClick={close}>{s.config.name}</NavLink>)}</div>}
+      {item('/expert', 'expert', 'Expert Panel')}
+      <div className="nav-divider" />
+      <div className="group-label">Manage</div>
+      {item('/settings', 'settings', 'Settings')}
+      <a className="nav-link" href="/jm/docs" target="_blank" rel="noopener noreferrer" title="API Docs" aria-label="API Docs">
+        <Icon name="external" /><span className="nav-label">API Docs</span>
+      </a>
+    </nav>
+    <footer className="tenant" title={tenant + ' · Monthly decisions: ' + amount}>
+      <div className="tenant-heading"><span className="tenant-icon"><Icon name="tenant" /></span>
+        <div className="tenant-identity"><small>Tenant</small><strong>{tenant}</strong></div></div>
+      <div className="usage"><span>Monthly decisions</span><b>{amount}</b></div>
+      {usage?.quota != null && usage.quota > 0 && <progress aria-label="Monthly decision usage" value={usage.scored} max={usage.quota} />}
+    </footer>
+  </div>
+}
+
+export function Shell() {
+  const { apiKey, setApiKey } = useApi()
+  const { spaces, usage, error, retry } = useWorkspace()
+  const { pathname } = useLocation()
+  const drawer = useRef<HTMLDialogElement>(null)
+  const [mobile, setMobile] = useState(() => matchMedia('(width < 768px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(width < 768px)')
+    const update = () => setMobile(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  useEffect(() => { drawer.current?.close() }, [pathname])
+  let content: ReactNode
+  if (!apiKey) content = <KeyPrompt />
+  else if (error) content = <section className="message" role="alert"><h1>Couldn’t load spaces</h1>
+    <p>{error instanceof ApiError && error.status === 401 ? 'Check your tenant API key.' : 'Try connecting to your workspace again.'}</p>
+    <button className="action" onClick={retry}>Retry</button>
+    <button className="text-btn" onClick={() => setApiKey('')}>Change API key</button>
+  </section>
+  else if (!spaces) content = <div className="message" role="status" aria-label="Loading workspace"><LoadingSkeleton variant="card" /></div>
+  else if (!spaces.length && pathname !== '/onboarding') content = <Navigate to="/onboarding" replace />
+  else content = <Outlet />
+
+  return <div className="frame">
+    <a className="skip" href="#main">Skip to content</a>
+    {mobile ? <dialog className="drawer" aria-label="Workspace navigation" ref={drawer}
+      onClick={e => { if (e.target === drawer.current) drawer.current?.close() }}>
+      <Sidebar spaces={spaces} usage={usage} close={() => drawer.current?.close()} />
+    </dialog> : <aside className="sidebar"><Sidebar spaces={spaces} usage={usage} /></aside>}
+    <div className="work-area">
+      <TopBar spaces={spaces} openMenu={() => drawer.current?.showModal()} />
+      <main id="main" tabIndex={-1}><ErrorBoundary key={pathname}>{content}</ErrorBoundary></main>
+    </div>
+  </div>
+}
