@@ -217,6 +217,7 @@ def enter_key(page: Page) -> None:
     expect(field).to_have_value("")
     field.fill("jm_sk_local-browser-fixture")
     page.get_by_role("button", name="Connect", exact=True).click()
+    expect(page.locator("#connect-form")).to_be_hidden()
 
 
 def panel(page: Page) -> Locator:

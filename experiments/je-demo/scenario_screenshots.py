@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
-import re
+from html import escape
 
 from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
 from fixtures.common import DemoError, Scenario
@@ -19,7 +19,7 @@ def capture(case: Scenario, directory: Path) -> list[str]:
     sid = case.spaces[role]
     html = Path(__file__).with_name("brain.html").read_text(encoding="utf-8")
     # Serve the actual demo source at the chosen origin, using its configured API mount.
-    html = re.sub(r'^const BASE = "[^"]+";', lambda _: "const BASE = " + json.dumps(case.api.v1) + ";", html, count=1, flags=re.M)
+    html = html.replace("<head>", f'<head><meta name="jm-api-base" content="{escape(case.api.v1, quote=True)}">', 1)
     html = html.replace('BASE_ROOT + "/jm/health"', json.dumps(case.api.root + "/health"))
     files = [directory / f"{case.code}_{step}.png" for step in ("brain", "space")]
     try:
