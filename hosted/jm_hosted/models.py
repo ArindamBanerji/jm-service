@@ -85,6 +85,7 @@ class Score(Wire):
     tier: Literal["SHADOW","PROPOSE","ACT"]
     revision: int
     feedback_url: str | None = None
+    propagated_factors: dict[str, Unit] = Field(default_factory=dict)
 class RoutedScore(Score):
     routed_space_id: UUID
     routed_space_name: str
@@ -141,6 +142,8 @@ class Verification(Wire):
     resolved_action: Name | None
     gate: Gate
     learned: bool
+    propagated_to: list[str] = Field(default_factory=list)
+    propagation_errors: list[str] = Field(default_factory=list)
     revision: int
     evidence_source: EvidenceSource
 class Jev(Wire):

@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JM Enterprise Brain — Live Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8f9fa; --surface: #fff; --fg: #1a1a2e; --muted: #6b7280;
+  --accent: #0f766e; --accent2: #0d9488; --accent-bg: #f0fdfa;
+  --border: #e5e7eb; --danger: #dc2626; --success: #16a34a;
+  --warn: #d97706; --shadow: rgba(0,0,0,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f172a; --surface: #1e293b; --fg: #e2e8f0; --muted: #94a3b8;
+    --accent: #2dd4bf; --accent2: #14b8a6; --accent-bg: #0f302b;
+    --border: #334155; --shadow: rgba(0,0,0,0.3); }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--fg); line-height: 1.6; }
+.container { max-width: 960px; margin: 0 auto; padding: 16px; }
+header { text-align: center; padding: 24px 0 16px; }
+header h1 { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+.status-bar { display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 8px 16px; background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; font-size: 0.85rem; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-green { background: var(--success); }
+.dot-red { background: var(--danger); }
+.dot-yellow { background: var(--warn); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px;
+  border-bottom: 2px solid var(--border); margin-bottom: 16px; }
+.tab { padding: 8px 16px; cursor: pointer; border: none; background: none;
+  color: var(--muted); font-size: 0.9rem; font-weight: 500; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.tab:hover { color: var(--fg); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px var(--shadow); }
+.card h3 { font-size: 1.1rem; margin-bottom: 12px; color: var(--accent); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.metric { text-align: center; padding: 12px; background: var(--accent-bg); border-radius: 8px; }
+.metric .value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+.metric .label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+/* Buttons */
+.btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 4px 12px; font-size: 0.8rem; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Log */
+.log { font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 0.8rem;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 12px; max-height: 300px; overflow-y: auto; white-space: pre-wrap;
+  word-break: break-all; }
+.log-ok { color: var(--success); }
+.log-err { color: var(--danger); }
+.log-info { color: var(--accent); }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+
+/* Gate bar */
+.gate-bar { height: 24px; border-radius: 4px; overflow: hidden; display: flex; margin: 8px 0; }
+.gate-fill { transition: width 0.5s; }
+.gate-open { background: var(--success); }
+.gate-closed { background: var(--danger); }
+
+/* Chart container */
+.chart-box { position: relative; height: 220px; margin: 12px 0; }
+
+input[type="text"] { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 0.9rem; width: 100%; }
+select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 0.85rem; }
+.inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+footer { text-align: center; padding: 24px 0; color: var(--muted); font-size: 0.75rem; }
+footer a { color: var(--accent); }
+.chain-grid, .chain-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+#panel-chaining { overflow-wrap:anywhere; }
+#panel-chaining label { display:block; color:var(--fg); }
+#panel-chaining input, #panel-chaining select { display:block; width:100%; min-width:0; }
+#panel-chaining select, #panel-chaining input, #panel-chaining .btn { color:var(--fg); background:var(--bg); border:1px solid var(--border); }
+#panel-chaining .btn-primary { background:var(--accent); color:var(--surface); }
+#panel-chaining button:disabled { opacity:.55; cursor:default; }
+.chain-arrow, #chain-event { color:var(--accent); margin:10px 0; font-weight:600; }
+.chain-row, .chain-diff-row { padding:10px 0; border-top:1px solid var(--border); }
+.chain-row .btn { margin-left:8px; }
+.chain-light { display:inline-block; width:.7em; height:.7em; border-radius:50%; background:var(--muted); margin-right:6px; }
+.chain-light.recent { background:var(--success); }
+#chain-status { position:sticky; bottom:0; background:var(--surface); color:var(--fg); }
+@media(max-width:600px){ .chain-grid,.chain-pair {grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>JM Enterprise Brain</h1>
+    <p>Live demo against the production API — every call is real</p>
+  </header>
+
+  <div class="status-bar" id="status-bar">
+    <span class="status-dot dot-yellow" id="status-dot"></span>
+    <span id="status-text">Not connected</span>
+    <span style="color:var(--muted)">|</span>
+    <span id="status-version"></span>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="setup">Setup</button>
+    <button class="tab" data-tab="score">Score & Learn</button>
+    <button class="tab" data-tab="gate">Conservation Gate</button>
+    <button class="tab" data-tab="capital">Judgment Capital</button>
+    <button class="tab" data-tab="feedback">Expert Feedback</button>
+    <button class="tab" data-tab="v3">v3.3 Features</button>
+    <button class="tab" data-tab="chaining">Chaining</button>
+    <button class="tab" data-tab="log">API Log</button>
+  </div>
+
+  <!-- SETUP -->
+  <div class="panel active" id="panel-setup">
+    <div class="card">
+      <h3>Connect to JM</h3>
+      <div class="inline-form" style="margin-bottom:12px">
+        <input type="text" id="api-key" placeholder="API key (jm_sk_...)" value="" style="flex:1">
+        <button class="btn btn-primary" onclick="connect()">Connect</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted)">
+        Get a free key: <code>POST /jm/register</code> with <code>{"email":"you@example.com"}</code>
+      </p>
+    </div>
+
+    <div class="card" id="space-card" style="display:none">
+      <h3>Decision Space</h3>
+      <div id="space-info"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runFullDemo()">Run Full Demo (10 score + 10 verify)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE & LEARN -->
+  <div class="panel" id="panel-score">
+    <div class="card">
+      <h3>Score a Decision</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Category</label>
+          <select id="score-cat" style="width:100%">
+            <option>escalate</option><option>monitor</option><option>discharge</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Reference ID</label>
+          <input type="text" id="score-ref" placeholder="auto" style="font-size:0.85rem">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+        <div><label style="font-size:0.75rem;color:var(--muted)">Vitals</label>
+          <input type="range" min="0" max="100" value="70" class="factor-slider" data-f="vitals"><span class="fval">0.70</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">History</label>
+          <input type="range" min="0" max="100" value="40" class="factor-slider" data-f="history"><span class="fval">0.40</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Presentation</label>
+          <input type="range" min="0" max="100" value="50" class="factor-slider" data-f="presentation"><span class="fval">0.50</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Acuity</label>
+          <input type="range" min="0" max="100" value="60" class="factor-slider" data-f="acuity"><span class="fval">0.60</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Resources</label>
+          <input type="range" min="0" max="100" value="30" class="factor-slider" data-f="resources"><span class="fval">0.30</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Risk</label>
+          <input type="range" min="0" max="100" value="80" class="factor-slider" data-f="risk"><span class="fval">0.80</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="scoreOne()">Score</button>
+      </div>
+      <div id="score-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Verify Outcome</h3>
+      <div class="inline-form">
+        <select id="verify-receipt" style="flex:1"><option value="">Score a decision first</option></select>
+        <select id="verify-action">
+          <option>escalate</option><option>monitor</option><option>discharge</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="verifyOne()">Verify</button>
+      </div>
+      <div id="verify-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Accuracy Over Time</h3>
+      <div class="chart-box"><canvas id="accuracy-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Decision History</h3>
+      <div style="overflow-x:auto">
+        <table id="decision-table">
+          <thead><tr><th>#</th><th>Category</th><th>Action</th><th>Tier</th><th>Verified</th><th>Correct</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSERVATION GATE -->
+  <div class="panel" id="panel-gate">
+    <div class="card">
+      <h3>Conservation Gate Status</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshGate()" style="margin-bottom:12px">Refresh</button>
+      <div id="gate-display"></div>
+    </div>
+  </div>
+
+  <!-- JUDGMENT CAPITAL -->
+  <div class="panel" id="panel-capital">
+    <div class="card">
+      <h3>Judgment Capital</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshCapital()" style="margin-bottom:12px">Refresh</button>
+      <div id="capital-display"></div>
+    </div>
+    <div class="card">
+      <h3>Graduation Ledger</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshGraduation()" style="margin-bottom:12px">Refresh</button>
+      <div id="graduation-display"></div>
+    </div>
+  </div>
+
+
+  <!-- EXPERT FEEDBACK -->
+  <div class="panel" id="panel-feedback">
+    <div class="card">
+      <h3>How Expert Feedback Works</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        When the system recommends the wrong action, an expert corrects it.
+        The correction updates the scorer's centroid geometry — shifting future
+        recommendations toward the expert's judgment. Over time, the system
+        accumulates institutional expertise. This is RLHF for enterprise decisions.
+      </p>
+      <div class="metric-grid" id="feedback-stats-grid">
+        <div class="metric"><div class="value" id="fb-total">—</div><div class="label">Total Feedback</div></div>
+        <div class="metric"><div class="value" id="fb-explicit">—</div><div class="label">Corrections</div></div>
+        <div class="metric"><div class="value" id="fb-applied">—</div><div class="label">Applied</div></div>
+        <div class="metric"><div class="value" id="fb-last">—</div><div class="label">Last Feedback</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="refreshFeedbackStats()">Refresh Stats</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Submit Expert Correction</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        Select a scored decision and provide the correct action. The system will
+        update its internal model based on your expertise.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Decision to Correct</label>
+          <select id="fb-receipt" style="width:100%">
+            <option value="">Score decisions first</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Correct Action (expert judgment)</label>
+          <select id="fb-correct-action" style="width:100%">
+            <option>escalate</option><option>monitor</option><option>discharge</option>
+          </select>
+        </div>
+      </div>
+      <div id="fb-decision-detail" style="font-size:0.85rem;color:var(--muted);margin-bottom:12px"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="submitFeedback()">Submit Correction</button>
+      </div>
+      <div id="fb-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Before vs After — Learning from Experts</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        Score the same situation before and after expert feedback to see
+        how the system's recommendation shifts.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runFeedbackDemo()">Run Feedback Learning Demo</button>
+      </div>
+      <div id="fb-demo-result" style="margin-top:12px"></div>
+      <div class="chart-box" style="height:200px"><canvas id="feedback-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Feedback History</h3>
+      <div style="overflow-x:auto">
+        <table id="feedback-table">
+          <thead><tr><th>#</th><th>Decision</th><th>System Said</th><th>Expert Said</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- V3.3 FEATURES -->
+  <div class="panel" id="panel-v3">
+    <div class="card">
+      <h3>Counterfactual Analysis</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px">What would have happened under a different policy?</p>
+      <button class="btn btn-primary btn-sm" onclick="refreshCounterfactual()">Load Counterfactuals</button>
+      <div id="cf-display" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>Cross-Domain Transfer</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px">Transfer learned patterns across decision spaces.</p>
+      <button class="btn btn-primary btn-sm" onclick="refreshTransfer()">Check Transfer Registry</button>
+      <div id="transfer-display" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>Feature Discovery</h3>
+      <button class="btn btn-primary btn-sm" onclick="runDiscovery()">Scan All Endpoints</button>
+      <div id="discovery-display" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- API LOG -->
+  <div class="panel" id="panel-chaining">
+    <section class="card">
+      <h3>Chain configuration</h3>
+      <p>Send verified factors to the next team working on the same reference.</p>
+      <div class="chain-grid">
+        <label>Source space<select id="chain-source"></select></label>
+        <label>Target space<select id="chain-target"></select></label>
+      </div>
+      <div id="chain-mapping"></div>
+      <div class="btn-row"><button class="btn" id="chain-add">Add mapping</button>
+        <button class="btn btn-primary" id="chain-create">Create Chain</button></div>
+      <p class="chain-arrow" id="chain-arrow" aria-live="polite"></p>
+    </section>
+    <section class="card">
+      <h3>Chain monitor</h3>
+      <p id="chain-monitor-hint">Successful handoffs in the last five minutes appear in green.</p>
+      <div id="chain-monitor"></div>
+      <button class="btn" id="chain-refresh">Refresh monitor</button>
+    </section>
+    <section class="card">
+      <h3>Follow a decision</h3>
+      <p>Use sandbox spaces. Each run issues real receipts and records the outcome you select. A closed gate keeps the decision in its source space.</p>
+      <div class="chain-grid">
+        <label>Shared reference<input id="chain-ref" maxlength="64" value="invoice-demo"></label>
+        <label>Source factor value (0–1)<input id="chain-value" type="number" min="0" max="1" step=".01" value=".85"></label>
+      </div>
+      <div class="btn-row"><button class="btn" id="chain-score">1. Score source and baseline</button></div>
+      <label>Observed successful action<select id="chain-action"></select></label>
+      <div class="btn-row"><button class="btn" id="chain-verify">2. Verify source</button>
+        <button class="btn" id="chain-after">3. Score target</button></div>
+      <p id="chain-event" aria-live="polite"></p><div id="chain-diff"></div>
+    </section>
+    <p role="status" id="chain-status"></p>
+  </div>
+  <div class="panel" id="panel-log">
+    <div class="card">
+      <h3>API Call Log</h3>
+      <button class="btn btn-sm" onclick="document.getElementById('api-log').textContent=''" style="margin-bottom:8px">Clear</button>
+      <div class="log" id="api-log"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Live against <strong>dlj.dakshineshwari.net/jm</strong> — every call hits the real API</p>
+    <p><a href="https://rgi.dakshineshwari.net">RGI Platform</a> · <a href="https://rgi.dakshineshwari.net/evals/">Judgment Evals</a></p>
+  </footer>
+</div>
+
+<script>
+const BASE = "https://dlj.dakshineshwari.net/jm/v1";
+const BASE_ROOT = "https://dlj.dakshineshwari.net";
+let API_KEY = "";
+let spaceId = null;
+let decisions = []; // {ref, receipt, category, action, tier, verified, correct}
+let accuracyChart = null;
+let callCount = 0;
+
+// Slider labels
+document.querySelectorAll(".factor-slider").forEach(s => {
+  const lbl = s.nextElementSibling;
+  s.addEventListener("input", () => { lbl.textContent = (s.value / 100).toFixed(2); });
+});
+
+// Tabs
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("panel-" + t.dataset.tab).classList.add("active");
+  });
+});
+
+function log(msg, cls) {
+  const el = document.getElementById("api-log");
+  const ts = new Date().toLocaleTimeString();
+  const line = document.createElement("span");
+  line.className = cls || "";
+  line.textContent = `[${ts}] ${msg}\n`;
+  el.append(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function apiFull(method, url, body) {
+  callCount++;
+  const opts = { method, headers: { "Authorization": "Bearer " + API_KEY, "Content-Type": "application/json" } };
+  if (body) {
+    if (method === "POST") opts.headers["Idempotency-Key"] = crypto.randomUUID();
+    opts.body = JSON.stringify(body);
+  }
+  log(method + " " + url, "log-info");
+  try {
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    log("  → " + r.status + " " + (typeof data === "object" ? JSON.stringify(data).slice(0, 200) : String(text).slice(0, 200)), r.ok ? "log-ok" : "log-err");
+    return { status: r.status, data, ok: r.ok };
+  } catch (e) {
+    log("  → ERROR: " + e.message, "log-err");
+    return { status: 0, data: null, ok: false };
+  }
+}
+
+async function api(method, path, body) {
+  callCount++;
+  const url = BASE + path;
+  const opts = { method, headers: { "Authorization": "Bearer " + API_KEY, "Content-Type": "application/json" } };
+  if (body) {
+    if (method === "POST") opts.headers["Idempotency-Key"] = crypto.randomUUID();
+    opts.body = JSON.stringify(body);
+  }
+  log(`${method} ${path}`, "log-info");
+  try {
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    const cls = r.ok ? "log-ok" : "log-err";
+    log(`  → ${r.status} ${typeof data === "object" ? JSON.stringify(data).slice(0, 200) : text.slice(0, 200)}`, cls);
+    return { status: r.status, data, ok: r.ok };
+  } catch (e) {
+    log(`  → ERROR: ${e.message}`, "log-err");
+    return { status: 0, data: null, ok: false };
+  }
+}
+
+async function connect() {
+  API_KEY = document.getElementById("api-key").value.trim();
+  if (!API_KEY) return alert("Enter an API key");
+  const r = await apiFull("GET", BASE_ROOT + "/jm/health");
+  if (r.ok) {
+    document.getElementById("status-dot").className = "status-dot dot-green";
+    document.getElementById("status-text").textContent = "Connected";
+    document.getElementById("status-version").textContent = "v" + (r.data?.version || "?");
+    // Create or find space
+    await ensureSpace();
+  } else {
+    document.getElementById("status-dot").className = "status-dot dot-red";
+    document.getElementById("status-text").textContent = "Connection failed";
+  }
+}
+
+async function ensureSpace() {
+  // List existing spaces
+  const lr = await api("GET", "/spaces");
+  if (lr.ok && lr.data.items?.length > 0) {
+    spaceId = lr.data.items[0].id;
+    showSpace(lr.data.items[0]);
+    return;
+  }
+  // Create new space — matches SpaceCreate schema
+  const cr = await api("POST", "/spaces", {
+    name: "Live Demo",
+    categories: ["escalate", "monitor", "discharge"],
+    actions: ["escalate", "monitor", "discharge"],
+    factors: ["vitals", "history", "presentation", "acuity", "resources", "risk"],
+    oracle_policy: "nearest",
+  });
+  if (cr.ok || cr.status === 201) {
+    spaceId = cr.data.id;
+    showSpace(cr.data);
+  } else if (cr.status === 409) {
+    // Space quota reached — list and use existing
+    const lr2 = await api("GET", "/spaces");
+    if (lr2.ok && lr2.data.items?.length > 0) {
+      spaceId = lr2.data.items[0].id;
+      showSpace(lr2.data.items[0]);
+    }
+  }
+}
+
+function showSpace(sp) {
+  document.getElementById("space-card").style.display = "block";
+  document.getElementById("space-info").innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">${sp.config?.categories?.length || 3}</div><div class="label">Categories</div></div>
+      <div class="metric"><div class="value">${sp.config?.factors?.length || 6}</div><div class="label">Factors</div></div>
+      <div class="metric"><div class="value">${sp.revision || 0}</div><div class="label">Revision</div></div>
+    </div>`;
+}
+
+async function scoreOne() {
+  if (!spaceId) return;
+  const factors = {};
+  document.querySelectorAll(".factor-slider").forEach(s => {
+    factors[s.dataset.f] = +(s.value / 100).toFixed(2);
+  });
+  const ref = document.getElementById("score-ref").value || `demo-${Date.now()}`;
+  const cat = document.getElementById("score-cat").value;
+  const r = await api("POST", `/spaces/${spaceId}/score`, {
+    reference: { reference_id: ref }, category: cat, factors
+  });
+  if (r.ok) {
+    const d = r.data;
+    decisions.push({ ref, receipt: d.receipt_id, category: cat, action: d.action,
+      tier: d.tier, confidence: d.confidence, verified: false, correct: null });
+    updateDecisionTable();
+    updateReceiptDropdown();
+    document.getElementById("score-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value">${d.action}</div><div class="label">Recommended</div></div>
+        <div class="metric"><div class="value">${(d.confidence * 100).toFixed(0)}%</div><div class="label">Confidence</div></div>
+        <div class="metric"><div class="value">${d.tier}</div><div class="label">Tier</div></div>
+      </div>`;
+  }
+}
+
+async function verifyOne() {
+  const receipt = document.getElementById("verify-receipt").value;
+  const action = document.getElementById("verify-action").value;
+  if (!receipt) return;
+  const r = await api("POST", `/spaces/${spaceId}/verify`, {
+    receipt_id: receipt, evidence_id: `evi-${Date.now()}`,
+    observed_at: new Date().toISOString(), executed_action: action
+  });
+  const dec = decisions.find(d => d.receipt === receipt);
+  if (r.ok && dec) {
+    dec.verified = true;
+    dec.correct = dec.action === action;
+    updateDecisionTable();
+    updateAccuracyChart();
+    document.getElementById("verify-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value">${r.data.verdict || "✓"}</div><div class="label">Verdict</div></div>
+        <div class="metric"><div class="value">${r.data.learned ? "Yes" : "No"}</div><div class="label">Learned</div></div>
+      </div>`;
+  } else if (r.status === 409) {
+    document.getElementById("verify-result").innerHTML = `<p style="color:var(--warn)">Already verified</p>`;
+  }
+}
+
+function updateReceiptDropdown() {
+  const sel = document.getElementById("verify-receipt");
+  sel.innerHTML = decisions.filter(d => !d.verified)
+    .map(d => `<option value="${d.receipt}">${d.ref} → ${d.action}</option>`).join("");
+  if (!sel.innerHTML) sel.innerHTML = `<option value="">All verified</option>`;
+}
+
+function updateDecisionTable() {
+  const tb = document.querySelector("#decision-table tbody");
+  tb.innerHTML = decisions.map((d, i) => `<tr>
+    <td>${i + 1}</td><td>${d.category}</td><td>${d.action}</td><td>${d.tier}</td>
+    <td>${d.verified ? "✓" : "—"}</td>
+    <td>${d.correct === null ? "—" : d.correct ? "✓" : "✗"}</td>
+  </tr>`).join("");
+}
+
+function updateAccuracyChart() {
+  const verified = decisions.filter(d => d.verified);
+  if (!verified.length) return;
+  const pts = [];
+  let correct = 0;
+  verified.forEach((d, i) => {
+    if (d.correct) correct++;
+    pts.push({ x: i + 1, y: (correct / (i + 1)) * 100 });
+  });
+  const ctx = document.getElementById("accuracy-chart");
+  if (accuracyChart) accuracyChart.destroy();
+  accuracyChart = new Chart(ctx, {
+    type: "line",
+    data: { datasets: [{ label: "Accuracy %", data: pts, borderColor: "#0f766e",
+      backgroundColor: "rgba(15,118,110,0.1)", fill: true, tension: 0.3, pointRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { x: { type: "linear", title: { display: true, text: "Verified Decisions" } },
+        y: { min: 0, max: 100, title: { display: true, text: "Accuracy %" } } },
+      plugins: { legend: { display: false } } }
+  });
+}
+
+async function runFullDemo() {
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = "Running...";
+  // Switch to Score tab
+  document.querySelector('[data-tab="score"]').click();
+
+  const cats = ["escalate", "monitor", "discharge"];
+  const factors = ["vitals", "history", "presentation", "acuity", "resources", "risk"];
+  // Score 10
+  for (let i = 0; i < 10; i++) {
+    const fvals = {};
+    factors.forEach(f => fvals[f] = +(Math.random() * 0.8 + 0.1).toFixed(2));
+    const cat = cats[i % 3];
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `demo-${i + 1}` }, category: cat, factors: fvals
+    });
+    if (r.ok) {
+      decisions.push({ ref: `demo-${i+1}`, receipt: r.data.receipt_id, category: cat,
+        action: r.data.action, tier: r.data.tier, confidence: r.data.confidence,
+        verified: false, correct: null });
+      updateDecisionTable();
+    }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  // Verify 10
+  for (const d of decisions.filter(x => !x.verified)) {
+    await new Promise(r => setTimeout(r, 500));
+    const gt = Math.random() > 0.3 ? d.action : cats[Math.floor(Math.random() * 3)];
+    const r = await api("POST", `/spaces/${spaceId}/verify`, {
+      receipt_id: d.receipt, evidence_id: `evi-${Date.now()}`,
+      observed_at: new Date().toISOString(), executed_action: gt
+    });
+    if (r.ok) {
+      d.verified = true;
+      d.correct = d.action === gt;
+      updateDecisionTable();
+      updateAccuracyChart();
+    }
+  }
+  updateReceiptDropdown();
+  btn.disabled = false; btn.textContent = "Run Full Demo (10 score + 10 verify)";
+}
+
+async function refreshGate() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/gate`);
+  if (!r.ok) { document.getElementById("gate-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const cats = r.data.categories || [];
+  let html = "";
+  for (const c of cats) {
+    const pct = c.theta ? Math.min(100, (c.signal / c.theta) * 100) : 0;
+    const color = c.status === "OPEN" ? "gate-open" : "gate-closed";
+    html += `<div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+        <strong>${c.category}</strong>
+        <span style="color:${c.status==='OPEN'?'var(--success)':'var(--danger)'}">${c.status}</span>
+      </div>
+      <div class="gate-bar" style="background:var(--border)">
+        <div class="gate-fill ${color}" style="width:${pct}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)">
+        <span>Verified: ${c.verified} | α: ${c.alpha?.toFixed(4) || "—"}</span>
+        <span>θ: ${c.theta?.toFixed(2) || "—"} | Signal: ${c.signal?.toFixed(2) || "—"}</span>
+      </div>
+    </div>`;
+  }
+  document.getElementById("gate-display").innerHTML = html || "<p>No gate data</p>";
+}
+
+async function refreshCapital() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/capital`);
+  if (!r.ok) { document.getElementById("capital-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  document.getElementById("capital-display").innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">$${(d.capital_value || 0).toLocaleString()}</div><div class="label">Capital Value</div></div>
+      <div class="metric"><div class="value">$${(d.annual_savings || 0).toLocaleString()}</div><div class="label">Annual Savings</div></div>
+      <div class="metric"><div class="value">$${(d.knowledge_at_risk || 0).toLocaleString()}</div><div class="label">Knowledge at Risk</div></div>
+      <div class="metric"><div class="value">${((d.capital_growth_rate || 0) * 100).toFixed(1)}%</div><div class="label">Growth Rate</div></div>
+    </div>`;
+}
+
+async function refreshGraduation() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/graduation`);
+  if (!r.ok) { document.getElementById("graduation-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  let html = `<div class="metric-grid" style="margin-bottom:12px">
+    <div class="metric"><div class="value">${Object.keys(d.current_levels || {}).length}</div><div class="label">Categories Tracked</div></div>
+  </div>`;
+  if (d.items?.length) {
+    html += `<table><thead><tr><th>Category</th><th>From</th><th>To</th><th>When</th></tr></thead><tbody>`;
+    d.items.forEach(it => {
+      html += `<tr><td>${it.category||"—"}</td><td>${it.from_level||"—"}</td><td>${it.to_level||"—"}</td><td>${it.graduated_at ? new Date(it.graduated_at).toLocaleDateString() : "—"}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  } else {
+    html += `<p style="font-size:0.85rem;color:var(--muted)">No graduations yet — verify more decisions to trigger tier promotions.</p>`;
+  }
+  document.getElementById("graduation-display").innerHTML = html;
+}
+
+async function refreshCounterfactual() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/counterfactual`);
+  if (!r.ok) { document.getElementById("cf-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  if (typeof d === "object" && Object.keys(d).length) {
+    document.getElementById("cf-display").innerHTML = `<pre class="log">${JSON.stringify(d, null, 2)}</pre>`;
+  } else {
+    document.getElementById("cf-display").innerHTML = `<p style="font-size:0.85rem;color:var(--muted)">Counterfactual engine active. Run more decisions to generate policy comparisons.</p>`;
+  }
+}
+
+async function refreshTransfer() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/transfer`);
+  if (!r.ok) { document.getElementById("transfer-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  if (d.transfers?.length) {
+    let html = `<table><thead><tr><th>Source</th><th>Target</th><th>Status</th></tr></thead><tbody>`;
+    d.transfers.forEach(t => html += `<tr><td>${t.source||"—"}</td><td>${t.target||"—"}</td><td>${t.status||"—"}</td></tr>`);
+    html += `</tbody></table>`;
+    document.getElementById("transfer-display").innerHTML = html;
+  } else {
+    document.getElementById("transfer-display").innerHTML = `<p style="font-size:0.85rem;color:var(--muted)">No transfers yet. Create a second space and transfer patterns from this one.</p>`;
+  }
+}
+
+async function runDiscovery() {
+  const endpoints = [
+    ["capital", `/spaces/${spaceId}/capital`],
+    ["graduation", `/spaces/${spaceId}/graduation`],
+    ["transfer", `/spaces/${spaceId}/transfer`],
+    ["counterfactual", `/spaces/${spaceId}/counterfactual`],
+    ["dream", `/spaces/${spaceId}/dream/status`],
+    ["dashboard", `/spaces/${spaceId}/dashboard`],
+    ["timeline", `/spaces/${spaceId}/dashboard/timeline`],
+    ["feedback", `/spaces/${spaceId}/feedback`],
+    ["connectors", `/connectors`],
+    ["mcp-tools", `/mcp/tools`],
+    ["usage", `/usage`],
+    ["qualification", `/spaces/${spaceId}/qualification`],
+  ];
+  let html = `<table><thead><tr><th>Endpoint</th><th>Status</th><th>Live?</th></tr></thead><tbody>`;
+  for (const [name, path] of endpoints) {
+    const r = await api("GET", path);
+    const live = r.status >= 200 && r.status < 500 && r.status !== 404;
+    html += `<tr><td>${name}</td><td>${r.status}</td>
+      <td style="color:${live?'var(--success)':'var(--muted)'}">${live ? "LIVE" : "—"}</td></tr>`;
+  }
+  html += `</tbody></table>`;
+  document.getElementById("discovery-display").innerHTML = html;
+}
+
+
+// === EXPERT FEEDBACK ===
+let feedbackHistory = [];
+let feedbackChart = null;
+
+function updateFeedbackReceiptDropdown() {
+  const sel = document.getElementById("fb-receipt");
+  sel.innerHTML = decisions
+    .map((d, i) => `<option value="${d.receipt}" data-action="${d.action}" data-cat="${d.category}" data-ref="${d.ref}">
+      #${i+1}: ${d.ref} → ${d.action} (${d.category})</option>`).join("");
+  if (!sel.innerHTML) sel.innerHTML = `<option value="">Score decisions first</option>`;
+  sel.addEventListener("change", () => {
+    const opt = sel.selectedOptions[0];
+    if (opt && opt.value) {
+      document.getElementById("fb-decision-detail").innerHTML =
+        `System recommended: <strong>${opt.dataset.action}</strong> for category <strong>${opt.dataset.cat}</strong>`;
+    }
+  });
+  sel.dispatchEvent(new Event("change"));
+}
+
+// Refresh on tab switch
+const origTabClick = document.querySelectorAll(".tab");
+origTabClick.forEach(t => {
+  t.addEventListener("click", () => {
+    if (t.dataset.tab === "feedback") {
+      updateFeedbackReceiptDropdown();
+      refreshFeedbackStats();
+    }
+  });
+});
+
+async function refreshFeedbackStats() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/feedback`);
+  if (r.ok && r.data) {
+    const d = r.data;
+    document.getElementById("fb-total").textContent = d.total_events ?? "0";
+    document.getElementById("fb-explicit").textContent = d.explicit_count ?? "0";
+    document.getElementById("fb-applied").textContent = d.preference_updates_applied ?? "0";
+    document.getElementById("fb-last").textContent = d.last_feedback_at
+      ? new Date(d.last_feedback_at).toLocaleTimeString() : "—";
+  } else {
+    // Might be /feedback/stats
+    const r2 = await api("GET", `/spaces/${spaceId}/feedback/stats`);
+    if (r2.ok && r2.data) {
+      const d = r2.data;
+      document.getElementById("fb-total").textContent = d.total_events ?? "0";
+      document.getElementById("fb-explicit").textContent = d.explicit_count ?? "0";
+      document.getElementById("fb-applied").textContent = d.preference_updates_applied ?? "0";
+      document.getElementById("fb-last").textContent = d.last_feedback_at
+        ? new Date(d.last_feedback_at).toLocaleTimeString() : "—";
+    }
+  }
+}
+
+async function submitFeedback() {
+  if (!spaceId) return;
+  const receipt = document.getElementById("fb-receipt").value;
+  const correctAction = document.getElementById("fb-correct-action").value;
+  if (!receipt) { document.getElementById("fb-result").innerHTML = `<p style="color:var(--warn)">Select a decision first</p>`; return; }
+
+  const opt = document.getElementById("fb-receipt").selectedOptions[0];
+  const systemAction = opt?.dataset.action || "?";
+
+  const r = await api("POST", `/spaces/${spaceId}/feedback`, {
+    receipt_id: receipt,
+    correct_action: correctAction,
+  });
+
+  if (r.ok) {
+    feedbackHistory.push({
+      ref: opt?.dataset.ref || receipt.slice(0,8),
+      systemAction, correctAction, status: "applied"
+    });
+    document.getElementById("fb-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value" style="color:var(--success)">✓</div><div class="label">Correction Accepted</div></div>
+        <div class="metric"><div class="value">${systemAction} → ${correctAction}</div><div class="label">Shift</div></div>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:8px">
+        The scorer's centroids have been updated. Future decisions in this
+        category will reflect the expert's judgment.
+      </p>`;
+    updateFeedbackTable();
+    refreshFeedbackStats();
+  } else {
+    document.getElementById("fb-result").innerHTML =
+      `<p style="color:var(--danger)">Failed (${r.status}): ${JSON.stringify(r.data).slice(0,200)}</p>`;
+  }
+}
+
+function updateFeedbackTable() {
+  const tb = document.querySelector("#feedback-table tbody");
+  tb.innerHTML = feedbackHistory.map((f, i) => `<tr>
+    <td>${i+1}</td><td>${f.ref}</td><td>${f.systemAction}</td>
+    <td>${f.correctAction}</td>
+    <td style="color:${f.status==='applied'?'var(--success)':'var(--muted)'}">${f.status}</td>
+  </tr>`).join("");
+}
+
+async function runFeedbackDemo() {
+  if (!spaceId) return;
+  const display = document.getElementById("fb-demo-result");
+  display.innerHTML = `<p style="color:var(--accent)">Running feedback learning demo...</p>`;
+
+  const factors = {vitals: 0.8, history: 0.3, presentation: 0.6, acuity: 0.7, resources: 0.2, risk: 0.9};
+  const cat = "escalate";
+  const beforeScores = [];
+  const afterScores = [];
+
+  // Phase 1: Score 3 times BEFORE feedback (baseline)
+  for (let i = 0; i < 3; i++) {
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `fb-demo-before-${i}-${Date.now()}` },
+      category: cat, factors
+    });
+    if (r.ok) beforeScores.push({ action: r.data.action, confidence: r.data.confidence, tier: r.data.tier });
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Phase 2: Score + verify + provide expert correction (5 rounds)
+  for (let i = 0; i < 5; i++) {
+    const ref = `fb-demo-train-${i}-${Date.now()}`;
+    const sr = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: ref }, category: cat, factors
+    });
+    if (!sr.ok) continue;
+    await new Promise(r => setTimeout(r, 500));
+
+    // Verify with the expert's preferred action (escalate)
+    await api("POST", `/spaces/${spaceId}/verify`, {
+      receipt_id: sr.data.receipt_id, evidence_id: `evi-fb-train-${i}`,
+      observed_at: new Date().toISOString(), executed_action: "escalate"
+    });
+    await new Promise(r => setTimeout(r, 300));
+
+    // Submit correction if system didn't recommend escalate
+    if (sr.data.action !== "escalate") {
+      await api("POST", `/spaces/${spaceId}/feedback`, {
+        receipt_id: sr.data.receipt_id, correct_action: "escalate"
+      });
+    }
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Phase 3: Score 3 times AFTER feedback
+  for (let i = 0; i < 3; i++) {
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `fb-demo-after-${i}-${Date.now()}` },
+      category: cat, factors
+    });
+    if (r.ok) afterScores.push({ action: r.data.action, confidence: r.data.confidence, tier: r.data.tier });
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Display results
+  const beforeEsc = beforeScores.filter(s => s.action === "escalate").length;
+  const afterEsc = afterScores.filter(s => s.action === "escalate").length;
+  const shifted = afterEsc > beforeEsc;
+
+  display.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">${beforeScores.map(s=>s.action).join(", ")}</div>
+        <div class="label">Before Feedback</div></div>
+      <div class="metric"><div class="value">${afterScores.map(s=>s.action).join(", ")}</div>
+        <div class="label">After Feedback</div></div>
+      <div class="metric"><div class="value" style="color:${shifted?'var(--success)':'var(--muted)'}">
+        ${shifted ? "Shifted ✓" : "Learning..."}</div>
+        <div class="label">Expert Influence</div></div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-top:8px">
+      ${shifted
+        ? "The system learned from expert corrections. Recommendations now favor the expert\'s preferred action."
+        : "The system is accumulating expert signal. More feedback rounds will strengthen the shift (conservation law governs the learning rate)."}
+    </p>`;
+
+  // Chart: before vs after confidence
+  const ctx = document.getElementById("feedback-chart");
+  if (feedbackChart) feedbackChart.destroy();
+  const labels = ["Before 1", "Before 2", "Before 3", "After 1", "After 2", "After 3"];
+  const confs = [...beforeScores.map(s => (s.confidence||0.33)*100),
+                 ...afterScores.map(s => (s.confidence||0.33)*100)];
+  feedbackChart = new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets: [{
+      label: "Confidence %",
+      data: confs,
+      backgroundColor: [...Array(3).fill("rgba(107,114,128,0.5)"),
+                         ...Array(3).fill("rgba(15,118,110,0.7)")],
+      borderRadius: 4
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, title: { display: true, text: "Confidence %" } } },
+      plugins: { legend: { display: false } } }
+  });
+}
+
+// A chain is scoped to the business reference supplied to both spaces.
+(() => {
+  const el = name => document.getElementById("chain-" + name);
+  const option = (value, label) => new Option(label, value);
+  const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  let spaces = [], chains = [], run = null, busy = false, loadedKey = "";
+  const source = () => spaces.find(s => s.id === el("source").value);
+  const target = () => spaces.find(s => s.id === el("target").value);
+  const link = () => chains.find(c => c.target_space_id === target()?.id);
+  const path = s => "/spaces/" + s.id;
+  const pairs = () => Array.from(el("mapping").children, row =>
+    Array.from(row.querySelectorAll("select"), select => select.value));
+  const setStatus = text => { el("status").textContent = text; };
+  async function call(method, url, body) {
+    const r = await api(method, url, body);
+    if (!r.ok) throw new Error(typeof r.data?.detail === "string" ? r.data.detail :
+      r.status ? "JM returned " + r.status + ". Check the API log." : "JM could not be reached.");
+    return r.data;
+  }
+  function controls() {
+    const ready = Boolean(source() && target());
+    for (const key of ["create","score","add"]) el(key).disabled = busy || !ready;
+    el("score").disabled ||= !link();
+    el("verify").disabled = busy || !run?.receipt || run.verified || !el("action").value;
+    el("after").disabled = busy || !run?.verified;
+    for (const key of ["source","target","refresh","action","ref","value"]) el(key).disabled = busy;
+    for (const input of document.querySelectorAll("#chain-mapping select, #chain-monitor button, #chain-mapping button")) input.disabled = busy;
+  }
+  async function act(fn) {
+    if (busy) return;
+    busy = true; controls(); setStatus("");
+    try { await fn(); } catch (err) { setStatus(err.message); }
+    finally { busy = false; controls(); }
+  }
+  function resetRun() {
+    run = null;
+    el("action").replaceChildren();
+    el("event").textContent = "";
+    el("diff").replaceChildren();
+    controls();
+  }
+  function preview() {
+    el("arrow").textContent = source() && target() ? source().config.name + " → " + target().config.name +
+      " · " + pairs().map(([a,b]) => a + " → " + b).join(", ") : "Choose two spaces to map factors.";
+  }
+  function addMapping() {
+    if (!source() || !target()) return;
+    const row = node("div",""); row.className = "chain-pair";
+    const fields = [["confirmed","Verified recommendation (1 or 0)"],["outcome_quality","Signed outcome quality"],
+      ...source().config.actions.map(a => ["action:" + a, "Verified action · " + a]),
+      ...source().config.factors.map(f => ["factor:" + f, f + " (issued factor)"])];
+    for (const [title,items] of [["Source field",fields],["Target factor",target().config.factors.map(f=>[f,f])]]) {
+      const label = node("label",title), select = document.createElement("select");
+      for (const [value,name] of items) select.add(option(value,name));
+      select.onchange = preview; label.append(select); row.append(label);
+    }
+    const remove = node("button","Remove mapping"); remove.className="btn btn-sm";
+    remove.onclick = () => { row.remove(); preview(); };
+    row.append(remove); el("mapping").append(row); preview();
+  }
+  function resetMapping() { resetRun(); el("mapping").replaceChildren(); addMapping(); preview(); }
+  function chooseTargets(preferred) {
+    el("target").replaceChildren(...spaces.filter(s=>s.id !== source()?.id).map(s=>option(s.id,s.config.name)));
+    if (spaces.some(s=>s.id === preferred && s.id !== source()?.id)) el("target").value = preferred;
+    resetMapping();
+  }
+  async function monitor() {
+    chains = source() ? (await call("GET",path(source()) + "/chain")).chains : [];
+    const rows = chains.map(c => {
+      const row = node("div",""); row.className="chain-row";
+      const when = c.last_propagated_at ? new Date(c.last_propagated_at) : null;
+      const recent = when && Date.now() - when.getTime() < 300000;
+      const dot = node("span",""); dot.className = "chain-light" + (recent ? " recent" : "");
+      row.append(dot,node("span",c.target_name + " · " + c.propagation_count + " propagated · " +
+        (recent ? "Recent" : "Idle") + " · " + (when ? when.toLocaleString() : "Never propagated")));
+      const del = node("button","Delete"); del.className = "btn btn-sm";
+      del.setAttribute("aria-label","Delete chain to " + c.target_name);
+      del.onclick = () => act(async () => {
+        await call("DELETE",path(source()) + "/chain/" + c.chain_id);
+        resetRun(); await monitor(); setStatus("Chain deleted.");
+      });
+      row.append(del); return row;
+    });
+    el("monitor").replaceChildren(...(rows.length ? rows : [node("p","No outgoing chains.")]));
+  }
+  async function refresh() {
+    if (loadedKey !== API_KEY) {
+      loadedKey = API_KEY; spaces = []; chains = [];
+      el("source").replaceChildren(); chooseTargets(); el("monitor").replaceChildren();
+    }
+    if (!API_KEY) { setStatus("Connect with an owner key in Setup."); return; }
+    const lastSource = source()?.id, lastTarget = target()?.id, all = [];
+    let cursor = null;
+    do {
+      const page = await call("GET","/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+      all.push(...page.items); cursor = page.next_cursor;
+    } while (cursor);
+    spaces = all;
+    el("source").replaceChildren(...spaces.map(s=>option(s.id,s.config.name)));
+    if (spaces.some(s=>s.id === lastSource)) el("source").value = lastSource;
+    chooseTargets(lastTarget); await monitor();
+    if (spaces.length < 2) setStatus("Create two decision spaces in this tenant to configure a chain.");
+  }
+  el("refresh").onclick = () => act(spaces.length >= 2 ? monitor : refresh);
+  el("source").onchange = () => act(async () => { chooseTargets(); await monitor(); });
+  el("target").onchange = resetMapping; el("add").onclick = addMapping;
+  el("action").onchange = controls;
+  for (const id of ["value","ref"]) el(id).oninput = resetRun;
+  el("create").onclick = () => act(async () => {
+    const rows = pairs();
+    if (!rows.length || [0,1].some(i => new Set(rows.map(r=>r[i])).size !== rows.length))
+      throw new Error("Choose at least one mapping and use each field once.");
+    await call("POST",path(source()) + "/chain",{target_space_id:target().id, factor_mapping:Object.fromEntries(rows)});
+    await monitor(); setStatus("Chain created.");
+  });
+  function score(space, value, ref) {
+    return call("POST",path(space) + "/score",{reference:{reference_id:ref}, category:space.config.categories[0],
+      factors:Object.fromEntries(space.config.factors.map(f=>[f,value]))});
+  }
+  el("score").onclick = () => act(async () => {
+    resetRun();
+    const ref = el("ref").value.trim(), value = el("value").valueAsNumber;
+    if (!ref || !Number.isFinite(value) || value < 0 || value > 1) throw new Error("Enter a reference and a value from 0 to 1.");
+    const baseline = await score(target(), .1, ref), receipt = await score(source(), value, ref);
+    run = {ref, baseline, receipt};
+    el("action").replaceChildren(option("","Select observed action"),...source().config.actions.map(a=>option(a,a)));
+    el("event").textContent = "Source recommended " + receipt.action + ". Select the observed successful action.";
+  });
+  el("verify").onclick = () => act(async () => {
+    const result = await call("POST",path(source()) + "/verify",{receipt_id:run.receipt.receipt_id,
+      evidence_id:"chain-demo", executed_action:el("action").value, observed_at:new Date().toISOString()});
+    run.verified = true;
+    el("event").textContent = "Gate " + result.gate.status + " · " + result.gate.verified + " verified. " +
+      (result.propagated_to.length ? "Propagated to " + result.propagated_to.join(", ") + "." : "No propagation.") +
+      " " + result.propagation_errors.join("; ");
+    await monitor();
+  });
+  el("after").onclick = () => act(async () => {
+    const after = await score(target(), .1, run.ref);
+    el("diff").replaceChildren(...target().config.factors.map(f => {
+      const row = node("p",f + " · Before " + (run.baseline.propagated_factors[f] ?? .1) +
+        " → After " + (after.propagated_factors[f] ?? .1) + (f in after.propagated_factors ? " (propagated)" : " (supplied)"));
+      row.className="chain-diff-row"; return row;
+    }));
+  });
+  document.querySelector('[data-tab="chaining"]').addEventListener("click", () => act(refresh));
+  controls();
+})();
+</script>
+</body>
+</html>

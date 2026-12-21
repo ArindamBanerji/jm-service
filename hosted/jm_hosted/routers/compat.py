@@ -8,7 +8,7 @@ from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from jm_hosted.auth import tenant_id
 from jm_hosted.models import CompatIn, CompatOut
-from jm_hosted.routers.score import score
+from jm_hosted.routers.score import issue_score
 from jm_hosted.models import SpaceCreate
 
 router = APIRouter()
@@ -32,7 +32,7 @@ async def systemone(payload: CompatIn, request: Request, idempotency_key: Idempo
     question_name, question = next(iter(payload.questions.items()))
     if question.options != actions:
         raise HTTPException(422, "Choice options must match configured action order")
-    result = await score(payload.space_id, payload.state, request, tenant=tenant, idempotency_key=idempotency_key)
+    result = await issue_score(payload.space_id, payload.state, request, tenant=tenant, idempotency_key=idempotency_key)
     if isinstance(result, JSONResponse):
         return result
     return CompatOut(answers={question_name: result.ranked[0]}, jm=result)

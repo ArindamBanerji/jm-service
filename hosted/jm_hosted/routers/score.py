@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 from jm_hosted.score_trace import trace
+from dataclasses import replace
+from jm_hosted.storage import decision_chaining
 import numpy as np
 from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
@@ -28,7 +30,7 @@ router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
 async def score(space_id: UUID, payload: ExplicitScoreIn, request: Request, idempotency_key: IdempotencyKey, tenant: str = Depends(tenant_id)) -> Score | JSONResponse:
-    return await _issue(space_id, ScoreIn.model_validate(payload.model_dump()), request, idempotency_key, tenant)
+    return await issue_score(space_id, ScoreIn.model_validate(payload.model_dump()), request, idempotency_key, tenant)
 
 
 @router.post("/score", response_model=RoutedScore, status_code=201)
@@ -37,13 +39,13 @@ async def routed_score(payload: RoutedScoreIn, request: Request, idempotency_key
     require_role(request, {"owner", "scorer"})
     space = await resolve_policy(request, tenant, payload.as_of)
     body = ScoreIn.model_validate(payload.model_dump(exclude={"as_of"}))
-    result = await _issue(space.id, body, request, idempotency_key, tenant, as_of=payload.as_of)
+    result = await issue_score(space.id, body, request, idempotency_key, tenant, as_of=payload.as_of)
     if isinstance(result, JSONResponse):
         return result
     return RoutedScore(**result.model_dump(), routed_space_id=space.id, routed_space_name=space.config.name)
 
 
-async def _issue(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: UUID,
+async def issue_score(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: UUID,
                  tenant: str, *, as_of: date | None = None) -> Score | JSONResponse:
     trace("score step=router_entry")
     if request.app.state.store is not None:
@@ -68,6 +70,9 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")
+    incoming = {} if tenant in request.app.state.zdr_tenants else decision_chaining.memory_inputs(
+        request, tenant, space_id, payload.reference.reference_id, space.config)
+    supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
     snapshot = None
     if payload.entity_id is not None:
         if tenant in request.app.state.zdr_tenants:
@@ -84,19 +89,22 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
             peers[name] = [(e, _memory_entity(request, tenant, e[end])) for e in edges]
         snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=payload.entity_id, peers=peers,
                                   category=payload.category, config=space.config, row=entity,
-                                  provided_factors=payload.factors,
+                                  provided_factors=supplied,
                                   map_definition=map_row.get("definition") if map_row else None,
                                   map_revision=map_row.get("revision") if map_row else None)
     active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if payload.entity_id is not None else None
     if payload.category not in space.config.categories:
         raise HTTPException(422, "Unknown category")
     if snapshot is not None:
+        if incoming:
+            values = dict(zip(space.config.factors, snapshot.factor_vector, strict=True))
+            snapshot = replace(snapshot, factor_vector=tuple(vector(space.config, {**values, **incoming})))
         factors = np.asarray(snapshot.factor_vector, dtype=np.float64)
     else:
-        if payload.factors is None:
+        if supplied is None:
             raise HTTPException(422, "Factors are required without an entity")
         try:
-            factors = vector(space.config, payload.factors)
+            factors = vector(space.config, supplied)
         except (TypeError, ValueError):
             raise HTTPException(422, "Invalid factor values") from None
     digest = hashlib.sha256(json.dumps(payload.model_dump(mode="json", exclude_none=True),
@@ -121,7 +129,7 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         confirmed = sum(request.app.state.finals.get(d.receipt_id) == "CONFIRM" for d in window)
         tier = autonomy(prior_gate, confirmed, request.app.state.admin_act_enabled.get((tenant, space_id), False))
         receipt_id = uuid4()
-        result = Score(receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
+        result = Score(propagated_factors=incoming, receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
                        category=payload.category, tier=tier, revision=space.revision)
         timeline_key = (tenant, payload.entity_id) if payload.entity_id is not None else None
         previous_events = list(request.app.state.entity_timeline.get(timeline_key, [])) if timeline_key else None

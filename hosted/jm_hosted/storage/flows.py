@@ -19,6 +19,8 @@ from jm_hosted import policy
 from typing import Any, cast
 from uuid import UUID, uuid4
 
+from dataclasses import replace
+from jm_hosted.storage import decision_chaining
 import numpy as np
 from fastapi import HTTPException
 from jm_hosted._typing import Request
@@ -430,6 +432,9 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             claimed,payload.category,enabled=settings.jm_v3_agents)
         if actor and tenant_row["zdr"]:
             raise HTTPException(403,"Agent partitions unavailable for ZDR")
+        incoming = {} if tenant_row["zdr"] or actor else await decision_chaining.db_inputs(
+            session, tenant, space_id, payload.reference.reference_id, config)
+        supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
         entity_snapshot = None
         cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
         if payload.entity_id is not None:
@@ -437,15 +442,22 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             await lock_graph(session, tenant, writing=False)
             if bool(tenant_row["zdr"]):
                 raise HTTPException(403, "Persistent entities are unavailable for this tenant")
-            entity_snapshot, cache_context = await _cached_entity_snapshot(
-                session, request, tenant, space_id, payload.entity_id, payload.category,
-                config, payload.factors)
+            if incoming:
+                # The cache key omits the business reference. A chain overlay belongs
+                # only to this receipt, even when the host reuses an entity across cases.
+                entity_snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id,
+                    entity_id=payload.entity_id, category=payload.category, config=config, provided_factors=supplied)
+                values = dict(zip(config.factors, entity_snapshot.factor_vector, strict=True))
+                entity_snapshot = replace(entity_snapshot, factor_vector=tuple(vector(config, {**values, **incoming})))
+            else:
+                entity_snapshot, cache_context = await _cached_entity_snapshot(
+                    session, request, tenant, space_id, payload.entity_id, payload.category, config, payload.factors)
             factors = np.asarray(entity_snapshot.factor_vector, dtype=np.float64)
         else:
-            if payload.factors is None:
+            if supplied is None:
                 raise HTTPException(422, "Factors are required without an entity")
             try:
-                factors = vector(config, payload.factors)
+                factors = vector(config, supplied)
             except (TypeError, ValueError):
                 raise HTTPException(422, "Invalid factors") from None
         _score_debug(debug, started, "factors_ready")
@@ -510,7 +522,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 agent_tier = "SHADOW"
             tier = min((tier,agent_tier),key=("SHADOW","PROPOSE","ACT").index)
         receipt = str(uuid4())
-        result = Score(receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
+        result = Score(propagated_factors=incoming, receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
                        confidence=ranked[0].probability, category=payload.category, tier=tier,
                        revision=part["scorer_revision"] if part else row["revision"])
         # Audit, quota, and month-close share a tenant fence. Hold it only for
@@ -530,6 +542,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        if incoming:
+            if incoming != await decision_chaining.db_inputs(session, tenant, space_id, payload.reference.reference_id, config):
+                raise HTTPException(409, "Chain snapshot changed during scoring")
+            if entity_snapshot is not None:
+                revisions = await _authoritative_entity_revisions(session, tenant, space_id, entity_snapshot.entity_id)
+                if revisions != (entity_snapshot.entity_revision, entity_snapshot.map_revision):
+                    raise HTTPException(409, "Entity changed during scoring")
         if entity_snapshot is not None and cache_context is not None:
             await _revalidate_entity_snapshot(session, entity_snapshot, cache_context, tenant, space_id)
         snapshot = await usage_snapshot(session, tenant, now)
@@ -607,9 +626,10 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:
-        if settings.jm_v3_propagation:
-            from jm_hosted.entities.relationships import lock_graph
-            await lock_graph(session,tenant)
+        from jm_hosted.entities.relationships import lock_graph
+        # Take the topology fence before source-space and audit locks. Entity
+        # erasure cannot retire a target while a verified handoff writes it.
+        await lock_graph(session, tenant, writing=settings.jm_v3_propagation)
         space = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                           spaces.c.id == str(space_id)).with_for_update(
                                                               key_share=True))).mappings().first()
@@ -758,6 +778,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         elif verdict != "NO_LABEL":
             following = ("GATE_HOLD", str(payload.receipt_id))
         await audit_append(session, tenant, "VERIFY", object_id=str(payload.receipt_id), following=following)
+        if learned and not row["tenant_zdr"] and partition_id is None:
+            await decision_chaining.propagate(request, session, tenant, config, decision, payload, response)
         await session.execute(insert(observations).values(id=observation_id, receipt_id=str(payload.receipt_id),
             evidence_id=payload.evidence_id, evidence_hash=digest, observed_at=payload.observed_at,
             verified_at=now, oracle_version=config.oracle_policy, verdict=verdict,

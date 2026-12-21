@@ -19,6 +19,7 @@ from jm_hosted.entities.contracts import (
     EntityLinkCreate, EntityLinkResponse, EntityListResponse, EntityResponse,
     EntityUpdate, MapIn, MapView, TimelineEvent, TimelineResponse,
 )
+from jm_hosted.storage.entity_binding import save_binding
 from jm_hosted.entities.entity_models import canonical_state, merge_patch
 from jm_hosted.entities.relationships import Direction, admit, db_edges, memory_edges, lock_graph
 from jm_hosted.safety.entity_keys import open_sealed, read_cursor, seal, sign_cursor
@@ -497,27 +498,25 @@ async def delete_link(entity_id: UUID, link_id: UUID, request: Request, tenant: 
 
 @router.post("/entities/{entity_id}/config", response_model=EntityConfigResponse, status_code=201)
 async def create_config(entity_id: UUID, payload: EntityConfigCreate, request: Request, tenant: str = Depends(tenant_id)) -> EntityConfigResponse:
-    require_role(request, {"owner"}); _allow_persistent(request, tenant); config_id, now = uuid4(), _now()
+    require_role(request, {"owner"})
+    _allow_persistent(request, tenant)
     if request.app.state.store is None:
         with request.app.state.write_lock:
-            if _memory_entity(request, tenant, entity_id) is None: raise HTTPException(404, "Entity not found")
+            if _memory_entity(request, tenant, entity_id) is None:
+                raise HTTPException(404, "Entity not found")
             space = request.app.state.spaces.get((tenant, payload.space_id))
-            if space is None: raise HTTPException(404, "Space not found")
-            _validate_factor_map(payload.factor_map, space); key = (entity_id, payload.space_id); existing = request.app.state.entity_configs.get(key)
-            if existing is not None:
-                existing.update(factor_map=dict(payload.factor_map), extractor_version=payload.extractor_version, updated_at=now)
-                return EntityConfigResponse(id=existing["id"], entity_id=existing["entity_id"], space_id=existing["space_id"], factor_map=existing["factor_map"], extractor_version=existing["extractor_version"], created_at=existing["created_at"], updated_at=existing["updated_at"])
-            row = {"id": config_id, "entity_id": entity_id, "space_id": payload.space_id, "factor_map": dict(payload.factor_map), "extractor_version": payload.extractor_version, "created_at": now, "updated_at": now}; request.app.state.entity_configs[key] = row
-            return EntityConfigResponse(id=config_id, entity_id=entity_id, space_id=payload.space_id, factor_map=payload.factor_map, extractor_version=payload.extractor_version, created_at=now, updated_at=now)
+            if space is None:
+                raise HTTPException(404, "Space not found")
+            _validate_factor_map(payload.factor_map, space)
+            return await save_binding(request, None, entity_id, payload.space_id, payload.factor_map, payload.extractor_version, _now())
     async with request.app.state.store.space_write(tenant) as session:
-        entity, space = await _db_entity(session, tenant, entity_id, lock=True), await _db_space(session, tenant, payload.space_id)
-        if entity is None: raise HTTPException(404, "Entity not found")
-        if space is None: raise HTTPException(404, "Space not found")
+        if await _db_entity(session, tenant, entity_id, lock=True) is None:
+            raise HTTPException(404, "Entity not found")
+        space = await _db_space(session, tenant, payload.space_id)
+        if space is None:
+            raise HTTPException(404, "Space not found")
         _validate_factor_map(payload.factor_map, space)
-        existing = (await session.execute(select(entity_config).where(entity_config.c.entity_id == str(entity_id), entity_config.c.space_id == str(payload.space_id)).with_for_update())).mappings().first()
-        if existing is None:
-            await session.execute(insert(entity_config).values(id=str(config_id), entity_id=str(entity_id), space_id=str(payload.space_id), factor_map=payload.factor_map, extractor_version=payload.extractor_version, created_at=now, updated_at=now)); return EntityConfigResponse(id=config_id, entity_id=entity_id, space_id=payload.space_id, factor_map=payload.factor_map, extractor_version=payload.extractor_version, created_at=now, updated_at=now)
-        await session.execute(update(entity_config).where(entity_config.c.id == existing["id"]).values(factor_map=payload.factor_map, extractor_version=payload.extractor_version, updated_at=now)); return EntityConfigResponse(id=UUID(str(existing["id"])), entity_id=entity_id, space_id=payload.space_id, factor_map=payload.factor_map, extractor_version=payload.extractor_version, created_at=existing["created_at"], updated_at=now)
+        return await save_binding(request, session, entity_id, payload.space_id, payload.factor_map, payload.extractor_version, _now())
 
 
 @router.get("/entities/{entity_id}/config", response_model=EntityConfigResponse)

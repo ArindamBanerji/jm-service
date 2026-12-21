@@ -20,7 +20,7 @@ from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.oracle import Decision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer
-from jm_hosted.storage import flows
+from jm_hosted.storage import decision_chaining, flows
 from jm_hosted.routers.entities import _append_memory_event
 from jm_hosted.storage.entity_hooks import create_memory_hook
 from jm_hosted.routers.feedback import apply_queued_feedback
@@ -106,6 +106,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
+        await decision_chaining.propagate(request, None, tenant, space.config, decision, payload, response)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
         if (space.config.brain and space.config.brain.enabled and verdict != "NO_LABEL"
                 and payload.outcome_quality is not None and evidence_source == "attested"
