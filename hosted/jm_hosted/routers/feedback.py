@@ -1,6 +1,7 @@
 """Tenant- and space-scoped expert feedback routes."""
 from __future__ import annotations
 
+from jm_hosted.scoring.scorer_wrapper import tensor
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -75,6 +76,9 @@ def _memory_context(request: Request, tenant: str, space_id: UUID, receipt_id: U
     decision = request.app.state.decisions.get(receipt_id)
     if decision is None or decision.tenant != tenant or decision.space_id != space_id:
         raise HTTPException(404, "Receipt not found")
+    reset = request.app.state.scorer_resets.get((tenant, space_id))
+    if reset is not None and decision.scored_at <= reset:
+        raise HTTPException(409, "Receipt belongs to a previous scorer")
     space = _space_config(request, tenant, space_id)
     score = next((item["response"] for item in request.app.state.scores.values()
                   if item.get("response").receipt_id == receipt_id), None)
@@ -94,6 +98,8 @@ async def _db_context(request: Request, tenant: str, space_id: UUID, receipt_id:
     space_row = await request.app.state.store.space(tenant, str(space_id))
     if space_row is None:
         raise HTTPException(404, "Space not found")
+    if space_row["scorer_reset_at"] is not None and row["scored_at"] <= space_row["scorer_reset_at"]:
+        raise HTTPException(409, "Receipt belongs to a previous scorer")
     config = SpaceCreate.model_validate(space_row["config"])
     factors = receipt_factors(row.get("factors"), tenant, str(receipt_id))
     if factors is None:
@@ -171,8 +177,13 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
                             engine: FeedbackEngine, record: Callable[[list[str] | None], dict[str, Any]],
                             explicit: bool) -> dict[str, Any]:
     async with request.app.state.store.space_write(tenant) as session:
-        await session.execute(select(spaces.c.id).where(
+        reset = await session.scalar(select(spaces.c.scorer_reset_at).where(
             spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).with_for_update())
+        if reset is not None:
+            issued = await session.scalar(select(decisions.c.scored_at).filter_by(
+                tenant_id=tenant, space_id=str(space_id), receipt_id=str(context.receipt_id)))
+            if issued is None or issued <= reset:
+                raise HTTPException(409, "Receipt belongs to a previous scorer")
         c = feedback_events.c
         scope = (c.tenant_id == tenant, c.space_id == str(space_id), c.receipt_id == str(context.receipt_id))
         prior = None
@@ -237,6 +248,9 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
 
     if request.app.state.store is None:
         with request.app.state.write_lock:
+            reset = request.app.state.scorer_resets.get((tenant, space_id))
+            if reset is not None and request.app.state.decisions[context.receipt_id].scored_at <= reset:
+                raise HTTPException(409, "Receipt belongs to a previous scorer")
             if context.queue_review and context.receipt_id in request.app.state.finals:
                 raise HTTPException(409, "Final judgment already exists")
             return record(None)
@@ -392,7 +406,11 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
             if feedback_row is not None else FeedbackConfig(enabled=True, min_feedback_before_update=1)
         if not feedback_settings.enabled:
             return 0
-        rows = list((await session.execute(select(feedback_events).where(
+        scope = []
+        if space_row["scorer_reset_at"] is not None:
+            scope.append(feedback_events.c.receipt_id.in_(select(decisions.c.receipt_id).where(
+                decisions.c.space_id == str(space_id), decisions.c.scored_at > space_row["scorer_reset_at"])))
+        rows = list((await session.execute(select(feedback_events).where(*scope,
             feedback_events.c.tenant_id == tenant, feedback_events.c.space_id == str(space_id),
             feedback_events.c.applied.is_(False)).order_by(
                 feedback_events.c.created_at, feedback_events.c.id).with_for_update())).mappings())
@@ -460,7 +478,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
                     context=seal(updated_context, tenant, f"feedback.context:{row['id']}")))
             await session.execute(update(spaces).where(
                 spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).values(
-                    revision=revision, tensor=scorer.mu.flatten(order="C").tolist(), scorer_runtime=state,
+                    revision=revision, tensor=tensor(scorer).flatten(order="C").tolist(), scorer_runtime=state,
                     checkpoint_mac=mac(state, tenant, str(space_id), flows._secret(settings, settings.zdr_key_version))))
             applied += 1
     return applied

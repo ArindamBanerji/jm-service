@@ -68,6 +68,7 @@ class FeedbackEngine:
     def __init__(self) -> None:
         self._configs: dict[tuple[str, UUID], FeedbackConfig] = {}
         self._events: dict[tuple[str, UUID], list[_StoredEvent]] = {}
+        self._scorer_resets: dict[tuple[str, UUID], datetime] = {}
         self._scorers: dict[tuple[str, UUID], Any] = {}
         self._last_gate: dict[tuple[str, UUID], str] = {}
 
@@ -77,6 +78,10 @@ class FeedbackEngine:
     def set_config(self, tenant_id: str, space_id: UUID, config: FeedbackConfig) -> FeedbackConfig:
         self._configs[(tenant_id, space_id)] = config
         return config
+
+    def reset_scorer(self, tenant_id: str, space_id: UUID, scorer: Any, stamp: datetime) -> None:
+        self.register_scorer(tenant_id, space_id, scorer)
+        self._scorer_resets[tenant_id, space_id] = stamp
 
     def register_scorer(self, tenant_id: str, space_id: UUID, scorer: Any) -> None:
         self._scorers[(tenant_id, space_id)] = scorer
@@ -139,7 +144,9 @@ class FeedbackEngine:
         if not config.enabled or gate_status != "OPEN":
             return 0
         events = [item for item in self._events.get(key, [])
-                  if category is None or item.context.category == category]
+                  if (category is None or item.context.category == category)
+                  and (key not in self._scorer_resets or item.event.created_at is not None
+                       and item.event.created_at > self._scorer_resets[key])]
         if len(events) < config.min_feedback_before_update:
             return 0
         applied = 0

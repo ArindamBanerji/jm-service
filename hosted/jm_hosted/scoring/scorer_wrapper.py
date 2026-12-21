@@ -1,17 +1,50 @@
-"""Pinned GAE 0.8 scoring boundary."""
+"""Hosted scorer dispatch and factor geometry."""
 from __future__ import annotations
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeAlias
 import numpy as np
 from numpy.typing import NDArray
+from gae import GLVQScorer
 from gae.profile_scorer import ProfileScorer
 from gae.calibration import check_conservation, compute_theta_min
 from jm_hosted.models import Ranked, SpaceCreate
 
-def build_scorer(config: SpaceCreate) -> ProfileScorer:
+Scorer: TypeAlias = ProfileScorer | GLVQScorer
+
+
+def tensor(scorer: Scorer) -> NDArray[np.float64]:
+    """Writable checkpoint view: category, prototype slot, factor (including legacy K=1)."""
+    if isinstance(scorer, GLVQScorer):
+        return scorer.prototypes.reshape(scorer.n_categories, -1, scorer.n_factors)
+    return scorer.mu
+
+
+def importance_prior(config: SpaceCreate, scorer: Scorer, epoch_prior: Any = None) -> Any:
+    """Match an importance projection's prior to the live scorer's slot geometry."""
+    if config.scorer_type == "profile":
+        prior = epoch_prior if epoch_prior is not None else config.prior
+        return tensor(scorer) if prior is None else prior
+    if epoch_prior is not None:
+        config = config.model_copy(update={"prior": np.asarray(epoch_prior).ravel().tolist()})
+    return tensor(build_scorer(config))
+
+
+def build_scorer(config: SpaceCreate) -> Scorer:
     shape = (len(config.categories), len(config.actions), len(config.factors))
     if len(set(config.categories)) != shape[0] or len(set(config.actions)) != shape[1] or len(set(config.factors)) != shape[2]:
         raise ValueError("Duplicate axis")
+    if config.scorer_type == "glvq":
+        k = config.prototypes_per_category
+        proto_shape = (shape[0], shape[1], k, shape[2])
+        if config.prior is not None and len(config.prior) == int(np.prod(proto_shape)):
+            prototypes = np.asarray(config.prior, dtype=np.float64).reshape(proto_shape)
+        else:
+            # Each action starts at its configured prior. Verified updates specialize
+            # the competing slots without introducing randomness on checkpoint reload.
+            centers = np.full(shape, .5) if config.prior is None else np.asarray(config.prior).reshape(shape)
+            prototypes = np.repeat(centers[:, :, None, :], k, axis=2)
+        return GLVQScorer(prototypes=prototypes, n_prototypes=k, categories=config.categories,
+                          actions=config.actions, factors=config.factors)
     if config.prior is not None and len(config.prior) != int(np.prod(shape)):
         raise ValueError("Invalid prior length")
     mu = np.full(shape, .5, dtype=np.float64) if config.prior is None else np.asarray(config.prior, dtype=np.float64).reshape(shape, order="C")
@@ -29,7 +62,7 @@ def vector(config: SpaceCreate, factors: Mapping[str, Any]) -> NDArray[np.float6
         raise ValueError("Factors must be finite units")
     return values
 
-def score_factors(scorer: ProfileScorer, factors_vec: NDArray[np.float64], category_index: int) -> list[Ranked]:
+def score_factors(scorer: Scorer, factors_vec: NDArray[np.float64], category_index: int) -> list[Ranked]:
     result = scorer.score(factors_vec, category_index=category_index)
     order = sorted(range(len(scorer.actions)), key=lambda i: (-float(result.probabilities[i]), i))
     return [Ranked(action=scorer.actions[i], probability=float(result.probabilities[i]), distance=float(result.distances[i])) for i in order]

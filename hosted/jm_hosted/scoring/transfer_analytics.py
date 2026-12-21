@@ -26,6 +26,6 @@ def compute_shadow_estimate(decisions_timeline: Iterable[TrajectoryEvent]) -> in
     return None
 
 
-def factor_coverage(categories: Sequence[str], actions: Sequence[str], factors: Sequence[str]) -> dict[str, int]:
+def factor_coverage(categories: Sequence[str], actions: Sequence[str], factors: Sequence[str], prototypes: int = 1) -> dict[str, int]:
     """Each category/action centroid includes every factor, including zero-valued coordinates."""
-    return dict.fromkeys(factors, len(categories) * len(actions))
+    return dict.fromkeys(factors, len(categories) * len(actions) * prototypes)

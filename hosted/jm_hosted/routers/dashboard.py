@@ -17,6 +17,7 @@ from jm_hosted.db.models import decisions, entities as entity_table, entity_link
 from jm_hosted.routers.feedback import feedback_events
 from jm_hosted.models import Space, SpaceCreate
 from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.scorer_wrapper import importance_prior
 from jm_hosted.scoring.entity_importance import importance_from_scorer
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.middleware.request_log import RequestLogBuffer
@@ -393,7 +394,7 @@ def _factor_items(request: Request, tenant: str, row: Any, decision_rows: list[A
     if scorer is not None and factors and config is not None and config.categories:
         try:
             support = sum(1 for decision in decision_rows if _value(decision, "receipt_id") in request.app.state.finals)
-            prior = config.prior if config.prior is not None else getattr(scorer, "mu")
+            prior = importance_prior(config, scorer)
             projection = importance_from_scorer(
                 scorer, prior, factors=factors, category=config.categories[0],
                 category_index=0, supported_final_count=support, minimum_support=20)

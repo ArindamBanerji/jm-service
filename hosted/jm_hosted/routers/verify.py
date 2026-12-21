@@ -68,6 +68,9 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             if saved["digest"] != digest:
                 raise HTTPException(409, "Conflicting evidence replay")
             return cast(Verification, saved["response"])
+        reset = request.app.state.scorer_resets.get((tenant, space_id))
+        if reset is not None and decision.scored_at <= reset:
+            raise HTTPException(409, "Receipt belongs to a previous scorer")
         if pending_review and payload.receipt_id in request.app.state.feedback_engine.corrected_receipts(tenant, space_id):
             raise HTTPException(409, "Correction already recorded for this receipt")
         if payload.receipt_id in request.app.state.finals:

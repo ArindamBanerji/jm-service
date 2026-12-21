@@ -17,7 +17,7 @@ from jm_hosted.middleware.errors import database_error, route_error, RateLimited
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
-from jm_hosted.routers import health, chains, transfer, cohorts, uncertainty, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
+from jm_hosted.routers import health, chains, diagnostics, transfer, cohorts, uncertainty, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
@@ -221,6 +221,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.event_rate_windows = {}
     app.state.event_lock = RLock()
     app.state.transfer_log = []
+    app.state.scorer_resets = {}
     app.state.first_gate_openings = {}
     app.state.graduation_ledgers = {}
     app.state.judgment_capital_configs = {}
@@ -284,6 +285,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(health.router)
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
+    app.include_router(diagnostics.router, prefix="/v1")
     app.include_router(chains.router, prefix="/v1")
     app.include_router(transfer.router, prefix="/v1")
     app.include_router(cohorts.router, prefix="/v1")

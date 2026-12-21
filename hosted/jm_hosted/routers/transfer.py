@@ -90,7 +90,7 @@ async def donor_stats(session: AsyncSession | None, request: Request, tenant: st
         accuracy=confirmed / verified if verified else None,
         categories=[dict(name=g.category, gate_status=g.status, verified_count=g.verified, q=g.q, signal=g.signal)
                     for g in view.categories],
-        centroid_count=len(cfg.categories) * len(cfg.actions), factor_count=len(cfg.factors),
+        centroid_count=len(cfg.categories) * len(cfg.actions) * cfg.prototype_slots, factor_count=len(cfg.factors),
         recommended_minimum=MINIMUM, transfer_ready=verified >= MINIMUM and any(g.status == "OPEN" for g in view.categories))
 
 
@@ -100,6 +100,8 @@ async def shadow_estimate(session: AsyncSession | None, request: Request, tenant
         state = request.app.state
         if (tenant, sid) in state.first_gate_openings:
             return int(state.first_gate_openings[tenant, sid])
+        if (tenant, sid) in state.scorer_resets:
+            return None
         receipts = {d.receipt_id: d for d in state.decisions.values() if d.tenant == tenant and d.space_id == sid}
         opened = [o["at"] for (rid, _), o in state.observations.items()
                   if rid in receipts and o["response"].gate.status == "OPEN"]
@@ -165,8 +167,8 @@ async def preview(space_id: UUID, target: UUID, request: Request, tenant: str = 
             target=dict(space_id=target, space_name=cfg.name, current_verified_count=verified,
                         current_decision_count=issued, current_gate_status={g.category: g.status for g in view.categories}),
             compatible=compatibility.compatible, reasons=list(compatibility.reasons), warnings=list(compatibility.warnings),
-            will_transfer=dict(centroid_count=len(cfg.categories)*len(cfg.actions) if compatibility.compatible else 0,
-                factor_coverage=factor_coverage(cfg.categories, cfg.actions, cfg.factors) if compatibility.compatible else {},
+            will_transfer=dict(centroid_count=len(cfg.categories) * len(cfg.actions) * cfg.prototype_slots if compatibility.compatible else 0,
+                factor_coverage=factor_coverage(cfg.categories, cfg.actions, cfg.factors, cfg.prototype_slots) if compatibility.compatible else {},
                 categories_with_centroids=cfg.categories if compatibility.compatible else []),
             estimated_shadow_decisions=await shadow_estimate(session, request, tenant, space_id))
 

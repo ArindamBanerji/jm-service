@@ -44,21 +44,47 @@ class PolicyDates(Wire):
         return self
 
 
+ScorerType = Literal["profile", "glvq"]
+PrototypeCount = Annotated[int, Field(strict=True, ge=2, le=8)]
+
+
 class SpaceCreate(PolicyDates):
+    scorer_type: ScorerType = "profile"
+    prototypes_per_category: PrototypeCount = 3
     brain: BrainConfig | None = None
     name: SpaceName
     categories: list[SpaceName] = Field(min_length=1, max_length=32)
     actions: list[SpaceName] = Field(min_length=2, max_length=32)
     factors: list[SpaceName] = Field(min_length=1, max_length=64)
-    prior: list[Unit] | None = Field(default=None, max_length=32 * 32 * 64)
+    prior: list[Unit] | None = Field(default=None, max_length=32 * 32 * 8 * 64,
+        description="Flat category/action/factor cold prior, or category/action/prototype/factor for GLVQ.")
     oracle_policy: MachineId
     evidence_policy: EvidencePolicy = "reported"
+
+    @property
+    def prototype_slots(self) -> int:
+        return self.prototypes_per_category if self.scorer_type == "glvq" else 1
+
+
+class ScorerUpdate(Wire):
+    scorer_type: ScorerType
+    prototypes_per_category: PrototypeCount | None = None
+    prior: list[Unit] | None = Field(default=None, max_length=32 * 32 * 8 * 64,
+        description="Flat category/action/factor cold prior, or category/action/prototype/factor for GLVQ.")
+
+
 class Space(Wire):
     id: UUID
     created_at: UtcTimestamp | None = None
     config: SpaceCreate
     revision: int
     evidence_policy: EvidencePolicy = "reported"
+
+
+class ScorerUpdateResult(Space):
+    warning: str | None = None
+
+
 class ScoreIn(Wire):
     reference: Reference
     category: Name

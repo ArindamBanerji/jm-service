@@ -27,7 +27,7 @@ from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
-    chains, transfer, cohorts, uncertainty, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
+    chains, diagnostics, transfer, cohorts, uncertainty, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
     connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual,
 )
 from jm_service import app as dlj_app
@@ -171,6 +171,7 @@ app.include_router(v3_routes(), prefix="/jm/v1")
 app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
+app.include_router(diagnostics.router, prefix="/jm/v1")
 app.include_router(chains.router, prefix="/jm/v1")
 app.include_router(transfer.router, prefix="/jm/v1")
 app.include_router(cohorts.router, prefix="/jm/v1")

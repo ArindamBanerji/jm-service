@@ -34,10 +34,10 @@ from jm_hosted.config import Settings
 from jm_hosted.brain import JMBrain
 from jm_hosted.conservation import budget, partitions, integration
 from jm_hosted.conservation.schema import policy as conservation_policy
-from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
+from jm_hosted.db.models import (billing_accounts, decisions, deliveries, graduation_ledger,
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.db.models import json_type, timestamp, uuid_type
-from jm_hosted.models import GateView, RoutedSpace, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
+from jm_hosted.models import ScorerUpdate, ScorerUpdateResult, GateView, RoutedSpace, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
@@ -46,7 +46,7 @@ from jm_hosted.scoring.transfer import db_evidence_boundary, observe_db_opening
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
-from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
+from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, tensor, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.purge import lock_lifecycle
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
@@ -60,6 +60,11 @@ from jm_hosted.regime.integration import record_verification
 
 # Checkpoint ABI used by restore. Persisted rows already use this identifier.
 ENGINE_VERSION = "gae-0.8.0"
+
+def engine_version(scorer_type: str) -> str:
+    # Legacy profile checkpoints retain their original format identifier.
+    return "gae-glvq-0.11.1" if scorer_type == "glvq" else ENGINE_VERSION
+
 
 def _score_debug(enabled: bool, started: float, step: str) -> None:
     if enabled:
@@ -182,6 +187,9 @@ async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
         if boundary is not None:
             issued_scope.append(c.scored_at > boundary)
     if isolated:
+        reset = await session.scalar(select(spaces.c.scorer_reset_at).filter_by(tenant_id=tenant, id=str(space_id)))
+        if reset is not None:
+            issued_scope.append(c.scored_at > reset)
         issued_scope.append(c.partition_agent_id == partition)
     if epoch is not None:
         issued_scope.append(c.epoch == epoch)
@@ -226,8 +234,8 @@ def _scorer(row: Any, tenant: str, secret: bytes) -> Any:
 
 
 def _restore_scorer(scorer: Any, row: Any, tenant: str, secret: bytes) -> None:
-    expected_shape = list(scorer.mu.shape)
-    if row["engine_version"] != ENGINE_VERSION or row["shape"] != expected_shape:
+    expected_shape = list(tensor(scorer).shape)
+    if row["engine_version"] != engine_version(row["config"].get("scorer_type", "profile")) or row["shape"] != expected_shape:
         raise HTTPException(503, "Scorer checkpoint shape or version invalid")
     state = row["scorer_runtime"]
     if state is None or row["checkpoint_mac"] is None:
@@ -235,7 +243,7 @@ def _restore_scorer(scorer: Any, row: Any, tenant: str, secret: bytes) -> None:
     try:
         restore(scorer, state, row["checkpoint_mac"], tenant, row["id"], row["revision"], secret)
         stored = np.asarray(row["tensor"], dtype=np.float64)
-        if stored.size != scorer.mu.size or not np.isfinite(stored).all() or not np.array_equal(stored, scorer.mu.flatten(order="C")):
+        if stored.size != tensor(scorer).size or not np.isfinite(stored).all() or not np.array_equal(stored, tensor(scorer).flatten(order="C")):
             raise ValueError("Tensor and checkpoint disagree")
     except (ValueError, KeyError, TypeError):
         raise HTTPException(503, "Scorer checkpoint invalid") from None
@@ -339,16 +347,81 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
         await store.check_space_quota(session, tenant)
         created_at = server_now()
         await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, created_at=created_at, first_gate_open_decisions=0,
-            evidence_policy=payload.evidence_policy,
-            effective_from=payload.effective_from, effective_until=payload.effective_until,
-            config=payload.model_dump(mode="json", exclude={"effective_from", "effective_until"}), shape=list(scorer.mu.shape),
-            tensor_cold=scorer.mu.flatten(order="C").tolist(), tensor=scorer.mu.flatten(order="C").tolist(),
-            revision=0, engine_version=ENGINE_VERSION, scorer_runtime=initial,
+            evidence_policy=payload.evidence_policy, scorer_type=payload.scorer_type,
+            prototypes_per_category=payload.prototypes_per_category, effective_from=payload.effective_from, effective_until=payload.effective_until,
+            config=payload.model_dump(mode="json", exclude={"effective_from", "effective_until"}), shape=list(tensor(scorer).shape),
+            tensor_cold=tensor(scorer).flatten(order="C").tolist(), tensor=tensor(scorer).flatten(order="C").tolist(),
+            revision=0, engine_version=engine_version(payload.scorer_type), scorer_runtime=initial,
             checkpoint_mac=mac(initial, tenant, space_id, request.app.state.settings.zdr_master_key.encode())))
         await session.execute(update(conservation_policy).where(conservation_policy.c.tenant_id == tenant)
             .values(seq=conservation_policy.c.seq + 1))
     return Space(id=UUID(space_id), created_at=created_at, config=payload, revision=0,
                  evidence_policy=payload.evidence_policy)
+
+
+RESET_WARNING = "Gate reset: all categories now CLOSED. The space must re-earn its gate with the new scorer."
+
+
+def scorer_change(config: SpaceCreate, payload: ScorerUpdate) -> tuple[SpaceCreate, bool]:
+    count = payload.prototypes_per_category or config.prototypes_per_category
+    reset = config.scorer_type != payload.scorer_type or (
+        payload.scorer_type == "glvq" and count != config.prototypes_per_category)
+    prior = config.prior
+    cells = len(config.categories) * len(config.actions) * len(config.factors)
+    if reset and prior is not None and len(prior) != cells:
+        # An explicitly configured prototype prior belongs to its original geometry.
+        prior = None
+    if "prior" in payload.model_fields_set:
+        if not reset and payload.prior != config.prior:
+            raise HTTPException(422, "A new cold prior requires a scorer geometry change")
+        prior = payload.prior
+    allowed = {cells, cells * count} if payload.scorer_type == "glvq" else {cells}
+    if prior is not None and len(prior) not in allowed:
+        raise HTTPException(422, "Invalid prior length for scorer geometry")
+    return config.model_copy(update=dict(scorer_type=payload.scorer_type,
+        prototypes_per_category=count, prior=prior)), reset
+
+
+async def change_scorer(store: PostgresStore, tenant: str, space_id: UUID, payload: ScorerUpdate,
+                        request: Request) -> ScorerUpdateResult:
+    async with store.space_write(tenant, exclusive=True) as session:
+        scope = (spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))
+        row = (await session.execute(select(spaces).where(*scope).with_for_update())).mappings().first()
+        if row is None:
+            raise HTTPException(404, "Space not found")
+        space = policy.space_from_row(dict(row))
+        config, reset = scorer_change(space.config, payload)
+        values: dict[str, Any] = dict(config=config.model_dump(mode="json", exclude={"effective_from", "effective_until"}),
+                      scorer_type=config.scorer_type, prototypes_per_category=config.prototypes_per_category)
+        if reset:
+            stamp = server_now()
+            scorer = build_scorer(config)
+            space.revision += 1
+            initial = capture(scorer, space.revision)
+            settings = request.app.state.settings
+            initial["key_version"] = settings.zdr_key_version
+            weights = tensor(scorer)
+            values.update(shape=list(weights.shape), tensor=weights.ravel().tolist(), tensor_cold=weights.ravel().tolist(),
+                          revision=space.revision, engine_version=engine_version(config.scorer_type), scorer_runtime=initial,
+                          checkpoint_mac=mac(initial, tenant, str(space_id), _secret(settings, settings.zdr_key_version)),
+                          scorer_reset_at=stamp, first_gate_open_decisions=0)
+            await session.execute(partitions.parts.delete().filter_by(tenant_id=tenant, space_id=str(space_id)))
+            await audit_append(session, tenant, "SCORER_CHANGE", object_id=str(space_id), occurred_at=stamp)
+            for category in config.categories:
+                previous = await session.scalar(select(graduation_ledger.c.new_level).filter_by(
+                    tenant_id=tenant, space_id=str(space_id), category_id=category).order_by(
+                    graduation_ledger.c.timestamp.desc(), graduation_ledger.c.id.desc()).limit(1))
+                if previous in (None, "SHADOW"):
+                    continue
+                await session.execute(insert(graduation_ledger).values(id=str(uuid4()), tenant_id=tenant,
+                    space_id=str(space_id), category_id=category, previous_level=previous,
+                    new_level="SHADOW", timestamp=stamp, trigger="admin_override",
+                    evidence_json={"previous_scorer_type": space.config.scorer_type, "scorer_type": config.scorer_type,
+                                   "prototypes_per_category": config.prototypes_per_category}))
+        if config != space.config:
+            await session.execute(update(spaces).where(*scope).values(**values))
+        space.config = config
+        return ScorerUpdateResult(**space.model_dump(), warning=RESET_WARNING if reset else None)
 
 
 async def list_spaces(store: PostgresStore, tenant: str, limit: int, cursor: UUID | None = None,
@@ -539,8 +612,9 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if as_of is not None:
             await policy.confirm_route(session, tenant, as_of, space_id)
         _score_debug(debug, started, "commit_tail_begin")
-        if not await session.scalar(select(spaces.c.id).where(
-                spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))):
+        live_space = (await session.execute(select(spaces.c.scorer_reset_at).where(
+            spaces.c.id == str(space_id), spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None)))).first()
+        if live_space is None:
             raise HTTPException(404, "Space not found")
         now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
@@ -550,6 +624,9 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
+        # A scorer switch may have committed while the CPU ranking ran outside the transaction.
+        if live_space.scorer_reset_at != row["scorer_reset_at"]:
+            raise HTTPException(409, "Scorer changed during scoring; retry the decision")
         if incoming:
             if incoming != await decision_chaining.db_inputs(session, tenant, space_id, payload.reference.reference_id, config):
                 raise HTTPException(409, "Chain snapshot changed during scoring")
@@ -705,6 +782,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 await session.execute(update(observations).where(observations.c.id == old["id"]).values(evidence_hash=digest))
             request.state.replay = True
             return Verification.model_validate(old["response"])
+        if space["scorer_reset_at"] is not None and row["scored_at"] <= space["scorer_reset_at"]:
+            raise HTTPException(409, "Receipt belongs to a previous scorer")
         if pending_review:
             from jm_hosted.feedback.reviews import events as feedback_events
             c = feedback_events.c
@@ -781,7 +860,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 state["key_version"] = version
                 await session.execute(update(spaces).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                            spaces.c.id == str(space_id))
-                                      .values(revision=revision, tensor=scorer.mu.flatten(order="C").tolist(),
+                                      .values(revision=revision, tensor=tensor(scorer).flatten(order="C").tolist(),
                                               scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,

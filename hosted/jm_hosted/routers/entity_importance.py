@@ -11,12 +11,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from sqlalchemy import func, select
 
+from jm_hosted.models import SpaceCreate
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import decisions, entities, entity_epochs, observations, spaces
 from jm_hosted.scoring.entity_importance import (
     importance_from_scorer, project_importance,
 )
-from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.scoring.scorer_wrapper import build_scorer, importance_prior, tensor
 
 router = APIRouter()
 MINIMUM_SUPPORT = 20
@@ -140,7 +141,7 @@ async def get_importance(
         support = _memory_support(request, tenant, space_id, entity_id, category, requested_epoch, agent_id)
         if support == 0:
             support = int(getattr(scorer, "verified_count", lambda _: 0)(index))
-        prior = definition.prior if definition is not None else (config.prior if config.prior is not None else getattr(scorer, "mu"))
+        prior = importance_prior(config, scorer, definition.prior if definition is not None else None)
         map_row = request.app.state.entity_maps.get((tenant, space_id))
         map_revision = int(map_row["revision"]) if map_row is not None else None
         projection = importance_from_scorer(
@@ -165,6 +166,8 @@ async def get_importance(
             requested_epoch = active_epoch if epoch is None else int(epoch)
             current = np.asarray(space["tensor"]).reshape(space["shape"])
             prior = active["prior"] if active is not None else space["tensor_cold"]
+            if active is not None and config.get("scorer_type") == "glvq":
+                prior = tensor(build_scorer(SpaceCreate.model_validate({**config, "prior": np.asarray(prior).ravel().tolist()})))
             count_query = select(func.count()).select_from(
                 observations.join(decisions, observations.c.receipt_id == decisions.c.receipt_id)
             ).where(

@@ -1,6 +1,7 @@
 """Durable management of 028 actors for the DB-backed pilot."""
 
 from __future__ import annotations
+from jm_hosted.scoring.scorer_wrapper import tensor
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
@@ -386,7 +387,7 @@ async def importance(
             request.app.state.settings,
             create=False,
         )
-        weights = np.abs(live.mu - cold.mu)[config.categories.index(category)].mean(
+        weights = np.abs(tensor(live) - tensor(cold))[config.categories.index(category)].mean(
             axis=0
         )
         sample = (

@@ -7,6 +7,8 @@ use from reporting endpoints and easy to compare across epochs.
 """
 from __future__ import annotations
 
+from jm_hosted.scoring.scorer_wrapper import tensor
+
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, cast
@@ -193,7 +195,7 @@ def importance_from_scorer(
         raise ValueError("factors are required when the scorer has no factor axis")
     support = scorer_supported_final_count(scorer, category_index) if supported_final_count is None else supported_final_count
     return project_importance(
-        getattr(scorer, "mu"), prior, factors=names, category=category,
+        tensor(scorer), prior, factors=names, category=category,
         category_index=category_index, epoch=epoch, active_epoch=active_epoch,
         supported_final_count=support, minimum_support=minimum_support,
         map_revision=map_revision, missing_flags=missing_flags,

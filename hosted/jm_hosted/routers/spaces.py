@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 import asyncio
+import logging
 from typing import Any, cast
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
@@ -15,8 +16,8 @@ from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_ta
 from jm_hosted.timing import server_now
 from jm_hosted import policy
 from jm_hosted.routers.gate import get_gate
-from jm_hosted.models import PolicyDates, RoutedSpace, Space, SpaceCreate, SpacePage, Wire
-from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.models import ScorerUpdate, ScorerUpdateResult, PolicyDates, RoutedSpace, Space, SpaceCreate, SpacePage, Wire
+from jm_hosted.scoring.scorer_wrapper import build_scorer, tensor
 from jm_hosted.scoring.evidence import require_quality_producer
 from jm_hosted.scoring.checkpoint import capture, mac
 from jm_hosted.scoring.gate import category_gate
@@ -68,6 +69,43 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
         return space
 
 
+@router.put("/spaces/{space_id}", response_model=ScorerUpdateResult, response_model_exclude_none=True)
+async def update_scorer(space_id: UUID, payload: ScorerUpdate, request: Request,
+                        tenant: str = Depends(tenant_id)) -> ScorerUpdateResult:
+    """Select the scorer. Changing its active geometry starts a new evidence window."""
+    require_role(request, {"owner"})
+    state = request.app.state
+    if state.store is not None:
+        return await flows.change_scorer(state.store, tenant, space_id, payload, request)
+    with state.write_lock:
+        space = _memory_space(request, tenant, space_id)
+        config, reset = flows.scorer_change(space.config, payload)
+        if reset:
+            from jm_hosted.scoring.graduation import GraduationLedger
+            key = (tenant, space_id)
+            scorer = build_scorer(config)
+            stamp = server_now()
+            for partition_key in list(state.scorers):
+                if partition_key[:2] == key and len(partition_key) > 2:
+                    del state.scorers[partition_key]
+            state.scorers[key] = scorer
+            state.scorer_resets[key] = stamp
+            logging.getLogger(__name__).info("Scorer changed for %s: %s to %s (K=%s) at %s",
+                space_id, space.config.scorer_type, config.scorer_type, config.prototypes_per_category, stamp)
+            state.first_gate_openings.pop(key, None)
+            state.feedback_engine.reset_scorer(tenant, space_id, scorer, stamp)
+            ledger = state.graduation_ledgers.setdefault(key, GraduationLedger())
+            for category in config.categories:
+                if ledger.current_level(category) == "SHADOW":
+                    continue
+                ledger.record_transition(tenant, space_id, category, ledger.current_level(category), "SHADOW",
+                    {"scorer_type": config.scorer_type, "previous_scorer_type": space.config.scorer_type},
+                    "admin_override", timestamp=stamp)
+            space.revision += 1
+        space.config = config
+        return ScorerUpdateResult(**space.model_dump(), warning=flows.RESET_WARNING if reset else None)
+
+
 def _memory_space(request: Request, tenant: str, space_id: UUID) -> Space:
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
@@ -116,7 +154,7 @@ def _memory_package(request: Request, tenant: str, donor_id: UUID, recipient_id:
     verified, accuracy, gate_status = _memory_transfer_metrics(request, tenant, donor_id, donor.config)
     return TransferPolicy.prepare_transfer(donor_id, recipient_id, {
         "donor_space": donor.config, "recipient_space": recipient.config,
-        "tensor": donor_scorer.mu, "mapping": mapping,
+        "tensor": tensor(donor_scorer), "mapping": mapping,
         "donor_verified_count": verified, "donor_accuracy": accuracy,
         "donor_gate_status": gate_status,
     })
@@ -126,7 +164,7 @@ def _log_entry(tenant: str, transfer_id: UUID, package: TransferPackage) -> dict
     return dict(id=str(transfer_id), tenant_id=tenant, source_space_id=str(package.donor_space_id),
                 target_space_id=str(package.recipient_space_id), transferred_at=package.transfer_timestamp,
                 centroid_count=package.shape[0] * package.shape[1], category_count=package.shape[0],
-                factor_coverage=factor_coverage(package.categories, package.actions, package.factors))
+                factor_coverage=factor_coverage(package.categories, package.actions, package.factors, package.shape[1] // len(package.actions)))
 
 
 def _transfer_response(package: TransferPackage, validation: Any) -> dict[str, Any]:
@@ -223,7 +261,7 @@ async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Requ
         verified, accuracy, gate_status = await _db_transfer_metrics(
             session, request, tenant, UUID(str(payload.donor_space_id)), donor_config, donor_row["evidence_policy"])
         package = TransferPolicy.prepare_transfer(payload.donor_space_id, space_id, {
-            "donor_space": donor_config, "recipient_space": recipient_config, "tensor": donor_scorer.mu,
+            "donor_space": donor_config, "recipient_space": recipient_config, "tensor": tensor(donor_scorer),
             "mapping": payload.mapping, "donor_verified_count": verified, "donor_accuracy": accuracy,
             "donor_gate_status": gate_status,
         })
@@ -239,7 +277,7 @@ async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Requ
         state["key_version"] = request.app.state.settings.zdr_key_version
         await session.execute(update(space_table).where(
             space_table.c.tenant_id == tenant, space_table.c.id == str(space_id)).values(
-                revision=new_revision, tensor=recipient_scorer.mu.flatten(order="C").tolist(),
+                revision=new_revision, tensor=tensor(recipient_scorer).flatten(order="C").tolist(),
                 scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id),
                                                           flows._secret(request.app.state.settings, state["key_version"]))))
         transfer_id = uuid4()
@@ -276,6 +314,9 @@ async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depend
             active = next((item for item in reversed(histories) if item.get("reverted_at") is None), None)
             if active is None:
                 raise HTTPException(404, "No active transfer found")
+            reset = request.app.state.scorer_resets.get((tenant, space_id))
+            if reset is not None and datetime.fromisoformat(active["created_at"]) <= reset:
+                raise HTTPException(409, "Transfer predates the current scorer")
             recipient_decisions = [item for item in request.app.state.decisions.values()
                          if item.tenant == tenant and item.space_id == space_id]
             since = max(0, len(recipient_decisions) - int(active["decisions_at_transfer"]))
@@ -308,6 +349,8 @@ async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depend
                 transfer_history.c.created_at.desc(), transfer_history.c.id.desc()).limit(1))).mappings().first()
         if history is None:
             raise HTTPException(404, "No active transfer found")
+        if recipient_row["scorer_reset_at"] is not None and history["created_at"] <= recipient_row["scorer_reset_at"]:
+            raise HTTPException(409, "Transfer predates the current scorer")
         current_count = await session.scalar(select(func.count()).select_from(decisions).where(
             decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id)))
         since = max(0, int(current_count or 0) - int(history["decisions_at_transfer"]))

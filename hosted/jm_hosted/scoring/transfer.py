@@ -1,6 +1,7 @@
 """Validated, snapshot-based transfer of scorer priors between spaces."""
 from __future__ import annotations
 
+from jm_hosted.scoring.scorer_wrapper import tensor
 from dataclasses import dataclass, field
 from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timezone
@@ -52,28 +53,38 @@ Index("transfer_history_recipient_page", transfer_history.c.tenant_id,
 def observe_memory_opening(state: Any, tenant: str, sid: UUID, status: str) -> None:
     key = tenant, sid
     if status == "OPEN" and key not in state.first_gate_openings:
-        state.first_gate_openings[key] = sum(d.tenant == tenant and d.space_id == sid for d in state.decisions.values())
+        reset = state.scorer_resets.get(key)
+        state.first_gate_openings[key] = sum(d.tenant == tenant and d.space_id == sid and (reset is None or d.scored_at > reset) for d in state.decisions.values())
 
 
 async def observe_db_opening(session: AsyncSession, tenant: str, sid: UUID) -> None:
     # Called under the score/verify write transaction. The conditional update
     # preserves the first opening when concurrent decisions qualify.
-    issued = select(func.count()).select_from(decisions).where(
-        decisions.c.tenant_id == tenant, decisions.c.space_id == str(sid)).scalar_subquery()
+    reset = await session.scalar(select(spaces.c.scorer_reset_at).filter_by(tenant_id=tenant, id=str(sid)))
+    issued_query = select(func.count()).select_from(decisions).where(
+        decisions.c.tenant_id == tenant, decisions.c.space_id == str(sid))
+    if reset is not None:
+        issued_query = issued_query.where(decisions.c.scored_at > reset)
+    issued = issued_query.scalar_subquery()
     await session.execute(update(spaces).where(spaces.c.id == str(sid), spaces.c.tenant_id == tenant,
         spaces.c.first_gate_open_decisions == 0).values(first_gate_open_decisions=issued))
 
 
 async def db_evidence_boundary(session: AsyncSession, tenant: str, space_id: UUID) -> datetime | None:
-    return await session.scalar(select(func.max(func.coalesce(
-        transfer_history.c.reverted_at, transfer_history.c.created_at))).where(
-            transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id)))
+    resets = select(spaces.c.scorer_reset_at.label("at")).filter_by(tenant_id=tenant, id=str(space_id))
+    transfers = select(func.max(func.coalesce(transfer_history.c.reverted_at, transfer_history.c.created_at))
+                       ).where(transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id))
+    boundaries = resets.union_all(transfers).subquery()
+    return await session.scalar(select(func.max(boundaries.c.at)))
 
 
 def memory_gate_decisions(state: Any, tenant: str, space_id: UUID) -> list[Decision]:
     history = getattr(state, "transfer_history", {}).get((tenant, space_id), [])
     boundary = max((parse_timestamp(item["reverted_at"] or item["created_at"]) for item in history),
                    default=None)
+    reset = state.scorer_resets.get((tenant, space_id))
+    if reset is not None and (boundary is None or reset > boundary):
+        boundary = reset
     return [row for row in state.decisions.values() if row.tenant == tenant and row.space_id == space_id
             and (boundary is None or row.scored_at > boundary)]
 
@@ -182,6 +193,9 @@ class TransferPolicy:
         supplied = _mapping(mapping)
         warnings: list[str] = []
         reasons: list[str] = []
+        if (donor.scorer_type != recipient.scorer_type or
+                donor.scorer_type == "glvq" and donor.prototypes_per_category != recipient.prototypes_per_category):
+            reasons.append("Scorer types and active prototype counts must match")
         resolved = {
             "categories": _resolve_axis(donor.categories, recipient.categories, supplied["categories"], "category", warnings, reasons),
             "actions": _resolve_axis(donor.actions, recipient.actions, supplied["actions"], "action", warnings, reasons),
@@ -195,9 +209,10 @@ class TransferPolicy:
     def remap_tensor(tensor: Any, donor_space: SpaceCreate | Any, recipient_space: SpaceCreate | Any,
                      mapping: Mapping[str, dict[str, str]]) -> np.ndarray[Any, Any]:
         donor, recipient = _config(donor_space), _config(recipient_space)
+        slots = donor.prototype_slots
         source = np.asarray(tensor, dtype=np.float64).reshape(
-            (len(donor.categories), len(donor.actions), len(donor.factors)), order="C")
-        target = np.full((len(recipient.categories), len(recipient.actions), len(recipient.factors)), .5, dtype=np.float64)
+            (len(donor.categories), len(donor.actions), slots, len(donor.factors)), order="C")
+        target = np.full((len(recipient.categories), len(recipient.actions), slots, len(recipient.factors)), .5, dtype=np.float64)
         target_categories = {name: index for index, name in enumerate(recipient.categories)}
         target_actions = {name: index for index, name in enumerate(recipient.actions)}
         target_factors = {name: index for index, name in enumerate(recipient.factors)}
@@ -206,8 +221,8 @@ class TransferPolicy:
                 for factor_index, factor in enumerate(donor.factors):
                     target[target_categories[mapping["categories"][category]],
                           target_actions[mapping["actions"][action]],
-                          target_factors[mapping["factors"][factor]]] = source[category_index, action_index, factor_index]
-        return target
+                          :, target_factors[mapping["factors"][factor]]] = source[category_index, action_index, :, factor_index]
+        return target.reshape(len(recipient.categories), -1, len(recipient.factors))
 
     @classmethod
     def prepare_transfer(cls, donor_space_id: UUID, recipient_space_id: UUID, options: Mapping[str, Any]) -> TransferPackage:
@@ -237,9 +252,9 @@ class TransferPolicy:
         if not recipient_empty and not confirm_overwrite:
             raise PermissionError("Recipient space is not empty; confirm_overwrite is required")
         values = np.asarray(transfer_package.tensor, dtype=np.float64)
-        if values.size != recipient_scorer.mu.size:
+        if values.size != tensor(recipient_scorer).size:
             raise ValueError("Transfer tensor shape does not match recipient scorer")
-        recipient_scorer.mu[:] = values.reshape(recipient_scorer.mu.shape, order="C")
+        tensor(recipient_scorer)[:] = values.reshape(tensor(recipient_scorer).shape, order="C")
         recipient_scorer.counts[:] = 0
         recipient_scorer.decision_count = 0
         for target in (recipient_scorer._verified_count, recipient_scorer._correct_count, recipient_scorer._centroid_drift):
@@ -261,7 +276,7 @@ class TransferPolicy:
 
 
 def snapshot_scorer(scorer: Any, revision: int) -> dict[str, Any]:
-    return {"revision": revision, "mu": scorer.mu.flatten(order="C").tolist(),
+    return {"revision": revision, "mu": tensor(scorer).flatten(order="C").tolist(),
             "counts": scorer.counts.flatten(order="C").tolist(), "decision_count": scorer.decision_count,
             "verified_count": list(scorer._verified_count.values()), "correct_count": list(scorer._correct_count.values()),
             "centroid_drift": list(scorer._centroid_drift.values()), "gated_count": scorer._gated_count,
@@ -270,7 +285,7 @@ def snapshot_scorer(scorer: Any, revision: int) -> dict[str, Any]:
 
 
 def restore_scorer(scorer: Any, state: Mapping[str, Any]) -> None:
-    scorer.mu[:] = np.asarray(state["mu"], dtype=np.float64).reshape(scorer.mu.shape, order="C")
+    tensor(scorer)[:] = np.asarray(state["mu"], dtype=np.float64).reshape(tensor(scorer).shape, order="C")
     scorer.counts[:] = np.asarray(state["counts"], dtype=np.int64).reshape(scorer.counts.shape, order="C")
     scorer.decision_count = int(state["decision_count"])
     for name, target in (("verified_count", scorer._verified_count), ("correct_count", scorer._correct_count),

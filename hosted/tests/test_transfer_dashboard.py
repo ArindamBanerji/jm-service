@@ -251,6 +251,8 @@ def test_040_backfills_legacy_transfers(db_desk, migrated_url):
     cfg = Config("alembic.ini")
     command.downgrade(cfg, "039_cohort_index")
     command.upgrade(cfg, "040_transfer_log")
+    # The API reads the current schema; exercise the historical backfill on the way.
+    command.upgrade(cfg, "head")
     row, = d.history()["transfers"]
     assert row["transfer_id"] == applied and row["factor_coverage"] == {"severity": 4}
     assert d.preview().json()["estimated_shadow_decisions"] == 20

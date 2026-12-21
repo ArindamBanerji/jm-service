@@ -7,11 +7,12 @@ import json
 from typing import Any
 
 import numpy as np
-from gae.profile_scorer import ProfileScorer
+from gae import GLVQScorer
+from jm_hosted.scoring.scorer_wrapper import Scorer, tensor
 
 
-def capture(scorer: ProfileScorer, revision: int) -> dict[str, Any]:
-    return {"version": 1, "revision": revision, "mu": scorer.mu.flatten(order="C").tolist(),
+def capture(scorer: Scorer, revision: int) -> dict[str, Any]:
+    return {"version": 2 if isinstance(scorer, GLVQScorer) else 1, "revision": revision, "mu": tensor(scorer).flatten(order="C").tolist(),
             "counts": scorer.counts.flatten(order="C").tolist(), "decision_count": scorer.decision_count,
             "verified_count": list(scorer._verified_count.values()),
             "correct_count": list(scorer._correct_count.values()),
@@ -27,17 +28,17 @@ def mac(state: dict[str, Any], tenant_id: str, space_id: str, secret: bytes) -> 
     return hmac.new(key, payload, hashlib.sha256).hexdigest()
 
 
-def restore(scorer: ProfileScorer, state: dict[str, Any], expected_mac: str,
+def restore(scorer: Scorer, state: dict[str, Any], expected_mac: str,
             tenant_id: str, space_id: str, revision: int, secret: bytes) -> None:
-    if state.get("version") != 1 or state.get("revision") != revision:
+    if state.get("version") != (2 if isinstance(scorer, GLVQScorer) else 1) or state.get("revision") != revision:
         raise ValueError("Checkpoint version or revision mismatch")
     if not hmac.compare_digest(mac(state, tenant_id, space_id, secret), expected_mac):
         raise ValueError("Checkpoint integrity failure")
     mu = np.asarray(state["mu"], dtype=np.float64)
     counts = np.asarray(state["counts"], dtype=np.int64)
-    if mu.size != scorer.mu.size or counts.size != scorer.counts.size or not np.isfinite(mu).all() or np.any((mu < 0) | (mu > 1)):
+    if mu.size != tensor(scorer).size or counts.size != scorer.counts.size or not np.isfinite(mu).all() or np.any((mu < 0) | (mu > 1)):
         raise ValueError("Checkpoint shape or values invalid")
-    scorer.mu[:] = mu.reshape(scorer.mu.shape, order="C")
+    tensor(scorer)[:] = mu.reshape(tensor(scorer).shape, order="C")
     scorer.counts[:] = counts.reshape(scorer.counts.shape, order="C")
     scorer.decision_count = int(state["decision_count"])
     for name, target in (("verified_count", scorer._verified_count), ("correct_count", scorer._correct_count),
