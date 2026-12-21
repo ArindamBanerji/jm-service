@@ -365,10 +365,17 @@ class PostgresStore:
         enforce_space_limit(plan, await self.active_space_count(session, tenant_id))
 
     async def create_space(self, tenant_id: str, values: Mapping[str, Any]) -> None:
-        async with self.space_write() as session:
+        from jm_hosted import policy
+        from jm_hosted.models import PolicyDates
+        config = dict(values["config"])
+        fields = {key: values.get(key, config.get(key)) for key in PolicyDates.model_fields}
+        dates = PolicyDates.model_validate(fields)
+        async with self.space_write(tenant_id) as session:
             await session.execute(select(tenants.c.id).where(tenants.c.id == tenant_id).with_for_update())
+            await policy.check_db(session, tenant_id, UUID(str(values["id"])), dates)
             await self.check_space_quota(session, tenant_id)
-            await session.execute(insert(spaces).values(tenant_id=tenant_id, **values))
+            record = dict(values) | dates.model_dump() | {"config": {k: v for k, v in config.items() if k not in fields}}
+            await session.execute(insert(spaces).values(tenant_id=tenant_id, **record))
 
     @staticmethod
     async def active_space_count(session: AsyncSession, tenant_id: str) -> int:
@@ -402,9 +409,13 @@ class PostgresStore:
                                                                 spaces.c.id == space_id))).mappings().first())
 
     async def list_spaces(self, tenant_id: str, *, limit: int = 101,
-                          after: UUID | None = None) -> list[Mapping[str, Any]]:
-        query = select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy).where(
+                          after: UUID | None = None, as_of: date | None = None) -> list[Mapping[str, Any]]:
+        query = select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy,
+                       spaces.c.effective_from, spaces.c.effective_until).where(
             spaces.c.tenant_id == tenant_id, spaces.c.deleted_at.is_(None))
+        if as_of is not None:
+            from jm_hosted.policy import date_filter
+            query = query.where(date_filter(as_of))
         if after is not None:
             query = query.where(spaces.c.id > str(after))
         async with self.sessions() as session:

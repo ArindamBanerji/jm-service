@@ -14,7 +14,8 @@ import json
 from jm_hosted.timing import precedes_receipt
 from jm_hosted.score_trace import enabled as debug_enabled, trace
 from time import perf_counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from jm_hosted import policy
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -34,7 +35,7 @@ from jm_hosted.conservation.schema import policy as conservation_policy
 from jm_hosted.db.models import (billing_accounts, decisions, deliveries,
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.db.models import json_type, timestamp, uuid_type
-from jm_hosted.models import GateView, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
+from jm_hosted.models import GateView, RoutedSpace, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
@@ -322,19 +323,23 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
     initial["key_version"] = request.app.state.settings.zdr_key_version
     async with store.space_write(tenant) as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
-        old = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.evidence_policy, spaces.c.revision)
+        old = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.evidence_policy, spaces.c.revision,
+            spaces.c.effective_from, spaces.c.effective_until)
             .where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None), spaces.c.name == payload.name))).mappings().first()
         if old is not None:
-            if (SpaceCreate.model_validate(old["config"]).model_dump(mode="json") != payload.model_dump(mode="json")
+            if (policy.space_from_row(dict(old)).config.model_dump(mode="json") != payload.model_dump(mode="json")
                     or old["evidence_policy"] != payload.evidence_policy):
+                await policy.check_db(session, tenant, UUID(space_id), payload)
                 raise HTTPException(409, "Conflicting space configuration")
             request.state.replay = True
             return Space(id=UUID(old["id"]), config=payload, revision=old["revision"],
                          evidence_policy=old["evidence_policy"])
+        await policy.check_db(session, tenant, UUID(space_id), payload)
         await store.check_space_quota(session, tenant)
         await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name,
             evidence_policy=payload.evidence_policy,
-            config=payload.model_dump(mode="json"), shape=list(scorer.mu.shape),
+            effective_from=payload.effective_from, effective_until=payload.effective_until,
+            config=payload.model_dump(mode="json", exclude={"effective_from", "effective_until"}), shape=list(scorer.mu.shape),
             tensor_cold=scorer.mu.flatten(order="C").tolist(), tensor=scorer.mu.flatten(order="C").tolist(),
             revision=0, engine_version=ENGINE_VERSION, scorer_runtime=initial,
             checkpoint_mac=mac(initial, tenant, space_id, request.app.state.settings.zdr_master_key.encode())))
@@ -344,38 +349,52 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
                  evidence_policy=payload.evidence_policy)
 
 
-async def list_spaces(store: PostgresStore, tenant: str, limit: int, cursor: UUID | None = None) -> SpacePage:
-    rows = await store.list_spaces(tenant, limit=limit + 1, after=cursor)
-    return SpacePage(items=[Space(id=UUID(row["id"]), config=SpaceCreate.model_validate(row["config"]),
-                                  revision=row["revision"], evidence_policy=row["evidence_policy"])
-                            for row in rows[:limit]], next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
+async def list_spaces(store: PostgresStore, tenant: str, limit: int, cursor: UUID | None = None,
+                      as_of: date | None = None) -> SpacePage:
+    rows = await store.list_spaces(tenant, limit=limit + 1, after=cursor, as_of=as_of)
+    return SpacePage(items=[policy.space_from_row(row) for row in rows[:limit]],
+                     next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
+
+
+async def _begin_gate_snapshot(session: AsyncSession) -> None:
+    if session.get_bind().dialect.name == "postgresql":
+        await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+    else:
+        await session.execute(text("BEGIN"))
+
+
+async def _space_gate(session: AsyncSession, tenant: str, space: Space, request: Request | None) -> GateView:
+    active = await get_active_epoch(session, str(space.id))
+    categories = []
+    for name in space.config.categories:
+        window, finals, sources = await _gate_window(session, tenant, space.id, name, active["epoch"] if active else None)
+        closed = await _durable_gate_closure(session, request, tenant, space.id, name) if request is not None else False
+        categories.append(category_gate(name, window, finals, sources, forced_closed=closed,
+                                        empty_basis="attested" if space.evidence_policy == "attested_only" else "reported"))
+    return GateView(revision=space.revision, categories=categories)
 
 
 async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Request | None = None) -> GateView:
     async with store.sessions() as session:
-        if session.get_bind().dialect.name == "postgresql":
-            await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
-        else:
-            await session.execute(text("BEGIN"))
-        space = (await session.execute(select(spaces.c.config, spaces.c.evidence_policy, spaces.c.revision).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
-                                                           spaces.c.id == str(space_id)))).mappings().first()
-        if space is None:
+        await _begin_gate_snapshot(session)
+        row = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy,
+                                            spaces.c.effective_from, spaces.c.effective_until).where(
+            spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None), spaces.c.id == str(space_id)))).mappings().first()
+        if row is None:
             raise HTTPException(404, "Space not found")
-        config = SpaceCreate.model_validate(space["config"])
-        active = await get_active_epoch(session, str(space_id))
-        windows = {name: await _gate_window(session, tenant, space_id, name, active["epoch"] if active else None)
-                   for name in config.categories}
-        closures = {name: await _durable_gate_closure(session, request, tenant, space_id, name)
-                    for name in config.categories} if request is not None else {}
-    return GateView(revision=space["revision"],
-                    categories=[category_gate(name, windows[name][0],
-                                              windows[name][1], windows[name][2], forced_closed=closures.get(name, False),
-                                              empty_basis="attested" if space["evidence_policy"] == "attested_only"
-                                              else "reported") for name in config.categories])
+        return await _space_gate(session, tenant, policy.space_from_row(dict(row)), request)
+
+
+async def routed_space(store: PostgresStore, tenant: str, day: date, request: Request) -> RoutedSpace:
+    async with store.sessions() as session:
+        await _begin_gate_snapshot(session)
+        space = await policy.resolve_db(session, tenant, day)
+        gate_view = await _space_gate(session, tenant, space, request)
+        return RoutedSpace(**space.model_dump(), gate=gate_view)
 
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
-                request_key: UUID, request: Request) -> Score:
+                request_key: UUID, request: Request, *, as_of: date | None = None) -> Score:
     debug = debug_enabled()
     started = perf_counter()
     _score_debug(debug, started, "entry")
@@ -444,6 +463,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
         _score_debug(debug, started, "idempotency_query")
         if old is not None:
+            if as_of is not None:
+                await policy.confirm_route(session, tenant, as_of, space_id)
             if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
@@ -495,6 +516,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         # Audit, quota, and month-close share a tenant fence. Hold it only for
         # the commit tail; centroid scoring above uses plain reads.
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
+        if as_of is not None:
+            await policy.confirm_route(session, tenant, as_of, space_id)
         _score_debug(debug, started, "commit_tail_begin")
         if not await session.scalar(select(spaces.c.id).where(
                 spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))):

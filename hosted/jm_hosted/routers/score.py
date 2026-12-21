@@ -4,7 +4,7 @@ import hashlib
 import json
 from jm_hosted.score_trace import trace
 import numpy as np
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 from typing import cast
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,7 +15,8 @@ from jm_hosted.scoring.transfer import memory_gate_decisions
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.contracts import IdempotencyKey
-from jm_hosted.models import Score, ScoreIn
+from jm_hosted.models import ExplicitScoreIn, RoutedScore, RoutedScoreIn, Score, ScoreIn
+from jm_hosted.routers.spaces import memory_policy, resolve_policy
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.gate import autonomy, category_gate
@@ -26,14 +27,31 @@ from jm_hosted.entities.relationships import memory_edges, endpoints
 router = APIRouter()
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
-async def score(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: IdempotencyKey, tenant: str = Depends(tenant_id)) -> Score | JSONResponse:
+async def score(space_id: UUID, payload: ExplicitScoreIn, request: Request, idempotency_key: IdempotencyKey, tenant: str = Depends(tenant_id)) -> Score | JSONResponse:
+    return await _issue(space_id, ScoreIn.model_validate(payload.model_dump()), request, idempotency_key, tenant)
+
+
+@router.post("/score", response_model=RoutedScore, status_code=201)
+async def routed_score(payload: RoutedScoreIn, request: Request, idempotency_key: IdempotencyKey,
+                       tenant: str = Depends(tenant_id)) -> RoutedScore | JSONResponse:
+    require_role(request, {"owner", "scorer"})
+    space = await resolve_policy(request, tenant, payload.as_of)
+    body = ScoreIn.model_validate(payload.model_dump(exclude={"as_of"}))
+    result = await _issue(space.id, body, request, idempotency_key, tenant, as_of=payload.as_of)
+    if isinstance(result, JSONResponse):
+        return result
+    return RoutedScore(**result.model_dump(), routed_space_id=space.id, routed_space_name=space.config.name)
+
+
+async def _issue(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: UUID,
+                 tenant: str, *, as_of: date | None = None) -> Score | JSONResponse:
     trace("score step=router_entry")
     if request.app.state.store is not None:
         require_role(request, {"owner", "scorer"})
         trace("REQUIRE_ROLE_AFTER")
         try:
             trace("BEFORE_FLOWS_SCORE")
-            result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
+            result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request, as_of=as_of)
             if request.app.state.feedback_engine.config(tenant, space_id).enabled:
                 result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             return result
@@ -41,6 +59,8 @@ async def score(space_id: UUID, payload: ScoreIn, request: Request, idempotency_
             prefix = request.url.path.partition("/v1/")[0]
             return JSONResponse(status_code=429, headers={"Retry-After": str(exc.retry_after)}, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
     with request.app.state.write_lock:
+        if as_of is not None and memory_policy(request, tenant, as_of).id != space_id:
+            raise HTTPException(409, "Policy changed during scoring")
         return _score_memory(space_id, payload, request, tenant, idempotency_key)
 
 

@@ -6,7 +6,8 @@ from typing import Any, Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 from jm_hosted.contracts import MachineId, Name as Name, Opaque as Opaque, ReferenceId, SpaceName, UtcTimestamp
 from jm_hosted.timing import normalize_timestamp
-from pydantic import AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
+from typing import Self
+from pydantic import model_validator, AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
 PlanName = Literal["free", "pro", "scale"]
@@ -31,7 +32,18 @@ class BrainConfig(Wire):
     outcome_schema: Literal["quality_v1"] = "quality_v1"
 
 
-class SpaceCreate(Wire):
+class PolicyDates(Wire):
+    effective_from: date | None = None
+    effective_until: date | None = None
+
+    @model_validator(mode="after")
+    def ordered_dates(self) -> Self:
+        if self.effective_from and self.effective_until and self.effective_from >= self.effective_until:
+            raise ValueError("effective_from must precede effective_until")
+        return self
+
+
+class SpaceCreate(PolicyDates):
     brain: BrainConfig | None = None
     name: SpaceName
     categories: list[SpaceName] = Field(min_length=1, max_length=32)
@@ -51,6 +63,15 @@ class ScoreIn(Wire):
     factors: dict[Name, Unit] | None = None
     entity_id: UUID | None = None
     agent_id: UUID | None = None
+class ExplicitScoreIn(ScoreIn):
+    # Explicit selection takes precedence even when a caller supplies a date.
+    as_of: Any = Field(default=None, exclude=True)
+
+
+class RoutedScoreIn(ScoreIn):
+    as_of: date
+
+
 class Ranked(Wire):
     action: Name
     probability: Unit
@@ -64,6 +85,11 @@ class Score(Wire):
     tier: Literal["SHADOW","PROPOSE","ACT"]
     revision: int
     feedback_url: str | None = None
+class RoutedScore(Score):
+    routed_space_id: UUID
+    routed_space_name: str
+
+
 class SignedEvidence(Wire):
     key_id: Opaque
     state: Literal["pending", "review", "immature", "ambiguous", "success"]
@@ -104,6 +130,10 @@ class Gate(Wire):
 class GateView(Wire):
     revision: int
     categories: list[Gate]
+class RoutedSpace(Space):
+    gate: GateView
+
+
 class Verification(Wire):
     receipt_id: UUID
     evidence_id: Name

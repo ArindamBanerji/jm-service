@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, func, select
 
 import pytest
 from jm_hosted.db.models import billing_accounts
-from jm_hosted.db.models import graduation_ledger
+from jm_hosted.db.models import graduation_ledger, spaces
 from jm_hosted.scoring.transfer import transfer_history
 from tests.p3_helpers import tenant
 
@@ -28,7 +28,8 @@ def _state(client: TestClient) -> Any:
 
 
 def _space(client: TestClient, headers: dict[str, str], name: str, **overrides: object) -> str:
-    body = {**BASE, "name": name, **overrides}
+    bound = "effective_until" if name in {"donor", "source"} else "effective_from"
+    body = {**BASE, "name": name, bound: "2027-01-01", **overrides}
     response = client.post("/v1/spaces", headers=headers, json=body)
     assert response.status_code == 201, response.text
     return response.json()["id"]
@@ -200,6 +201,9 @@ def test_db_transfer_persists_history_and_ledger(db_client: TestClient, migrated
     assert restored.status_code == 200 and restored.json()["decisions_since_transfer"] == 0
     from alembic import command
     from alembic.config import Config
+    # Exercise revision 034's guard with the same undated rows an older installation has.
+    with create_engine(migrated_url).begin() as connection:
+        connection.execute(spaces.update().values(effective_from=None, effective_until=None))
     with pytest.raises(RuntimeError, match="transfer_history"):
         command.downgrade(Config("alembic.ini"), "033_judgment_capital_graduation")
     with create_engine(migrated_url).connect() as connection:

@@ -69,6 +69,8 @@ async def _check(request: Request) -> JSONResponse | None:
         subject = await _body_entity(request)
         entity_id = str(subject) if subject is not None else None
     space_id = path.split("/spaces/", 1)[1].split("/", 1)[0] if "/spaces/" in path else None
+    if space_id == "route" and path.endswith("/spaces/route"):
+        space_id = None
     if space_id:
         try:
             space_id = str(UUID(space_id))

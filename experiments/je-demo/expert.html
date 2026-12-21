@@ -195,6 +195,22 @@ th span { display: block; color: var(--muted); font-weight: 400; }
   .metric-strip { gap: 12px; }
   .plot { height: 190px; }
 }
+#policy-versions {margin: 2rem 0; padding: 1.25rem}
+#policy-versions summary {font-size:1.35rem; font-weight:700; cursor:pointer}
+.policy-controls, #policy-comparison {display:flex; flex-wrap:wrap; align-items:end; gap:.8rem; margin:1rem 0}
+.policy-controls label {display:grid; gap:.25rem}
+#policy-scroll {overflow-x:auto; border:1px solid currentColor; border-radius:.4rem}
+#policy-track {height:5rem; position:relative; min-width:560px; background:var(--wash)}
+.policy-range {position:absolute; top:1.9rem; height:2rem; padding:.25rem; overflow:hidden; white-space:nowrap;
+  background:#c5d5e3; color:#172837; border:1px solid #4c677c}
+.policy-range[aria-current=true] {background:#155b45; color:white; outline:2px solid currentColor; outline-offset:-4px}
+#policy-today {position:absolute; height:100%; border-left:2px dashed currentColor; pointer-events:none; font-size:.8rem}
+.policy-card {flex:1 1 12rem; padding:.8rem; border-left:3px solid currentColor; background:var(--wash)}
+.policy-card p {margin:.3rem 0}
+@media(prefers-color-scheme:dark) {
+  .policy-range {background:#344e62;color:#f1f6fa}
+  .policy-range[aria-current=true] {background:#a6ead1;color:#13392e}
+}
 </style>
 </head>
 <body>
@@ -266,6 +282,36 @@ th span { display: block; color: var(--muted); font-weight: 400; }
       <button id="reset-demo">Reset demo</button>
     </div>
   </section>
+  <details class="panel" id="policy-versions">
+    <summary>Policy Versions</summary>
+    <p>Effective dates include the first day and exclude the end date. Empty stretches on the timeline have no dated policy.</p>
+    <div id="policy-scroll" tabindex="0" aria-label="Policy timeline"><div id="policy-track"></div></div>
+    <div class="policy-controls">
+      <label>Score as of <input type="date" id="policy-day"></label>
+      <button id="policy-refresh">Refresh policies</button>
+      <button id="policy-score" disabled>Score decision</button>
+      <button id="policy-verify" disabled>Verify recommendation</button>
+    </div>
+    <p id="policy-selected" aria-live="polite"></p><p id="policy-result" role="status"></p>
+    <h3>Gate comparison</h3>
+    <div id="policy-comparison"></div>
+    <details><summary>Example policy change</summary>
+      <div class="policy-controls">
+        <article class="policy-card"><strong>Old policy · OPEN</strong><p>200 decisions verified over six months.</p></article>
+        <article class="policy-card"><strong>New policy · CLOSED</strong><p>0 decisions verified at launch.</p></article>
+      </div>
+      <p>Each policy earns its own gate. Historical evidence cannot open the new gate.</p>
+    </details>
+    <details><summary>Manage policy versions</summary>
+      <form id="policy-add" class="policy-controls">
+        <label>Policy name <input id="policy-name" required maxlength="64"></label>
+        <label>Effective from <input id="policy-from" required type="date"></label>
+        <label>Effective until <input id="policy-until" type="date"></label>
+        <button>Create policy</button>
+      </form>
+      <button id="policy-delete" disabled>Delete selected expired policy</button>
+    </details>
+  </details>
 </main>
 <template id="layer-template">
   <section role="tabpanel" hidden>
@@ -2471,11 +2517,154 @@ function start() {
   });
   byId("reset-demo").addEventListener("click", () => void run(resetDemo));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-  void run(connect);
+  if (location.hash === "#policy-versions") {
+    byId("policy-versions").open = true;
+    // Opening the policy view must never create an unrelated, unbounded space.
+    for (const tab of tabs) tab.addEventListener("click", () => {
+      if (!ready) void run(connect);
+    });
+  } else {
+    void run(connect);
+  }
 }
 
 window.expertDemo = {cases: CASES, get state() { return state; }};
 document.addEventListener("DOMContentLoaded", start, {once: true});
+</script>
+<script>
+(() => {
+  const el = id => document.getElementById("policy-" + id);
+  const dayMs = 86400000;
+  const today = new Date().toISOString().slice(0, 10);
+  const dayNumber = iso => Date.parse(iso + "T00:00:00Z") / dayMs;
+  let spaces = [], selected = null, receipt = null, serial = 0, working = false;
+  el("day").value = today;
+
+  function controls() {
+    el("score").disabled = working || !selected;
+    el("verify").disabled = working || !receipt;
+    el("delete").disabled = working || !selected?.config.effective_until || selected.config.effective_until > today;
+    el("day").disabled = working;
+    el("refresh").disabled = working;
+    el("add").querySelector("button").disabled = working;
+  }
+
+  function timeline() {
+    const track = el("track");
+    track.replaceChildren();
+    const days = [dayNumber(today), ...spaces.flatMap(({config:c}) =>
+      [c.effective_from, c.effective_until].filter(Boolean).map(dayNumber))];
+    const lo = Math.min(...days) - 14, hi = Math.max(...days) + 14;
+    const pct = n => 100 * (n-lo)/(hi-lo);
+    for (const {id, config:c} of spaces) {
+      const a = c.effective_from ? dayNumber(c.effective_from) : lo;
+      const b = c.effective_until ? dayNumber(c.effective_until) : hi;
+      const bar = document.createElement("span");
+      bar.className = "policy-range";
+      bar.textContent = c.name;
+      bar.title = c.name + " · " + (c.effective_from || "Open start") + " to " + (c.effective_until || "open end");
+      bar.setAttribute("aria-current", String(id === selected?.id));
+      bar.style.left = pct(a) + "%";
+      bar.style.width = (pct(b)-pct(a)) + "%";
+      track.append(bar);
+    }
+    const marker = document.createElement("span");
+    marker.id = "policy-today"; marker.textContent = "Today";
+    marker.style.left = pct(dayNumber(today)) + "%";
+    track.append(marker);
+  }
+
+  function compare(rows) {
+    const panel = el("comparison");
+    panel.replaceChildren();
+    for (const [space, gate] of rows) {
+      const card = document.createElement("article"), title = document.createElement("strong");
+      card.className = "policy-card"; title.textContent = space.config.name; card.append(title);
+      const range = document.createElement("p");
+      range.textContent = (space.config.effective_from || "Open start") + " to " +
+        (space.config.effective_until || "open end"); card.append(range);
+      for (const g of gate.categories) {
+        const line = document.createElement("p");
+        line.textContent = g.category + " · " + g.status + " · " + g.verified + " verified in gate window";
+        card.append(line);
+      }
+      panel.append(card);
+    }
+  }
+
+  async function select() {
+    const ticket = ++serial, day = el("day").value;
+    selected = null; receipt = null; controls(); timeline();
+    el("selected").textContent = ""; el("result").textContent = "";
+    if (!spaces.length) { el("selected").textContent = "No policy versions configured."; return; }
+    if (!day) return;
+    try {
+      const row = await api("/spaces/route?as_of=" + encodeURIComponent(day));
+      if (ticket !== serial) return;
+      selected = row;
+      el("selected").textContent = "Selected policy: " + row.config.name;
+    } catch (e) {
+      if (ticket !== serial) return;
+      el("selected").textContent = e.status === 404 ? "No policy covers this date." : e.detail || e.message;
+    }
+    controls(); timeline();
+  }
+
+  async function reload() {
+    const rows = [];
+    let cursor = null;
+    do {
+      const page = await api("/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+      rows.push(...page.items); cursor = page.next_cursor;
+    } while (cursor);
+    spaces = rows.filter(s => s.config.effective_from || s.config.effective_until)
+      .sort((a,b) => (a.config.effective_from || "").localeCompare(b.config.effective_from || ""));
+    const comparisons = await Promise.all(spaces.map(async s => [s, await api("/spaces/" + s.id + "/gate")]));
+    compare(comparisons); await select();
+  }
+
+  async function run(action) {
+    if (working) return;
+    working = true; controls();
+    try { await action(); }
+    catch (e) { el("result").textContent = e.detail || e.message; }
+    finally { working = false; controls(); }
+  }
+
+  document.getElementById("policy-versions").addEventListener("toggle", e => {
+    if (e.target.open) run(reload);
+  });
+  el("refresh").onclick = () => run(reload);
+  el("day").onchange = select;
+  el("score").onclick = () => run(async () => {
+    const c = selected.config;
+    receipt = await api("/score", "POST", {as_of:el("day").value, category:c.categories[0],
+      factors:Object.fromEntries(c.factors.map(f => [f, .5])), reference:{reference_id:"policy-demo"}},
+      {"Idempotency-Key":crypto.randomUUID()});
+    el("result").textContent = receipt.routed_space_name + " recommended " + receipt.action;
+  });
+  el("verify").onclick = () => run(async () => {
+    const result = await api("/spaces/" + receipt.routed_space_id + "/verify", "POST", {
+      receipt_id:receipt.receipt_id, evidence_id:"policy-demo-observation", executed_action:receipt.action,
+      observed_at:new Date().toISOString()});
+    receipt = null; await reload();
+    el("result").textContent = "Verification recorded: " + result.verdict;
+  });
+  el("add").onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      await api("/spaces", "POST", {name:el("name").value.trim(), effective_from:el("from").value,
+        effective_until:el("until").value || null, categories:["routine"], actions:["review","approve"],
+        factors:["confidence"], oracle_policy:"reported"});
+      el("day").value = el("from").value; el("add").reset(); await reload();
+    });
+  };
+  el("delete").onclick = () => run(async () => {
+    if (confirm("Delete expired policy " + selected.config.name + "?")) {
+      await api("/spaces/" + selected.id, "DELETE"); await reload();
+    }
+  });
+})();
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 """Tenant-scoped temporary space storage; JM-3 supplies PostgreSQL."""
 from __future__ import annotations
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 import asyncio
 from typing import Any, cast
@@ -12,7 +12,9 @@ from pydantic import StrictBool
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.tiers import enforce_space_limit
 from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_table
-from jm_hosted.models import Space, SpaceCreate, SpacePage, Wire
+from jm_hosted import policy
+from jm_hosted.routers.gate import get_gate
+from jm_hosted.models import PolicyDates, RoutedSpace, Space, SpaceCreate, SpacePage, Wire
 from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.scoring.evidence import require_quality_producer
 from jm_hosted.scoring.checkpoint import capture, mac
@@ -47,14 +49,17 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
         return await flows.create_space(request.app.state.store, tenant, payload, request, scorer=scorer)
     store = request.app.state.spaces
     with request.app.state.write_lock:
+        new_id = uuid4()
         for (owner, _), existing in store.items():
             if owner == tenant and existing.config.name == payload.name:
                 if existing.config == payload:
                     request.state.replay = True
                     return cast(Space, existing)
+                policy.check_memory(new_id, payload, [existing])
                 raise HTTPException(409, "Space name already has another configuration")
+        policy.check_memory(new_id, payload, (item for (owner, _), item in store.items() if owner == tenant))
         enforce_space_limit("free", sum(owner == tenant for owner, _ in store))
-        space = Space(id=uuid4(), config=payload, revision=0,
+        space = Space(id=new_id, config=payload, revision=0,
                       evidence_policy=payload.evidence_policy)
         store[tenant, space.id] = space
         return space
@@ -358,12 +363,50 @@ async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(t
 
 
 @router.get("/spaces", response_model=SpacePage)
-async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit: int = 50, cursor: UUID | None = None) -> SpacePage:
+async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit: int = 50, cursor: UUID | None = None, as_of: date | None = None) -> SpacePage:
     if limit < 1 or limit > 100:
         raise HTTPException(422, "Invalid page limit")
     if request.app.state.store is not None:
-        if cursor is None:
-            return await flows.list_spaces(request.app.state.store, tenant, limit)
-        return await flows.list_spaces(request.app.state.store, tenant, limit, cursor)
-    rows = sorted((space for (owner, _), space in request.app.state.spaces.items() if owner == tenant and (cursor is None or space.id > cursor)), key=lambda s: s.id)
+        return await flows.list_spaces(request.app.state.store, tenant, limit, cursor, as_of)
+    with request.app.state.write_lock:
+        rows = sorted((s for (owner, _), s in request.app.state.spaces.items() if owner == tenant
+                       and (cursor is None or s.id > cursor) and (as_of is None or policy.contains(s.config, as_of))),
+                      key=lambda s: s.id)
     return SpacePage(items=rows[:limit], next_cursor=str(rows[limit - 1].id) if len(rows) > limit else None)
+
+@router.patch("/spaces/{space_id}", response_model=Space)
+async def update_dates(space_id: UUID, payload: PolicyDates, request: Request, tenant: str = Depends(tenant_id)) -> Space:
+    require_role(request, {"owner"})
+    if request.app.state.store is not None:
+        return await policy.change_dates(request.app.state.store, tenant, space_id, payload)
+    with request.app.state.write_lock:
+        space = _memory_space(request, tenant, space_id)
+        config = policy.merged(space.config, payload)
+        others = (s for (owner, _), s in request.app.state.spaces.items() if owner == tenant)
+        policy.check_memory(space_id, config, others)
+        space.config = config
+        return space
+
+
+def memory_policy(request: Request, tenant: str, day: date) -> Space:
+    return policy.choose(s for (owner, _), s in request.app.state.spaces.items()
+                         if owner == tenant and policy.contains(s.config, day))
+
+
+async def resolve_policy(request: Request, tenant: str, day: date) -> Space:
+    store = request.app.state.store
+    if store is not None:
+        async with store.sessions() as session:
+            return await policy.resolve_db(session, tenant, day)
+    with request.app.state.write_lock:
+        return memory_policy(request, tenant, day)
+
+
+@router.get("/spaces/route", response_model=RoutedSpace)
+async def route_space(as_of: date, request: Request, tenant: str = Depends(tenant_id)) -> RoutedSpace:
+    if request.app.state.store is not None:
+        return await flows.routed_space(request.app.state.store, tenant, as_of, request)
+    with request.app.state.write_lock:
+        space = memory_policy(request, tenant, as_of)
+        gate = await get_gate(space.id, request, tenant)
+        return RoutedSpace(**space.model_dump(), gate=gate)
