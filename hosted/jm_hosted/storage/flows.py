@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import json
 
+from jm_hosted import expertise
 from jm_hosted.timing import server_now, precedes_receipt
 from jm_hosted.score_trace import enabled as debug_enabled, trace
 from time import perf_counter
@@ -145,14 +146,14 @@ async def _reconstruct_regime_events(session: AsyncSession, request: Request, te
         action_p_value=getattr(template, "action_p_value", 0.01),
         feature_kl_threshold=getattr(template, "feature_kl_threshold", 0.25),
     )
-    rows = (await session.execute(select(decisions.c.category, decisions.c.factors, decisions.c.scored_at,
+    rows = (await session.execute(select(decisions.c.receipt_id, decisions.c.factors, decisions.c.scored_at,
         observations.c.verdict, observations.c.executed_action).select_from(
             decisions.join(observations, observations.c.receipt_id == decisions.c.receipt_id)).where(
                 decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
                 decisions.c.category == category, observations.c.verdict != "NO_LABEL").order_by(
                     decisions.c.scored_at, decisions.c.receipt_id))).all()
-    for _, factors, scored_at, verdict, action in rows:
-        values = tuple(float(value) for value in (factors or ()))
+    for receipt, factors, scored_at, verdict, action in rows:
+        values = tuple(receipt_factors(factors, tenant, str(receipt)) or ())
         detector.record(tenant, space_id, category, correct=verdict == "CONFIRM",
                         action=str(action), factors=values, at=scored_at)
     await _persist_regime_events(session, tenant, space_id,
@@ -602,17 +603,18 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         # score can itself open the gate by evicting old evidence, so use the
         # same lock order only while the first opening is still unrecorded.
         track_opening = bool(gate.verified and row["first_gate_open_decisions"] == 0)
-        if track_opening:
+        # Serialize pilot issuance with policy changes before taking the tenant lock.
+        if track_opening or (row["expertise_policy"] or {}).get("enabled"):
             ordinal = await session.scalar(select(spaces.c.first_gate_open_decisions).where(
                 spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).with_for_update(key_share=True))
-            track_opening = ordinal == 0
+            track_opening = track_opening and ordinal == 0
         # Audit, quota, and month-close share a tenant fence. Hold it only for
         # the commit tail; centroid scoring above uses plain reads.
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
         if as_of is not None:
             await policy.confirm_route(session, tenant, as_of, space_id)
         _score_debug(debug, started, "commit_tail_begin")
-        live_space = (await session.execute(select(spaces.c.scorer_reset_at).where(
+        live_space = (await session.execute(select(spaces.c.scorer_reset_at, spaces.c.expertise_policy).where(
             spaces.c.id == str(space_id), spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None)))).first()
         if live_space is None:
             raise HTTPException(404, "Space not found")
@@ -645,6 +647,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                           if entity_snapshot is not None else factors.tolist())
         inserted = (await session.execute(decision_insert.values(
             receipt_id=receipt, space_id=str(space_id), tenant_id=tenant,
+            expertise_source=(expertise.attribution(expertise.Policy.model_validate(live_space.expertise_policy),
+                              expertise.issuer(request, tenant)) if live_space.expertise_policy and not zdr else None),
             request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=stored_factors, tenant_zdr=zdr,
@@ -885,6 +889,9 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             evidence_source=evidence_source,
             executed_action=payload.executed_action, resolved_action=resolved,
             response=response.model_dump(mode="json"), epoch=int(row["epoch"] or 0)))
+        if verdict != "NO_LABEL" and decision.entity_id and row["expertise_source"] not in (None, "untrusted"):
+            await expertise.latch(session, tenant, space_id, expertise.Policy.model_validate(space["expertise_policy"]),
+                                  decision.entity_id)
         if (config.brain and config.brain.enabled and verdict != "NO_LABEL" and epoch_matches
                 and evidence_source == "attested" and payload.outcome_quality is not None
                 and not row["tenant_zdr"] and not getattr(request.state, "zdr", False)

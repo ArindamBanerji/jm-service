@@ -88,7 +88,7 @@ def test_ready_badge(ui):
 def test_desktop_comparison(ui):
     donor, target = [e.bounding_box() for e in ui.page.locator(".tc-compare article").all()]
     assert donor["x"] < target["x"] and donor["y"] == target["y"]
-    expect(ui.el("factors")).to_have_text("severity · 4 vectors")
+    expect(ui.el("factors")).to_have_text("Severity · 4 vectors")
 
 
 def test_estimated_shadow_period(ui):

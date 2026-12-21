@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+from jm_hosted import expertise
 from jm_hosted.score_trace import trace
 from dataclasses import replace
 from jm_hosted.storage import decision_chaining
@@ -137,6 +138,9 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         try:
             brain_epoch = request.app.state.entity_epochs.active(tenant, space_id) if space.config.brain and space.config.brain.enabled else None
             request.app.state.decisions[receipt_id] = Decision(tenant=tenant, space_id=space_id, receipt_id=receipt_id,
+                expertise_source=(expertise.attribution(expertise.memory_policy(request, tenant, space_id),
+                                  expertise.issuer(request, tenant)) if (tenant, space_id) in request.app.state.expertise_policies
+                                  and tenant not in request.app.state.zdr_tenants else None),
                 reference_tags=tuple(payload.reference.reference_tags),
                 reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
                 category=payload.category, factors=tuple(float(x) for x in factors),

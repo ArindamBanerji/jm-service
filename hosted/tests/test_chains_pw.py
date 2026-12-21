@@ -102,7 +102,7 @@ def ui(browser, live):
         page.locator("#api-key").fill("demo-owner-a")
         page.get_by_role("button", name="Connect", exact=True).click()
         expect(page.locator("#status-text")).to_have_text("Connected")
-        page.get_by_role("button", name="Chaining", exact=True).click()
+        page.locator('button[data-tab="chaining"]').click()
         demo = Demo(page, flow)
         expect(demo.el("source").locator("option")).to_have_count(3)
         demo.select(flow.a, flow.b)
@@ -122,15 +122,15 @@ def test_correct_factor_domains(ui):
     target = ui.el("mapping").get_by_label("Target factor")
     assert source.locator("option").all_text_contents() == [
         "Verified recommendation (1 or 0)", "Signed outcome quality", "Verified action · accept",
-        "Verified action · review", "pack (issued factor)"]
-    assert target.locator("option").all_text_contents() == ["invoice"]
+        "Verified action · review", "Pack (issued factor)"]
+    assert target.locator("option").all_text_contents() == ["Invoice"]
     assert ui.flow.a not in ui.el("target").locator("option").evaluate_all("opts => opts.map(o=>o.value)")
 
 
 def test_arrow_and_mapping_edits(ui):
     expect(ui.el("arrow")).to_contain_text("Buyer → AP")
     ui.el("mapping").get_by_label("Source field").select_option("factor:pack")
-    expect(ui.el("arrow")).to_contain_text("factor:pack → invoice")
+    expect(ui.el("arrow")).to_contain_text("Factor:pack → Invoice")
     ui.el("add").click()
     expect(ui.el("mapping").get_by_label("Target factor")).to_have_count(2)
     ui.el("mapping").get_by_text("Remove mapping").last.click()
@@ -184,7 +184,7 @@ def test_full_handoff(ui):
     expect(ui.el("event")).to_contain_text("Propagated to AP")
     expect(ui.el("monitor")).to_contain_text("1 propagated · Recent")
     ui.el("after").click()
-    expect(ui.el("diff")).to_contain_text("invoice · Before 0.1 → After 0.85 (propagated)")
+    expect(ui.el("diff")).to_contain_text("Invoice · Before 0.1 → After 0.85 (propagated)")
     assert ui.flow.events()[0]["status"] == "success"
 
 
@@ -203,7 +203,7 @@ def test_three_stage(ui):
     ui.issue()
     ui.verify()
     ui.el("after").click()
-    expect(ui.el("diff")).to_contain_text("due · Before 0.1 → After 0.85 (propagated)")
+    expect(ui.el("diff")).to_contain_text("Due · Before 0.1 → After 0.85 (propagated)")
 
 
 def test_deleted_midflight(ui):

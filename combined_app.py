@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
+from jm_hosted.routers import expertise_demand, expertise_policy
 from jm_hosted.auth import authenticate
 from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
@@ -176,6 +177,8 @@ app.include_router(chains.router, prefix="/jm/v1")
 app.include_router(transfer.router, prefix="/jm/v1")
 app.include_router(cohorts.router, prefix="/jm/v1")
 app.include_router(uncertainty.router, prefix="/jm/v1")
+app.include_router(expertise_policy.router, prefix="/jm/v1")
+app.include_router(expertise_demand.router, prefix="/jm/v1")
 app.include_router(brain.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(entity_importance.router, prefix="/jm/v1")

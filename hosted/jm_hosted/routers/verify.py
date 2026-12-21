@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted import expertise
 from jm_hosted.timing import precedes_receipt
 from jm_hosted._typing import Request
 
@@ -114,6 +115,9 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         await decision_chaining.propagate(request, None, tenant, space.config, decision, payload, response)
         request.app.state.observations[observation_key] = {"digest": digest, "response": response, "at": now}
+        if verdict != "NO_LABEL" and decision.entity_id and decision.expertise_source not in (None, "untrusted"):
+            expertise.memory_latch(request, tenant, space_id, expertise.memory_policy(request, tenant, space_id),
+                                       decision.entity_id)
         if (space.config.brain and space.config.brain.enabled and verdict != "NO_LABEL"
                 and payload.outcome_quality is not None and evidence_source == "attested"
                 and not decision.tenant_zdr and tenant not in request.app.state.zdr_tenants

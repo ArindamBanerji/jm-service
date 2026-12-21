@@ -60,6 +60,7 @@ spaces = Table("spaces", metadata,
     Column("shape", int_array, nullable=False), Column("tensor_cold", json_type, nullable=False),
     Column("tensor", json_type, nullable=False), Column("revision", BigInteger, nullable=False, server_default=text("0")),
     Column("engine_version", Text, nullable=False), Column("scorer_runtime", json_type), Column("checkpoint_mac", Text),
+    Column("expertise_policy", json_type),
     UniqueConstraint("tenant_id", "id", name="uq_space_scope"),
     CheckConstraint("revision>=0", name="ck_space_revision"),
     CheckConstraint("evidence_policy IN ('reported','attested_only')", name="ck_space_evidence_policy"),
@@ -95,6 +96,7 @@ decisions = Table("decisions", metadata,
     Column("tenant_zdr", Boolean, nullable=False), Column("action", Text, nullable=False),
     Column("cold_action", Text, nullable=False), Column("score_response", json_type, nullable=False),
     Column("revision", BigInteger, nullable=False), Column("scored_at", timestamp, nullable=False),
+    Column("expertise_source", String(36)),
     ForeignKeyConstraint(["tenant_id", "tenant_zdr"], ["tenants.id", "tenants.zdr"], name="fk_decision_zdr"),
     ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], name="fk_decision_space"),
     UniqueConstraint("space_id", "request_key", name="uq_decision_request"),
@@ -108,6 +110,8 @@ Index("ix_decisions_space_agent_created", decisions.c.space_id, decisions.c.agen
 Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
 Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
+
+Index("decisions_expertise_subject", decisions.c.tenant_id, decisions.c.space_id, decisions.c.entity_id)
 
 entities = Table("entities", metadata,
     Column("id", uuid_type, primary_key=True),
@@ -123,6 +127,7 @@ entities = Table("entities", metadata,
     Column("last_seq", BigInteger, nullable=False, server_default=text("0")),
     Column("created_at", timestamp, nullable=False, server_default=func.now()),
     Column("updated_at", timestamp, nullable=False, server_default=func.now()),
+    Column("expertise_graduated", Boolean, nullable=False, server_default=text("false")),
     UniqueConstraint("tenant_id", "entity_type", "external_key", name="uq_entity_tenant_type_key"),
     CheckConstraint("entity_type IN ('person','project','initiative','system','customer')",
                     name="ck_entity_type"))
