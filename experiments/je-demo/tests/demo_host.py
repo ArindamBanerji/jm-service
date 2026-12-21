@@ -48,13 +48,13 @@ def serve(port: int = 0):
     ):
         jm = create_app(in_memory=True, settings=Settings(jm_env="development", database_url="",
                                                           entity_features_enabled=True))
-        key = hosted_owner_headers.__wrapped__()["X-API-Key"]
+        key = getattr(hosted_owner_headers, "__wrapped__")()["X-API-Key"]
         issued: Counter[str] = Counter()
 
         @jm.middleware("http")
         async def test_calendar(request: Request, call_next):
             sid = request.url.path.split("/")[-2] if request.url.path.endswith("/score") else ""
-            dispatch = any(str(space.id) == sid and space.config.name == "EB-06 Field dispatch"
+            dispatch = any(str(space.id) == sid and (space.config.name == "EB-06 Field dispatch" or space.config.name.startswith("DU-34 Dispatch "))
                            for space in jm.state.spaces.values())
             token = baseline.set(dispatch and issued[sid] < 500)
             if dispatch:
@@ -76,6 +76,7 @@ def serve(port: int = 0):
             def shell(path: str):
                 return FileResponse(dist / "index.html")
 
+        app.mount("/du34", StaticFiles(directory=REPO / "experiments" / "je-demo"))
         app.mount("/jm", jm)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", port))

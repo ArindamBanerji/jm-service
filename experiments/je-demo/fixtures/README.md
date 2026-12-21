@@ -33,3 +33,27 @@ To reproduce the local report, run `python tests/demo_host.py --output test_repo
 - **EB-06** uses stable UUIDs for the API’s agent field. Their human-readable aliases are in the fixture and the report. The five real cohort rows and the alert supply the measured aggregate and per-agent accuracies.
 
 The fixtures specify synthetic confirmation or override outcomes relative to the issued recommendation. The report retains the actual API scores, gates and conservation measurements. These runs measure workflow behavior on fixtures and do not estimate operational accuracy.
+
+## Interactive Scale Intelligence and Expertise Transfer demos
+
+The HF Brain page and the v8 scenario catalog use the same two tabs. Connect with a key for a dedicated demo tenant. The browser keeps credentials in memory and uses the live Railway JM API. Run the preparation commands from `experiments/je-demo` with `JM_API_KEY` set in the environment.
+
+Prepare Linda and Priya once. The seed reuses the EB-01 schemas, factors and first 50 outcomes, then adds 150 reviews to measure 184 confirmations in 200. The 35-decision shadow estimate comes from Linda’s first actual gate opening. The 50-count indicator is the API’s transfer-readiness recommendation. Priya’s category gate is shown separately.
+
+```sh
+python seed_du34.py insurance --base "$JM_BASE"
+```
+
+Prepare one untouched dispatch seed and one working slot per simulation round. Each uses EB-06’s five agents and 1,000 decisions. Allow four spaces for insurance, dispatch and one working slot. Use a separate tenant for each concurrent presenter. Only the named DU-34 spaces are replaced when preparing their initial phase. The two dispatch phases must use the same tenant.
+
+```sh
+python seed_du34.py dispatch --slot seed --dispatch-phase baseline --base "$JM_BASE"
+python seed_du34.py dispatch --slot 01 --dispatch-phase baseline --base "$JM_BASE"
+# After both reported baseline_ready_at timestamps, within the cohort lookback:
+python seed_du34.py dispatch --slot seed --dispatch-phase recent --base "$JM_BASE"
+python seed_du34.py dispatch --slot 01 --dispatch-phase recent --base "$JM_BASE"
+```
+
+The bars measure the tagged recent seed plus simulation receipts. The line includes baseline receipts as well. Alerts and the ten-window drill-down use the server’s own issuance clock. A recovery click adds 20 confirmations. Repeat batches until the rolling alert clears. Reset always rereads the untouched seed. A new simulation after reset uses the next unused working slot, so prior outcomes remain auditable. Prepare additional slots such as `02` for further rounds. An alert can age out on a long-lived deployment, even if its fixture chart remains unchanged.
+
+Run the browser suite with `python -m pytest experiments/je-demo/tests/test_du34.py -v` from the repository root. The integration host uses the real routers with two-day-old dispatch baseline receipts. The four screenshot artifacts are in `experiments/je-demo/scenario_screenshots/du34/`. Publish the HF mirror’s `brain.html`, `field-demos.js` and `field-demos.css` together.

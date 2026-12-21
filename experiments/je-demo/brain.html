@@ -194,6 +194,29 @@ footer a { color: var(--accent); }
 @media(max-width:650px){.du-flow,.du-compare,.du-controls{grid-template-columns:1fr}.du-edge{justify-self:center;padding:2px 20px}.du-edge::after{content:'↓';inset:-2px auto auto 0}.du-edge.sent i{left:5px;animation:du-down .8s ease-out 2}.du-edge i:before,.du-edge i:after{left:0;top:-5px}.du-edge i:after{top:-10px}@keyframes du-down{from{top:0;opacity:0}30%{opacity:1}to{top:100%;opacity:0}}}
 @media(prefers-reduced-motion:reduce){.du-edge.sent i{animation:none}}
 </style>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const panels = [...document.querySelectorAll("jm-field-demo")].map(view => view.parentElement);
+  function openLinkedTab() {
+    const view = location.hash.slice(1);
+    if (view === "scale-intelligence" || view === "expertise-transfer") {
+      document.querySelector('.tab[data-tab="' + view + '"]')?.click();
+    }
+  }
+  openLinkedTab();
+  window.addEventListener("hashchange", openLinkedTab);
+  const load = () => {
+    if (!panels.some(panel => panel.getClientRects().length)) return;
+    observer.disconnect();
+    const asset = document.createElement("script");
+    asset.src = "field-demos.js";
+    document.head.append(asset);
+  };
+  const observer = new MutationObserver(load);
+  panels.forEach(panel => observer.observe(panel, {attributes:true, attributeFilter:["hidden","class"]}));
+  load();
+});
+</script>
 </head>
 <body>
 <div class="container">
@@ -221,7 +244,11 @@ footer a { color: var(--accent); }
     <button class="tab" data-tab="policy-switch">Policy Versions</button>
     <button class="tab" data-tab="chaining">Chaining</button>
     <button class="tab" data-tab="transfer-center">Transfer Center</button>
+    <button class="tab" data-tab="scale-intelligence">Scale Intelligence</button>
+    <button class="tab" data-tab="expertise-transfer">Expertise Transfer</button>
     <button class="tab" data-tab="log">API Log</button>
+    <button class="tab" data-tab="scenarios">Scenario Walkthroughs</button>
+    <button class="tab" data-tab="comparison">Comparison</button>
   </div>
 
   <!-- SETUP -->
@@ -229,7 +256,7 @@ footer a { color: var(--accent); }
     <div class="card">
       <h3>Connect to JM</h3>
       <div class="inline-form" style="margin-bottom:12px">
-        <input type="text" id="api-key" placeholder="API key (jm_sk_...)" value="" style="flex:1">
+        <input type="password" autocomplete="off" aria-label="JM API key" id="api-key" placeholder="API key (jm_sk_...)" value="" style="flex:1">
         <button class="btn btn-primary" onclick="connect()">Connect</button>
       </div>
       <p style="font-size:0.8rem;color:var(--muted)">
@@ -564,6 +591,10 @@ footer a { color: var(--accent); }
       <button class="btn" id="du-policy-verify" disabled>Verify in new policy</button><p id="du-policy-outcome" role="status"></p></div>
   </section>
 
+  <section class="panel" id="panel-scale-intelligence" aria-label="Scale Intelligence"><jm-field-demo view="scale-intelligence"></jm-field-demo></section>
+  <section class="panel" id="panel-expertise-transfer" aria-label="Expertise Transfer"><jm-field-demo view="expertise-transfer"></jm-field-demo></section>
+  <section class="panel du56" id="panel-scenarios" aria-label="Scenario Walkthroughs"></section>
+  <section class="panel du56" id="panel-comparison" aria-label="Comparison"></section>
   <div class="panel" id="panel-log">
     <div class="card">
       <h3>API Call Log</h3>
@@ -579,8 +610,8 @@ footer a { color: var(--accent); }
 </div>
 
 <script>
-const BASE = "https://dlj.dakshineshwari.net/jm/v1";
-const BASE_ROOT = "https://dlj.dakshineshwari.net";
+const BASE = (document.querySelector('meta[name="jm-api-base"]')?.content || "https://dlj.dakshineshwari.net/jm/v1").replace(/\/$/, "");
+const BASE_ROOT = new URL(BASE, location.href).origin;
 let API_KEY = "";
 let spaceId = null;
 let decisions = []; // {ref, receipt, category, action, tier, verified, correct}
@@ -2195,6 +2226,43 @@ document.addEventListener("jm-demo-key",()=>{
   resetCase();clearRoute();
 });
 calendar();resetCase();clearRoute();
+})();
+</script>
+<script>
+(() => {
+  const views = ["scenarios", "comparison"];
+  let loading;
+  function activate(view) {
+    if (!views.includes(view)) return;
+    if (!loading) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "du56.css";
+      document.head.append(css);
+      loading = import("./du56.js").catch(error => {
+        loading = null;
+        document.getElementById("panel-" + view).textContent = "Could not load the demo. Select this tab to retry.";
+        throw error;
+      });
+    }
+    loading.then(module => module.navigate(document.querySelector(".tab.active")?.dataset.tab)).catch(console.error);
+  }
+  function followHash() {
+    const view = location.hash.slice(1);
+    if (views.includes(view)) document.querySelector('.tab[data-tab="' + view + '"]').click();
+  }
+  document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+    const view = tab.dataset.tab;
+    if (views.includes(view)) {
+      history.replaceState(null, "", "#" + view);
+      activate(view);
+    } else {
+      if (views.includes(location.hash.slice(1))) history.replaceState(null, "", location.pathname + location.search);
+      if (loading) loading.then(module => module.navigate(view)).catch(console.error);
+    }
+  }));
+  window.addEventListener("hashchange", followHash);
+  followHash();
 })();
 </script>
 </body>

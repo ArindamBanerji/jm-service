@@ -135,6 +135,29 @@ dialog,dialog header button,.skip:focus{background:var(--card);color:var(--ink)}
 .more-grid h3,.more-grid p{margin-bottom:.65rem}
 @media(max-width:760px){.more-grid{grid-template-columns:1fr;gap:0}}
 </style>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const panels = [...document.querySelectorAll("jm-field-demo")].map(view => view.parentElement);
+  function openLinkedTab() {
+    const view = location.hash.slice(1);
+    if (view === "scale-intelligence" || view === "expertise-transfer") {
+      document.querySelector('.tab[data-tab="' + view + '"]')?.click();
+    }
+  }
+  openLinkedTab();
+  window.addEventListener("hashchange", openLinkedTab);
+  const load = () => {
+    if (!panels.some(panel => panel.getClientRects().length)) return;
+    observer.disconnect();
+    const asset = document.createElement("script");
+    asset.src = "field-demos.js";
+    document.head.append(asset);
+  };
+  const observer = new MutationObserver(load);
+  panels.forEach(panel => observer.observe(panel, {attributes:true, attributeFilter:["hidden","class"]}));
+  load();
+});
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -255,6 +278,8 @@ dialog,dialog header button,.skip:focus{background:var(--card);color:var(--ink)}
 <button type="button" role="tab" id="t-close-control" aria-controls="close-control" aria-selected="false" tabindex="-1">Financial controls</button>
 <button type="button" role="tab" id="t-procurement" aria-controls="procurement" aria-selected="false" tabindex="-1">Supplier to treasury</button>
 <button type="button" role="tab" id="t-parts-hold" aria-controls="parts-hold" aria-selected="false" tabindex="-1">Parts quarantine</button>
+<button type="button" role="tab" id="t-scale-intelligence" aria-controls="scale-intelligence" aria-selected="false" tabindex="-1">Scale Intelligence</button>
+<button type="button" role="tab" id="t-expertise-transfer" aria-controls="expertise-transfer" aria-selected="false" tabindex="-1">Expertise Transfer</button>
 </div><noscript><p><a href="brain_scenarios_v3.md">Read all six scenarios</a></p></noscript>
 <section id="insurance" class="panel case-panel" role="tabpanel" aria-labelledby="t-insurance" tabindex="0">
 <div class="panel-copy"><p class="tag">Commercial insurance · Priya Shah, senior property adjuster, Guidewire ClaimCenter</p><h3>Carry Linda’s Roof Judgment Across Offices</h3><p class="case-hook">On her first morning covering Linda’s territory, Priya opens a storm claim the acquired office would send straight to desk review.</p><p>The roof estimate is above the regional band. The field report lists two roof assemblies, but the estimate prices one. Priya opens a comparable file: Linda ordered an inspection, and a supervisor confirmed that a second assembly changed the repair scope.</p><p>An owner maps the two offices’ routing actions and transfers the donor centroids into a fresh recipient space. JM ranks inspection on the first local score. Priya makes the call in shadow mode. The supervisor later links the scope finding to the receipt; that local evidence counts toward the new office’s gate.</p></div>
@@ -268,6 +293,8 @@ dialog,dialog header button,.skip:focus{background:var(--card);color:var(--ink)}
 <section id="parts-hold" class="panel case-panel" role="tabpanel" aria-labelledby="t-parts-hold" tabindex="0" hidden>
 <div class="panel-copy"><p class="tag">Aviation maintenance supply · Noor Malik, receiving quality manager, SAP Extended Warehouse Management</p><h3>Keep Untraced Parts Off the Release Queue</h3><p class="case-hook">A replacement assembly reaches Noor’s receiving desk before the overnight maintenance slot, but its certificate and shipment disagree.</p><p>The part number matches. The serial number on the certificate belongs to a different assembly. Routine receipts have a long history; the serial-conflict category has only six verified cases. The dock screen shows a shadow recommendation and the named quality owner.</p><p>The host keeps the part quarantined. Noor corrects the routing choice to certificate reconciliation. A different quality inspector verifies the disposition after the issuer returns the trace record. The case can inform the next routing score; trained staff retain physical release authority.</p></div>
 <div class="case-evidence"><ol class="case-trace"><li><span>Warehouse hold</span><strong>Serial mismatch on certificate</strong></li><li><span>Conflict category</span><strong>6 verified · gate CLOSED</strong></li><li><span>Authorized review</span><strong>Issuer trace reconciled</strong></li></ol><p class="case-cost">MODELED · $6,000 → $3,000 monthly exception handling. The part remains on hold pending authorized release.</p><p><b>Next shift</b> · At the next shift change, the incoming inspector sees the reviewed route for this mismatch and its limited coverage. Thousands of routine deliveries do not qualify the serial-conflict category.</p><a href="brain_scenarios_v3.md#parts-hold" data-open="case-parts-hold">Inspect the economics and demo →</a></div></section>
+<section role="tabpanel" id="scale-intelligence" aria-labelledby="t-scale-intelligence" hidden><jm-field-demo view="scale-intelligence"></jm-field-demo></section>
+<section role="tabpanel" id="expertise-transfer" aria-labelledby="t-expertise-transfer" hidden><jm-field-demo view="expertise-transfer"></jm-field-demo></section>
 <details id="more-use-cases"><summary>More use cases</summary><div class="more-grid">
 <article><p class="tag">Manufacturing payroll · Maya Ortiz, payroll operations manager, Workday and ServiceNow HR Service Delivery</p><h3>Separate Shift Corrections From Pay Disputes</h3><p>Two employees write “wrong shift pay”; only one has an approved correction to the underlying timecard.</p><p>The host sends structured factors for the two categories. JM may propose the ordinary queue when its gate permits. The disputed category stays in shadow; the host requires a specialist. Payroll QA verifies the resolved cause against each receipt before that outcome can support later routing.</p><p><b>Next shift</b> · The next payroll clerk gets the reviewed distinction. A fluent ticket summary or an expert’s preference cannot supply the missing adjudication.</p><p class="case-cost">MODELED · $1,800 → $840 per fortnight in handoffs and additional review.</p><a href="brain_scenarios_v3.md#payroll" data-open="case-payroll">Inspect the economics and demo →</a></article>
 <article><p class="tag">Telecom field service · Darren Cole, national dispatch director, Salesforce Service Cloud and Field Service</p><h3>Stop Repeat Dispatches Across Two Hundred Reps</h3><p>Two hundred reps face 10,000 service decisions today; a technician has just marked yesterday’s visit “no field work required.”</p><p>JM scores dispatch versus remote activation in the relevant category. QA samples both dispatched and remote cases, links seven-day recurrence or verified resolution to the original receipt, and keeps the unfamiliar family in shadow. The same CPU scorer serves each rep.</p><p><b>Next shift</b> · One district’s verified closeouts can guide another rep using the same workflow. Report first-time resolution and follow-up coverage by district, equipment family and shift so gains at the busiest desk cannot hide a local regression.</p><p class="case-cost">MODELED · $9,900 → $6,800 per day across 200 reps at the same decision volume.</p><a href="brain_scenarios_v3.md#dispatch" data-open="case-dispatch">Inspect the economics and demo →</a></article>
