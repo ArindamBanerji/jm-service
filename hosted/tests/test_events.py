@@ -25,6 +25,12 @@ def test_default_mapping_normalizes_event(client: TestClient) -> None:
     assert body["entity_hints_found"] == 1
 
 
+def test_invalid_supplied_event_timestamp_is_rejected(client: TestClient) -> None:
+    response = client.post("/v1/events", headers=_headers(), json={"created_at": "invalid"})
+    assert response.status_code == 422
+    assert "Invalid event timestamp" in response.json()["detail"]
+
+
 def test_custom_mapping_extracts_nested_fields(client: TestClient) -> None:
     mapping = {
         "event_type_field": "$.kind", "entity_hint_fields": ["$.customer.email"],

@@ -42,6 +42,6 @@ ENV LS_CONFIG_PATH=/data/ls_config.json
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=3s \
-  CMD python -c "import os, urllib.request; urllib.request.urlopen('http://localhost:' + os.getenv('PORT', '8000') + '/v1/health')" || exit 1
+  CMD python -c "import os, urllib.request; path = '/jm/health' if os.getenv('JM_HOSTED_ENABLED') == 'true' else '/v1/health'; urllib.request.urlopen('http://' + os.getenv('JM_HEALTH_HOST', 'localhost') + ':' + os.getenv('PORT', '8000') + path, timeout=2)" || exit 1
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

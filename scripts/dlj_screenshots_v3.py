@@ -15,7 +15,7 @@ Changes from v2:
 import asyncio
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -23,7 +23,7 @@ from playwright.async_api import async_playwright
 BASE = os.environ.get("DLJ_BASE_URL", "https://dlj.dakshineshwari.net")
 API_KEY = os.environ.get("DLJ_API_KEY", "")
 OUT = Path("dlj_screenshots")
-STAMP = datetime.now().strftime("%Y%m%d_%H%M")
+STAMP = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
 
 
 async def shot(page, name, wait_ms=2000):

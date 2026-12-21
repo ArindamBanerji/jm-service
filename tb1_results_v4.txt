@@ -1,0 +1,3085 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\hosted
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 120.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 80 items
+
+hosted\tests\test_rl_deep.py::test_A01_fresh_score_is_shadow PASSED      [  1%]
+hosted\tests\test_rl_deep.py::test_A02_first_verify_confirms_but_gate_holds_learning PASSED [  2%]
+hosted\tests\test_rl_deep.py::test_A03_duplicate_verify_is_conflict PASSED [  3%]
+hosted\tests\test_rl_deep.py::test_A04_fresh_gate_is_closed PASSED       [  5%]
+hosted\tests\test_rl_deep.py::test_A05_verified_count_increments PASSED  [  6%]
+hosted\tests\test_rl_deep.py::test_A06_alpha_decreases_with_unverified_decisions PASSED [  7%]
+hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open FAILED [  8%]
+hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning PASSED [ 10%]
+hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning PASSED [ 11%]
+hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens PASSED [ 12%]
+hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive PASSED [ 13%]
+hosted\tests\test_rl_deep.py::test_A12_wrong_action_records_override PASSED [ 15%]
+hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open PASSED [ 16%]
+hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently FAILED [ 17%]
+hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed FAILED [ 18%]
+hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning FAILED [ 20%]
+hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning FAILED [ 21%]
+hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry ERROR [ 22%]
+hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action ERROR [ 23%]
+hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone ERROR [ 25%]
+hosted\tests\test_rl_deep.py::test_B06_uniform_factors_have_finite_distances FAILED [ 26%]
+hosted\tests\test_rl_deep.py::test_B07_skewed_factors_have_valid_geometry FAILED [ 27%]
+hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables ERROR [ 28%]
+hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm ERROR [ 30%]
+hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently FAILED [ 31%]
+hosted\tests\test_rl_deep.py::test_B11_three_actions_return_three_centroids FAILED [ 32%]
+hosted\tests\test_rl_deep.py::test_B12_scoring_is_deterministic_without_learning FAILED [ 33%]
+hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances FAILED [ 35%]
+hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid FAILED [ 36%]
+hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid FAILED [ 37%]
+hosted\tests\test_rl_deep.py::test_C01_theta_is_consistent_with_gate_status FAILED [ 38%]
+hosted\tests\test_rl_deep.py::test_C02_zero_verified_is_closed PASSED    [ 40%]
+hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold FAILED [ 41%]
+hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent FAILED [ 42%]
+hosted\tests\test_rl_deep.py::test_C05_thirty_verified_opens FAILED      [ 43%]
+hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open FAILED [ 45%]
+hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio FAILED        [ 46%]
+hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v FAILED        [ 47%]
+hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta FAILED [ 48%]
+hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated FAILED    [ 50%]
+hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded FAILED           [ 51%]
+hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis FAILED    [ 52%]
+hosted\tests\test_rl_deep.py::test_C13_gate_returns_all_categories PASSED [ 53%]
+hosted\tests\test_rl_deep.py::test_C14_reported_count_matches_verifications FAILED [ 55%]
+hosted\tests\test_rl_deep.py::test_C15_attested_count_is_zero_for_reported_policy FAILED [ 56%]
+hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected ERROR [ 57%]
+hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected ERROR [ 58%]
+hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds ERROR [ 60%]
+hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability ERROR [ 61%]
+hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events ERROR [ 62%]
+hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records ERROR [ 63%]
+hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent ERROR [ 65%]
+hosted\tests\test_rl_deep.py::test_D08_closed_gate_blocks_feedback FAILED [ 66%]
+hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback ERROR  [ 67%]
+hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional ERROR   [ 68%]
+hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes ERROR [ 70%]
+hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped ERROR [ 71%]
+hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions ERROR [ 72%]
+hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded ERROR [ 73%]
+hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave ERROR [ 75%]
+hosted\tests\test_rl_deep.py::test_E01_nan_factor_is_rejected PASSED     [ 76%]
+hosted\tests\test_rl_deep.py::test_E02_infinite_factor_is_rejected PASSED [ 77%]
+hosted\tests\test_rl_deep.py::test_E03_observation_before_score_is_rejected FAILED [ 78%]
+hosted\tests\test_rl_deep.py::test_E04_observation_25_hours_ahead_is_rejected FAILED [ 80%]
+hosted\tests\test_rl_deep.py::test_E05_observation_23_hours_ahead_is_allowed FAILED [ 81%]
+hosted\tests\test_rl_deep.py::test_E06_empty_factors_are_rejected PASSED [ 82%]
+hosted\tests\test_rl_deep.py::test_E07_unknown_factor_is_rejected PASSED [ 83%]
+hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected ERROR [ 85%]
+hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts FAILED [ 86%]
+hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies FAILED [ 87%]
+hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence FAILED [ 88%]
+hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session ERROR [ 90%]
+hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh FAILED [ 91%]
+hosted\tests\test_rl_deep.py::test_F04_gate_is_consistent_with_verify_count FAILED [ 92%]
+hosted\tests\test_rl_deep.py::test_F05_revision_is_positive_after_successful_learning ERROR [ 93%]
+hosted\tests\test_rl_deep.py::test_F06_same_state_scores_deterministically FAILED [ 95%]
+hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy FAILED [ 96%]
+hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category FAILED [ 97%]
+hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition FAILED [ 98%]
+hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q ERROR [100%]
+
+=================================== ERRORS ====================================
+______ ERROR at setup of test_B03_confirm_moves_observed_action_geometry ______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B03_confirm_moves_observed_action_geometry>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D84F84D0>
+space_id = '399bcc70-2357-48f1-aab1-2ad65e56dad1', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_B04_override_moves_toward_resolved_action _______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B04_override_moves_toward_resolved_action>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D864A390>
+space_id = '153fdb3f-0e98-4a80-afdc-330076406f62', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____ ERROR at setup of test_B05_repeated_confirm_probability_is_monotone _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B05_repeated_confirm_probability_is_monotone>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D99E5990>
+space_id = '615faafa-952e-46e7-95cf-18b292a7d44a', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____ ERROR at setup of test_B08_score_exposes_factor_geometry_observables _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B08_score_exposes_factor_geometry_observables>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88A7A90>
+space_id = '7b70bfd1-3e90-4bbc-a694-b6b58cbc073b', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_ ERROR at setup of test_B09_nearest_distance_does_not_increase_after_confirm _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B09_nearest_distance_does_not_increase_after_confirm>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88E00D0>
+space_id = 'ef17d003-bd68-4dc6-8ef5-a7b19183146f', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____ ERROR at setup of test_D01_feedback_on_unverified_receipt_is_rejected ____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D01_feedback_on_unverified_receipt_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A4BED0>
+space_id = 'fe6f746b-6e7e-45fe-b708-389f546c6c3d', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ ERROR at setup of test_D02_same_action_feedback_is_rejected _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D02_same_action_feedback_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9AF8850>
+space_id = 'acddb47b-8d1b-45fd-87c8-f86eb68f0c8e', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________ ERROR at setup of test_D03_different_action_feedback_succeeds ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D03_different_action_feedback_succeeds>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D846E2D0>
+space_id = 'dd90a5cf-3849-43a6-873b-ea9bd83aa610', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____ ERROR at setup of test_D04_five_corrections_shift_target_probability _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D04_five_corrections_shift_target_probability>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8635DD0>
+space_id = '5335ab82-40f9-4b42-9ab7-933605b5ca29', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+___________ ERROR at setup of test_D05_feedback_stats_counts_events ___________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D05_feedback_stats_counts_events>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9BA0F50>
+space_id = '5616c163-028d-4c7c-8dcc-38489b18fa18', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ ERROR at setup of test_D06_feedback_history_returns_records _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D06_feedback_history_returns_records>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8666B90>
+space_id = 'fe2ca4cd-3007-4866-ae7f-e03da0f7df68', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ ERROR at setup of test_D07_duplicate_feedback_is_idempotent _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D07_duplicate_feedback_is_idempotent>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D89A62D0>
+space_id = '450fa3b3-eff8-4bde-816f-0efb2cd74bd7', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____________ ERROR at setup of test_D09_open_gate_accepts_feedback ____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D09_open_gate_accepts_feedback>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A9F6D0>
+space_id = 'c2d18e12-80d6-4543-8be5-1603022fdf1e', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____________ ERROR at setup of test_D10_feedback_is_bidirectional _____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D10_feedback_is_bidirectional>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A50210>
+space_id = '455100d3-1a25-4ae0-91e4-a8e47b89ebb5', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_ ERROR at setup of test_D11_one_vs_five_corrections_have_different_magnitudes _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D11_one_vs_five_corrections_have_different_magnitudes>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A56390>
+space_id = '1fc51b64-3fc0-47e4-b2ca-a00a70364705', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+___________ ERROR at setup of test_D12_feedback_is_category_scoped ____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D12_feedback_is_category_scoped>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B2DB10>
+space_id = 'c95c4bfc-8c2e-4f19-a5f0-8f2d70370801', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_D13_feedback_persists_across_http_sessions ______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D13_feedback_persists_across_http_sessions>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A01410>
+space_id = '862ca2b9-5232-41f0-881f-c7c5a0a095b5', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________ ERROR at setup of test_D14_twenty_corrections_remain_bounded _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D14_twenty_corrections_remain_bounded>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DABB6DD0>
+space_id = '48aaaa89-c30e-4455-98ad-c6897c875615', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________ ERROR at setup of test_D15_feedback_and_verify_interleave __________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D15_feedback_and_verify_interleave>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B2D610>
+space_id = '5c4ea8b6-f2d3-460e-baba-acabb65cbbf5', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______ ERROR at setup of test_E08_invalid_feedback_action_is_rejected ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_E08_invalid_feedback_action_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9AC31D0>
+space_id = 'c6d1acdd-cfd6-48ce-b1e6-f56459b3d3ae', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_F02_learning_survives_second_http_session _______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F02_learning_survives_second_http_session>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B8B150>
+space_id = 'c39f5f84-b607-4050-8203-ac06d0270a32', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__ ERROR at setup of test_F05_revision_is_positive_after_successful_learning __
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F05_revision_is_positive_after_successful_learning>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DBE09AD0>
+space_id = 'a773c794-2cd1-4fb6-97e3-4751d91dac06', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_ ERROR at setup of test_F10_confirm_and_override_populations_have_different_q _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F10_confirm_and_override_populations_have_different_q>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:202: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DBE2BED0>
+space_id = '690a4a5b-5974-40c9-83db-06d4b398f50f', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+================================== FAILURES ===================================
+__________________ test_A07_gate_transitions_closed_to_open ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D862EC10>
+fresh_space = '01746cea-2e74-4c1a-b5c3-55d53dd65642'
+
+    @pytest.mark.slow
+    def test_A07_gate_transitions_closed_to_open(jm_client: httpx.Client, fresh_space: str) -> None:
+>       statuses = [result["gate"]["status"] for result in _verify_many(jm_client, fresh_space, 30)]
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:88: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D862EC10>
+space_id = '01746cea-2e74-4c1a-b5c3-55d53dd65642'
+receipt_id = '84527440-4969-469f-a75f-3860ff06b231', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        time.sleep(1)
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": _next_evi(),
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"status":"error","code":502,"message":"Application failed to respond","request_id":"3f8z4I3iRyOzMu7iiEUa_w"}
+E       assert 502 == 200
+E        +  where 502 = <Response [502 Bad Gateway]>.status_code
+
+hosted\tests\conftest.py:115: AssertionError
+___________________ test_A14_categories_learn_independently ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D88984D0>
+fresh_space = '6d451045-6d2a-4a15-94cf-33f05fb8c131'
+
+    @pytest.mark.slow
+    def test_A14_categories_learn_independently(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in ("routine", "monitor"):
+>           _verify_many(jm_client, fresh_space, 30, category)
+
+hosted\tests\test_rl_deep.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88984D0>
+space_id = '6d451045-6d2a-4a15-94cf-33f05fb8c131', factors = None
+category = 'monitor'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_A15_unverified_category_stays_closed __________________
+
+jm_client = <httpx.Client object at 0x000001A5D88DF750>
+fresh_space = 'b132b432-e081-4a1b-99ef-7c905d4b8ea6'
+
+    @pytest.mark.slow
+    def test_A15_unverified_category_stays_closed(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30, "routine")
+
+hosted\tests\test_rl_deep.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88DF750>
+space_id = 'b132b432-e081-4a1b-99ef-7c905d4b8ea6', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_B01_distances_change_after_learning ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D8480290>
+fresh_space = 'f0b2cb58-612d-4f68-bb59-de22bd0193dd'
+
+    @pytest.mark.slow
+    def test_B01_distances_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+>       before = score_one(jm_client, fresh_space, _factors(0.2))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8480290>
+space_id = 'f0b2cb58-612d-4f68-bb59-de22bd0193dd'
+factors = {'cost': 0.2, 'duration': 0.2, 'history': 0.2, 'risk': 0.2, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____________ test_B02_ranked_probabilities_change_after_learning _____________
+
+jm_client = <httpx.Client object at 0x000001A5D8892DD0>
+fresh_space = '67855c2d-74f4-4f40-ad8f-4082d5bc425f'
+
+    @pytest.mark.slow
+    def test_B02_ranked_probabilities_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+>       before = score_one(jm_client, fresh_space, _factors(0.3))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:216: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8892DD0>
+space_id = '67855c2d-74f4-4f40-ad8f-4082d5bc425f'
+factors = {'cost': 0.3, 'duration': 0.3, 'history': 0.3, 'risk': 0.3, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______________ test_B06_uniform_factors_have_finite_distances ________________
+
+jm_client = <httpx.Client object at 0x000001A5D99F5910>
+fresh_space = '0bdeac67-c2fc-40b4-8628-802d6a66fe90'
+
+    def test_B06_uniform_factors_have_finite_distances(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space, _factors(0.5))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:254: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D99F5910>
+space_id = '0bdeac67-c2fc-40b4-8628-802d6a66fe90'
+factors = {'cost': 0.5, 'duration': 0.5, 'history': 0.5, 'risk': 0.5, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________________ test_B07_skewed_factors_have_valid_geometry _________________
+
+jm_client = <httpx.Client object at 0x000001A5D88A75D0>
+fresh_space = 'fa542d3c-315c-48ca-9aa2-ba21dc5ade55'
+
+    def test_B07_skewed_factors_have_valid_geometry(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space, {**_factors(0.1), "risk": 0.9, "urgency": 0.8})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:259: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88A75D0>
+space_id = 'fa542d3c-315c-48ca-9aa2-ba21dc5ade55'
+factors = {'cost': 0.1, 'duration': 0.1, 'history': 0.1, 'risk': 0.9, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______________ test_B10_categories_track_geometry_independently _______________
+
+jm_client = <httpx.Client object at 0x000001A5D8901E50>
+fresh_space = '1095f8b6-07ef-49ab-81bc-63089e85eafc'
+
+    @pytest.mark.slow
+    def test_B10_categories_track_geometry_independently(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in ("routine", "monitor", "escalate"):
+>           _verify_many(jm_client, fresh_space, 30, category)
+
+hosted\tests\test_rl_deep.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8901E50>
+space_id = '1095f8b6-07ef-49ab-81bc-63089e85eafc', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_B11_three_actions_return_three_centroids ________________
+
+jm_client = <httpx.Client object at 0x000001A5D8901ED0>
+fresh_space = '21f0862d-bbf9-4d5c-8919-9e17897543b1'
+
+    def test_B11_three_actions_return_three_centroids(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8901ED0>
+space_id = '21f0862d-bbf9-4d5c-8919-9e17897543b1', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____________ test_B12_scoring_is_deterministic_without_learning ______________
+
+jm_client = <httpx.Client object at 0x000001A5D9A4F9D0>
+fresh_space = '7fd17a67-5bf2-4cc5-b8b0-73a17bb8973c'
+
+    def test_B12_scoring_is_deterministic_without_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = [score_one(jm_client, fresh_space, _factors(0.37)) for _ in range(10)]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:290: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:290: in <listcomp>
+    results = [score_one(jm_client, fresh_space, _factors(0.37)) for _ in range(10)]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A4F9D0>
+space_id = '7fd17a67-5bf2-4cc5-b8b0-73a17bb8973c'
+factors = {'cost': 0.37, 'duration': 0.37, 'history': 0.37, 'risk': 0.37, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______________ test_B13_similar_inputs_have_similar_distances ________________
+
+jm_client = <httpx.Client object at 0x000001A5D89066D0>
+fresh_space = 'c5ab2e12-6b62-47a2-8405-f22ca264a216'
+
+    def test_B13_similar_inputs_have_similar_distances(jm_client: httpx.Client, fresh_space: str) -> None:
+>       first = score_one(jm_client, fresh_space, _factors(0.50))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:296: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D89066D0>
+space_id = 'c5ab2e12-6b62-47a2-8405-f22ca264a216'
+factors = {'cost': 0.5, 'duration': 0.5, 'history': 0.5, 'risk': 0.5, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_B14_zero_boundary_factors_are_valid ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D9AB6E50>
+fresh_space = 'e32119f2-6ed0-489b-874a-48ddca44ef87'
+
+    def test_B14_zero_boundary_factors_are_valid(jm_client: httpx.Client, fresh_space: str) -> None:
+        response = jm_client.post(
+            f"/v1/spaces/{fresh_space}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": "rl-deep-zero-boundary"},
+                "category": "routine",
+                "factors": _factors(0.0),
+            },
+        )
+>       assert response.status_code in {201, 422}
+E       assert 429 in {201, 422}
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\test_rl_deep.py:311: AssertionError
+___________________ test_B15_one_boundary_factors_are_valid ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D9AB7750>
+fresh_space = '7eb64030-1d07-4a71-9937-9d9a43ff9bcf'
+
+    def test_B15_one_boundary_factors_are_valid(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space, _factors(1.0))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:317: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9AB7750>
+space_id = '7eb64030-1d07-4a71-9937-9d9a43ff9bcf'
+factors = {'cost': 1.0, 'duration': 1.0, 'history': 1.0, 'risk': 1.0, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_C01_theta_is_consistent_with_gate_status ________________
+
+jm_client = <httpx.Client object at 0x000001A5D9ACAE10>
+fresh_space = '1952f9de-f6e7-4a28-b5c4-bb3da32f07e3'
+
+    def test_C01_theta_is_consistent_with_gate_status(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 1)
+
+hosted\tests\test_rl_deep.py:324: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9ACAE10>
+space_id = '1952f9de-f6e7-4a28-b5c4-bb3da32f07e3', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_C03_one_verified_has_high_threshold ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B11D50>
+fresh_space = 'ccde7e1e-0bff-4a3f-826e-08b5293c0b5d'
+
+    def test_C03_one_verified_has_high_threshold(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 1)
+
+hosted\tests\test_rl_deep.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B11D50>
+space_id = 'ccde7e1e-0bff-4a3f-826e-08b5293c0b5d', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________________ test_C04_ten_verified_values_are_consistent _________________
+
+jm_client = <httpx.Client object at 0x000001A5D9A20210>
+fresh_space = 'ba96f760-a9ff-41bc-8c50-8e04eceaa8a8'
+
+    def test_C04_ten_verified_values_are_consistent(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = _verify_many(jm_client, fresh_space, 10)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:345: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A20210>
+space_id = 'ba96f760-a9ff-41bc-8c50-8e04eceaa8a8', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______________________ test_C05_thirty_verified_opens ________________________
+
+jm_client = <httpx.Client object at 0x000001A5D9AC87D0>
+fresh_space = 'b4edca82-55b2-40c5-831a-fb804208f403'
+
+    @pytest.mark.slow
+    def test_C05_thirty_verified_opens(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:355: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9AC87D0>
+space_id = 'b4edca82-55b2-40c5-831a-fb804208f403', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_C06_one_hundred_verified_stays_open ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B3DC90>
+fresh_space = '595a5a65-c40e-46b0-81a7-4b577a0d479f'
+
+    @pytest.mark.slow
+    def test_C06_one_hundred_verified_stays_open(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 100)
+
+hosted\tests\test_rl_deep.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B3DC90>
+space_id = '595a5a65-c40e-46b0-81a7-4b577a0d479f', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________________ test_C07_q_is_accuracy_ratio _________________________
+
+jm_client = <httpx.Client object at 0x000001A5D8668B50>
+fresh_space = 'be19416e-bbb9-4f3b-9a70-d9fc2ebaa317'
+
+    def test_C07_q_is_accuracy_ratio(jm_client: httpx.Client, fresh_space: str) -> None:
+        correct = 0
+        for index in range(10):
+>           scored = score_one(jm_client, fresh_space)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:369: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8668B50>
+space_id = 'be19416e-bbb9-4f3b-9a70-d9fc2ebaa317', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________________ test_C08_signal_is_alpha_q_v _________________________
+
+jm_client = <httpx.Client object at 0x000001A5D9AB7F10>
+fresh_space = '7affe176-8c59-416a-9e68-245db097b44d'
+
+    def test_C08_signal_is_alpha_q_v(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = _verify_many(jm_client, fresh_space, 5)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:378: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9AB7F10>
+space_id = '7affe176-8c59-416a-9e68-245db097b44d', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_C09_status_matches_signal_and_theta ___________________
+
+jm_client = <httpx.Client object at 0x000001A5D88DC6D0>
+fresh_space = 'a9c0c875-2a8b-4254-bdc2-542ca8d032fb'
+
+    def test_C09_status_matches_signal_and_theta(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:386: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88DC6D0>
+space_id = 'a9c0c875-2a8b-4254-bdc2-542ca8d032fb', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______________________ test_C10_categories_are_isolated _______________________
+
+jm_client = <httpx.Client object at 0x000001A5D88DA650>
+fresh_space = '2fad4b04-635a-433f-b957-bd3d43c0d09b'
+
+    @pytest.mark.slow
+    def test_C10_categories_are_isolated(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30, "escalate")
+
+hosted\tests\test_rl_deep.py:393: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D88DA650>
+space_id = '2fad4b04-635a-433f-b957-bd3d43c0d09b', factors = None
+category = 'escalate'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________________ test_C11_alpha_is_bounded __________________________
+
+jm_client = <httpx.Client object at 0x000001A5D8923F10>
+fresh_space = 'b69f8cb5-5ae9-4e3c-b2db-9ed65043e8f8'
+
+    def test_C11_alpha_is_bounded(jm_client: httpx.Client, fresh_space: str) -> None:
+        for count in (10, 20, 50):
+>           _verify_many(jm_client, fresh_space, count - (0 if count == 10 else (10 if count == 20 else 20)))
+
+hosted\tests\test_rl_deep.py:400: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D8923F10>
+space_id = 'b69f8cb5-5ae9-4e3c-b2db-9ed65043e8f8', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______________________ test_C12_reported_evidence_basis _______________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B11E90>
+fresh_space = '611982f6-cb30-46c8-b254-313856462889'
+
+    def test_C12_reported_evidence_basis(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 1)
+
+hosted\tests\test_rl_deep.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B11E90>
+space_id = '611982f6-cb30-46c8-b254-313856462889', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_C14_reported_count_matches_verifications ________________
+
+jm_client = <httpx.Client object at 0x000001A5D892E350>
+fresh_space = '2e196936-030f-49dc-a1d9-6964081979bd'
+
+    def test_C14_reported_count_matches_verifications(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 4)
+
+hosted\tests\test_rl_deep.py:416: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D892E350>
+space_id = '2e196936-030f-49dc-a1d9-6964081979bd', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____________ test_C15_attested_count_is_zero_for_reported_policy _____________
+
+jm_client = <httpx.Client object at 0x000001A5D89A5E10>
+fresh_space = '974685ab-9beb-4431-8198-975dde04ac45'
+
+    def test_C15_attested_count_is_zero_for_reported_policy(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 4)
+
+hosted\tests\test_rl_deep.py:422: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D89A5E10>
+space_id = '974685ab-9beb-4431-8198-975dde04ac45', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____________________ test_D08_closed_gate_blocks_feedback _____________________
+
+jm_client = <httpx.Client object at 0x000001A5D9A36310>
+fresh_space = '2e924a97-a36a-4977-a535-4285cb183646'
+
+    def test_D08_closed_gate_blocks_feedback(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 2)
+
+hosted\tests\test_rl_deep.py:483: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A36310>
+space_id = '2e924a97-a36a-4977-a535-4285cb183646', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_E03_observation_before_score_is_rejected ________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B88150>
+fresh_space = 'c81eefb6-a5a0-4a98-a664-bd8b697d6ea7'
+
+    def test_E03_observation_before_score_is_rejected(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:587: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B88150>
+space_id = 'c81eefb6-a5a0-4a98-a664-bd8b697d6ea7', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______________ test_E04_observation_25_hours_ahead_is_rejected _______________
+
+jm_client = <httpx.Client object at 0x000001A5D9A16210>
+fresh_space = '55020d35-71e3-4382-a790-0b7bff39a542'
+
+    def test_E04_observation_25_hours_ahead_is_rejected(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:593: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9A16210>
+space_id = '55020d35-71e3-4382-a790-0b7bff39a542', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_______________ test_E05_observation_23_hours_ahead_is_allowed ________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B046D0>
+fresh_space = '69cd6516-1c15-4ee5-99b7-47977ba66bdb'
+
+    def test_E05_observation_23_hours_ahead_is_allowed(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:599: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B046D0>
+space_id = '69cd6516-1c15-4ee5-99b7-47977ba66bdb', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ test_E09_concurrent_score_verify_has_no_duplicate_receipts __________
+
+jm_client = <httpx.Client object at 0x000001A5D9B63990>
+fresh_space = 'ba6353f9-7491-4221-80ae-2fb22f77678b'
+
+    @pytest.mark.slow
+    def test_E09_concurrent_score_verify_has_no_duplicate_receipts(jm_client: httpx.Client, fresh_space: str) -> None:
+        def pair(_: int) -> str:
+            scored = score_one(jm_client, fresh_space)
+            verified = verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+            return str(verified["receipt_id"])
+        with ThreadPoolExecutor(max_workers=10) as pool:
+>           receipts = list(pool.map(pair, range(10)))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:627: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+C:\Program Files\Python311\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hosted\tests\test_rl_deep.py:623: in pair
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B63990>
+space_id = 'ba6353f9-7491-4221-80ae-2fb22f77678b', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____________________ test_E10_fifty_scores_then_verifies _____________________
+
+jm_client = <httpx.Client object at 0x000001A5DBDE6710>
+fresh_space = '6a4394d5-1514-4e05-938f-774be51c8b92'
+
+    @pytest.mark.slow
+    def test_E10_fifty_scores_then_verifies(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = [score_one(jm_client, fresh_space) for _ in range(50)]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:633: in <listcomp>
+    scored = [score_one(jm_client, fresh_space) for _ in range(50)]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DBDE6710>
+space_id = '6a4394d5-1514-4e05-938f-774be51c8b92', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________________ test_F01_gate_matches_score_verify_sequence _________________
+
+jm_client = <httpx.Client object at 0x000001A5DAC65AD0>
+fresh_space = 'f3f33f52-a69a-4494-a234-f208aa6cac72'
+
+    def test_F01_gate_matches_score_verify_sequence(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 3)
+
+hosted\tests\test_rl_deep.py:641: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DAC65AD0>
+space_id = 'f3f33f52-a69a-4494-a234-f208aa6cac72', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______________ test_F03_deleted_and_recreated_space_starts_fresh ______________
+
+jm_client = <httpx.Client object at 0x000001A5DABF38D0>
+fresh_space = '3694a233-d88d-4cfa-80d6-965f0643e4fb'
+
+    def test_F03_deleted_and_recreated_space_starts_fresh(jm_client: httpx.Client, fresh_space: str) -> None:
+        old = fresh_space
+>       _verify_many(jm_client, old, 3)
+
+hosted\tests\test_rl_deep.py:654: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DABF38D0>
+space_id = '3694a233-d88d-4cfa-80d6-965f0643e4fb', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_F04_gate_is_consistent_with_verify_count ________________
+
+jm_client = <httpx.Client object at 0x000001A5D9B69810>
+fresh_space = 'b89e15bf-1be1-4513-aaaf-3db15259969e'
+
+    def test_F04_gate_is_consistent_with_verify_count(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 6)
+
+hosted\tests\test_rl_deep.py:664: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9B69810>
+space_id = 'b89e15bf-1be1-4513-aaaf-3db15259969e', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________________ test_F06_same_state_scores_deterministically _________________
+
+jm_client = <httpx.Client object at 0x000001A5D99F0210>
+fresh_space = '56bd744e-0761-482d-ba4c-fb09985ac4c4'
+
+    def test_F06_same_state_scores_deterministically(jm_client: httpx.Client, fresh_space: str) -> None:
+>       first = score_one(jm_client, fresh_space, _factors(0.44))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:677: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D99F0210>
+space_id = '56bd744e-0761-482d-ba4c-fb09985ac4c4'
+factors = {'cost': 0.44, 'duration': 0.44, 'history': 0.44, 'risk': 0.44, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ test_F07_one_hundred_mixed_outcomes_report_actual_accuracy __________
+
+jm_client = <httpx.Client object at 0x000001A5DABE6350>
+fresh_space = '8005e3ee-3440-4f1f-bf6a-00ebc83695bd'
+
+    @pytest.mark.slow
+    def test_F07_one_hundred_mixed_outcomes_report_actual_accuracy(jm_client: httpx.Client, fresh_space: str) -> None:
+        for index in range(100):
+>           scored = score_one(jm_client, fresh_space)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:685: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DABE6350>
+space_id = '8005e3ee-3440-4f1f-bf6a-00ebc83695bd', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____________ test_F08_three_by_three_matrix_verifies_each_category ____________
+
+jm_client = <httpx.Client object at 0x000001A5DBE34ED0>
+fresh_space = 'bc1955cf-76cf-410f-a000-23440c01dd94'
+
+    @pytest.mark.slow
+    def test_F08_three_by_three_matrix_verifies_each_category(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in DEEP_SPACE_CONFIG["categories"]:
+            for action in DEEP_SPACE_CONFIG["actions"]:
+>               scored = score_one(jm_client, fresh_space, category=category)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:695: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5DBE34ED0>
+space_id = 'bc1955cf-76cf-410f-a000-23440c01dd94', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_____________ test_F09_twenty_verifications_cross_the_transition ______________
+
+jm_client = <httpx.Client object at 0x000001A5D9BC7590>
+fresh_space = '489918f1-5c63-40a8-99d3-d768f726e1eb'
+
+    @pytest.mark.slow
+    def test_F09_twenty_verifications_cross_the_transition(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:702: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:87: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001A5D9BC7590>
+space_id = '489918f1-5c63-40a8-99d3-d768f726e1eb', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        reference_id = f"rl-deep-{next(_reference_ids):06d}"
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": reference_id},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"error":"decision_limit_reached","plan":"free","limit":10000,"upgrade_url":"/jm/v1/tenants/b8fbab59-f359-42bd-9010-2fc9423434ee/upgrade"}
+E       assert 429 == 201
+E        +  where 429 = <Response [429 Too Many Requests]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 160 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open
+FAILED hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently
+FAILED hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed
+FAILED hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B06_uniform_factors_have_finite_distances
+FAILED hosted\tests\test_rl_deep.py::test_B07_skewed_factors_have_valid_geometry
+FAILED hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently
+FAILED hosted\tests\test_rl_deep.py::test_B11_three_actions_return_three_centroids
+FAILED hosted\tests\test_rl_deep.py::test_B12_scoring_is_deterministic_without_learning
+FAILED hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances
+FAILED hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid
+FAILED hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid
+FAILED hosted\tests\test_rl_deep.py::test_C01_theta_is_consistent_with_gate_status
+FAILED hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold
+FAILED hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent
+FAILED hosted\tests\test_rl_deep.py::test_C05_thirty_verified_opens - Asserti...
+FAILED hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open
+FAILED hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio - Assertion...
+FAILED hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v - Assertion...
+FAILED hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta
+FAILED hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded - AssertionErr...
+FAILED hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_C14_reported_count_matches_verifications
+FAILED hosted\tests\test_rl_deep.py::test_C15_attested_count_is_zero_for_reported_policy
+FAILED hosted\tests\test_rl_deep.py::test_D08_closed_gate_blocks_feedback - A...
+FAILED hosted\tests\test_rl_deep.py::test_E03_observation_before_score_is_rejected
+FAILED hosted\tests\test_rl_deep.py::test_E04_observation_25_hours_ahead_is_rejected
+FAILED hosted\tests\test_rl_deep.py::test_E05_observation_23_hours_ahead_is_allowed
+FAILED hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts
+FAILED hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies - As...
+FAILED hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence
+FAILED hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh
+FAILED hosted\tests\test_rl_deep.py::test_F04_gate_is_consistent_with_verify_count
+FAILED hosted\tests\test_rl_deep.py::test_F06_same_state_scores_deterministically
+FAILED hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy
+FAILED hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category
+FAILED hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition
+ERROR hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry
+ERROR hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action
+ERROR hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone
+ERROR hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables
+ERROR hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm
+ERROR hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds
+ERROR hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability
+ERROR hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events - A...
+ERROR hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records
+ERROR hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent
+ERROR hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback - Ass...
+ERROR hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional - Asse...
+ERROR hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes
+ERROR hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped - As...
+ERROR hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions
+ERROR hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded
+ERROR hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave
+ERROR hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session
+ERROR hosted\tests\test_rl_deep.py::test_F05_revision_is_positive_after_successful_learning
+ERROR hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q
+===== 39 failed, 18 passed, 160 warnings, 23 errors in 414.90s (0:06:54) ======

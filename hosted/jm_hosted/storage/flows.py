@@ -1,13 +1,18 @@
 """Database-backed score, verify and gate transactions."""
+# Section map (inclusive source lines)
+#   61-203  diagnostics, gate closure, regime and qualification state
+#   204-315 checkpoint restoration, receipt and entity snapshot helpers
+#   316-581 space lifecycle, gate reads and scoring transactions
+#   582-807 verification, learning and observation persistence
+
 from __future__ import annotations
 
 import asyncio
 import hashlib
 import json
-import logging
-import os
-import sys
-from jm_hosted.score_trace import trace
+
+from jm_hosted.timing import precedes_receipt
+from jm_hosted.score_trace import enabled as debug_enabled, trace
 from time import perf_counter
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -50,21 +55,12 @@ from jm_hosted.scoring.epochs import active_epoch as get_active_epoch
 from jm_hosted.storage.entity_hooks import create_final_hook
 from jm_hosted.regime.integration import record_verification
 
+# Checkpoint ABI used by restore. Persisted rows already use this identifier.
 ENGINE_VERSION = "gae-0.8.0"
 
-_score_log = logging.getLogger("jm_hosted.score")
-
-
-def _score_debug_enabled() -> bool:
-    return os.environ.get("JM_DEBUG", "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _score_debug(enabled: bool, started: float, step: str, **fields: object) -> None:
+def _score_debug(enabled: bool, started: float, step: str) -> None:
     if enabled:
-        elapsed_ms = (perf_counter() - started) * 1000
-        details = " ".join(f"{key}={value!r}" for key, value in sorted(fields.items()))
-        _score_log.info("score step=%s elapsed_ms=%.2f%s", step, elapsed_ms,
-                        f" {details}" if details else "")
+        trace(f"score step={step} elapsed_ms={(perf_counter() - started) * 1000:.2f}")
 
 _regime_events = table(
     "regime_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
@@ -380,11 +376,9 @@ async def gate(store: PostgresStore, tenant: str, space_id: UUID, request: Reque
 
 async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: ScoreIn,
                 request_key: UUID, request: Request) -> Score:
-    print("FLOWS_SCORE_ENTRY", file=sys.stderr, flush=True)
-    debug = _score_debug_enabled()
+    debug = debug_enabled()
     started = perf_counter()
-    _score_debug(debug, started, "entry", tenant=tenant, space_id=str(space_id),
-                 dialect=store.engine.dialect.name)
+    _score_debug(debug, started, "entry")
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     _score_debug(debug, started, "transaction_wait_begin")
@@ -392,23 +386,18 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
     async with store.space_write(tenant) as session:
         trace("FLOWS inside=space_write")
         _score_debug(debug, started, "transaction_open")
-        if debug and store.engine.dialect.name == "postgresql":
-            schema = await session.scalar(text("SELECT current_schema()"))
-            search_path = await session.scalar(text("SHOW search_path"))
-            _score_debug(debug, started, "db_connection", current_schema=schema,
-                         search_path=search_path)
         if settings.jm_v3_agents or settings.jm_v3_propagation or str(space_id) in settings.jm_v3_act_spaces:
             from jm_hosted.entities.relationships import lock_graph
             await lock_graph(session,tenant,writing=False)
             await session.scalar(select(spaces.c.id).where(spaces.c.tenant_id==tenant,spaces.c.id==str(space_id)).with_for_update())
         tenant_row = (await session.execute(select(tenants.c.id, tenants.c.zdr)
             .where(tenants.c.id == tenant))).mappings().first()
-        _score_debug(debug, started, "tenant_query", found=tenant_row is not None)
+        _score_debug(debug, started, "tenant_query")
         if tenant_row is None:
             raise HTTPException(404, "Tenant not found")
         row = (await session.execute(select(*(c for c in spaces.c if c.name != "tensor_cold")).where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None),
                                                         spaces.c.id == str(space_id)))).mappings().first()
-        _score_debug(debug, started, "space_query", found=row is not None)
+        _score_debug(debug, started, "space_query")
         if row is None:
             raise HTTPException(404, "Space not found")
         active = await get_active_epoch(session, str(space_id))
@@ -440,7 +429,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 factors = vector(config, payload.factors)
             except (TypeError, ValueError):
                 raise HTTPException(422, "Invalid factors") from None
-        _score_debug(debug, started, "factors_ready", factor_count=int(factors.size), entity=payload.entity_id is not None)
+        _score_debug(debug, started, "factors_ready")
         zdr = bool(tenant_row["zdr"])
         def request_digest(key_version: int) -> str:
             if zdr:
@@ -453,7 +442,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
-        _score_debug(debug, started, "idempotency_query", replay=old is not None)
+        _score_debug(debug, started, "idempotency_query")
         if old is not None:
             if old["request_hash"] != request_digest(old["mac_key_version"]):
                 raise HTTPException(409, "Conflicting request replay")
@@ -479,13 +468,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             ranked, cold = await asyncio.to_thread(_score_pair, row, config, tenant, _checkpoint_secret(settings, row),
                                                   factors, config.categories.index(payload.category))
             if store.engine.dialect.name == "sqlite":
-                await session.execute(text("BEGIN IMMEDIATE"))
+                await store.reserve_sqlite_writer(session)
             else:
                 await lock_lifecycle(session, tenant)
-            _score_debug(debug, started, "scorer_init_end", action=ranked[0].action)
+            _score_debug(debug, started, "scorer_init_end")
         window, finals, _ = await _gate_window(session, tenant, space_id, payload.category,
                                                active_epoch_number)
-        _score_debug(debug, started, "gate_read", issued=len(window), verified=len(finals))
+        _score_debug(debug, started, "gate_read")
         gate = category_gate(payload.category, window, finals, forced_closed=await _durable_gate_closure(
             session, request, tenant, space_id, payload.category))
         confirmed = sum(value == "CONFIRM" for value in finals.values())
@@ -586,7 +575,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                        sum(v == "CONFIRM" for v in current_finals.values()),
                                        act_enabled, UUID(receipt), None, False)
         await audit_append(session, tenant, "SCORE", object_id=receipt, tenant_locked=True)
-        _score_debug(debug, started, "response", receipt_id=receipt, action=result.action)
+        _score_debug(debug, started, "response")
         return result
 
 
@@ -624,16 +613,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         decision = _decision(row, tenant)
         evidence, evidence_source = resolve_evidence(request, decision, config.oracle_policy, payload,
                                                      space["evidence_policy"])
-        if os.environ.get("JM_VERIFY_DEBUG", "").lower() in ("1", "true"):
-            print(f"[VD] receipt={decision.receipt_id} evidence.observed_at={evidence.observed_at!r} "
-                  f"type={type(evidence.observed_at).__name__} payload.observed_at={payload.observed_at!r} "
-                  f"type={type(payload.observed_at).__name__} decision.scored_at={decision.scored_at!r} "
-                  f"type={type(decision.scored_at).__name__} server_now={now!r} "
-                  f"client_observed={payload.observed_at!r} "
-                  f"eq={evidence.observed_at == payload.observed_at} "
-                  f"scored_le={decision.scored_at <= payload.observed_at} "
-                  f"evidence_source={evidence_source} evidence_state={evidence.state}", file=sys.stderr, flush=True)
-        if evidence.observed_at != payload.observed_at or payload.observed_at < decision.scored_at:
+        if evidence.observed_at != payload.observed_at or precedes_receipt(payload.observed_at, decision.scored_at):
             raise HTTPException(422, "Observation time is invalid")
         if payload.executed_action not in config.actions:
             raise HTTPException(422, "Unknown action")
@@ -655,6 +635,9 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                            "observed_at": evidence.observed_at.isoformat(), "state": evidence.state,
                            "successful_action": evidence.successful_action}
         evidence_dict = {"request": request_fields, "evidence_source": evidence_source, "evidence": evidence_fields}
+        request_fields["observed_at"] = payload._legacy_observed_at.replace("+00:00", "Z")
+        if evidence.legacy_observed_at is not None:
+            evidence_fields["observed_at"] = evidence.legacy_observed_at
         legacy_digest = hashlib.sha256(json.dumps(evidence_dict, sort_keys=True).encode()).hexdigest()
         instant = payload.observed_at.astimezone(timezone.utc).isoformat()
         request_fields["observed_at"] = instant.replace("+00:00", "Z")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -307,7 +308,7 @@ class GoogleCalendarConnector(ConnectorBase):
             return "meeting_rescheduled"
         now = self.clock()
         # 5-min tolerance for clock skew between Google Calendar API and JM server
-        return "meeting_completed" if end + timedelta(minutes=5) < now else "meeting_scheduled"
+        return "meeting_completed" if end < now - timedelta(minutes=5) else "meeting_scheduled"
 
     @staticmethod
     def _event_time(value: Any, field: str) -> datetime:
@@ -315,12 +316,10 @@ class GoogleCalendarConnector(ConnectorBase):
         if not isinstance(candidate, str):
             raise ValueError(f"Google Calendar event has no {field} timestamp")
         try:
-            parsed = datetime.fromisoformat(candidate.replace("Z", "+00:00"))
+            zone = value.get("timeZone") if isinstance(value, Mapping) else None
+            return parse_timestamp(candidate, assume_utc=True, zone_name=zone)
         except ValueError as exc:
             raise ValueError(f"Google Calendar {field} timestamp is invalid") from exc
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
 
     @staticmethod
     def _attendees(value: Any) -> list[dict[str, Any]]:

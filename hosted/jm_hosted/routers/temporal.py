@@ -1,6 +1,8 @@
 """Tenant-scoped temporal queries over entity history and conservation state."""
 from __future__ import annotations
 
+from jm_hosted.contracts import UtcTimestamp
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -25,10 +27,7 @@ def _parse_window(from_dt: datetime, to_dt: datetime) -> tuple[datetime, datetim
 def _cursor_key(cursor: str) -> tuple[datetime, str]:
     try:
         stamp, event_id = cursor.split("|", 1)
-        parsed = datetime.fromisoformat(stamp)
-        if parsed.tzinfo is None:
-            raise ValueError("Cursor requires timezone")
-        return parsed.astimezone(timezone.utc), str(UUID(event_id))
+        return parse_timestamp(stamp), str(UUID(event_id))
     except (ValueError, TypeError, OverflowError) as exc:
         raise HTTPException(422, "Invalid timeline cursor") from exc
 
@@ -57,8 +56,8 @@ def _timeline_item(row: Any, entity: Any | None = None) -> dict[str, Any]:
 
 
 @router.get("/spaces/{space_id}/timeline")
-async def timeline(space_id: UUID, request: Request, from_dt: datetime = Query(alias="from"),
-                   to_dt: datetime = Query(alias="to"), limit: int = Query(default=50, ge=1, le=PAGE_MAX),
+async def timeline(space_id: UUID, request: Request, from_dt: UtcTimestamp = Query(alias="from"),
+                   to_dt: UtcTimestamp = Query(alias="to"), limit: int = Query(default=50, ge=1, le=PAGE_MAX),
                    cursor: str | None = None, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     start, end = _parse_window(from_dt, to_dt)
     if request.app.state.store is None:
@@ -124,8 +123,8 @@ async def entity_validity(entity_id: UUID, request: Request,
 
 
 @router.get("/spaces/{space_id}/diff")
-async def space_diff(space_id: UUID, request: Request, from_dt: datetime = Query(alias="from"),
-                     to_dt: datetime = Query(alias="to"), tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+async def space_diff(space_id: UUID, request: Request, from_dt: UtcTimestamp = Query(alias="from"),
+                     to_dt: UtcTimestamp = Query(alias="to"), tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     start, end = _parse_window(from_dt, to_dt)
     if request.app.state.store is None:
         _memory_space(request, tenant, space_id)

@@ -10,6 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted._typing import Request
 
 from jm_hosted.auth import require_role, tenant_id
@@ -48,6 +49,8 @@ def _prune_idempotency(request: Request, now: datetime) -> dict[tuple[str, str],
 
 
 def _enforce_rate_limit(request: Request, tenant: str, now: datetime) -> None:
+    if getattr(request.state, "rate_limit_exempt", False):
+        return
     windows: dict[str, deque[datetime]] = _state(request, "event_rate_windows", dict)
     queue = windows.setdefault(tenant, deque())
     while queue and now - queue[0] >= timedelta(minutes=1):
@@ -55,7 +58,7 @@ def _enforce_rate_limit(request: Request, tenant: str, now: datetime) -> None:
     plan = str(getattr(request.state, "plan", "free")).lower()
     limit = _RATE_LIMITS.get(plan, _RATE_LIMITS["free"])
     if len(queue) >= limit:
-        raise HTTPException(429, "Event rate limit exceeded", headers={"Retry-After": "60"})
+        raise RateLimited("Event rate limit exceeded")
     queue.append(now)
 
 
@@ -95,6 +98,7 @@ async def receive_event(
         async with request.app.state.store.space_write(tenant, exclusive=True) as session:
             response, request.state.replay = await inbox.receive(
                 session, tenant, payload, idempotency_key, digest, now,
+                None if getattr(request.state, "rate_limit_exempt", False) else
                 _RATE_LIMITS.get(getattr(request.state, "plan", "free"), 60))
         return response
     lock: RLock = _state(request, "event_lock", RLock)

@@ -1,0 +1,106 @@
+{
+  "pass": 20,
+  "fail": 0,
+  "tests": [
+    {
+      "name": "S1-page-loads",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "name": "S2-has-title",
+      "status": "pass",
+      "detail": "title=JM Enterprise Brain \u2014 Live Demo"
+    },
+    {
+      "name": "S3-all-tabs",
+      "status": "pass",
+      "detail": "tabs=['Setup', 'Score & Learn', 'Conservation Gate', 'Judgment Capital', 'Expert Feedback', 'v3.3 Features', 'API Log']"
+    },
+    {
+      "name": "S4-not-connected",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "S5-api-key-input",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "S6-connect-button",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "S7-footer-railway",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "F1-connected",
+      "status": "pass",
+      "detail": "status=Connected"
+    },
+    {
+      "name": "F2-version-shown",
+      "status": "pass",
+      "detail": "version=v3.3.0"
+    },
+    {
+      "name": "F3-space-visible",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "F5-decisions-scored",
+      "status": "pass",
+      "detail": "rows=10"
+    },
+    {
+      "name": "F6-decisions-verified",
+      "status": "pass",
+      "detail": "verified=10"
+    },
+    {
+      "name": "F7-gate-tab-active",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "F8-gate-has-data",
+      "status": "pass",
+      "detail": "length=454"
+    },
+    {
+      "name": "F10-capital-has-data",
+      "status": "pass",
+      "detail": "length=112"
+    },
+    {
+      "name": "F11-graduation-has-data",
+      "status": "pass",
+      "detail": "length=97"
+    },
+    {
+      "name": "F13-discovery-ran",
+      "status": "pass",
+      "detail": "has_live=True"
+    },
+    {
+      "name": "F14-api-log-populated",
+      "status": "pass",
+      "detail": "length=10081"
+    },
+    {
+      "name": "F15-screenshots",
+      "status": "pass",
+      "detail": "2 screenshots saved"
+    },
+    {
+      "name": "F16-mobile-renders",
+      "status": "pass",
+      "detail": ""
+    }
+  ]
+}

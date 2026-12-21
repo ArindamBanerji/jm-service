@@ -6,6 +6,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted._typing import Request
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -171,11 +172,13 @@ def _next_cursor(request: Request, tenant: str, scope: str, last: Any) -> str:
 
 
 def _reserve_memory_write(request: Request, tenant: str) -> None:
+    if getattr(request.state, "rate_limit_exempt", False):
+        return
     windows = request.app.state.entity_write_windows
     key = (tenant, _now().replace(second=0, microsecond=0))
     used = int(windows.get(key, 0))
     if used >= int(getattr(_settings(request), "entity_mutation_limit", 1000)):
-        raise HTTPException(429, "Entity mutation quota exceeded")
+        raise RateLimited("Entity mutation quota exceeded")
     windows[key] = used + 1
 
 

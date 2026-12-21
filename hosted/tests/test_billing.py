@@ -101,7 +101,9 @@ def test_tier_last_score_replay_and_rejected_score_rollback(db_client, monkeypat
     assert replay.status_code == 200 and replay.json()["receipt_id"] == first.json()["receipt_id"]
     blocked = db_client.post(f"/v1/spaces/{sid}/score", headers={**headers, "Idempotency-Key": str(uuid4())}, json=payload)
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json() == {"error": "decision_limit_reached", "plan": plan,
+    retry = int(blocked.headers["Retry-After"])
+    assert 0 < retry <= 31 * 86400
+    assert blocked.json() == {"stage": "quota", "exempt": False, "retry_after": retry, "error": "decision_limit_reached", "plan": plan,
                               "limit": cap, "upgrade_url": f"/v1/tenants/{tid}/upgrade"}
     assert db_client.get("/v1/usage", headers=headers).json()["scored"] == cap
     async def receipts():

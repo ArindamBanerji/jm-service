@@ -1,0 +1,86 @@
+{
+  "pass": 16,
+  "fail": 0,
+  "tests": [
+    {
+      "name": "T01-register",
+      "status": "pass",
+      "detail": "using --api-key"
+    },
+    {
+      "name": "T02-space-created",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "T03-gate-open",
+      "status": "pass",
+      "detail": "status=OPEN, verified=20"
+    },
+    {
+      "name": "T04-baseline-scored",
+      "status": "pass",
+      "detail": "actions=['escalate', 'escalate', 'escalate', 'escalate', 'escalate']"
+    },
+    {
+      "name": "T05-training-done",
+      "status": "pass",
+      "detail": "corrections_accepted=1"
+    },
+    {
+      "name": "T06-post-scored",
+      "status": "pass",
+      "detail": "actions=['monitor', 'monitor', 'monitor', 'monitor', 'monitor']"
+    },
+    {
+      "name": "T07-SHIFT-DETECTED",
+      "status": "pass",
+      "detail": "before=0/5 \u2192 after=5/5 (monitor)"
+    },
+    {
+      "name": "T08-shift-persists",
+      "status": "pass",
+      "detail": "actions=['monitor', 'monitor', 'monitor', 'monitor', 'monitor'], expert_count=5"
+    },
+    {
+      "name": "T09-stats-populated",
+      "status": "pass",
+      "detail": "total=1, applied=1"
+    },
+    {
+      "name": "T10-REVERSE-SHIFT",
+      "status": "pass",
+      "detail": "actions=['escalate', 'escalate', 'escalate', 'escalate', 'escalate'], target=escalate, count=5/5"
+    },
+    {
+      "name": "T11-factor-sensitivity",
+      "status": "pass",
+      "detail": "high=['escalate', 'escalate', 'escalate'], low=['discharge', 'discharge', 'discharge']"
+    },
+    {
+      "name": "T12-closed-gate-blocks",
+      "status": "pass",
+      "detail": "status=409 (expected: blocked by closed gate)"
+    },
+    {
+      "name": "T13-compound-3",
+      "status": "pass",
+      "detail": "after_3=['discharge', 'discharge', 'discharge'], discharge=3/3"
+    },
+    {
+      "name": "T14-compound-8",
+      "status": "pass",
+      "detail": "after_8=['discharge', 'discharge', 'discharge'], discharge=3/3"
+    },
+    {
+      "name": "T15-COMPOUNDING",
+      "status": "pass",
+      "detail": "3_corrections=3/3 \u2192 8_corrections=3/3"
+    },
+    {
+      "name": "T16-idempotent",
+      "status": "pass",
+      "detail": "first=200, second=409"
+    }
+  ]
+}

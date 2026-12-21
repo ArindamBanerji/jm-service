@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import String, column, func, insert, select, table, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.db.models import json_type, timestamp, uuid_type
 from jm_hosted.events import DEFAULT_MAPPING, EventNormalizer
 from jm_hosted.dream.scheduler import DreamScheduler
@@ -53,7 +54,7 @@ def normalize(payload: dict[str, Any], mapping: dict[str, Any]) -> dict[str, Any
 
 
 async def receive(session: AsyncSession, tenant: str, payload: dict[str, Any], key: str | None,
-                  digest: bytes, now: datetime, limit: int) -> tuple[dict[str, Any], bool]:
+                  digest: bytes, now: datetime, limit: int | None) -> tuple[dict[str, Any], bool]:
     row = await config(session, tenant)
     saved = row["config"] if row else {}
     connector = str(row["id"]) if row else await save_config(session, tenant, None, {})
@@ -70,8 +71,8 @@ async def receive(session: AsyncSession, tenant: str, payload: dict[str, Any], k
             return dict(stored["response"]), True
     count = await session.scalar(select(func.count()).select_from(events).where(
         *scope, events.c.admitted_at > now - timedelta(minutes=1)))
-    if (count or 0) >= limit:
-        raise HTTPException(429, "Event rate limit exceeded", headers={"Retry-After": "60"})
+    if limit is not None and (count or 0) >= limit:
+        raise RateLimited("Event rate limit exceeded")
     response = normalize(payload, saved.get("mapping", DEFAULT_MAPPING))
     event_id = response["event_id"]
     body = seal({"digest": digest.hex(), "response": response}, tenant, f"webhook:{event_id}")

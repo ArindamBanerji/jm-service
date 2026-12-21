@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from uuid import uuid4
 import secrets
+from shutil import copyfile
 import string
 
 import pytest
@@ -40,11 +41,25 @@ def isolated_app(url: str, store: PostgresStore) -> FastAPI:
 
 
 
+@pytest.fixture(scope="session")
+def migrated_sqlite_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Build an empty, closed database once per pytest worker."""
+    path = tmp_path_factory.mktemp("sqlite-template") / "head.db"
+    hosted_root = Path(__file__).resolve().parents[1]
+    config = Config(str(hosted_root / "alembic.ini"))
+    config.set_main_option("script_location", str(hosted_root / "migrations"))
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv("DATABASE_URL", "sqlite:///" + path.as_posix())
+        command.upgrade(config, "head")
+    return path
+
+
 @pytest.fixture
-def migrated_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    url = "sqlite:///" + (tmp_path / "jm.db").as_posix()
+def migrated_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, migrated_sqlite_template: Path) -> str:
+    path = tmp_path / "jm.db"
+    copyfile(migrated_sqlite_template, path)
+    url = "sqlite:///" + path.as_posix()
     monkeypatch.setenv("DATABASE_URL", url)
-    command.upgrade(Config("alembic.ini"), "head")
     return url
 
 

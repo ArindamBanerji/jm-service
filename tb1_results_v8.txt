@@ -1,0 +1,101 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\hosted
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 600.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 80 items
+
+hosted\tests\test_rl_deep.py::test_A01_fresh_score_is_shadow PASSED      [  1%]
+hosted\tests\test_rl_deep.py::test_A02_first_verify_confirms_but_gate_holds_learning PASSED [  2%]
+hosted\tests\test_rl_deep.py::test_A03_duplicate_verify_is_conflict PASSED [  3%]
+hosted\tests\test_rl_deep.py::test_A04_fresh_gate_is_closed PASSED       [  5%]
+hosted\tests\test_rl_deep.py::test_A05_verified_count_increments PASSED  [  6%]
+hosted\tests\test_rl_deep.py::test_A06_alpha_decreases_with_unverified_decisions PASSED [  7%]
+hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open PASSED [  8%]
+hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning PASSED [ 10%]
+hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning PASSED [ 11%]
+hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens PASSED [ 12%]
+hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive PASSED [ 13%]
+hosted\tests\test_rl_deep.py::test_A12_wrong_action_records_override PASSED [ 15%]
+hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open PASSED [ 16%]
+hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently PASSED [ 17%]
+hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed PASSED [ 18%]
+hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning PASSED [ 20%]
+hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning PASSED [ 21%]
+hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry PASSED [ 22%]
+hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action PASSED [ 23%]
+hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone PASSED [ 25%]
+hosted\tests\test_rl_deep.py::test_B06_uniform_factors_have_finite_distances PASSED [ 26%]
+hosted\tests\test_rl_deep.py::test_B07_skewed_factors_have_valid_geometry PASSED [ 27%]
+hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables PASSED [ 28%]
+hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm PASSED [ 30%]
+hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently PASSED [ 31%]
+hosted\tests\test_rl_deep.py::test_B11_three_actions_return_three_centroids PASSED [ 32%]
+hosted\tests\test_rl_deep.py::test_B12_scoring_is_deterministic_without_learning PASSED [ 33%]
+hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances PASSED [ 35%]
+hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid PASSED [ 36%]
+hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid PASSED [ 37%]
+hosted\tests\test_rl_deep.py::test_C01_theta_is_consistent_with_gate_status PASSED [ 38%]
+hosted\tests\test_rl_deep.py::test_C02_zero_verified_is_closed PASSED    [ 40%]
+hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold PASSED [ 41%]
+hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent PASSED [ 42%]
+hosted\tests\test_rl_deep.py::test_C05_thirty_verified_opens PASSED      [ 43%]
+hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open PASSED [ 45%]
+hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio PASSED        [ 46%]
+hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v PASSED        [ 47%]
+hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta PASSED [ 48%]
+hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated PASSED    [ 50%]
+hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded PASSED           [ 51%]
+hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis PASSED    [ 52%]
+hosted\tests\test_rl_deep.py::test_C13_gate_returns_all_categories PASSED [ 53%]
+hosted\tests\test_rl_deep.py::test_C14_reported_count_matches_verifications PASSED [ 55%]
+hosted\tests\test_rl_deep.py::test_C15_attested_count_is_zero_for_reported_policy PASSED [ 56%]
+hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_preserves_verified_count PASSED [ 57%]
+hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected PASSED [ 58%]
+hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds PASSED [ 60%]
+hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability PASSED [ 61%]
+hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events PASSED [ 62%]
+hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records PASSED [ 63%]
+hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent PASSED [ 65%]
+hosted\tests\test_rl_deep.py::test_D08_closed_gate_blocks_feedback PASSED [ 66%]
+hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback PASSED [ 67%]
+hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional PASSED  [ 68%]
+hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes PASSED [ 70%]
+hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped PASSED [ 71%]
+hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions PASSED [ 72%]
+hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded PASSED [ 73%]
+hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave PASSED [ 75%]
+hosted\tests\test_rl_deep.py::test_E01_nan_factor_is_rejected PASSED     [ 76%]
+hosted\tests\test_rl_deep.py::test_E02_infinite_factor_is_rejected PASSED [ 77%]
+hosted\tests\test_rl_deep.py::test_E03_observation_before_score_is_rejected PASSED [ 78%]
+hosted\tests\test_rl_deep.py::test_E04_observation_25_hours_ahead_is_rejected PASSED [ 80%]
+hosted\tests\test_rl_deep.py::test_E05_observation_23_hours_ahead_is_allowed PASSED [ 81%]
+hosted\tests\test_rl_deep.py::test_E06_empty_factors_are_rejected PASSED [ 82%]
+hosted\tests\test_rl_deep.py::test_E07_unknown_factor_is_rejected PASSED [ 83%]
+hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected PASSED [ 85%]
+hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts PASSED [ 86%]
+hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies PASSED [ 87%]
+hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence PASSED [ 88%]
+hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session PASSED [ 90%]
+hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh PASSED [ 91%]
+hosted\tests\test_rl_deep.py::test_F04_gate_is_consistent_with_verify_count PASSED [ 92%]
+hosted\tests\test_rl_deep.py::test_F05_revision_is_positive_after_successful_learning PASSED [ 93%]
+hosted\tests\test_rl_deep.py::test_F06_same_state_scores_deterministically PASSED [ 95%]
+hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy PASSED [ 96%]
+hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category PASSED [ 97%]
+hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition PASSED [ 98%]
+hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 160 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 80 passed, 160 warnings in 4430.26s (1:13:50) ================

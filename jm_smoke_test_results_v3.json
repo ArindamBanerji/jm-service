@@ -1,0 +1,101 @@
+{
+  "tests": [
+    {
+      "name": "T01-health",
+      "passed": true,
+      "detail": "status=200, body={'status': 'ok', 'version': '3.3.0'}"
+    },
+    {
+      "name": "T02-create-space",
+      "passed": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "T03-space-id",
+      "passed": true,
+      "detail": "id=f2b372b1-5365-48f9-8a45-64de00511a2b"
+    },
+    {
+      "name": "T04-first-score",
+      "passed": true,
+      "detail": "action=discharge, tier=SHADOW, conf=0.3333333333333333"
+    },
+    {
+      "name": "T05-has-receipt",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T06-has-ranked",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T07-all-scored",
+      "passed": true,
+      "detail": "6/6"
+    },
+    {
+      "name": "T08-first-verify",
+      "passed": true,
+      "detail": "keys=['receipt_id', 'evidence_id', 'verdict', 'resolved_action', 'gate', 'learned']"
+    },
+    {
+      "name": "T09-all-verified",
+      "passed": true,
+      "detail": "6/6"
+    },
+    {
+      "name": "T10-gate",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "T11-gate-has-categories",
+      "passed": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "T12-post-learn-score",
+      "passed": true,
+      "detail": "action=discharge"
+    },
+    {
+      "name": "T13-p50-under-100ms",
+      "passed": false,
+      "detail": "p50=111.0ms"
+    },
+    {
+      "name": "T14-p95-under-500ms",
+      "passed": false,
+      "detail": "p95=631.1ms"
+    },
+    {
+      "name": "T15-openapi-json",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "T16-openapi-has-paths",
+      "passed": true,
+      "detail": "paths=112"
+    },
+    {
+      "name": "T17-dashboard-serves",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "T18-pricing-api",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "T19-pricing-has-tiers",
+      "passed": true,
+      "detail": "tiers=4"
+    }
+  ],
+  "pass": 17,
+  "fail": 2
+}

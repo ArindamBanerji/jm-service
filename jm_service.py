@@ -439,12 +439,9 @@ app.add_middleware(MediaIntake)  # type: ignore[arg-type, call-arg]
 app.add_middleware(RateLimitHeaders)  # type: ignore[arg-type, call-arg]
 app.add_middleware(  # type: ignore[call-arg]
     CORSMiddleware,  # type: ignore[arg-type]
-    allow_origins=[
-        "https://dlj.dakshineshwari.net",
-        "https://rgi.dakshineshwari.net",
-        "http://localhost:5173",
-        "http://localhost:8100",
-    ],
+    allow_origins=[origin.strip() for origin in os.getenv(
+        "DLJ_CORS_ORIGINS", "https://dlj.dakshineshwari.net,https://rgi.dakshineshwari.net,"
+        "http://localhost:5173,http://localhost:8100").split(",") if origin.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Total-Count", "X-Next-Offset", "X-DLJ-Content-Type", "X-DLJ-Label-Schema",

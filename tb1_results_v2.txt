@@ -1,0 +1,2233 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\hosted
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 120.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 80 items
+
+hosted\tests\test_rl_deep.py::test_A01_fresh_score_is_shadow PASSED      [  1%]
+hosted\tests\test_rl_deep.py::test_A02_first_verify_confirms_but_gate_holds_learning PASSED [  2%]
+hosted\tests\test_rl_deep.py::test_A03_duplicate_verify_is_conflict PASSED [  3%]
+hosted\tests\test_rl_deep.py::test_A04_fresh_gate_is_closed PASSED       [  5%]
+hosted\tests\test_rl_deep.py::test_A05_verified_count_increments PASSED  [  6%]
+hosted\tests\test_rl_deep.py::test_A06_alpha_decreases_with_unverified_decisions PASSED [  7%]
+hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open FAILED [  8%]
+hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning FAILED [ 10%]
+hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning ERROR [ 11%]
+hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens ERROR [ 12%]
+hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive FAILED [ 13%]
+hosted\tests\test_rl_deep.py::test_A12_wrong_action_records_override PASSED [ 15%]
+hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open ERROR [ 16%]
+hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently FAILED [ 17%]
+hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed FAILED [ 18%]
+hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning FAILED [ 20%]
+hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning FAILED [ 21%]
+hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry PASSED [ 22%]
+hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action ERROR [ 23%]
+hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone ERROR [ 25%]
+hosted\tests\test_rl_deep.py::test_B06_uniform_factors_have_finite_distances PASSED [ 26%]
+hosted\tests\test_rl_deep.py::test_B07_skewed_factors_have_valid_geometry PASSED [ 27%]
+hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables ERROR [ 28%]
+hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm ERROR [ 30%]
+hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently FAILED [ 31%]
+hosted\tests\test_rl_deep.py::test_B11_three_actions_return_three_centroids PASSED [ 32%]
+hosted\tests\test_rl_deep.py::test_B12_scoring_is_deterministic_without_learning PASSED [ 33%]
+hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances PASSED [ 35%]
+hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid PASSED [ 36%]
+hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid PASSED [ 37%]
+hosted\tests\test_rl_deep.py::test_C01_theta_is_consistent_with_gate_status PASSED [ 38%]
+hosted\tests\test_rl_deep.py::test_C02_zero_verified_is_closed PASSED    [ 40%]
+hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold PASSED [ 41%]
+hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent PASSED [ 42%]
+hosted\tests\test_rl_deep.py::test_C05_thirty_verified_opens FAILED      [ 43%]
+hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open ERROR [ 45%]
+hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio FAILED        [ 46%]
+hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v ERROR         [ 47%]
+hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta FAILED [ 48%]
+hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated FAILED    [ 50%]
+hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded FAILED           [ 51%]
+hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis FAILED    [ 52%]
+hosted\tests\test_rl_deep.py::test_C13_gate_returns_all_categories PASSED [ 53%]
+hosted\tests\test_rl_deep.py::test_C14_reported_count_matches_verifications PASSED [ 55%]
+hosted\tests\test_rl_deep.py::test_C15_attested_count_is_zero_for_reported_policy PASSED [ 56%]
+hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected ERROR [ 57%]
+hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected ERROR [ 58%]
+hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds ERROR [ 60%]
+hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability FAILED [ 61%]
+hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events PASSED [ 62%]
+hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records ERROR [ 63%]
+hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent ERROR [ 65%]
+hosted\tests\test_rl_deep.py::test_D08_closed_gate_blocks_feedback PASSED [ 66%]
+hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback ERROR  [ 67%]
+hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional ERROR   [ 68%]
+hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes ERROR [ 70%]
+hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped ERROR [ 71%]
+hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions ERROR [ 72%]
+hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded FAILED [ 73%]
+hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave PASSED [ 75%]
+hosted\tests\test_rl_deep.py::test_E01_nan_factor_is_rejected PASSED     [ 76%]
+hosted\tests\test_rl_deep.py::test_E02_infinite_factor_is_rejected PASSED [ 77%]
+hosted\tests\test_rl_deep.py::test_E03_observation_before_score_is_rejected PASSED [ 78%]
+hosted\tests\test_rl_deep.py::test_E04_observation_25_hours_ahead_is_rejected PASSED [ 80%]
+hosted\tests\test_rl_deep.py::test_E05_observation_23_hours_ahead_is_allowed PASSED [ 81%]
+hosted\tests\test_rl_deep.py::test_E06_empty_factors_are_rejected PASSED [ 82%]
+hosted\tests\test_rl_deep.py::test_E07_unknown_factor_is_rejected PASSED [ 83%]
+hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected ERROR [ 85%]
+hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts ERROR [ 86%]
+hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies FAILED [ 87%]
+hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence FAILED [ 88%]
+hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session ERROR [ 90%]
+hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh FAILED [ 91%]
+hosted\tests\test_rl_deep.py::test_F04_gate_is_consistent_with_verify_count PASSED [ 92%]
+hosted\tests\test_rl_deep.py::test_F05_revision_is_positive_after_successful_learning PASSED [ 93%]
+hosted\tests\test_rl_deep.py::test_F06_same_state_scores_deterministically PASSED [ 95%]
+hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy FAILED [ 96%]
+hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category ERROR [ 97%]
+hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition FAILED [ 98%]
+hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q ERROR [100%]
+
+=================================== ERRORS ====================================
+___________ ERROR at setup of test_A09_scores_change_after_learning ___________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_A09_scores_change_after_learning>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97F3C90>
+space_id = '50f254c8-ec36-4123-885e-4558043c5103'
+receipt_id = '349fb3fd-dc69-4ce8-ae05-5f4fb58006d8', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_______ ERROR at setup of test_A10_tier_leaves_shadow_after_gate_opens ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_A10_tier_leaves_shadow_after_gate_opens>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C84426D0>
+space_id = '5b7a4ac9-82eb-45ff-8e86-6771b931ab56'
+receipt_id = 'e27d54c5-297f-45f6-ac99-a35adddad943', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_____ ERROR at setup of test_A13_confirm_and_override_can_learn_when_open _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_A13_confirm_and_override_can_learn_when_open>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97045D0>
+space_id = '68f7497c-dce1-40c6-ba39-74bb9f30966b'
+receipt_id = '9060d4ff-fb28-4a3e-b60b-81cfb6450334', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+______ ERROR at setup of test_B04_override_moves_toward_resolved_action _______
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_B04_override_moves_toward_resolved_action>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C86756D0>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+_____ ERROR at setup of test_B05_repeated_confirm_probability_is_monotone _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B05_repeated_confirm_probability_is_monotone>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C8303690>
+space_id = 'd431827a-3f9f-478b-b88d-ebf8f0f22d45'
+receipt_id = 'c170ad98-950d-41e2-a4da-07a005cd8a95', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+____ ERROR at setup of test_B08_score_exposes_factor_geometry_observables _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B08_score_exposes_factor_geometry_observables>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C96D1ED0>
+space_id = '4e35bcc2-c888-4d78-96fc-eb76b20ecd19'
+receipt_id = 'd4d5c402-6f92-4d98-b2db-2bd5e9a50b9e', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_ ERROR at setup of test_B09_nearest_distance_does_not_increase_after_confirm _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B09_nearest_distance_does_not_increase_after_confirm>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C842F750>
+space_id = '4017a673-dafd-4a25-9877-2d53a8a1a7d8'
+receipt_id = 'f455fd74-5e41-4932-8ac2-614a76772a17', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________ ERROR at setup of test_C06_one_hundred_verified_stays_open __________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_C06_one_hundred_verified_stays_open>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C96E3110>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+_______________ ERROR at setup of test_C08_signal_is_alpha_q_v ________________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_C08_signal_is_alpha_q_v>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C9877310>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+____ ERROR at setup of test_D01_feedback_on_unverified_receipt_is_rejected ____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D01_feedback_on_unverified_receipt_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97DAF90>
+space_id = 'd0028062-ca60-42d0-8c08-bc222ca3e512'
+receipt_id = 'edb08290-1bce-48a7-bc52-c4b38bd8fdf4', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________ ERROR at setup of test_D02_same_action_feedback_is_rejected _________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_D02_same_action_feedback_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C991D050>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+________ ERROR at setup of test_D03_different_action_feedback_succeeds ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D03_different_action_feedback_succeeds>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9912B10>
+space_id = 'b8f7df24-1214-4a4c-bcba-c453c9482161'
+receipt_id = '33cbc02b-90eb-4e22-9db2-5fa3a6947ef8', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________ ERROR at setup of test_D06_feedback_history_returns_records _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D06_feedback_history_returns_records>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97ED290>
+space_id = '88d6563e-79f0-41c9-ac6d-68dc22b6ce83'
+receipt_id = '54f9e145-432e-431a-a34f-64b110adc4c3', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________ ERROR at setup of test_D07_duplicate_feedback_is_idempotent _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D07_duplicate_feedback_is_idempotent>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C98257D0>
+space_id = 'ee5be982-8674-4715-910c-b7add2cc01bb'
+receipt_id = 'db0eb5bd-d1d4-43a7-94ad-d0cbe53955bb', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+____________ ERROR at setup of test_D09_open_gate_accepts_feedback ____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D09_open_gate_accepts_feedback>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9875D10>
+space_id = '1923a15b-3e4f-4478-94e3-38483a29ff53'
+receipt_id = '2ceaffbd-0f66-470e-a0ad-1f85aafca438', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+____________ ERROR at setup of test_D10_feedback_is_bidirectional _____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D10_feedback_is_bidirectional>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9885790>
+space_id = 'a0e86c49-c7da-42e7-99a1-32b567287980'
+receipt_id = '19f66774-52d5-44a6-89d1-a7562dd05d0d', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_ ERROR at setup of test_D11_one_vs_five_corrections_have_different_magnitudes _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D11_one_vs_five_corrections_have_different_magnitudes>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C989B110>
+space_id = 'd0252689-f709-4d72-9358-ebe8e36c8c85'
+receipt_id = '91a9b0b1-fc13-46ee-abc9-ed278e04fb17', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+___________ ERROR at setup of test_D12_feedback_is_category_scoped ____________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_D12_feedback_is_category_scoped>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C99012D0>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+______ ERROR at setup of test_D13_feedback_persists_across_http_sessions ______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D13_feedback_persists_across_http_sessions>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C983AD10>
+space_id = '4b26cb9f-8148-41b1-838c-065b113faa6e'
+receipt_id = 'e0dd02f8-b25b-4e46-9ee5-3339e179b5be', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_______ ERROR at setup of test_E08_invalid_feedback_action_is_rejected ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_E08_invalid_feedback_action_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C96D2B90>
+space_id = '52d466bc-085c-4734-b13d-c91687572df0'
+receipt_id = 'cfe54643-0c26-461f-ba5a-38711b8d4aee', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_ ERROR at setup of test_E09_concurrent_score_verify_has_no_duplicate_receipts _
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_E09_concurrent_score_verify_has_no_duplicate_receipts>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256CA9B64D0>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+______ ERROR at setup of test_F02_learning_survives_second_http_session _______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F02_learning_survives_second_http_session>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97D4990>
+space_id = '4cfd1b71-e49c-495d-8ff6-b258eb79ee09'
+receipt_id = '956409af-eb1f-44bd-aa50-dbe9cee3c21a', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+___ ERROR at setup of test_F08_three_by_three_matrix_verifies_each_category ___
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_F08_three_by_three_matrix_verifies_each_category>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000256C9702B50>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        _delete_all_spaces(jm_client)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+        if response.status_code == 409:
+            _delete_all_spaces(jm_client)
+            response = jm_client.post(
+                "/v1/spaces", headers=_deep_idempotency(),
+                json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"},
+            )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:171: AssertionError
+_ ERROR at setup of test_F10_confirm_and_override_populations_have_different_q _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F10_confirm_and_override_populations_have_different_q>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:187: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C96E66D0>
+space_id = '5e71e06a-bfe0-47cd-8317-2f7021a679a4'
+receipt_id = 'cac80b5e-98b9-427c-bcb7-446aba9b7226', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+================================== FAILURES ===================================
+__________________ test_A07_gate_transitions_closed_to_open ___________________
+
+jm_client = <httpx.Client object at 0x00000256C842EE50>
+fresh_space = '0eff8e6f-4c9a-4f9e-a1b5-5de3b7a9bf61'
+
+    @pytest.mark.slow
+    def test_A07_gate_transitions_closed_to_open(jm_client: httpx.Client, fresh_space: str) -> None:
+>       statuses = [result["gate"]["status"] for result in _verify_many(jm_client, fresh_space, 30)]
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C842EE50>
+space_id = '0eff8e6f-4c9a-4f9e-a1b5-5de3b7a9bf61'
+receipt_id = '7cb0003d-90a9-4072-b5e9-b9af0a5b72a7', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+______________ test_A08_revision_increments_after_gate_learning _______________
+
+jm_client = <httpx.Client object at 0x00000256C86BE250>
+fresh_space = 'bec97642-51d6-4367-b7e8-88ce14748e65'
+
+    @pytest.mark.slow
+    def test_A08_revision_increments_after_gate_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = _verify_many(jm_client, fresh_space, 30)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C86BE250>
+space_id = 'bec97642-51d6-4367-b7e8-88ce14748e65'
+receipt_id = 'e934ce6b-5fcb-4b97-94bd-b9f6fbd89bea', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_______ test_A11_fifty_decisions_leave_gate_open_and_revision_positive ________
+
+jm_client = <httpx.Client object at 0x00000256C980DB90>
+fresh_space = '2ae9b3b4-19ba-4551-8f92-76a89e4d6b2a'
+
+    @pytest.mark.slow
+    def test_A11_fifty_decisions_leave_gate_open_and_revision_positive(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = _verify_many(jm_client, fresh_space, 50)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C980DB90>
+space_id = '2ae9b3b4-19ba-4551-8f92-76a89e4d6b2a'
+receipt_id = '4d1a2e4e-1d1d-490e-9b07-d7d0f53fcf16', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+___________________ test_A14_categories_learn_independently ___________________
+
+jm_client = <httpx.Client object at 0x00000256C82D8750>
+fresh_space = '1c41d35d-6d36-4606-9db2-75973264b8b3'
+
+    @pytest.mark.slow
+    def test_A14_categories_learn_independently(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in ("routine", "monitor"):
+>           _verify_many(jm_client, fresh_space, 30, category)
+
+hosted\tests\test_rl_deep.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C82D8750>
+space_id = '1c41d35d-6d36-4606-9db2-75973264b8b3'
+receipt_id = '26a2b3c2-b4eb-4bb1-810d-2c4a1f547c6f', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+__________________ test_A15_unverified_category_stays_closed __________________
+
+jm_client = <httpx.Client object at 0x00000256C97DC850>
+fresh_space = '16dd26ca-51b0-42bf-9fc5-a098325c5363'
+
+    @pytest.mark.slow
+    def test_A15_unverified_category_stays_closed(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30, "routine")
+
+hosted\tests\test_rl_deep.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97DC850>
+space_id = '16dd26ca-51b0-42bf-9fc5-a098325c5363'
+receipt_id = '79e3f190-d8ed-466d-9758-ccddb6dcb465', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+__________________ test_B01_distances_change_after_learning ___________________
+
+jm_client = <httpx.Client object at 0x00000256C975DED0>
+fresh_space = '75c76b4e-4cb5-45e3-be0d-e843bf7c7c5b'
+
+    @pytest.mark.slow
+    def test_B01_distances_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        before = score_one(jm_client, fresh_space, _factors(0.2))
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C975DED0>
+space_id = '75c76b4e-4cb5-45e3-be0d-e843bf7c7c5b'
+receipt_id = 'c7664e14-5597-4a41-a49f-f6159b0bb0f6', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_____________ test_B02_ranked_probabilities_change_after_learning _____________
+
+jm_client = <httpx.Client object at 0x00000256C86BBFD0>
+fresh_space = 'dd29f437-cc02-45ba-a173-1841fb6a381b'
+
+    @pytest.mark.slow
+    def test_B02_ranked_probabilities_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        before = score_one(jm_client, fresh_space, _factors(0.3))
+        _verify_many(jm_client, fresh_space, 30)
+        after = score_one(jm_client, fresh_space, _factors(0.3))
+>       assert [_probability(after, a) for a in ("a", "b", "c")] != [_probability(before, a) for a in ("a", "b", "c")]
+E       assert [0.3333333333333333, 0.3333333333333333, 0.3333333333333333] != [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+
+hosted\tests\test_rl_deep.py:204: AssertionError
+______________ test_B10_categories_track_geometry_independently _______________
+
+jm_client = <httpx.Client object at 0x00000256C9790550>
+fresh_space = 'd2b1e088-cead-4270-91e4-ea8cfc963afb'
+
+    @pytest.mark.slow
+    def test_B10_categories_track_geometry_independently(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in ("routine", "monitor", "escalate"):
+>           _verify_many(jm_client, fresh_space, 30, category)
+
+hosted\tests\test_rl_deep.py:265: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9790550>
+space_id = 'd2b1e088-cead-4270-91e4-ea8cfc963afb'
+receipt_id = '3cae7373-1c41-4b7e-a90c-ba8e5633e227', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_______________________ test_C05_thirty_verified_opens ________________________
+
+jm_client = <httpx.Client object at 0x00000256C82DAF90>
+fresh_space = '115115ed-ab20-4c29-8690-11bfe6b31bc8'
+
+    @pytest.mark.slow
+    def test_C05_thirty_verified_opens(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:340: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C82DAF90>
+space_id = '115115ed-ab20-4c29-8690-11bfe6b31bc8'
+receipt_id = 'bfa62914-ed4d-41ac-878b-a39723aceca3', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+________________________ test_C07_q_is_accuracy_ratio _________________________
+
+jm_client = <httpx.Client object at 0x00000256C97E3750>
+fresh_space = '65c9549f-9a47-4f45-9a0b-c5c4140ca038'
+
+    def test_C07_q_is_accuracy_ratio(jm_client: httpx.Client, fresh_space: str) -> None:
+        correct = 0
+        for index in range(10):
+            scored = score_one(jm_client, fresh_space)
+            action = str(scored["action"]) if index < 7 else _other(str(scored["action"]))
+>           verified = verify_one(jm_client, fresh_space, str(scored["receipt_id"]), action)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97E3750>
+space_id = '65c9549f-9a47-4f45-9a0b-c5c4140ca038'
+receipt_id = '448cd4ea-5b58-44fa-a590-c16552577c45', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+__________________ test_C09_status_matches_signal_and_theta ___________________
+
+jm_client = <httpx.Client object at 0x00000256C8433690>
+fresh_space = '9fd80949-d555-48dd-8a8b-3835995fac97'
+
+    def test_C09_status_matches_signal_and_theta(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:371: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C8433690>
+space_id = '9fd80949-d555-48dd-8a8b-3835995fac97'
+receipt_id = 'a4b783df-201e-4578-b145-aca5e524fa9e', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+______________________ test_C10_categories_are_isolated _______________________
+
+jm_client = <httpx.Client object at 0x00000256C9832F90>
+fresh_space = 'b97a43d9-8328-4517-8363-e70455f34974'
+
+    @pytest.mark.slow
+    def test_C10_categories_are_isolated(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30, "escalate")
+
+hosted\tests\test_rl_deep.py:378: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9832F90>
+space_id = 'b97a43d9-8328-4517-8363-e70455f34974'
+receipt_id = 'b91f482a-76c5-491c-823b-c2a352f7e1e1', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+__________________________ test_C11_alpha_is_bounded __________________________
+
+jm_client = <httpx.Client object at 0x00000256C9867F90>
+fresh_space = 'dcae4175-c556-4fac-88ff-2b55a3d8d1a8'
+
+    def test_C11_alpha_is_bounded(jm_client: httpx.Client, fresh_space: str) -> None:
+        for count in (10, 20, 50):
+>           _verify_many(jm_client, fresh_space, count - (0 if count == 10 else (10 if count == 20 else 20)))
+
+hosted\tests\test_rl_deep.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9867F90>
+space_id = 'dcae4175-c556-4fac-88ff-2b55a3d8d1a8'
+receipt_id = '6c28d6dd-cf90-4615-b8d7-fada1023aa14', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+______________________ test_C12_reported_evidence_basis _______________________
+
+jm_client = <httpx.Client object at 0x00000256C97DB150>
+fresh_space = '15656cc2-c692-48ba-8034-a04facd0bbbd'
+
+    def test_C12_reported_evidence_basis(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 1)
+
+hosted\tests\test_rl_deep.py:390: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C97DB150>
+space_id = '15656cc2-c692-48ba-8034-a04facd0bbbd'
+receipt_id = '275eb14b-7ac4-4a50-8c02-f45e3370ea39', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_____________ test_D04_five_corrections_shift_target_probability ______________
+
+jm_client = <httpx.Client object at 0x00000256C97939D0>
+open_gate_space = '95e1de45-2467-4e25-ba64-773e3ed5eb4d'
+
+    @pytest.mark.slow
+    def test_D04_five_corrections_shift_target_probability(jm_client: httpx.Client, open_gate_space: str) -> None:
+        before = score_one(jm_client, open_gate_space, _factors(0.2))
+        target = _other(str(before["action"]))
+        for _ in range(5):
+            scored = score_one(jm_client, open_gate_space, _factors(0.2))
+            response = feedback_one(jm_client, open_gate_space, str(scored["receipt_id"]), target)
+>           assert response.status_code == 200, response.text
+E           AssertionError: {"detail":"Correct action must differ from the scored action"}
+E           assert 422 == 200
+E            +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\test_rl_deep.py:440: AssertionError
+_________________ test_D14_twenty_corrections_remain_bounded __________________
+
+jm_client = <httpx.Client object at 0x00000256C9986A90>
+open_gate_space = '4492c60b-746c-4e83-bd42-14a20e7d41a7'
+
+    @pytest.mark.slow
+    def test_D14_twenty_corrections_remain_bounded(jm_client: httpx.Client, open_gate_space: str) -> None:
+        target = "b"
+        for _ in range(20):
+            scored = score_one(jm_client, open_gate_space, _factors(0.2))
+>           assert feedback_one(jm_client, open_gate_space, str(scored["receipt_id"]), target).status_code == 200
+E           AssertionError: assert 422 == 200
+E            +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+E            +    where <Response [422 Unprocessable Entity]> = feedback_one(<httpx.Client object at 0x00000256C9986A90>, '4492c60b-746c-4e83-bd42-14a20e7d41a7', 'd6a7f412-9c2d-4b68-ae9b-74845180c726', 'b')
+E            +      where 'd6a7f412-9c2d-4b68-ae9b-74845180c726' = str('d6a7f412-9c2d-4b68-ae9b-74845180c726')
+
+hosted\tests\test_rl_deep.py:527: AssertionError
+_____________________ test_E10_fifty_scores_then_verifies _____________________
+
+jm_client = <httpx.Client object at 0x00000256C9824E10>
+fresh_space = '3588ada7-816a-4670-bd09-5e6e8dc80f97'
+
+    @pytest.mark.slow
+    def test_E10_fifty_scores_then_verifies(jm_client: httpx.Client, fresh_space: str) -> None:
+        scored = [score_one(jm_client, fresh_space) for _ in range(50)]
+>       verified = [verify_one(jm_client, fresh_space, str(item["receipt_id"]), str(item["action"])) for item in scored]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:619: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:619: in <listcomp>
+    verified = [verify_one(jm_client, fresh_space, str(item["receipt_id"]), str(item["action"])) for item in scored]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9824E10>
+space_id = '3588ada7-816a-4670-bd09-5e6e8dc80f97'
+receipt_id = '4d84abae-4b3c-4217-90d2-846838a0530c', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________________ test_F01_gate_matches_score_verify_sequence _________________
+
+jm_client = <httpx.Client object at 0x00000256C9819850>
+fresh_space = '2cd3bfb8-e236-4afd-bb5c-2cb0058aec75'
+
+    def test_F01_gate_matches_score_verify_sequence(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 3)
+
+hosted\tests\test_rl_deep.py:626: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C9819850>
+space_id = '2cd3bfb8-e236-4afd-bb5c-2cb0058aec75'
+receipt_id = '739d6cf2-d012-4ac9-addd-6e526c36f4cc', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+______________ test_F03_deleted_and_recreated_space_starts_fresh ______________
+
+jm_client = <httpx.Client object at 0x00000256C991F150>
+fresh_space = '60211c8e-4a9c-4cb3-a7c9-8660dbadb2c4'
+
+    def test_F03_deleted_and_recreated_space_starts_fresh(jm_client: httpx.Client, fresh_space: str) -> None:
+        old = fresh_space
+>       _verify_many(jm_client, old, 3)
+
+hosted\tests\test_rl_deep.py:639: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C991F150>
+space_id = '60211c8e-4a9c-4cb3-a7c9-8660dbadb2c4'
+receipt_id = 'f2b847c3-04e8-4b97-8c9f-4de4a87d3fbc', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_________ test_F07_one_hundred_mixed_outcomes_report_actual_accuracy __________
+
+jm_client = <httpx.Client object at 0x00000256C995F8D0>
+fresh_space = 'a7f64b8a-3b1b-43d0-bfb9-387d4d0aa2b4'
+
+    @pytest.mark.slow
+    def test_F07_one_hundred_mixed_outcomes_report_actual_accuracy(jm_client: httpx.Client, fresh_space: str) -> None:
+        for index in range(100):
+            scored = score_one(jm_client, fresh_space)
+            action = str(scored["action"]) if index < 70 else _other(str(scored["action"]))
+>           verify_one(jm_client, fresh_space, str(scored["receipt_id"]), action)
+
+hosted\tests\test_rl_deep.py:672: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C995F8D0>
+space_id = 'a7f64b8a-3b1b-43d0-bfb9-387d4d0aa2b4'
+receipt_id = 'f9291e0a-1e2b-46c5-9255-80bfecb32e1f', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+_____________ test_F09_twenty_verifications_cross_the_transition ______________
+
+jm_client = <httpx.Client object at 0x00000256C96E2F10>
+fresh_space = 'eeed3508-7d1f-4ccd-b252-940f2e32adba'
+
+    @pytest.mark.slow
+    def test_F09_twenty_verifications_cross_the_transition(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 30)
+
+hosted\tests\test_rl_deep.py:687: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000256C96E2F10>
+space_id = 'eeed3508-7d1f-4ccd-b252-940f2e32adba'
+receipt_id = 'ed3f35ab-75e2-4546-bc2e-1ca805b9625b', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Observation time is invalid"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:99: AssertionError
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 160 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open
+FAILED hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning
+FAILED hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive
+FAILED hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently
+FAILED hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed
+FAILED hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently
+FAILED hosted\tests\test_rl_deep.py::test_C05_thirty_verified_opens - Asserti...
+FAILED hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio - Assertion...
+FAILED hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta
+FAILED hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded - AssertionErr...
+FAILED hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability
+FAILED hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded
+FAILED hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies - As...
+FAILED hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence
+FAILED hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh
+FAILED hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy
+FAILED hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition
+ERROR hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning - A...
+ERROR hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens
+ERROR hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open
+ERROR hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action
+ERROR hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone
+ERROR hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables
+ERROR hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm
+ERROR hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open
+ERROR hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v - AssertionE...
+ERROR hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds
+ERROR hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records
+ERROR hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent
+ERROR hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback - Ass...
+ERROR hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional - Asse...
+ERROR hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes
+ERROR hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped - As...
+ERROR hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions
+ERROR hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts
+ERROR hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session
+ERROR hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category
+ERROR hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q
+===== 21 failed, 35 passed, 160 warnings, 24 errors in 321.11s (0:05:21) ======

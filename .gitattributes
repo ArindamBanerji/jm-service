@@ -1,5 +1,6 @@
 jm_core.py text eol=lf
 docker-entrypoint.sh text eol=lf
+hosted/pyproject.toml text eol=lf
 artifacts/cdk/**/*.json text eol=lf
 fixtures/cdk/**/*.json text eol=lf
 experiments/trmeric/data/*.json text eol=lf

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timezone
 from typing import Any, Mapping
 from uuid import UUID
@@ -43,7 +44,7 @@ async def db_evidence_boundary(session: AsyncSession, tenant: str, space_id: UUI
 
 def memory_gate_decisions(state: Any, tenant: str, space_id: UUID) -> list[Decision]:
     history = getattr(state, "transfer_history", {}).get((tenant, space_id), [])
-    boundary = max((datetime.fromisoformat(item["reverted_at"] or item["created_at"]) for item in history),
+    boundary = max((parse_timestamp(item["reverted_at"] or item["created_at"]) for item in history),
                    default=None)
     return [row for row in state.decisions.values() if row.tenant == tenant and row.space_id == space_id
             and (boundary is None or row.scored_at > boundary)]

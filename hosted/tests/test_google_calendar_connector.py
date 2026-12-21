@@ -162,6 +162,11 @@ def test_google_calendar_router_sync_and_status(monkeypatch: pytest.MonkeyPatch)
     assert status.json()["event_count"] == 10
 
 
+def test_event_time_uses_provider_timezone() -> None:
+    local = {"dateTime": "2026-01-01T09:00:00", "timeZone": "Asia/Kolkata"}
+    assert GoogleCalendarConnector._event_time(local, "start").isoformat() == "2026-01-01T03:30:00+00:00"
+
+
 def test_live_all_day_revisions_and_cancellation_keep_the_meeting_identity() -> None:
     adapter = GoogleCalendarConnector(mode="mock")
     first = {"id": "meeting-a", "etag": "v1", "start": {"date": "2026-12-15"},

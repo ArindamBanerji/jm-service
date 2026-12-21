@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timedelta, timezone
 import hashlib
 import itertools
@@ -388,7 +389,7 @@ class DreamEnrichmentWorker:
         if not isinstance(value, str):
             return fallback
         try:
-            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            parsed = parse_timestamp(value, assume_utc=True)
         except ValueError:
             return fallback
         return parsed.replace(tzinfo=parsed.tzinfo or timezone.utc).astimezone(timezone.utc)

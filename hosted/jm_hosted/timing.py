@@ -1,15 +1,53 @@
-"""Timing utilities — all timestamp comparisons go through here.
+"""Normalize offset-aware instants and apply the verify admission windows.
 
-RULE: Never compare a client-supplied timestamp against server
-datetime.now(). The only valid comparisons are:
-  1. Temporal ordering between two timestamps from the SAME source
-     (e.g., observed_at >= scored_at — both from client or both from DB)
-  2. Coarse bounds against server time with generous tolerance
-     (e.g., not more than 24 hours in the future)
-
-See docs/timing_audit_v1.md for the full audit.
+Observations and receipts can originate on different clocks. Allow a bounded
+skew at issuance and a coarse future sanity window at receipt.
 """
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from pydantic import AwareDatetime, TypeAdapter
+
+_wire_time: TypeAdapter[datetime] = TypeAdapter(AwareDatetime)
+
+
+def normalize_timestamp(value: datetime | str | int | float) -> datetime:
+    """Canonicalize a supported wire instant, preserving the absolute time."""
+    parsed = value if isinstance(value, datetime) else _wire_time.validate_python(value)
+    if parsed.utcoffset() is None:
+        raise ValueError("A timezone is required")
+    try:
+        return parsed.astimezone(timezone.utc)
+    except OverflowError:
+        raise ValueError("Timestamp outside UTC range") from None
+
+
+def parse_timestamp(value: str, *, assume_utc: bool = False, zone_name: str | None = None) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None and zone_name is not None:
+        try:
+            zone = ZoneInfo(zone_name)
+        except (ZoneInfoNotFoundError, TypeError):
+            raise ValueError("Unknown timestamp timezone") from None
+        local = parsed.replace(tzinfo=zone)
+        if local.utcoffset() != local.replace(fold=1).utcoffset():
+            raise ValueError("A numeric offset is required at a timezone transition")
+        return normalize_timestamp(local)
+    if assume_utc and parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return normalize_timestamp(parsed)
+
+
+def unix_seconds(value: float) -> datetime:
+    """Decode provider epoch seconds without consulting platform-local time."""
+    try:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=value)
+    except (ValueError, OverflowError):
+        raise ValueError("Invalid Unix timestamp") from None
+
+
+def precedes_receipt(observed: datetime, issued: datetime) -> bool:
+    """Allow five seconds of cross-host skew at the receipt boundary."""
+    return issued - observed > timedelta(seconds=5)
 
 
 def is_not_future(ts: datetime, *, tolerance_hours: int = 24) -> bool:

@@ -2,23 +2,19 @@
 from __future__ import annotations
 import hashlib
 import json
-import logging
-import os
-import sys
 from jm_hosted.score_trace import trace
 import numpy as np
 from datetime import datetime, timezone
-from time import perf_counter
 from uuid import UUID, uuid4
-from typing import Any, cast
-from fastapi import APIRouter, Depends, Header, HTTPException
+from typing import cast
+from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from jm_hosted.scoring.graduation import GraduationLedger
 from jm_hosted.scoring.transfer import memory_gate_decisions
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from dakshineshwari_common.pii_validator import validate_no_pii
+from jm_hosted.contracts import IdempotencyKey
 from jm_hosted.models import Score, ScoreIn
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
 from jm_hosted.scoring.oracle import Decision
@@ -28,43 +24,22 @@ from jm_hosted.routers.entities import _append_memory_event, _memory_entity
 from jm_hosted.storage.entity_snapshot import build_snapshot, linked_specs
 from jm_hosted.entities.relationships import memory_edges, endpoints
 router = APIRouter()
-_score_log = logging.getLogger("jm_hosted.score")
-
-
-def _score_debug_enabled() -> bool:
-    return os.environ.get("JM_DEBUG", "").strip().lower() in {"1", "true", "yes", "on"}
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
-async def score(space_id: UUID, payload: ScoreIn, request: Request, tenant: str = Depends(tenant_id), idempotency_key: UUID = Header(alias="Idempotency-Key")) -> Score | JSONResponse:
-    print("SCORE_ENTRY", file=sys.stderr, flush=True)
-    started = perf_counter()
-    debug = _score_debug_enabled()
-    if debug:
-        _score_log.info("score step=router_entry elapsed_ms=%.2f tenant=%r space_id=%r category=%r",
-                        0.0, tenant, str(space_id), payload.category)
+async def score(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: IdempotencyKey, tenant: str = Depends(tenant_id)) -> Score | JSONResponse:
+    trace("score step=router_entry")
     if request.app.state.store is not None:
-        print("REQUIRE_ROLE_BEFORE", file=sys.stderr, flush=True)
         require_role(request, {"owner", "scorer"})
         trace("REQUIRE_ROLE_AFTER")
-        if validate_no_pii({"reference": payload.reference.model_dump()}):
-            raise HTTPException(422, "Sensitive data is not allowed in reference")
         try:
             trace("BEFORE_FLOWS_SCORE")
             result = await flows.score(request.app.state.store, tenant, space_id, payload, idempotency_key, request)
-            if debug:
-                _score_log.info("score step=router_response elapsed_ms=%.2f status=201 replay=%r",
-                                (perf_counter() - started) * 1000, getattr(request.state, "replay", False))
             if request.app.state.feedback_engine.config(tenant, space_id).enabled:
                 result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             return result
         except ScoreLimitExceeded as exc:
             prefix = request.url.path.partition("/v1/")[0]
-            return JSONResponse(status_code=429, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
-        except Exception as exc:
-            if debug:
-                _score_log.exception("score step=router_error elapsed_ms=%.2f error_type=%s",
-                                     (perf_counter() - started) * 1000, type(exc).__name__)
-            raise
+            return JSONResponse(status_code=429, headers={"Retry-After": str(exc.retry_after)}, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
     with request.app.state.write_lock:
         return _score_memory(space_id, payload, request, tenant, idempotency_key)
 
@@ -93,8 +68,6 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
                                   map_definition=map_row.get("definition") if map_row else None,
                                   map_revision=map_row.get("revision") if map_row else None)
     active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if payload.entity_id is not None else None
-    if validate_no_pii({"reference": payload.reference.model_dump()}):
-        raise HTTPException(422, "Sensitive data is not allowed in reference")
     if payload.category not in space.config.categories:
         raise HTTPException(422, "Unknown category")
     if snapshot is not None:

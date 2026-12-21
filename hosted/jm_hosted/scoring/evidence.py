@@ -4,7 +4,6 @@ from __future__ import annotations
 from functools import lru_cache
 import json
 import os
-import sys
 from pathlib import Path
 from typing import cast
 from uuid import UUID
@@ -15,21 +14,20 @@ from fastapi import HTTPException
 from datetime import timezone
 
 from jm_hosted._typing import Request
-from pydantic import AwareDatetime, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 
-from jm_hosted.models import EvidencePolicy, EvidenceSource, Name, Opaque, VerifyIn, Wire
+from jm_hosted.models import EvidencePolicy, EvidenceSource, Name, ObservedTime, Opaque, VerifyIn
 from jm_hosted.scoring.oracle import Decision, EvidenceState, TrustedEvidence
 from jm_hosted.timing import is_not_future
 
 
-class _FixtureRecord(Wire):
+class _FixtureRecord(ObservedTime):
     tenant_id: Name
     space_id: UUID
     receipt_id: UUID
     reference_id: Opaque
     oracle_policy: Name
     evidence_id: Name
-    observed_at: AwareDatetime
     executed_action: Name
     state: EvidenceState
     successful_action: Name | None = None
@@ -57,7 +55,7 @@ def _file_evidence(path: str, decision: Decision, policy: str, payload: VerifyIn
     if record.executed_action != payload.executed_action or record.observed_at != payload.observed_at:
         raise HTTPException(422, "Action or observation time differs from sandbox evidence")
     return TrustedEvidence(record.tenant_id, record.receipt_id, record.reference_id, record.evidence_id,
-                           record.observed_at, record.state, record.successful_action)
+                           record.observed_at, record.state, record.successful_action, record._legacy_observed_at)
 
 
 @lru_cache(maxsize=1)
@@ -104,12 +102,7 @@ def require_quality_producer(tenant: str, policy: str) -> None:
 
 def resolve_evidence(request: Request, decision: Decision, policy: str,
                      payload: VerifyIn, evidence_policy: EvidencePolicy) -> tuple[TrustedEvidence, EvidenceSource]:
-    debug = os.environ.get("JM_VERIFY_DEBUG", "").lower() in ("1", "true")
-    if debug:
-        print(f"[VD] resolve receipt={decision.receipt_id} input={payload.observed_at!r}", file=sys.stderr, flush=True)
     if not is_not_future(payload.observed_at):
-        if debug:
-            print(f"[VD] resolve receipt={decision.receipt_id} rejected=future_over_24h", file=sys.stderr, flush=True)
         raise HTTPException(422, "Observation time is invalid")
     envelope = payload.signed_evidence
     if envelope is None:
@@ -121,34 +114,22 @@ def resolve_evidence(request: Request, decision: Decision, policy: str,
         if environment == "sandbox":
             path = os.environ.get("JM_SANDBOX_EVIDENCE_FILE")
             if path:
-                if debug:
-                    print(f"[VD] resolve receipt={decision.receipt_id} time_from=sandbox_file", file=sys.stderr, flush=True)
                 return _file_evidence(path, decision, policy, payload), "reported"
         if environment in {"development", "sandbox"}:
             fixture = cast(TrustedEvidence | None, request.app.state.evidence.get(
                 (decision.tenant, decision.receipt_id, payload.evidence_id)))
             if fixture is not None:
-                if debug:
-                    print(f"[VD] resolve receipt={decision.receipt_id} time_from=fixture observed_at={fixture.observed_at!r}",
-                          file=sys.stderr, flush=True)
                 if fixture.evidence_id != payload.evidence_id:
                     raise HTTPException(422, "Fixture evidence ID mismatch")
                 return fixture, "reported"
-        if debug:
-            print(f"[VD] resolve receipt={decision.receipt_id} time_from=payload", file=sys.stderr, flush=True)
         return TrustedEvidence(decision.tenant, decision.receipt_id, decision.reference_id,
                                payload.evidence_id, payload.observed_at, "success",
-                               payload.executed_action), "reported"
+                               payload.executed_action, payload._legacy_observed_at), "reported"
 
     try:
         observed_at = payload.observed_at.astimezone(timezone.utc)
     except OverflowError:
-        if debug:
-            print(f"[VD] resolve receipt={decision.receipt_id} rejected=utc_overflow", file=sys.stderr, flush=True)
         raise HTTPException(422, "Observation time is invalid") from None
-    if debug:
-        print(f"[VD] resolve receipt={decision.receipt_id} time_from=signed_payload utc={observed_at!r}",
-              file=sys.stderr, flush=True)
     claims: dict[str, object] = {
         "protocol": "jm-evidence-v1",
         "key_id": envelope.key_id,

@@ -1,0 +1,2919 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\hosted
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 120.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 80 items
+
+hosted\tests\test_rl_deep.py::test_A01_fresh_score_is_shadow PASSED      [  1%]
+hosted\tests\test_rl_deep.py::test_A02_first_verify_confirms_but_gate_holds_learning FAILED [  2%]
+hosted\tests\test_rl_deep.py::test_A03_duplicate_verify_is_conflict PASSED [  3%]
+hosted\tests\test_rl_deep.py::test_A04_fresh_gate_is_closed PASSED       [  5%]
+hosted\tests\test_rl_deep.py::test_A05_verified_count_increments PASSED  [  6%]
+hosted\tests\test_rl_deep.py::test_A06_alpha_decreases_with_unverified_decisions PASSED [  7%]
+hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open FAILED [  8%]
+hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning FAILED [ 10%]
+hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning FAILED [ 11%]
+hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens ERROR [ 12%]
+hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive ERROR [ 13%]
+hosted\tests\test_rl_deep.py::test_A12_wrong_action_records_override PASSED [ 15%]
+hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open ERROR [ 16%]
+hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently ERROR [ 17%]
+hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed FAILED [ 18%]
+hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning FAILED [ 20%]
+hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning FAILED [ 21%]
+hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry ERROR [ 22%]
+hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action ERROR [ 23%]
+hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone ERROR [ 25%]
+hosted\tests\test_rl_deep.py::test_B06_uniform_factors_have_finite_distances PASSED [ 26%]
+hosted\tests\test_rl_deep.py::test_B07_skewed_factors_have_valid_geometry PASSED [ 27%]
+hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables ERROR [ 28%]
+hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm ERROR [ 30%]
+hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently FAILED [ 31%]
+hosted\tests\test_rl_deep.py::test_B11_three_actions_return_three_centroids PASSED [ 32%]
+hosted\tests\test_rl_deep.py::test_B12_scoring_is_deterministic_without_learning PASSED [ 33%]
+hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances ERROR [ 35%]
+hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid FAILED [ 36%]
+hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid ERROR [ 37%]
+hosted\tests\test_rl_deep.py::test_C01_theta_formula FAILED              [ 38%]
+hosted\tests\test_rl_deep.py::test_C02_zero_verified_is_closed PASSED    [ 40%]
+hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold ERROR [ 41%]
+hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent FAILED [ 42%]
+hosted\tests\test_rl_deep.py::test_C05_twenty_verified_opens FAILED      [ 43%]
+hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open FAILED [ 45%]
+hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio FAILED        [ 46%]
+hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v FAILED        [ 47%]
+hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta FAILED [ 48%]
+hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated FAILED    [ 50%]
+hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded FAILED           [ 51%]
+hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis FAILED    [ 52%]
+hosted\tests\test_rl_deep.py::test_C13_gate_returns_all_categories PASSED [ 53%]
+hosted\tests\test_rl_deep.py::test_C14_reported_count_matches_verifications PASSED [ 55%]
+hosted\tests\test_rl_deep.py::test_C15_attested_count_is_zero_for_reported_policy PASSED [ 56%]
+hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected ERROR [ 57%]
+hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected ERROR [ 58%]
+hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds ERROR [ 60%]
+hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability ERROR [ 61%]
+hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events ERROR [ 62%]
+hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records ERROR [ 63%]
+hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent ERROR [ 65%]
+hosted\tests\test_rl_deep.py::test_D08_closed_gate_blocks_feedback PASSED [ 66%]
+hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback ERROR  [ 67%]
+hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional ERROR   [ 68%]
+hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes ERROR [ 70%]
+hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped ERROR [ 71%]
+hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions ERROR [ 72%]
+hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded ERROR [ 73%]
+hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave ERROR [ 75%]
+hosted\tests\test_rl_deep.py::test_E01_nan_factor_is_rejected FAILED     [ 76%]
+hosted\tests\test_rl_deep.py::test_E02_infinite_factor_is_rejected FAILED [ 77%]
+hosted\tests\test_rl_deep.py::test_E03_observation_before_score_is_rejected PASSED [ 78%]
+hosted\tests\test_rl_deep.py::test_E04_observation_25_hours_ahead_is_rejected PASSED [ 80%]
+hosted\tests\test_rl_deep.py::test_E05_observation_23_hours_ahead_is_allowed PASSED [ 81%]
+hosted\tests\test_rl_deep.py::test_E06_empty_factors_are_rejected PASSED [ 82%]
+hosted\tests\test_rl_deep.py::test_E07_unknown_factor_is_rejected PASSED [ 83%]
+hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected ERROR [ 85%]
+hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts FAILED [ 86%]
+hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies FAILED [ 87%]
+hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence FAILED [ 88%]
+hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session ERROR [ 90%]
+hosted\tests\test_rl_deep.py::test_F03_deleted_and_recreated_space_starts_fresh PASSED [ 91%]
+hosted\tests\test_rl_deep.py::test_F04_gate_is_consistent_with_verify_count PASSED [ 92%]
+hosted\tests\test_rl_deep.py::test_F05_revision_is_positive_after_successful_learning PASSED [ 93%]
+hosted\tests\test_rl_deep.py::test_F06_same_state_scores_deterministically PASSED [ 95%]
+hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy FAILED [ 96%]
+hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category FAILED [ 97%]
+hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition FAILED [ 98%]
+hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q ERROR [100%]
+
+=================================== ERRORS ====================================
+_______ ERROR at setup of test_A10_tier_leaves_shadow_after_gate_opens ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_A10_tier_leaves_shadow_after_gate_opens>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463D8750>
+space_id = '261f4571-3fe7-4f01-8f73-931f62da607a', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_ ERROR at setup of test_A11_fifty_decisions_leave_gate_open_and_revision_positive _
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_A11_fifty_decisions_leave_gate_open_and_revision_positive>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000151463ADB50>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        import time as _time
+        for sp in jm_client.get("/v1/spaces").json().get("items", []):
+            jm_client.delete(f"/v1/spaces/{sp['id']}")
+            _time.sleep(0.5)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:128: AssertionError
+_____ ERROR at setup of test_A13_confirm_and_override_can_learn_when_open _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_A13_confirm_and_override_can_learn_when_open>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463BF490>
+space_id = '31e54143-0f11-4db8-8d22-711f9547761c', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+__________ ERROR at setup of test_A14_categories_learn_independently __________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_A14_categories_learn_independently>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000151463AEF10>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        import time as _time
+        for sp in jm_client.get("/v1/spaces").json().get("items", []):
+            jm_client.delete(f"/v1/spaces/{sp['id']}")
+            _time.sleep(0.5)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:128: AssertionError
+______ ERROR at setup of test_B03_confirm_moves_observed_action_geometry ______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B03_confirm_moves_observed_action_geometry>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146384510>
+space_id = '43c6ecb4-a599-43c2-bab0-b38a533d4c86'
+receipt_id = 'e74cb213-2c7e-4156-846d-33ce111ebb70', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_B04_override_moves_toward_resolved_action _______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B04_override_moves_toward_resolved_action>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146440390>
+space_id = '4a2a96ea-a4d8-4f0c-8be0-05b29a01a9ef', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_____ ERROR at setup of test_B05_repeated_confirm_probability_is_monotone _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B05_repeated_confirm_probability_is_monotone>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514648DE10>
+space_id = '212ebcf5-cabe-4eda-868b-656e11724f3b'
+receipt_id = 'fc46b684-8d35-4e4b-a048-96d5efd84c41', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+____ ERROR at setup of test_B08_score_exposes_factor_geometry_observables _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B08_score_exposes_factor_geometry_observables>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463C3F10>
+space_id = '0f6ae29d-2594-4eb7-9e74-b0cb37e3ea79'
+receipt_id = '1b55bcb0-8361-4827-8a64-b08203a09e81', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_ ERROR at setup of test_B09_nearest_distance_does_not_increase_after_confirm _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_B09_nearest_distance_does_not_increase_after_confirm>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514648C490>
+space_id = '0df24caa-159d-41e9-bbc4-13cb8c701c99'
+receipt_id = '8ac95a1e-9e26-4e7a-9adf-1ac128cba84b', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_B13_similar_inputs_have_similar_distances _______
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_B13_similar_inputs_have_similar_distances>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x0000015146456050>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        import time as _time
+        for sp in jm_client.get("/v1/spaces").json().get("items", []):
+            jm_client.delete(f"/v1/spaces/{sp['id']}")
+            _time.sleep(0.5)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:128: AssertionError
+__________ ERROR at setup of test_B15_one_boundary_factors_are_valid __________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_B15_one_boundary_factors_are_valid>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x000001514634E2D0>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        import time as _time
+        for sp in jm_client.get("/v1/spaces").json().get("items", []):
+            jm_client.delete(f"/v1/spaces/{sp['id']}")
+            _time.sleep(0.5)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:128: AssertionError
+_________ ERROR at setup of test_C03_one_verified_has_high_threshold __________
+
+fixturedef = <FixtureDef argname='fresh_space' scope='function' baseid='tests'>
+request = <SubRequest 'fresh_space' for <Function test_C03_one_verified_has_high_threshold>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+jm_client = <httpx.Client object at 0x00000151464473D0>
+
+    @pytest.fixture
+    def fresh_space(jm_client: httpx.Client) -> Iterator[str]:
+        """Create and clean up a fresh live RL space."""
+        import time as _time
+        for sp in jm_client.get("/v1/spaces").json().get("items", []):
+            jm_client.delete(f"/v1/spaces/{sp['id']}")
+            _time.sleep(0.5)
+        response = jm_client.post(
+            "/v1/spaces", headers=_deep_idempotency(), json={**DEEP_SPACE_CONFIG, "name": f"rl-deep-{uuid4().hex}"}
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in space names"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:128: AssertionError
+____ ERROR at setup of test_D01_feedback_on_unverified_receipt_is_rejected ____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D01_feedback_on_unverified_receipt_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146328DD0>
+space_id = '5e6ad470-a3ca-4be2-aeac-ea593455dc7a'
+receipt_id = '2af9cb27-d592-48d4-a276-dac72d201e12', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________ ERROR at setup of test_D02_same_action_feedback_is_rejected _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D02_same_action_feedback_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151464B9A10>
+space_id = '4d7ff863-3a8f-4dc2-9c57-fe8e8d66ef5d'
+receipt_id = 'a40a6a02-673f-453c-b171-fddee76aacf0', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+________ ERROR at setup of test_D03_different_action_feedback_succeeds ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D03_different_action_feedback_succeeds>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015147531790>
+space_id = '52a6dc9e-475f-46b4-adc6-50998c86ad8e', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+____ ERROR at setup of test_D04_five_corrections_shift_target_probability _____
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D04_five_corrections_shift_target_probability>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151474D8DD0>
+space_id = 'c15ee676-496a-4484-abe3-d0b9868f6500', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+___________ ERROR at setup of test_D05_feedback_stats_counts_events ___________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D05_feedback_stats_counts_events>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151474D9D90>
+space_id = '83c1a910-2866-4d46-bd55-e51706f1e510', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_________ ERROR at setup of test_D06_feedback_history_returns_records _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D06_feedback_history_returns_records>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151464AB2D0>
+space_id = '64c41138-a025-4b78-b191-e8218c7c9f4c', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_________ ERROR at setup of test_D07_duplicate_feedback_is_idempotent _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D07_duplicate_feedback_is_idempotent>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151485A1610>
+space_id = 'e7d0fb64-1aa7-4de0-895a-4849de9289fc', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+____________ ERROR at setup of test_D09_open_gate_accepts_feedback ____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D09_open_gate_accepts_feedback>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463FEC90>
+space_id = '107c4836-0315-4b2d-bb98-bb615b1b6fb1', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+____________ ERROR at setup of test_D10_feedback_is_bidirectional _____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D10_feedback_is_bidirectional>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151485A3AD0>
+space_id = '91c6d564-c2d0-4216-a918-482b8ada1f0e', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_ ERROR at setup of test_D11_one_vs_five_corrections_have_different_magnitudes _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D11_one_vs_five_corrections_have_different_magnitudes>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151485CAB10>
+space_id = '04ba91d3-3e84-43bb-847f-b74b10b46dbc', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+___________ ERROR at setup of test_D12_feedback_is_category_scoped ____________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D12_feedback_is_category_scoped>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146472B90>
+space_id = '424dbdd1-31a0-420a-8964-ab3e9e02bc4b', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+______ ERROR at setup of test_D13_feedback_persists_across_http_sessions ______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D13_feedback_persists_across_http_sessions>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151474E7F10>
+space_id = '430a8dca-d48c-461b-aae4-f05b501a365f', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+________ ERROR at setup of test_D14_twenty_corrections_remain_bounded _________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D14_twenty_corrections_remain_bounded>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151475697D0>
+space_id = '4aa0fc2b-8fde-4f0e-8094-f0364fb993a0'
+receipt_id = '000908d9-0f71-45d7-a5ed-756aed916424', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________ ERROR at setup of test_D15_feedback_and_verify_interleave __________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_D15_feedback_and_verify_interleave>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:140: in open_gate_space
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514647D910>
+space_id = 'a12a0b7d-7766-48aa-abb5-ce2e7d9087b6', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_______ ERROR at setup of test_E08_invalid_feedback_action_is_rejected ________
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_E08_invalid_feedback_action_is_rejected>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015148A100D0>
+space_id = 'b711226a-9619-4274-bd6b-2b89fc197b60'
+receipt_id = '84bc0ef0-7033-4ea9-8a8f-377b231a3e1a', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______ ERROR at setup of test_F02_learning_survives_second_http_session _______
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F02_learning_survives_second_http_session>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015148A19B90>
+space_id = 'b219b0ea-0119-45a0-9b71-8294cc24b4b3'
+receipt_id = '47455b97-2d1d-4605-8be4-190f42b066b8', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_ ERROR at setup of test_F10_confirm_and_override_populations_have_different_q _
+
+fixturedef = <FixtureDef argname='open_gate_space' scope='function' baseid='tests'>
+request = <SubRequest 'open_gate_space' for <Function test_F10_confirm_and_override_populations_have_different_q>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+>               return (yield)
+                        ^^^^^
+
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_asyncio\plugin.py:934: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\conftest.py:141: in open_gate_space
+    verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514635DE10>
+space_id = '973eb5ef-b32c-4541-bd98-2f3952b0c88b'
+receipt_id = 'adb5d9cd-2de5-4457-8c4b-0232e050d705', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+================================== FAILURES ===================================
+___________ test_A02_first_verify_confirms_but_gate_holds_learning ____________
+
+jm_client = <httpx.Client object at 0x0000015146008650>
+fresh_space = '9072f575-209d-476e-a351-99dd8dc7067e'
+
+    def test_A02_first_verify_confirms_but_gate_holds_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        scored = score_one(jm_client, fresh_space)
+>       verified = verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146008650>
+space_id = '9072f575-209d-476e-a351-99dd8dc7067e'
+receipt_id = 'c2242942-43b8-46a6-b4df-040de52a3508', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_A07_gate_transitions_closed_to_open ___________________
+
+jm_client = <httpx.Client object at 0x0000015145FFD350>
+fresh_space = 'a88759fa-00e1-42b7-8192-370936f6fe3a'
+
+    @pytest.mark.slow
+    def test_A07_gate_transitions_closed_to_open(jm_client: httpx.Client, fresh_space: str) -> None:
+>       statuses = [result["gate"]["status"] for result in _verify_many(jm_client, fresh_space, 20)]
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015145FFD350>
+space_id = 'a88759fa-00e1-42b7-8192-370936f6fe3a', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+______________ test_A08_revision_increments_after_gate_learning _______________
+
+jm_client = <httpx.Client object at 0x00000151462B56D0>
+fresh_space = '1f7fb97e-881f-4567-9c7f-af84409c247a'
+
+    @pytest.mark.slow
+    def test_A08_revision_increments_after_gate_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+>       results = _verify_many(jm_client, fresh_space, 20)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151462B56D0>
+space_id = '1f7fb97e-881f-4567-9c7f-af84409c247a', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+____________________ test_A09_scores_change_after_learning ____________________
+
+jm_client = <httpx.Client object at 0x00000151463D5390>
+fresh_space = 'fc220438-48e2-4fdd-8b91-19b91933b2e9'
+
+    @pytest.mark.slow
+    def test_A09_scores_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        before = score_one(jm_client, fresh_space, _factors(0.2))
+>       _verify_many(jm_client, fresh_space, 20)
+
+hosted\tests\test_rl_deep.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463D5390>
+space_id = 'fc220438-48e2-4fdd-8b91-19b91933b2e9', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+__________________ test_A15_unverified_category_stays_closed __________________
+
+jm_client = <httpx.Client object at 0x00000151463CB810>
+fresh_space = '1e2260fa-52e9-4aae-bc2e-fa117a3cee55'
+
+    @pytest.mark.slow
+    def test_A15_unverified_category_stays_closed(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 20, "routine")
+
+hosted\tests\test_rl_deep.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151463CB810>
+space_id = '1e2260fa-52e9-4aae-bc2e-fa117a3cee55'
+receipt_id = '399a1a7d-4da2-451c-8610-72625725b7c4', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_B01_distances_change_after_learning ___________________
+
+jm_client = <httpx.Client object at 0x0000015146010690>
+fresh_space = '5ed16bca-0ee0-483c-b7e2-3864dc436cb6'
+
+    @pytest.mark.slow
+    def test_B01_distances_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        before = score_one(jm_client, fresh_space, _factors(0.2))
+>       _verify_many(jm_client, fresh_space, 20)
+
+hosted\tests\test_rl_deep.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146010690>
+space_id = '5ed16bca-0ee0-483c-b7e2-3864dc436cb6', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_____________ test_B02_ranked_probabilities_change_after_learning _____________
+
+jm_client = <httpx.Client object at 0x000001514628EC10>
+fresh_space = '0b60059e-ad58-4445-a922-4d5c5a568e7e'
+
+    @pytest.mark.slow
+    def test_B02_ranked_probabilities_change_after_learning(jm_client: httpx.Client, fresh_space: str) -> None:
+        before = score_one(jm_client, fresh_space, _factors(0.3))
+        _verify_many(jm_client, fresh_space, 20)
+        after = score_one(jm_client, fresh_space, _factors(0.3))
+>       assert [_probability(after, a) for a in ("a", "b", "c")] != [_probability(before, a) for a in ("a", "b", "c")]
+E       assert [0.3333333333333333, 0.3333333333333333, 0.3333333333333333] != [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+
+hosted\tests\test_rl_deep.py:205: AssertionError
+______________ test_B10_categories_track_geometry_independently _______________
+
+jm_client = <httpx.Client object at 0x0000015146380290>
+fresh_space = 'f8d1276f-b3f9-4f49-af78-3f5ffdf7f604'
+
+    @pytest.mark.slow
+    def test_B10_categories_track_geometry_independently(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in ("routine", "monitor", "escalate"):
+>           _verify_many(jm_client, fresh_space, 20, category)
+
+hosted\tests\test_rl_deep.py:266: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146380290>
+space_id = 'f8d1276f-b3f9-4f49-af78-3f5ffdf7f604', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+__________________ test_B14_zero_boundary_factors_are_valid ___________________
+
+jm_client = <httpx.Client object at 0x00000151464687D0>
+fresh_space = 'bbdc1ddf-9df7-4eaa-a940-1eee9487c083'
+
+    def test_B14_zero_boundary_factors_are_valid(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = score_one(jm_client, fresh_space, _factors(0.0))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151464687D0>
+space_id = 'bbdc1ddf-9df7-4eaa-a940-1eee9487c083'
+factors = {'cost': 0.0, 'duration': 0.0, 'history': 0.0, 'risk': 0.0, ...}
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+___________________________ test_C01_theta_formula ____________________________
+
+jm_client = <httpx.Client object at 0x00000151462CB550>
+fresh_space = '883b3361-a5c2-48fe-9fb4-c67ef605a7f7'
+
+    def test_C01_theta_formula(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 10)
+
+hosted\tests\test_rl_deep.py:300: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151462CB550>
+space_id = '883b3361-a5c2-48fe-9fb4-c67ef605a7f7'
+receipt_id = 'cfc56837-34d1-43ca-a053-51191ba72bda', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+_________________ test_C04_ten_verified_values_are_consistent _________________
+
+jm_client = <httpx.Client object at 0x0000015147506B50>
+fresh_space = 'c217d64d-3820-4046-a25f-09d10860072b'
+
+    def test_C04_ten_verified_values_are_consistent(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 10)
+
+hosted\tests\test_rl_deep.py:317: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015147506B50>
+space_id = 'c217d64d-3820-4046-a25f-09d10860072b', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_______________________ test_C05_twenty_verified_opens ________________________
+
+jm_client = <httpx.Client object at 0x0000015146414110>
+fresh_space = '5579c6a8-5fc1-4ed9-b900-f20c0ceaf15a'
+
+    @pytest.mark.slow
+    def test_C05_twenty_verified_opens(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 20)
+
+hosted\tests\test_rl_deep.py:325: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146414110>
+space_id = '5579c6a8-5fc1-4ed9-b900-f20c0ceaf15a', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+__________________ test_C06_one_hundred_verified_stays_open ___________________
+
+jm_client = <httpx.Client object at 0x00000151464F3010>
+fresh_space = 'fd05857a-a234-436c-8cdd-8b0a5a6336e6'
+
+    @pytest.mark.slow
+    def test_C06_one_hundred_verified_stays_open(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 100)
+
+hosted\tests\test_rl_deep.py:331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151464F3010>
+space_id = 'fd05857a-a234-436c-8cdd-8b0a5a6336e6', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+________________________ test_C07_q_is_accuracy_ratio _________________________
+
+jm_client = <httpx.Client object at 0x000001514630F4D0>
+fresh_space = '7af698a0-33aa-4aa8-bc84-7284b78f9750'
+
+    def test_C07_q_is_accuracy_ratio(jm_client: httpx.Client, fresh_space: str) -> None:
+        for index in range(10):
+>           scored = score_one(jm_client, fresh_space)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:338: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514630F4D0>
+space_id = '7af698a0-33aa-4aa8-bc84-7284b78f9750', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+________________________ test_C08_signal_is_alpha_q_v _________________________
+
+jm_client = <httpx.Client object at 0x0000015146343590>
+fresh_space = 'd7c2971f-3b49-47f9-aaa7-fd3b67ebc7c0'
+
+    def test_C08_signal_is_alpha_q_v(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 5)
+
+hosted\tests\test_rl_deep.py:345: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146343590>
+space_id = 'd7c2971f-3b49-47f9-aaa7-fd3b67ebc7c0'
+receipt_id = 'eea682a9-000e-44f9-aea0-7f1016c9c386', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________ test_C09_status_matches_signal_and_theta ___________________
+
+jm_client = <httpx.Client object at 0x0000015147570090>
+fresh_space = 'abf09bd5-8fbe-439b-9862-5cfb958ef89a'
+
+    def test_C09_status_matches_signal_and_theta(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 20)
+
+hosted\tests\test_rl_deep.py:351: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015147570090>
+space_id = 'abf09bd5-8fbe-439b-9862-5cfb958ef89a'
+receipt_id = '5e1bcbe8-776d-4640-9c87-2a8550b30505', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+______________________ test_C10_categories_are_isolated _______________________
+
+jm_client = <httpx.Client object at 0x000001514644CA90>
+fresh_space = '9d6cd278-fac3-44d3-a453-2acc42cf5124'
+
+    @pytest.mark.slow
+    def test_C10_categories_are_isolated(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 20, "escalate")
+
+hosted\tests\test_rl_deep.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:73: in _verify_many
+    results.append(verify_one(client, space_id, str(scored["receipt_id"]), str(scored["action"])))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514644CA90>
+space_id = '9d6cd278-fac3-44d3-a453-2acc42cf5124'
+receipt_id = '6738a3e1-e4ea-4083-8a16-56124532b01d', action = 'a'
+
+    def verify_one(
+        client: httpx.Client,
+        space_id: str,
+        receipt_id: str,
+        action: str,
+    ) -> dict[str, Any]:
+        """Verify one receipt using the skew-safe Z timestamp format."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/verify",
+            headers=_deep_idempotency(),
+            json={
+                "receipt_id": receipt_id,
+                "executed_action": action,
+                "observed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "evidence_id": f"evidence-{uuid4().hex}",
+            },
+        )
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in evidence identifiers"}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:93: AssertionError
+__________________________ test_C11_alpha_is_bounded __________________________
+
+jm_client = <httpx.Client object at 0x0000015146434990>
+fresh_space = 'fc97522f-742b-4348-a330-863793ea0f7b'
+
+    def test_C11_alpha_is_bounded(jm_client: httpx.Client, fresh_space: str) -> None:
+        for count in (10, 20, 50):
+>           _verify_many(jm_client, fresh_space, count - (0 if count == 10 else (10 if count == 20 else 20)))
+
+hosted\tests\test_rl_deep.py:365: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146434990>
+space_id = 'fc97522f-742b-4348-a330-863793ea0f7b', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+______________________ test_C12_reported_evidence_basis _______________________
+
+jm_client = <httpx.Client object at 0x00000151475A0AD0>
+fresh_space = 'd2aaeb0a-ce32-47cc-bb96-7fd4b362ceae'
+
+    def test_C12_reported_evidence_basis(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 1)
+
+hosted\tests\test_rl_deep.py:370: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151475A0AD0>
+space_id = 'd2aaeb0a-ce32-47cc-bb96-7fd4b362ceae', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_______________________ test_E01_nan_factor_is_rejected _______________________
+
+jm_client = <httpx.Client object at 0x0000015146421ED0>
+fresh_space = '325179fa-a947-4185-b7df-3bb88fa10d69'
+
+    def test_E01_nan_factor_is_rejected(jm_client: httpx.Client, fresh_space: str) -> None:
+>       response = jm_client.post(f"/v1/spaces/{fresh_space}/score", headers={"Idempotency-Key": str(uuid4())}, json={"reference": {"reference_id": "nan"}, "category": "routine", "factors": {name: float("nan") for name in DEEP_SPACE_CONFIG["factors"]}})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:812: in request
+    request = self.build_request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:378: in build_request
+    return Request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_models.py:408: in __init__
+    headers, stream = encode_request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_content.py:216: in encode_request
+    return encode_json(json)
+           ^^^^^^^^^^^^^^^^^
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_content.py:177: in encode_json
+    body = json_dumps(
+C:\Program Files\Python311\Lib\json\__init__.py:238: in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+C:\Program Files\Python311\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <json.encoder.JSONEncoder object at 0x00000151485E6250>
+o = {'category': 'routine', 'factors': {'cost': nan, 'duration': nan, 'history': nan, 'risk': nan, ...}, 'reference': {'reference_id': 'nan'}}
+_one_shot = True
+
+    def iterencode(self, o, _one_shot=False):
+        """Encode the given object and yield each string
+        representation as available.
+    
+        For example::
+    
+            for chunk in JSONEncoder().iterencode(bigobject):
+                mysocket.write(chunk)
+    
+        """
+        if self.check_circular:
+            markers = {}
+        else:
+            markers = None
+        if self.ensure_ascii:
+            _encoder = encode_basestring_ascii
+        else:
+            _encoder = encode_basestring
+    
+        def floatstr(o, allow_nan=self.allow_nan,
+                _repr=float.__repr__, _inf=INFINITY, _neginf=-INFINITY):
+            # Check for specials.  Note that this type of test is processor
+            # and/or platform-specific, so do tests which don't depend on the
+            # internals.
+    
+            if o != o:
+                text = 'NaN'
+            elif o == _inf:
+                text = 'Infinity'
+            elif o == _neginf:
+                text = '-Infinity'
+            else:
+                return _repr(o)
+    
+            if not allow_nan:
+                raise ValueError(
+                    "Out of range float values are not JSON compliant: " +
+                    repr(o))
+    
+            return text
+    
+    
+        if (_one_shot and c_make_encoder is not None
+                and self.indent is None):
+            _iterencode = c_make_encoder(
+                markers, self.default, _encoder, self.indent,
+                self.key_separator, self.item_separator, self.sort_keys,
+                self.skipkeys, self.allow_nan)
+        else:
+            _iterencode = _make_iterencode(
+                markers, self.default, _encoder, self.indent, floatstr,
+                self.key_separator, self.item_separator, self.sort_keys,
+                self.skipkeys, _one_shot)
+>       return _iterencode(o, 0)
+               ^^^^^^^^^^^^^^^^^
+E       ValueError: Out of range float values are not JSON compliant
+
+C:\Program Files\Python311\Lib\json\encoder.py:258: ValueError
+____________________ test_E02_infinite_factor_is_rejected _____________________
+
+jm_client = <httpx.Client object at 0x0000015148AB7590>
+fresh_space = '0a780901-f571-4cc7-a9c2-b6d44faba808'
+
+    def test_E02_infinite_factor_is_rejected(jm_client: httpx.Client, fresh_space: str) -> None:
+>       response = jm_client.post(f"/v1/spaces/{fresh_space}/score", headers={"Idempotency-Key": str(uuid4())}, json={"reference": {"reference_id": "inf"}, "category": "routine", "factors": {name: float("inf") for name in DEEP_SPACE_CONFIG["factors"]}})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:530: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:812: in request
+    request = self.build_request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_client.py:378: in build_request
+    return Request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_models.py:408: in __init__
+    headers, stream = encode_request(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_content.py:216: in encode_request
+    return encode_json(json)
+           ^^^^^^^^^^^^^^^^^
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\httpx\_content.py:177: in encode_json
+    body = json_dumps(
+C:\Program Files\Python311\Lib\json\__init__.py:238: in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+C:\Program Files\Python311\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <json.encoder.JSONEncoder object at 0x0000015148A18490>
+o = {'category': 'routine', 'factors': {'cost': inf, 'duration': inf, 'history': inf, 'risk': inf, ...}, 'reference': {'reference_id': 'inf'}}
+_one_shot = True
+
+    def iterencode(self, o, _one_shot=False):
+        """Encode the given object and yield each string
+        representation as available.
+    
+        For example::
+    
+            for chunk in JSONEncoder().iterencode(bigobject):
+                mysocket.write(chunk)
+    
+        """
+        if self.check_circular:
+            markers = {}
+        else:
+            markers = None
+        if self.ensure_ascii:
+            _encoder = encode_basestring_ascii
+        else:
+            _encoder = encode_basestring
+    
+        def floatstr(o, allow_nan=self.allow_nan,
+                _repr=float.__repr__, _inf=INFINITY, _neginf=-INFINITY):
+            # Check for specials.  Note that this type of test is processor
+            # and/or platform-specific, so do tests which don't depend on the
+            # internals.
+    
+            if o != o:
+                text = 'NaN'
+            elif o == _inf:
+                text = 'Infinity'
+            elif o == _neginf:
+                text = '-Infinity'
+            else:
+                return _repr(o)
+    
+            if not allow_nan:
+                raise ValueError(
+                    "Out of range float values are not JSON compliant: " +
+                    repr(o))
+    
+            return text
+    
+    
+        if (_one_shot and c_make_encoder is not None
+                and self.indent is None):
+            _iterencode = c_make_encoder(
+                markers, self.default, _encoder, self.indent,
+                self.key_separator, self.item_separator, self.sort_keys,
+                self.skipkeys, self.allow_nan)
+        else:
+            _iterencode = _make_iterencode(
+                markers, self.default, _encoder, self.indent, floatstr,
+                self.key_separator, self.item_separator, self.sort_keys,
+                self.skipkeys, _one_shot)
+>       return _iterencode(o, 0)
+               ^^^^^^^^^^^^^^^^^
+E       ValueError: Out of range float values are not JSON compliant
+
+C:\Program Files\Python311\Lib\json\encoder.py:258: ValueError
+_________ test_E09_concurrent_score_verify_has_no_duplicate_receipts __________
+
+jm_client = <httpx.Client object at 0x000001514632B110>
+fresh_space = 'cc83fe57-b505-47bb-82b8-d9521409cf81'
+
+    @pytest.mark.slow
+    def test_E09_concurrent_score_verify_has_no_duplicate_receipts(jm_client: httpx.Client, fresh_space: str) -> None:
+        def pair(_: int) -> str:
+            scored = score_one(jm_client, fresh_space)
+            verified = verify_one(jm_client, fresh_space, str(scored["receipt_id"]), str(scored["action"]))
+            return str(verified["receipt_id"])
+        with ThreadPoolExecutor(max_workers=10) as pool:
+>           receipts = list(pool.map(pair, range(10)))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:575: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+C:\Program Files\Python311\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+C:\Program Files\Python311\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hosted\tests\test_rl_deep.py:571: in pair
+    scored = score_one(jm_client, fresh_space)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001514632B110>
+space_id = 'cc83fe57-b505-47bb-82b8-d9521409cf81', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_____________________ test_E10_fifty_scores_then_verifies _____________________
+
+jm_client = <httpx.Client object at 0x0000015148A0F910>
+fresh_space = '44fd6d42-df92-454c-b87f-6970fda608db'
+
+    @pytest.mark.slow
+    def test_E10_fifty_scores_then_verifies(jm_client: httpx.Client, fresh_space: str) -> None:
+>       scored = [score_one(jm_client, fresh_space) for _ in range(50)]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:581: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:581: in <listcomp>
+    scored = [score_one(jm_client, fresh_space) for _ in range(50)]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015148A0F910>
+space_id = '44fd6d42-df92-454c-b87f-6970fda608db', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_________________ test_F01_gate_matches_score_verify_sequence _________________
+
+jm_client = <httpx.Client object at 0x0000015146457D90>
+fresh_space = 'b62d2ae7-aaca-476a-9bf3-d47dff3b0a18'
+
+    def test_F01_gate_matches_score_verify_sequence(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 3)
+
+hosted\tests\test_rl_deep.py:589: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015146457D90>
+space_id = 'b62d2ae7-aaca-476a-9bf3-d47dff3b0a18', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_________ test_F07_one_hundred_mixed_outcomes_report_actual_accuracy __________
+
+jm_client = <httpx.Client object at 0x0000015148602F50>
+fresh_space = '2ebf4f9a-ce06-402d-985a-5ca157d6d4db'
+
+    @pytest.mark.slow
+    def test_F07_one_hundred_mixed_outcomes_report_actual_accuracy(jm_client: httpx.Client, fresh_space: str) -> None:
+        for index in range(100):
+>           scored = score_one(jm_client, fresh_space)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000015148602F50>
+space_id = '2ebf4f9a-ce06-402d-985a-5ca157d6d4db', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+____________ test_F08_three_by_three_matrix_verifies_each_category ____________
+
+jm_client = <httpx.Client object at 0x00000151475B3E90>
+fresh_space = 'c2349235-8839-4249-bfb0-b18f6852e9a0'
+
+    @pytest.mark.slow
+    def test_F08_three_by_three_matrix_verifies_each_category(jm_client: httpx.Client, fresh_space: str) -> None:
+        for category in DEEP_SPACE_CONFIG["categories"]:
+            for action in DEEP_SPACE_CONFIG["actions"]:
+>               scored = score_one(jm_client, fresh_space, category=category)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+hosted\tests\test_rl_deep.py:643: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151475B3E90>
+space_id = 'c2349235-8839-4249-bfb0-b18f6852e9a0', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+_____________ test_F09_twenty_verifications_cross_the_transition ______________
+
+jm_client = <httpx.Client object at 0x00000151485DD850>
+fresh_space = 'e3d73963-858d-4961-9b23-817d5d6ee978'
+
+    @pytest.mark.slow
+    def test_F09_twenty_verifications_cross_the_transition(jm_client: httpx.Client, fresh_space: str) -> None:
+>       _verify_many(jm_client, fresh_space, 19)
+
+hosted\tests\test_rl_deep.py:650: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hosted\tests\test_rl_deep.py:72: in _verify_many
+    scored = score_one(client, space_id, category=category)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x00000151485DD850>
+space_id = 'e3d73963-858d-4961-9b23-817d5d6ee978', factors = None
+category = 'routine'
+
+    def score_one(
+        client: httpx.Client,
+        space_id: str,
+        factors: dict[str, float] | None = None,
+        category: str = "routine",
+    ) -> dict[str, Any]:
+        """Score one decision with a unique reference and idempotency key."""
+        response = client.post(
+            f"/v1/spaces/{space_id}/score",
+            headers=_deep_idempotency(),
+            json={
+                "reference": {"reference_id": f"rl-{uuid4().hex}"},
+                "category": category,
+                "factors": factors or {name: 0.5 for name in DEEP_SPACE_CONFIG["factors"]},
+            },
+        )
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Sensitive data is not allowed in reference"}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+hosted\tests\conftest.py:72: AssertionError
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 160 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED hosted\tests\test_rl_deep.py::test_A02_first_verify_confirms_but_gate_holds_learning
+FAILED hosted\tests\test_rl_deep.py::test_A07_gate_transitions_closed_to_open
+FAILED hosted\tests\test_rl_deep.py::test_A08_revision_increments_after_gate_learning
+FAILED hosted\tests\test_rl_deep.py::test_A09_scores_change_after_learning - ...
+FAILED hosted\tests\test_rl_deep.py::test_A15_unverified_category_stays_closed
+FAILED hosted\tests\test_rl_deep.py::test_B01_distances_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B02_ranked_probabilities_change_after_learning
+FAILED hosted\tests\test_rl_deep.py::test_B10_categories_track_geometry_independently
+FAILED hosted\tests\test_rl_deep.py::test_B14_zero_boundary_factors_are_valid
+FAILED hosted\tests\test_rl_deep.py::test_C01_theta_formula - AssertionError:...
+FAILED hosted\tests\test_rl_deep.py::test_C04_ten_verified_values_are_consistent
+FAILED hosted\tests\test_rl_deep.py::test_C05_twenty_verified_opens - Asserti...
+FAILED hosted\tests\test_rl_deep.py::test_C06_one_hundred_verified_stays_open
+FAILED hosted\tests\test_rl_deep.py::test_C07_q_is_accuracy_ratio - Assertion...
+FAILED hosted\tests\test_rl_deep.py::test_C08_signal_is_alpha_q_v - Assertion...
+FAILED hosted\tests\test_rl_deep.py::test_C09_status_matches_signal_and_theta
+FAILED hosted\tests\test_rl_deep.py::test_C10_categories_are_isolated - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_C11_alpha_is_bounded - AssertionErr...
+FAILED hosted\tests\test_rl_deep.py::test_C12_reported_evidence_basis - Asser...
+FAILED hosted\tests\test_rl_deep.py::test_E01_nan_factor_is_rejected - ValueE...
+FAILED hosted\tests\test_rl_deep.py::test_E02_infinite_factor_is_rejected - V...
+FAILED hosted\tests\test_rl_deep.py::test_E09_concurrent_score_verify_has_no_duplicate_receipts
+FAILED hosted\tests\test_rl_deep.py::test_E10_fifty_scores_then_verifies - As...
+FAILED hosted\tests\test_rl_deep.py::test_F01_gate_matches_score_verify_sequence
+FAILED hosted\tests\test_rl_deep.py::test_F07_one_hundred_mixed_outcomes_report_actual_accuracy
+FAILED hosted\tests\test_rl_deep.py::test_F08_three_by_three_matrix_verifies_each_category
+FAILED hosted\tests\test_rl_deep.py::test_F09_twenty_verifications_cross_the_transition
+ERROR hosted\tests\test_rl_deep.py::test_A10_tier_leaves_shadow_after_gate_opens
+ERROR hosted\tests\test_rl_deep.py::test_A11_fifty_decisions_leave_gate_open_and_revision_positive
+ERROR hosted\tests\test_rl_deep.py::test_A13_confirm_and_override_can_learn_when_open
+ERROR hosted\tests\test_rl_deep.py::test_A14_categories_learn_independently
+ERROR hosted\tests\test_rl_deep.py::test_B03_confirm_moves_observed_action_geometry
+ERROR hosted\tests\test_rl_deep.py::test_B04_override_moves_toward_resolved_action
+ERROR hosted\tests\test_rl_deep.py::test_B05_repeated_confirm_probability_is_monotone
+ERROR hosted\tests\test_rl_deep.py::test_B08_score_exposes_factor_geometry_observables
+ERROR hosted\tests\test_rl_deep.py::test_B09_nearest_distance_does_not_increase_after_confirm
+ERROR hosted\tests\test_rl_deep.py::test_B13_similar_inputs_have_similar_distances
+ERROR hosted\tests\test_rl_deep.py::test_B15_one_boundary_factors_are_valid
+ERROR hosted\tests\test_rl_deep.py::test_C03_one_verified_has_high_threshold
+ERROR hosted\tests\test_rl_deep.py::test_D01_feedback_on_unverified_receipt_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D02_same_action_feedback_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_D03_different_action_feedback_succeeds
+ERROR hosted\tests\test_rl_deep.py::test_D04_five_corrections_shift_target_probability
+ERROR hosted\tests\test_rl_deep.py::test_D05_feedback_stats_counts_events - A...
+ERROR hosted\tests\test_rl_deep.py::test_D06_feedback_history_returns_records
+ERROR hosted\tests\test_rl_deep.py::test_D07_duplicate_feedback_is_idempotent
+ERROR hosted\tests\test_rl_deep.py::test_D09_open_gate_accepts_feedback - Ass...
+ERROR hosted\tests\test_rl_deep.py::test_D10_feedback_is_bidirectional - Asse...
+ERROR hosted\tests\test_rl_deep.py::test_D11_one_vs_five_corrections_have_different_magnitudes
+ERROR hosted\tests\test_rl_deep.py::test_D12_feedback_is_category_scoped - As...
+ERROR hosted\tests\test_rl_deep.py::test_D13_feedback_persists_across_http_sessions
+ERROR hosted\tests\test_rl_deep.py::test_D14_twenty_corrections_remain_bounded
+ERROR hosted\tests\test_rl_deep.py::test_D15_feedback_and_verify_interleave
+ERROR hosted\tests\test_rl_deep.py::test_E08_invalid_feedback_action_is_rejected
+ERROR hosted\tests\test_rl_deep.py::test_F02_learning_survives_second_http_session
+ERROR hosted\tests\test_rl_deep.py::test_F10_confirm_and_override_populations_have_different_q
+===== 27 failed, 24 passed, 160 warnings, 29 errors in 230.58s (0:03:50) ======

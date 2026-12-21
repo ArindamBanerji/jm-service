@@ -98,7 +98,8 @@ def test_health_returns_unavailable_for_refused_postgres_connection(monkeypatch,
         with TestClient(create_app()) as api:
             response = api.get("/health")
             assert response.status_code == 503
-            assert response.json() == {"status": "unavailable", "version": "refusal-probe"}
+            assert response.json() == {"status": "unavailable", "version": "refusal-probe",
+                                       "stage": "database", "error": "database_unavailable"}
 
 
 def test_free_jev_report_is_available_without_full_analytics(

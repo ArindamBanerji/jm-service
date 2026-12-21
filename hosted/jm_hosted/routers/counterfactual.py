@@ -3,11 +3,13 @@ from __future__ import annotations
 
 from collections import deque
 from copy import deepcopy
+from hashlib import sha256
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted._typing import Request
 from pydantic import Field
 from sqlalchemy import select, text
@@ -39,16 +41,25 @@ class CounterfactualCompareRequest(Wire):
     decision_window: int = Field(default=200, ge=0, le=1000)
 
 
-def _enforce_rate_limit(request: Request, tenant: str) -> None:
+async def _enforce_rate_limit(request: Request, tenant: str) -> None:
+    if getattr(request.state, "rate_limit_exempt", False):
+        return
     now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
-    windows: dict[str, deque[datetime]] = getattr(request.app.state, "counterfactual_rate_windows", None) or {}
-    request.app.state.counterfactual_rate_windows = windows
-    queue = windows.setdefault(tenant, deque())
-    while queue and now - queue[0] >= timedelta(minutes=1):
-        queue.popleft()
-    if len(queue) >= _MAX_PER_MINUTE:
-        raise HTTPException(429, "Counterfactual rate limit exceeded", headers={"Retry-After": "60"})
-    queue.append(now)
+    store = request.app.state.store
+    if store is not None:
+        bucket = sha256(tenant.encode()).hexdigest()
+        retry = await store.rolling_retry_after("/counterfactual", bucket, _MAX_PER_MINUTE, timedelta(minutes=1), now)
+        if retry:
+            raise RateLimited("Counterfactual rate limit exceeded", retry)
+        return
+    with request.app.state.write_lock:
+        windows = request.app.state.counterfactual_rate_windows
+        queue = windows.setdefault(tenant, deque())
+        while queue and now - queue[0] >= timedelta(minutes=1):
+            queue.popleft()
+        if len(queue) >= _MAX_PER_MINUTE:
+            raise RateLimited("Counterfactual rate limit exceeded")
+        queue.append(now)
 
 
 async def _engine(request: Request, tenant: str, space_id: UUID, window: int) -> CounterfactualEngine:
@@ -100,7 +111,7 @@ async def _engine(request: Request, tenant: str, space_id: UUID, window: int) ->
 @router.post("/spaces/{space_id}/counterfactual")
 async def counterfactual(space_id: UUID, payload: CounterfactualRequest, request: Request,
                          tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    _enforce_rate_limit(request, tenant)
+    await _enforce_rate_limit(request, tenant)
     try:
         result = (await _engine(request, tenant, space_id, payload.decision_window)).replay(
             space_id, payload.policy_override, payload.decision_window)
@@ -112,7 +123,7 @@ async def counterfactual(space_id: UUID, payload: CounterfactualRequest, request
 @router.post("/spaces/{space_id}/counterfactual/compare")
 async def counterfactual_compare(space_id: UUID, payload: CounterfactualCompareRequest, request: Request,
                                  tenant: str = Depends(tenant_id)) -> list[dict[str, Any]]:
-    _enforce_rate_limit(request, tenant)
+    await _enforce_rate_limit(request, tenant)
     engine = await _engine(request, tenant, space_id, payload.decision_window)
     try:
         return [{"name": policy.name, **engine.replay(space_id, policy.overrides, payload.decision_window).as_dict()}

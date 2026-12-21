@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 from collections import Counter
+from jm_hosted.timing import parse_timestamp
 from datetime import date, datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
@@ -155,9 +156,9 @@ async def _graduation_rows(request: Request, tenant: str, space_id: UUID,
         if category:
             items = [item for item in items if item["category_id"] == category]
         if start:
-            items = [item for item in items if datetime.fromisoformat(item["timestamp"]) >= start]
+            items = [item for item in items if parse_timestamp(item["timestamp"]) >= start]
         if end:
-            items = [item for item in items if datetime.fromisoformat(item["timestamp"]) <= end]
+            items = [item for item in items if parse_timestamp(item["timestamp"]) <= end]
         page = items[offset:offset + limit]
         return page, str(offset + limit) if offset + limit < len(items) else None
     query = select(graduation_ledger).where(
@@ -249,7 +250,7 @@ async def graduation_summary(space_id: UUID, request: Request,
     for category in config.categories:
         last = latest.get(category)
         current = last["new_level"] if last else "SHADOW"
-        since = datetime.fromisoformat(last["timestamp"]) if last else None
+        since = parse_timestamp(last["timestamp"]) if last else None
         decisions_since = sum(1 for row in rows if row.category == category and (since is None or _utc(row.scored_at) > since))
         items.append({"category_id": category, "current_level": current,
                       "days_at_level": round((now - since).total_seconds() / 86400, 3) if since else 0.0,

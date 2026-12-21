@@ -195,6 +195,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.in_memory = in_memory
     app.state.store = store
     app.state.spaces = {}
+    app.state.counterfactual_rate_windows = {}
     app.state.scores = {}
     app.state.scorers = {}
     app.state.decisions = {}

@@ -1,0 +1,219 @@
+{
+  "results": {
+    "spot": [
+      {
+        "name": "S1-page-loads-200",
+        "passed": true,
+        "detail": "status=200",
+        "warn": false
+      },
+      {
+        "name": "S2-title-specific",
+        "passed": false,
+        "detail": "title='Score & Watch \u00b7 How Decisions Compound'",
+        "warn": false
+      },
+      {
+        "name": "S3-no-console-errors",
+        "passed": true,
+        "detail": "clean",
+        "warn": false
+      },
+      {
+        "name": "S4-no-broken-images",
+        "passed": true,
+        "detail": "clean",
+        "warn": false
+      },
+      {
+        "name": "S5-chart-exists",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "S6-visible-action-buttons",
+        "passed": true,
+        "detail": "buttons=['Run All', 'Reset', \"Reveal Physician's Action\"]",
+        "warn": false
+      },
+      {
+        "name": "S7-learning-vs-frozen",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "S8-key-numbers-present",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "S9-no-raw-json-or-undefined",
+        "passed": true,
+        "detail": "clean",
+        "warn": false
+      },
+      {
+        "name": "S10-no-placeholder-text",
+        "passed": true,
+        "detail": "clean",
+        "warn": false
+      },
+      {
+        "name": "S11-rgi-branding-and-links",
+        "passed": true,
+        "detail": "site_link=False",
+        "warn": false
+      },
+      {
+        "name": "S12-methodology-disclosed",
+        "passed": true,
+        "detail": "",
+        "warn": true
+      },
+      {
+        "name": "S13-mobile-375-no-hscroll",
+        "passed": true,
+        "detail": "scrollWidth=375",
+        "warn": false
+      },
+      {
+        "name": "S14-tablet-768-no-hscroll",
+        "passed": true,
+        "detail": "scrollWidth=768",
+        "warn": false
+      },
+      {
+        "name": "S15-desktop-renders",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "S16-dark-mode",
+        "passed": true,
+        "detail": "bg=rgb(244, 247, 245)",
+        "warn": false
+      },
+      {
+        "name": "S17-no-tiny-text",
+        "passed": true,
+        "detail": "tiny_elements=0",
+        "warn": false
+      },
+      {
+        "name": "S18-no-content-overflow",
+        "passed": true,
+        "detail": "overflow_els=0",
+        "warn": false
+      },
+      {
+        "name": "S19-page-load-under-5s",
+        "passed": true,
+        "detail": "load_time=1.0s",
+        "warn": false
+      }
+    ],
+    "flow": [
+      {
+        "name": "F1-pre-start-clean",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "F2-start-triggers-activity",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "F3-decisions-accumulating",
+        "passed": true,
+        "detail": "numbers_found=90",
+        "warn": false
+      },
+      {
+        "name": "F4-chart-has-data",
+        "passed": true,
+        "detail": "chart={'type': 'svg', 'elements': 5}",
+        "warn": false
+      },
+      {
+        "name": "F5-progress-visible",
+        "passed": true,
+        "detail": "patterns=[('38', '60', ''), ('42', '60', '')]",
+        "warn": false
+      },
+      {
+        "name": "F6-accuracy-percentages-shown",
+        "passed": true,
+        "detail": "percentages=['100', '50', '0', '63.3', '70.0']",
+        "warn": false
+      },
+      {
+        "name": "F8-shows-completion",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "F9-accuracy-gap-visible",
+        "passed": true,
+        "detail": "",
+        "warn": true
+      },
+      {
+        "name": "F10-reset-works",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "F11-mobile-full-journey",
+        "passed": true,
+        "detail": "",
+        "warn": false
+      },
+      {
+        "name": "F12-no-js-errors-during-flow",
+        "passed": true,
+        "detail": "clean",
+        "warn": false
+      },
+      {
+        "name": "F13-all-controls-labeled",
+        "passed": true,
+        "detail": "unlabeled=0",
+        "warn": false
+      },
+      {
+        "name": "F14-external-links-present",
+        "passed": true,
+        "detail": "links=['https://github.com/ArindamBanerji/graph-attention-engine']",
+        "warn": false
+      },
+      {
+        "name": "F15-screenshots-captured",
+        "passed": true,
+        "detail": "count=8",
+        "warn": false
+      }
+    ],
+    "pass": 32,
+    "fail": 1,
+    "warn": 0
+  },
+  "screenshots": [
+    "je_demo_spot_mobile_375.png",
+    "je_demo_spot_desktop_1440.png",
+    "je_demo_spot_dark_mode.png",
+    "je_demo_flow_final_desktop.png",
+    "je_demo_flow_mobile_running.png",
+    "je_demo_gallery_desktop_light.png",
+    "je_demo_gallery_desktop_dark.png",
+    "je_demo_gallery_mobile_light.png"
+  ]
+}

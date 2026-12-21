@@ -40,6 +40,8 @@ if [ "${JM_HOSTED_ENABLED:-false}" = "true" ]; then
   python -m jm_hosted.purge init-journal
   python -m jm_hosted.purge replay
   echo "JM erasure replay complete"
+  echo "JM startup scoring self-test"
+  python -m jm_hosted.selftest
   exec uvicorn combined_app:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log --forwarded-allow-ips="${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"
 fi
 

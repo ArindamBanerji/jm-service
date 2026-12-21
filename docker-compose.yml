@@ -18,8 +18,10 @@ services:
   jm-api:
     build: .
     ports:
-      - "8000:8000"
+      - "${JM_PUBLISHED_PORT:-8000}:${PORT:-8000}"
     environment:
+      PORT: "${PORT:-8000}"
+      JM_HEALTH_HOST: "${JM_HEALTH_HOST:-localhost}"
       DATABASE_URL: postgresql+asyncpg://jm:jm_dev@postgres:5432/jm_labeling
       JM_DB_PATH: /data/jm_tenants.db
       LS_CONFIG_PATH: /data/ls_config.json
@@ -34,7 +36,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/health')"
+        - "import os, urllib.request; urllib.request.urlopen('http://' + os.environ['JM_HEALTH_HOST'] + ':' + os.environ['PORT'] + '/v1/health')"
       interval: 30s
       timeout: 3s
       retries: 3

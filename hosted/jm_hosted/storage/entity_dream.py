@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Mapping, Sequence
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
@@ -45,7 +46,7 @@ def _utc(value: datetime | str | None) -> datetime | None:
     if isinstance(value, datetime):
         return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = parse_timestamp(value, assume_utc=True)
     except (TypeError, ValueError) as exc:
         raise DreamRuleError("source timestamp must be an ISO-8601 UTC value") from exc
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)

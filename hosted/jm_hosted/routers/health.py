@@ -1,4 +1,5 @@
 """Readiness includes the expected durable schema revision."""
+import logging
 from fastapi import APIRouter
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
@@ -36,6 +37,27 @@ async def health(request: Request) -> Health | JSONResponse:
                 revision = (await session.execute(query)).scalar_one()
             if revision != HEAD:
                 raise ValueError("Database revision mismatch")
-        except (SQLAlchemyError, OSError, ValueError):
-            return JSONResponse(status_code=503, content=Health(status="unavailable", version=request.app.state.settings.jm_version).model_dump())
+        except (SQLAlchemyError, OSError, ValueError) as exc:
+            error = "schema_revision_mismatch" if isinstance(exc, ValueError) else "database_unavailable"
+            return JSONResponse(status_code=503, content={"status": "unavailable", "stage": "database",
+                                "version": request.app.state.settings.jm_version, "error": error})
     return Health(status="ok", version=request.app.state.settings.jm_version)
+
+
+@router.get("/health/deep", response_model=None)
+async def deep_health(request: Request) -> JSONResponse:
+    from jm_hosted.selftest import ProbeFailure, score_probe
+
+    readiness = await health(request)
+    if isinstance(readiness, JSONResponse):
+        return readiness
+    try:
+        timings = await score_probe(request.app.state.store, request.app.state.settings)
+    except ProbeFailure as exc:
+        logging.getLogger("jm_hosted.health").error("%s", exc)
+        return JSONResponse({"status": "unavailable", "stage": "scorer", "error": "scoring_probe_failed",
+                             "operation": exc.step, "upstream_status": exc.status}, status_code=503)
+    except Exception as exc:
+        logging.getLogger("jm_hosted.health").error("Scoring self-test failed (%s)", type(exc).__name__)
+        return JSONResponse({"status": "unavailable", "stage": "scorer", "error": "scoring_probe_failed"}, status_code=503)
+    return JSONResponse({"status": "ok", "timings": timings})

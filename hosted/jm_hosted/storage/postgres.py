@@ -16,7 +16,7 @@ from sqlalchemy.pool import QueuePool
 from jm_hosted.score_trace import enabled, trace
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from jm_hosted.db.models import (api_keys, billing_accounts, billing_events, event_binding_index, decisions, monthly_usage, observations,
                                   public_rate_windows, rate_windows, spaces, tenants, webhook_configs)
@@ -60,6 +60,8 @@ class PostgresStore:
         if engine is None:
             limits = pool_options(role) if dialect == "postgresql" else {}
             connect_args: dict[str, Any] = {"server_settings": {"search_path": schema}} if schema else {}
+            if dialect == "postgresql" and role == "api":
+                connect_args.setdefault("server_settings", {})["lock_timeout"] = "5s"
             connect_args.update(ssl_connect_args)
             engine = create_async_engine(database_url, hide_parameters=True,
                                          connect_args=connect_args, **limits)
@@ -127,9 +129,9 @@ class PostgresStore:
             return False
         async with self.sessions.begin() as session:
             counts = await erase(session, journal, tenant_id)
-        logging.getLogger(__name__).info("Tenant erasure committed tenant_id=%s replay=%s deleted=%s",
-            tenant_id, replay, json.dumps(counts, sort_keys=True),
-            extra={"tenant_id": tenant_id, "replay": replay, "deleted_counts": counts})
+        logging.getLogger(__name__).info("Tenant erasure committed replay=%s deleted=%s",
+            replay, json.dumps(counts, sort_keys=True),
+            extra={"replay": replay, "deleted_counts": counts})
         if not replay:
             await journal.complete(tenant_id)
         return True
@@ -236,23 +238,27 @@ class PostgresStore:
 
     async def registration_retry_after(self, ip_hash: str, now: datetime) -> int:
         """Count five attempts in a rolling hour across processes, including invalid requests."""
-        cutoff = now - timedelta(hours=1)
+        return await self.rolling_retry_after("/register", ip_hash, 5, timedelta(hours=1), now)
+
+    async def rolling_retry_after(self, route: str, bucket: str, maximum: int,
+                                 window: timedelta, now: datetime) -> int:
+        cutoff = now - window
         async with self.space_write() as session:
             if self.engine.dialect.name == "postgresql":
                 await session.execute(select(func.pg_advisory_xact_lock(
-                    func.hashtextextended("jm/register/" + ip_hash, 0))))
+                    func.hashtextextended("jm" + route + "/" + bucket, 0))))
             c = public_rate_windows.c
             rows = (await session.execute(select(c.minute, c.used).where(
-                c.route == "/register", c.ip_hash == ip_hash, c.minute > cutoff
-            ).order_by(c.minute).limit(5))).all()
-            if sum(row.used for row in rows) >= 5:
+                c.route == route, c.ip_hash == bucket, c.minute > cutoff
+            ).order_by(c.minute).limit(maximum))).all()
+            if sum(row.used for row in rows) >= maximum:
                 oldest = rows[0].minute
                 if oldest.tzinfo is None:
                     oldest = oldest.replace(tzinfo=timezone.utc)
                 return int(max(1, ceil((oldest - cutoff).total_seconds())))
             statement: Any = (pg_insert(public_rate_windows) if self.engine.dialect.name == "postgresql"
                               else sqlite_insert(public_rate_windows))
-            await session.execute(statement.values(route="/register", ip_hash=ip_hash, minute=now, used=1)
+            await session.execute(statement.values(route=route, ip_hash=bucket, minute=now, used=1)
                                   .on_conflict_do_update(index_elements=["route", "ip_hash", "minute"],
                                                          set_={"used": c.used + 1}))
             return 0
@@ -322,6 +328,12 @@ class PostgresStore:
                 .returning(rate_windows.c.used))
             return admitted is not None
 
+    @staticmethod
+    async def reserve_sqlite_writer(session: AsyncSession) -> None:
+        # A diagnostic session joins an already reserved outer transaction.
+        if not isinstance(session.bind, AsyncConnection) or not session.bind.in_transaction():
+            await session.execute(text("BEGIN IMMEDIATE"))
+
     @asynccontextmanager
     async def space_write(self, tenant_id: str | None = None, *, exclusive: bool = False) -> AsyncIterator[AsyncSession]:
         _trace_pool(self.engine, "space_write")
@@ -333,7 +345,7 @@ class PostgresStore:
             # SQLite ignores SELECT FOR UPDATE. Reserve its writer before reading
             # quota, checkpoint or ownership state used by this transaction.
             if self.engine.dialect.name == "sqlite":
-                await session.execute(text("BEGIN IMMEDIATE"))
+                await self.reserve_sqlite_writer(session)
             else:
                 await session.begin()
                 if tenant_id is not None:

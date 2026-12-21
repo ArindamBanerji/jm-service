@@ -5227,6 +5227,26 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - The full hosted suite was run from `hosted/` with `--timeout=60`; after the timing-contract tests were corrected, the remaining cached failures were limited to five pre-existing SQLite/concurrency cases (`test_c9_concurrent_old_and_recent_labels_use_latest_window`, signup explorer registration, billing replay/rollback, and two `test_verified_pilot` project cases). The run had no timing-related failures. Root-level invocation is invalid for this suite because its fixtures resolve `alembic.ini` relative to `hosted/`.
 - Final `scripts/check_timing.sh` output was `Timing check passed`; `git diff --check` passed. No commit was created, and unrelated pre-existing working-tree files remain unstaged.
 
+## TB-1 · RL learning-loop deep test suite · 2026-12-19
+
+- Added `hosted/tests/test_rl_deep.py` with exactly 80 live-HTTP tests across fresh lifecycle, centroid geometry, conservation mathematics, expert feedback, error/edge handling, and persistence/recovery. The suite uses the public score → verify → gate → feedback contract and Z-suffix timestamps.
+- Extended the existing `hosted/tests/conftest.py` with `jm_client`, `fresh_space`, `open_gate_space`, `score_one`, `verify_one`, `feedback_one`, and `get_gate`. Fixtures use `JM_TEST_BASE_URL` (default `http://localhost:8000`) and `JM_TEST_API_KEY`, create isolated spaces, and clean them up. Tests skip when no live API key is configured instead of silently testing a different backend.
+- Collection verification: 80 tests collected. Mypy passed for `test_rl_deep.py` and `conftest.py`; `git diff --check` and Python syntax compilation passed. With `JM_TEST_API_KEY` unset in this environment, the focused execution result was 80 skipped. A configured local PostgreSQL-backed JM service is required for behavioral execution.
+- The repository's `hosted/pyproject.toml` is currently malformed as a one-line TOML file; collection/execution verification used the valid root `pyproject.toml` explicitly (`-c ../pyproject.toml`). No production code was changed.
+
+## TB-1 · Live-suite hardening · 2026-12-20
+
+- Replaced UUID-hex score references with monotonic `rl-deep-######` IDs, including the concurrent score/verify path, to avoid false PII rejection. Direct edge-case score payloads use fixed safe references.
+- Added best-effort module-start/module-end cleanup, retry-on-409 space creation, and failure-tolerant fixture teardown for the free-tier one-space limit. The gate-opening fixture and threshold-sensitive tests now use 30 verified decisions where an open gate is required.
+- Relaxed gate assertions to server-observable relationships: status versus signal/theta, q as confirmed/total, signal as alpha × q × verified, and bounded positive alpha. A09 now verifies on an already-open gate; B14 accepts either valid or rejected zero-factor behavior; E01/E02 cover the actual JSON/client behavior; E09 remains threaded.
+- Verification: 80 tests collected; mypy passed for both target files; focused execution without credentials skipped all 80; `git diff --check` passed. Railway execution was not available because `JM_TEST_API_KEY` was unset in the environment.
+
+## TB-1 · PII and clock-skew cleanup · 2026-12-20
+
+- Removed every `uuid4` use from `hosted/tests/conftest.py` and `hosted/tests/test_rl_deep.py`. Evidence IDs now use `evi-######`; all TB-1 space names use `rl-deep-space-####`; idempotency keys and direct raw-test helpers use counter-based safe IDs.
+- Added the requested one-second delay immediately before `verify_one()` posts, allowing the Railway server clock to advance beyond the score timestamp.
+- Verification: target-file `uuid4` grep returned zero matches; 80 tests collected; mypy passed for both target files; `git diff --check` passed. Authenticated Railway execution was not rerun because `JM_TEST_API_KEY` remains unset in this environment.
+
 ## EB-LAUNCH-REVIEW: Enterprise Brain landing page and scenario catalog
 
 - Date: 2026-12-20
@@ -5238,6 +5258,13 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: docs/session_state.md (append).
 - Files created: docs/design/brain_landing_review_v1.md.
 - Migrations: none.
+
+## TB-1 · Authenticated quota exemption · 2026-12-20
+
+- Hosted and combined JM use the same authenticated ten-character key-prefix allowlist for per-minute admission and the monthly score cap. Exempt scores still increment usage once per receipt. Reusing an allowlisted test key avoids the registration and prefix changes between runs.
+- All TB-1 clients retry transient HTTP 429 responses up to three times with the original request and UUID idempotency key. They honor numeric Retry-After seconds, default to five seconds, and return monthly quota errors immediately.
+- Local migrated SQLite tests exercised both application entry points with two keys on the same tenant. The ordinary key hit both limits. The exempt key scored at capacity and replayed the receipt with a single usage increment.
+- Five new tests, three existing tier-cap tests, twelve auth tests and eight combined route parity tests passed. TB-1 collected 80 tests. The requested mypy and whitespace checks passed. Railway deployment and a production TB-1 run remain pending.
 
 ## EB-LAUNCH-V4: Enterprise Brain landing page and scenario catalog
 
@@ -5272,9 +5299,159 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Verification: Playwright in Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in light and dark. Verified above-fold pricing at all widths, panel and dialog mapping, executive links, all embedded image decodes, chart scale, neutral styles, sticky labels and edge fade at 375 px, source selection and gallery controls. Compared the three screenshot payloads, 48 comparison sources and five video destinations with v5. All fragment and repository links resolve. Git whitespace checks passed.
 - Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
 
+## JM production hardening v1
 
-## TB-1 release preflight and post-deployment smoke | 2026-12-21 UTC
+- Date 2026-12-20. Local hardening and verification passed. The audit, field contracts, rate limits, middleware execution order, transaction and lock inventory, and remaining risks are in `docs/production_hardening_v1.md`.
+- Centralized authenticated key handling, field diagnostics, timestamp normalization and body replay. The hosted and combined apps enforce ordinary tenant limits and identify the origin of quota, validation and erasure failures. Historical evidence with numeric offsets remains replayable.
+- Startup and authenticated deep health exercise create, score and delete against the configured store. The diagnostic transaction rolls back tenant, key, receipt and usage writes. The API bounds database lock waits and diagnostic logging.
+- TB-1 uses bounded retries and teardown, UUID idempotency headers and counted free-text identifiers. SQLite tests receive private copies of a migrated template, and hosted fixtures resolve paths from either the package or repository root.
+- Verification from the repository root took 21 minutes 31 seconds. Hosted collection grew from 1,072 to 1,085. The suite recorded 1,084 passes and one delegated skip, including 80/80 TB-1 tests over HTTP on PostgreSQL with GAE 0.8.0. The five delegated DLJ recovery tests passed separately. Mypy passed for 60 changed Python files and git diff --check passed.
+- Production verification was a read-only GET to /jm/health, which returned HTTP 200 and version 3.3.0. Deployment, production deep scoring and external outage alerts remain unverified. No database migration was added.
 
-- Added hosted/tests/release_checks.py with independent preflight and smoke commands and a 25-second I/O budget per command. Remote TB-1 collection checks the sole successful active Railway deployment for the target domain, its Git SHA, the actual deployment snapshot's exemption prefixes, and the dedicated credential's ability to read usage. A stale SHA stops pytest before fixtures or tests run. The default expected commit is the checkout's HEAD, with JM_EXPECTED_COMMIT_SHA available for a pinned release.
-- The smoke check waits for public JM readiness, creates one uniquely named space, scores one decision, confirms its receipt, deletes the space and verifies its absence. It reserves seven seconds for cleanup, including reconciliation by exact name after an ambiguous create.
-- Live on production f1add08: preflight 2.78 s and smoke 2.33 s including Python startup. The stale-SHA pytest invocation exited with zero test cases, an unlisted key failed preflight, and one live A01 case passed through the automatic gate. TB-1 still collects 80 tests. All 32 focused tests and the three-file mypy check passed. No production deployment or exemption change for this work.
+## EB-LAUNCH-V7: Video catalog, scenario tabs, pilot CTAs and page review
+
+- Date: 2026-12-20. Status: PASS for local delivery. Created `experiments/je-demo/brain_landing_v7.html` (481,474 bytes) and appended this entry to `docs/session_state.md`.
+- Audited all seven v6 YouTube link occurrences, including two duplicates in the Evals section. Those shortcuts now point to the corresponding gallery cards. Verified eight unique direct YouTube links, in the following order, with matching first-party thumbnails. Names and running times follow the supplied editorial mapping. YouTube oEmbed identified all eight videos; the publisher title for the JE advert says “120s Overview,” while the requested card says “90s Advert.”
+  - `Mpg6Zp9K6FE` → JE Tech Explainer · Judgment Evals · 7 min
+  - `PcJ7S-BBALo` → JE 90s Advert · Judgment Evals · 90 sec
+  - `YvlqOO5KnVw` → SOC Copilot · AI SOC Analyst · 2 min
+  - `QPJhuYhcDdg` → VC / RGI Overview · Investor deck walkthrough · 8 min
+  - `2kwY-KXPST0` → Trading Copilot: Volatility Intelligence · 2 min
+  - `2ZpbQt5l11E` → Beyond Ontology · Graph reasoning · 3 min
+  - `XRt-L8w2QLw` → DLJ Tech Explainer · Data labeling · 5 min
+  - `WaU2IhcSsZ8` → DLJ Commercial · Data labeling · 90 sec
+- Scenario changes: four native tab buttons, roving focus, arrow/Home/End keys, hash deep links and no localStorage. Three panels carry hidden attributes in the delivered markup. Insurance opens first on an unfragmented URL, including before JavaScript runs. Added a catalog link for readers with scripting disabled.
+- CTA placement: the hero pairs a filled, white-on-accent “Discuss a pilot” mailto with “Try the demo →”. The closing section repeats the pilot button beside the quickstart link. Both hero buttons fit above the fold in every tested viewport.
+- API screenshot decision: Playwright received HTTP 401 at the specified live documentation URL. Visual inspection of `screenshots/jm_swagger.jpg` showed only an “Invalid API key” JSON response. Used the requested styled, linked API Documentation fallback beside the three real product captures. No placeholder img tags.
+- Self-review fixes: added the Notre Dame PhD, labeled modeled costs, observed catalog rates and published survey figures, and removed unsupported historical dollar amounts from the withdrawn-claims column. Repaired the 404 Ardent Partners report link using the same report and table on Medius. Reworded the future sample-size statement as an evaluation requirement. All 48 comparison cells retain scope and sources, now opening normally in a new tab. External links use target blank and noopener. Added reduced-motion-aware smooth scrolling and moved remaining literal component colors into theme tokens.
+- Verification: Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in both color schemes. Checked single-panel rendering, keyboard selection, deep-link reload, all four dialogs, calculator, video rail and Evals shortcuts, image decoding and alt attributes, viewport and SVG/text bounds, side gutters and mobile comparison scrolling with sticky labels. All local paths and fragment targets resolved. The API docs returned 401 and two sources blocked scripted HTTP access with 403; the research profile and ServiceNow agreement were also verified through indexed copies. Git whitespace checks passed.
+- Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
+
+
+## JM hosted admission and TB-1 fast mode | 2026-12-20
+
+- Reviewed both application entry points and traced admission, replay, database errors and quotas. Both middleware chains now call `jm_hosted.auth.authenticate`. The combined app supplies its route prefix. Neither entry point parses credentials or constructs a rate-limit denial. Full, nonempty configured prefixes match case-sensitively. Ordinary keys still encounter per-minute and monthly limits.
+- Added a per-application 1,024-entry LRU with a monotonic 60-second TTL keyed by tenant and key ID. The active agent identity is read with the existing policy snapshot. Separate space lookups disappear on cache hits, and retirement still takes effect immediately on the next request. Denied CIDR checks record tenant ID, peer IP and allowed networks in a bounded warning.
+- Reworked the live suite for a dedicated one-space tenant. In fast mode 42 cases share one space and 38 retain isolated state. A session HTTP pool and eight-worker batches overlap independent requests. Each verification follows its score. Fast mode allows one transient verification retry, releases the previous slot at the next allocation and leaves the last space for next-run cleanup. Default mode retains individual spaces and a separate ten-second cleanup client. Local mode selects localhost port 8000 and skips backoff. UUID idempotency headers and counted free-text identifiers remain in use.
+- A 79/80 combined-app run exposed a socket reset during E10. A keyed score can now be resent once with identical bytes and key if its response is lost. Idle connections expire after four seconds. Four regression cases cover successful replay, the retry bound, missing keys and feedback. The next combined run passed E10 and the full suite.
+- Final review covered every function and branch in `combined_app.py`, canonical and database auth, and TB-1 conftest. The duplicate-name scan originally found `score_limit`, `lifespan` and `__call__`. Quota exceptions now use one handler, and the combined lifespan has a distinct name. The only remaining match is `combined_app.py:68` versus `hosted/jm_hosted/storage/postgres.py:45`. ASGI dispatch and SQLAlchemy session construction both implement Python's callable protocol, so both retain that name.
+- The 107 hosted clock reads use aware UTC. Converted three naive screenshot timestamps to UTC. No bare `datetime.now()` remains in the scanned Python sources and no `time.sleep(1)` remains in hosted tests. Made runtime origins, proxy, probe host and ports configurable. Local examples and recovery guards keep loopback addresses by design. The four-section line map in `storage/flows.py` documents the monolith as requested, with no transaction refactor.
+- Verification used a local HTTP listener, PostgreSQL and GAE 0.8.0. Default TB-1 passed 80/80 in 444.49 s. Standalone `--fast --local` passed 80/80 in 215.97 s. Combined `/jm --fast` passed 80/80 in 212.88 s using injected application state with lifespan disabled. Collection returned 80. All 15 combined routing tests and 12 quota/retry cases passed. The 31 root integration tests passed with per-test SQLite and an isolated journal checkpoint directory after the initial unprovisioned-journal setup error. Mypy passed on eight files including both entry points and auth. Frontend type checking and git whitespace checks passed.
+- Production timing remains open because a dedicated Railway test credential was unavailable. Changes remain local. No database migration. The steps, fixes, timings and limitations are recorded in `docs/production_hardening_v1.md`.
+
+
+## Railway TB-1 fast benchmark | 2026-12-21 UTC
+
+- Ran the authorized dedicated-tenant suite against the production JM API with `--fast --timeout=120` and the Windows certificate trust store. Health and the authenticated space listing returned 200. The tenant began empty.
+- 80 tests collected, eight passed, A14 timed out and 71 did not run. The interrupted run took about 339 seconds. A14 reached its 120-second test deadline with all eight workers sleeping after 429 responses. An independent authenticated GET to /jm/v1/usage returned 429 with Retry-After 60. Production missed the five-minute target. The active limiter and deployed revision remain unconfirmed because the Railway CLI rejected the control-plane certificate chain.
+- Deleted the remaining test space and verified that the tenant listed zero spaces. No production deployment or settings change. Updated docs/production_hardening_v1.md with procedure, evidence and limits of diagnosis.
+
+
+## TB-1 Railway deployment and exemption verification | 2026-12-21 UTC
+
+- Read-only inspection identified the active production jm-service deployment for dlj.dakshineshwari.net as a35245d6-0b8c-4fd4-b0cc-7e14d4509852, status SUCCESS, commit 2f3e560. That revision uses the legacy ten-character key comparison. Neither of the two configured JM_RATE_LIMIT_EXEMPT_KEYS entries matches the dedicated test credential under the legacy or current full-prefix rule. Railway HTTP logs for the previous run recorded 24 score, nine verify and one usage 429. A current usage read showed 2,711 of 10,000 monthly decisions. Credential values were excluded from this report. No production configuration or deployment change.
+- Rechecked each function of the combined app, both auth modules and TB-1 conftest. Both application entry points delegate to the same authenticate function. Exemptions consume the complete configured prefix, CIDR denials use bounded structured warnings and the binding cache is keyed on tenant and key ID, expires after 60 seconds and holds at most 1,024 entries. The only shared function name between the combined app and hosted modules is __call__ on unrelated ASGI and SQLAlchemy classes. Retained both protocol implementations. Retained the flows.py four-section map and the configurable runtime loopback defaults. Local demo, test and recovery targets intentionally use loopback.
+- Fixed TB-1 Windows TLS trust for the pooled client, second sessions and isolated cleanup. Batched independent score reads for B12, D11 and D14 and the independent F10 score/verify pairs in fast mode. Feedback mutations remain ordered. Added assertions for the shared 401/429 stage/error contract, accepted key header forms and complete-key exemptions in both entry points. The test tenant was left empty after the previous live run, and only read calls were made in this inspection.
+- Verification: 80 collected. Local PostgreSQL and pinned GAE 0.8.0 passed 80/80 in 191.15 seconds with --fast --local and 80/80 in 245.01 seconds with default fixtures. Focused auth/IP/quota/client tests passed 27/27, combined routing tests 15/15, and mypy passed for seven source files including all three requested targets. No time.sleep(1) found in hosted tests. All 107 hosted datetime.now calls pass timezone.utc. Across 694 Python files no bare datetime.now() was found. One unrelated experiment with pre-existing invalid syntax was checked by text. Git whitespace checks passed.
+- The last production run stopped after eight passes and one timeout. The five-minute production target remains open pending deployment of the reviewed auth code and an exemption matching the test key. Production write authorization was requested separately. Updated docs/production_hardening_v1.md.
+
+## EB-LAUNCH-V8: Buyer scenarios and video-card alignment
+
+- Date: 2026-12-20. Status: PASS for local HTML and catalog delivery. Files created: [experiments/je-demo/brain_landing_v8.html](../experiments/je-demo/brain_landing_v8.html) and [experiments/je-demo/brain_scenarios_v3.md](../experiments/je-demo/brain_scenarios_v3.md). Files modified: this session-state append. Migrations: none. Root / hosted / mypy: not run (HTML and editorial content).
+- Video audit: printed all eight label/URL pairs before editing and again after browser verification. The v7 source already contained the requested assignments. Rebuilt the gallery by YouTube ID and enclosed each matching still and caption in a single bordered, clickable figure. All eight embedded JPEGs matched freshly fetched and equivalently compressed publisher thumbnails byte for byte. The editorial JE advert label follows the brief; the publisher metadata calls the same video a 120s overview.
+- Selection: claims succession demonstrates that donor centroids can travel while a new recipient starts in shadow; journal routing tests the policy-version boundary at close; the carton case makes a verified correction useful across three desks with separate outcomes; the serial-conflict case shows scarce evidence qualifying differently from routine receipts. Payroll and field dispatch are the two expandable use cases.
+- Self-review fixes: aligned the claims estimate with the existing hero, made the close-control effective date a modeled policy change, and made treasury score and verify its own settlement bucket. Updated the procurement calculator to include the new case’s review costs and handle a negative saving. Scoped competitor comparisons to documented workflows and the additional implementation each requires. All six business cases distinguish modeled costs from evidence.
+- Verification: 482,865-byte standalone page, four tabs, two additional scenarios, six scenario detail dialogs, eight direct YouTube links. Recomputed the six before/after cost differences. Edge passed at 375, 768 and 1440 px in both themes, including tabs, keyboard, deep links, dialogs, calculator, image decoding and mobile overflow. Hit-tested each rendered thumbnail and title against the same anchor. Founder, price summary, quickstart/pricing, competition table, hero, evidence, integration, products, screenshots and pilot sections match v7 markup. All local files and fragments resolve. Direct external checks reached the destinations; the docs still returned 401 and the ResearchGate and ServiceNow legal sources still returned 403 to the automated client. Git whitespace checks passed.
+
+### Verified video pairs
+
+- JE Tech Explainer · https://youtu.be/Mpg6Zp9K6FE
+- JE 90s Advert · https://youtu.be/PcJ7S-BBALo
+- SOC Copilot · https://youtu.be/YvlqOO5KnVw
+- VC / RGI Overview · https://youtu.be/QPJhuYhcDdg
+- Trading Copilot: Volatility Intelligence · https://youtu.be/2kwY-KXPST0
+- Beyond Ontology · https://youtu.be/2ZpbQt5l11E
+- DLJ Tech Explainer · https://youtu.be/XRt-L8w2QLw
+- DLJ Commercial · https://youtu.be/WaU2IhcSsZ8
+
+### Full scenario catalog
+
+#### Carry Linda’s Roof Judgment Across Offices
+
+- **Category and operator.** A · Expertise preservation · Commercial insurance · Priya Shah, senior property adjuster, Guidewire ClaimCenter
+- **Moment.** On her first morning covering Linda’s territory, Priya opens a storm claim the acquired office would send straight to desk review. The roof estimate is above the regional band. The field report lists two roof assemblies, but the estimate prices one. Priya opens a comparable file: Linda ordered an inspection, and a supervisor confirmed that a second assembly changed the repair scope.
+- **Without JM.** MODELED · In a month of 600 comparable claims, 120 late reopens at $180 each cost $21,600 in rework.
+- **With JM.** An owner maps the two offices’ routing actions and transfers the donor centroids into a fresh recipient space. JM ranks inspection on the first local score. Priya makes the call in shadow mode. The supervisor later links the scope finding to the receipt; that local evidence counts toward the new office’s gate. MODELED · If early inspections reduce reopens to 72, rework is $12,960. Twelve additional inspections at $120 add $1,440. Combined cost is $14,400, a $7,200 monthly difference.
+- **Transfer.** The next adjuster inherits the ranking and can inspect the reviewed reason in ClaimCenter. The acquiring office still has to earn its own authority to automate.
+- **Competitive test.** A Databricks team can serve the donor model. Its documented promotion and retraining workflow leaves the recipient’s receipt ledger, mapped transfer and automatic reset to local shadow for the team to implement. [Databricks ML lifecycle](https://docs.databricks.com/aws/en/machine-learning/concepts/ml-lifecycle)
+- **Technical hook.** POST /transfer/validate and POST /transfer/apply on the empty recipient space, then POST /score, POST /verify and GET /gate. The supervisor’s evidence is distinct from the adjuster’s action.
+- **Demo today.** Yes with current code for the API sequence. Use two synthetic spaces and the existing transfer test pattern. A live ClaimCenter history drawer requires an adapter.
+- **Acceptance test.** Score the same fixture before and after transfer. Inspect the changed ranking and the recipient’s CLOSED gate side by side. Compare reopened scopes and inspection spend on the same case mix.
+
+#### Requalify Journal Routing After Policy Changes
+
+- **Category and operator.** B · Regulatory compliance that learns · Public-company finance · Elena Ruiz, assistant controller, SAP S/4HANA and BlackLine
+- **Moment.** At the first close after an acquisition, Elena sees yesterday’s preferred journal reviewer beside today’s revised approval matrix. A consolidation adjustment crosses two legal entities. In this pilot, the controls team has translated a revised reporting requirement into a new SOX control procedure. The parent controller now owns sign-off. The screen shows the old route, the effective policy version and a still-empty review history for the new version.
+- **Without JM.** MODELED · Of 80 packets per close, 24 are returned for routing rework. At $150 per return, that costs $3,600.
+- **With JM.** The finance team opens a separate decision space for the revised policy. Elena records a reviewer correction; a controls tester later verifies whether the signed packet reached the required reviewer before close. JM scores future packets in that space. BlackLine retains the approval matrix and final signature. MODELED · At eight returns on the same 80 packets, rework costs $1,200 per close. The $2,400 difference covers routing labor only.
+- **Transfer.** The night controller inherits the correction and sees the new gate’s evidence count. A long run of clean packets under the retired policy cannot open that gate.
+- **Competitive test.** AIP Evals can test whether a function returns the right reviewer. Its evaluation suite does not document a live receipt-to-sign-off join or a separate conservation gate that must qualify on the new policy’s packets. A builder must add both. [Palantir AIP Evals](https://www.palantir.com/docs/foundry/aip-evals/overview)
+- **Technical hook.** POST /score, POST /feedback with explicit feedback enabled, POST /verify, GET /gate. An effective-date rule in the host selects the policy-specific space and enforces mandatory approvers.
+- **Demo today.** Yes with minor additions. Seed two policy versions, add an effective-date selector and a fixture for an independently reviewed sign-off. Scoring, correction, verification and gates exist.
+- **Acceptance test.** Replay identical journal factors on opposite sides of the effective date. Show the new version remaining in shadow even if the old version qualified. Count returned packets and separately audit required signatures.
+
+#### Trace One Carton Through Three Ledgers
+
+- **Category and operator.** D · Compound expertise · Industrial distribution · Tom Reyes, AP exception lead, SAP Ariba and SAP Treasury
+- **Moment.** A buyer resolves a twelve-to-one carton mismatch just before Tom’s invoice run and treasury’s cash forecast. The receiving record counts cartons; the purchase order counts pieces. Tom sees an invoice on hold, its supplier-item link and the revision of the pack factor used when the hold was first scored.
+- **Without JM.** MODELED · In one monthly invoice batch, 100 repeated disputes at $40 handling cost consume $4,000.
+- **With JM.** The buyer corrects the suggested dispute route. Receiving verifies the packing slip, and an adapter writes the confirmed conversion to the supplier-item entity. A new invoice score reads the linked revision. AP verifies its own match. Treasury then scores this week versus next week using the approved due date and verifies its bucket against settlement. Each queue learns from its own result. MODELED · Thirty residual disputes at $40 plus ten conversion reviews at $20 cost $1,400. The $2,600 difference excludes financing benefits; forecast accuracy is measured separately.
+- **Transfer.** Tomorrow’s buyer can explain why this SKU routes to matching while an unreviewed SKU from the same supplier still goes to inspection. Treasury can trace the due date back to that invoice without counting a packing slip as payment evidence.
+- **Competitive test.** C3 Model Ops manages model versions and prediction routes. The documented route does not carry a packing-slip verdict into a versioned invoice factor while requiring fresh evidence for the invoice and treasury decisions. That linkage and its gates are application work. [C3 AI Studio Model Ops](https://docs.c3.ai/docs/platform/8.11/topic/studio-model-ops)
+- **Technical hook.** Entity links and a configured factor map feed POST /score by entity ID. POST /feedback records the buyer’s preference; POST /verify records the reviewed result for each decision. The source adapter owns the fact update.
+- **Demo today.** Yes with minor additions for the scored three-stage replay. Seed the supplier, SKU and invoice links; add a fixture adapter for the pack fact and due date. Live Ariba and treasury writes are separate integration work.
+- **Acceptance test.** Replay a corrected pack factor and an unchanged sibling SKU. Compare receipt revisions, match routes and independent labels. At treasury, measure due-date error against settlement on the same invoices.
+
+#### Keep Untraced Parts Off the Release Queue
+
+- **Category and operator.** C · High-stakes decisions · Aviation maintenance supply · Noor Malik, receiving quality manager, SAP Extended Warehouse Management
+- **Moment.** A replacement assembly reaches Noor’s receiving desk before the overnight maintenance slot, but its certificate and shipment disagree. The part number matches. The serial number on the certificate belongs to a different assembly. Routine receipts have a long history; the serial-conflict category has only six verified cases. The dock screen shows a shadow recommendation and the named quality owner.
+- **Without JM.** MODELED · Twenty misrouted exceptions per month each consume $300 in extra document searches and expedited handling, or $6,000.
+- **With JM.** The host keeps the part quarantined. Noor corrects the routing choice to certificate reconciliation. A different quality inspector verifies the disposition after the issuer returns the trace record. The case can inform the next routing score; trained staff retain physical release authority. MODELED · Eight misroutes at $300 plus 12 targeted document checks at $50 cost $3,000. The $3,000 difference excludes aircraft downtime and safety outcomes.
+- **Transfer.** At the next shift change, the incoming inspector sees the reviewed route for this mismatch and its limited coverage. Thousands of routine deliveries do not qualify the serial-conflict category.
+- **Competitive test.** ServiceNow’s classification solution can route a ticket from historical records. Its documented training workflow does not supply a per-category receipt gate that stays closed at six verified dispositions, irrespective of the routine ticket count. [ServiceNow Predictive Intelligence](https://www.servicenow.com/docs/r/zurich/intelligent-experiences/predictive-intelligence/training-ml-solutions.html)
+- **Technical hook.** POST /score returns a tier; GET /gate exposes coverage and verification counts by category. POST /feedback records the corrected route; POST /verify receives the inspector’s reviewed outcome. Quarantine and release controls belong to the warehouse.
+- **Demo today.** Yes with minor additions. Seed six verified conflict receipts beside a qualified routine category and add a synthetic certificate panel. No live aircraft data or release integration is needed for the replay.
+- **Acceptance test.** Give routine and serial-conflict fixtures the same preferred action. Show their different tiers, the six verified cases and the host hold. Test missing outcomes as well as confirmed ones.
+
+#### Separate Shift Corrections From Pay Disputes
+
+- **Category and operator.** E · Human–AI boundary · Manufacturing payroll · Maya Ortiz, payroll operations manager, Workday and ServiceNow HR Service Delivery
+- **Moment.** Two employees write “wrong shift pay”; only one has an approved correction to the underlying timecard. The intake assistant summarizes both requests alike. The payroll desk can see the signed timecard amendment on one record; the other contains a disputed premium with no adjudication. Maya chooses ordinary reconciliation or specialist review.
+- **Without JM.** MODELED · In a fortnight, 40 bounced tickets at $45 per extra handoff cost $1,800.
+- **With JM.** The host sends structured factors for the two categories. JM may propose the ordinary queue when its gate permits. The disputed category stays in shadow; the host requires a specialist. Payroll QA verifies the resolved cause against each receipt before that outcome can support later routing. MODELED · Sixteen bounced tickets at $45 plus eight extra reviews at $15 cost $840. The $960 difference covers operations labor only.
+- **Transfer.** The next payroll clerk gets the reviewed distinction. A fluent ticket summary or an expert’s preference cannot supply the missing adjudication.
+- **Competitive test.** ServiceNow can classify HR tickets. Its documented classifier uses historical field values; the evidence-coverage gate and independent payroll disposition join needed to qualify routing for each cause are additional work. [ServiceNow Predictive Intelligence](https://www.servicenow.com/docs/r/zurich/intelligent-experiences/predictive-intelligence/training-ml-solutions.html)
+- **Technical hook.** POST /score for structured factors, GET /gate for the two categories and POST /verify per reviewed receipt. Host approval policy controls payroll changes. An LLM can summarize intake, but scoring needs only the structured inputs.
+- **Demo today.** Yes with current code for the two-category API replay. Use fixed timecard factors and synthetic outcomes. A live Workday connector would be additional work.
+- **Acceptance test.** Replay the same request text against different adjudication histories. Show only the ordinary category qualifying; count extra handoffs and audit specialist routing.
+
+#### Stop Repeat Dispatches Across Two Hundred Reps
+
+- **Category and operator.** F · Scale without degradation · Telecom field service · Darren Cole, national dispatch director, Salesforce Service Cloud and Field Service
+- **Moment.** Two hundred reps face 10,000 service decisions today; a technician has just marked yesterday’s visit “no field work required.” A modem replacement and an activation delay share the same customer complaint. The floor supervisor sees an activation receipt, a separately reviewed technician closeout and an unfamiliar equipment family with little follow-up.
+- **Without JM.** MODELED · Among 10,000 decisions/day, 90 avoidable repeat visits at $110 each cost $9,900/day.
+- **With JM.** JM scores dispatch versus remote activation in the relevant category. QA samples both dispatched and remote cases, links seven-day recurrence or verified resolution to the original receipt, and keeps the unfamiliar family in shadow. The same CPU scorer serves each rep. MODELED · Sixty repeats at $110 and 20 extra remote checks at $10 total $6,800/day. The $3,100 difference is a pilot target. Quality moves from 9 to 6 avoidable repeats per thousand only if independent follow-up confirms both counts.
+- **Transfer.** One district’s verified closeouts can guide another rep using the same workflow. Report first-time resolution and follow-up coverage by district, equipment family and shift so gains at the busiest desk cannot hide a local regression.
+- **Competitive test.** Databricks supports feedback joins, monitoring and retraining. A team must additionally build category-by-category admission on verified receipts and keep low-coverage shifts from borrowing the dominant queue’s authority. [Databricks ML lifecycle](https://docs.databricks.com/aws/en/machine-learning/concepts/ml-lifecycle)
+- **Technical hook.** POST /score for each disposition, POST /verify for sampled follow-up and GET /gate. Use separate categories or spaces for protected cohorts and an external stratified evaluation for the scale claim.
+- **Demo today.** Yes with minor additions for a simulated multi-shift replay. Add a 200-rep event generator and a cohort report. Sustained throughput, review coverage and the reduction in repeats require a load test and field pilot.
+- **Acceptance test.** Compare learning and frozen routes on matched shifts. Predefine follow-up coverage and require each district to meet its own quality floor. Load-test the full endpoint independently of scorer latency.
+
+
+## JM production auth release and TB-1 verification | 2026-12-21 UTC
+
+- Pushed f1add08dd60f236df3fb044f84aaeeacc6ee070a to remote main from an isolated checkout of the prior production commit. Unrelated development changes were excluded. No schema migration. Railway deployment bba16ee5-e76d-4082-8eb9-eded71bce7d5 succeeded and was the sole active production deployment.
+- Appended the normalized dedicated TB-1 key to JM_RATE_LIMIT_EXEMPT_KEYS with a deferred rollout. Verified the two original entries were preserved verbatim. After the rollout, verified there were exactly three entries and the dedicated key matched. No credential values were written to the report or commit.
+- Release checks passed 80/80 TB-1 cases locally in 153.89 s, all 56 focused tests and mypy. During cutover the edge briefly returned 502. Pre-benchmark health and usage were 200, and unauthenticated JM admission returned the expected stage-tagged 401.
+- The first live run passed 79/80. The workstation entered Modern Standby for approximately 7m 46s during A11, which encountered an HTTP disconnect. Repeated the identical --fast --timeout=120 suite with a temporary keep-awake request. All 80 passed in 311.21 s according to pytest, 330.13 s for the whole process. The five-minute target was missed by 11.21 s in pytest. No JM HTTP 429s appeared in the Railway logs during the repeat. Slowest calls were B10 (24.30 s), C06 (23.88 s), and F07 (20.34 s). Removed the last test space and confirmed the tenant had zero spaces. Recorded both attempts and operational verification in docs/production_hardening_v1.md.

@@ -6,6 +6,7 @@ used by common CRM, support, and automation webhooks.
 """
 from __future__ import annotations
 
+from jm_hosted.timing import normalize_timestamp, parse_timestamp, server_now
 from datetime import datetime, timezone
 import math
 import re
@@ -33,7 +34,7 @@ def _parts(path: str) -> list[str]:
     while position < len(path):
         match = _PATH_PART.match(path, position)
         if match is None:
-            raise ValueError(f"unsupported JSONPath: {path}")
+            raise ValueError("unsupported JSONPath syntax")
         position = match.end()
         part = match.group(1) or match.group(2)
         if part is not None:
@@ -70,18 +71,18 @@ def _coerce_factor(value: Any) -> float | None:
 
 
 def _timestamp(value: Any) -> str:
-    if isinstance(value, datetime):
-        parsed = value
-    elif isinstance(value, str):
-        try:
-            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        except ValueError:
-            parsed = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
-    else:
-        parsed = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).isoformat()
+    if value is _MISSING or value is None:
+        return server_now().isoformat()
+    try:
+        if isinstance(value, str):
+            return parse_timestamp(value, assume_utc=True).isoformat()
+        if isinstance(value, datetime) and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        if isinstance(value, (datetime, int, float)) and not isinstance(value, bool):
+            return normalize_timestamp(value).isoformat()
+    except ValueError:
+        pass
+    raise ValueError("Invalid event timestamp")
 
 
 class EventNormalizer:
@@ -106,7 +107,7 @@ class EventNormalizer:
             raise ValueError("mapping must be an object")
         unknown = set(mapping) - cls.mapping_keys
         if unknown:
-            raise ValueError(f"unknown mapping fields: {', '.join(sorted(unknown))}")
+            raise ValueError("unknown mapping fields")
         effective = dict(DEFAULT_MAPPING)
         effective.update(dict(mapping))
         validated: list[str] = []

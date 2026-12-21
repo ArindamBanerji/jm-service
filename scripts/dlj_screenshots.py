@@ -6,7 +6,7 @@ Output: dlj_screenshots/ directory with timestamped PNGs
 """
 import asyncio
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 BASE = "https://dlj.dakshineshwari.net"
 API_KEY = os.environ.get("DLJ_API_KEY", "")
 OUT = Path("dlj_screenshots")
-STAMP = datetime.now().strftime("%Y%m%d_%H%M")
+STAMP = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
 
 
 async def shot(page, name, wait_ms=1500):

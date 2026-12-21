@@ -5,6 +5,7 @@ import asyncio
 import os
 import re
 import logging
+from jm_hosted.timing import parse_timestamp
 from datetime import datetime, timezone
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -245,7 +246,7 @@ async def process_event(store: PostgresStore, event_id: str,
             if kind in {"subscription.activated", "subscription.updated", "subscription.created"}:
                 return
             if watermark_keys(event) and event.get("occurred_at"):
-                occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                occurred = parse_timestamp(event["occurred_at"]).astimezone(timezone.utc)
                 await _advance_watermarks(session, event, occurred, event_id)
             await session.execute(update(billing_events).where(billing_events.c.provider_event_id == event_id)
                                   .values(processed_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
@@ -255,7 +256,7 @@ async def process_event(store: PostgresStore, event_id: str,
                                          .with_for_update())).mappings().first()
         if tenant is None or account is None or (data.get("customer_id") and data["customer_id"] != tenant["paddle_customer_id"]):
             return
-        occurred = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
+        occurred = parse_timestamp(event["occurred_at"]).astimezone(timezone.utc)
         plan = _event_plan(data)
         # The provider transaction ID is immutable. Bind it even if a newer
         # event on this stream has already advanced the status watermark.

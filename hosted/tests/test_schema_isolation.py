@@ -36,7 +36,7 @@ async def test_store_sets_search_path_on_postgres_connections(monkeypatch: pytes
     monkeypatch.setattr(postgres, "create_async_engine", make_engine)
     store = postgres.PostgresStore("postgresql://user:password@localhost/jm")
     try:
-        assert seen[0]["connect_args"] == {"server_settings": {"search_path": "jm"}}
+        assert seen[0]["connect_args"] == {"server_settings": {"search_path": "jm", "lock_timeout": "5s"}}
     finally:
         await store.close()
 

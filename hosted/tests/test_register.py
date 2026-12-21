@@ -25,7 +25,7 @@ def test_register_duplicate_email_is_conflict(db_client: TestClient) -> None:
     assert db_client.post("/register", json={"email": email}).status_code == 201
     response = db_client.post("/register", json={"email": "DUPLICATE@EXAMPLE.COM"})
     assert response.status_code == 409
-    assert response.json() == {"detail": "email already registered"}
+    assert response.json() == {"detail": "email already registered", "error": "conflict", "stage": "route"}
     assert "api_key" not in response.text
 
 
@@ -35,7 +35,7 @@ def test_register_rejects_existing_operator_email_case_insensitively(db_client: 
     assert operator.status_code == 201
     response = db_client.post("/register", json={"email": "existing@example.com"})
     assert response.status_code == 409
-    assert response.json() == {"detail": "email already registered"}
+    assert response.json() == {"detail": "email already registered", "error": "conflict", "stage": "route"}
 
 
 def test_register_invalid_email_is_422(db_client: TestClient) -> None:

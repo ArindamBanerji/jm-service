@@ -135,6 +135,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         status = asyncio.run(execute("replay", None))
         if status:
             return status
+        if args.command == "start-api":
+            from jm_hosted.selftest import startup_check
+            status = startup_check()
+            if status:
+                return status
         service = (["uvicorn", "jm_hosted.main:app", "--no-access-log", "--host", "0.0.0.0",
                     "--port", os.getenv("PORT", "8000")]
                    if args.command == "start-api" else ["jm_hosted.worker"])

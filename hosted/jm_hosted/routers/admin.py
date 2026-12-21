@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query
 from jm_hosted._typing import Request
+from jm_hosted.middleware.body import BodyReader
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from paddle_billing.Exceptions.ApiError import ApiError as PaddleApiError
 from sqlalchemy.exc import IntegrityError
@@ -96,11 +97,7 @@ async def receive_log_drain(request: Request) -> dict[str, str]:
     expected = os.environ.get("JM_LOG_DRAIN_TOKEN")
     if expected and not hmac.compare_digest(request.headers.get("x-jm-drain-token", "").encode(), expected.encode()):
         raise HTTPException(403, "Drain credential required")
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > DRAIN_MAX_BYTES:
-            raise HTTPException(413, "Log drain byte limit exceeded")
-        body.extend(chunk)
+    body = await BodyReader.read(request, limit=DRAIN_MAX_BYTES, detail="Log drain byte limit exceeded")
     try:
         items = json.loads(body)
     except (ValueError, RecursionError):

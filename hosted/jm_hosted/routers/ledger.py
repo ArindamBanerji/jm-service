@@ -11,11 +11,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted.auth import require_role, tenant_id
+from jm_hosted.contracts import UtcTimestamp
 from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.db.models import decisions, ledger_events, observations, spaces
 from jm_hosted.models import LedgerEntry, LedgerPage, Score, Verification
@@ -23,7 +24,7 @@ from jm_hosted.models import LedgerEntry, LedgerPage, Score, Verification
 from jm_hosted.storage.entity_snapshot import receipt_factors
 
 router = APIRouter()
-SortKey = tuple[AwareDatetime, str, Literal["score", "verification"]]
+SortKey = tuple[UtcTimestamp, str, Literal["score", "verification"]]
 
 
 class Cursor(BaseModel):

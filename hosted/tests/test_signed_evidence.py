@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -8,6 +9,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, update
+
+from jm_hosted.db.models import observations
 
 from jm_hosted.main import create_app
 from jm_hosted.scoring.oracle import TrustedEvidence
@@ -37,7 +41,7 @@ def _claims(tid: str, sid: str, receipt: dict[str, Any], reference_id: str, poli
 
 
 def test_production_verifies_without_fixtures_across_restart(
-    db_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    db_client: TestClient, migrated_url: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     tid, headers = tenant(db_client, zdr=True)
     other, foreign_headers = tenant(db_client)
@@ -53,6 +57,8 @@ def test_production_verifies_without_fixtures_across_restart(
     foreign_key = Ed25519PrivateKey.generate()
     claims = _claims(tid, sid, receipt, "case_abc", "fixture")
     body = _body(key, claims)
+    instant = datetime.fromisoformat(claims["observed_at"])
+    body["observed_at"] = instant.astimezone(timezone(timedelta(hours=5, minutes=30))).isoformat()
     path = f"/v1/spaces/{sid}/verify"
     registry = {t: {"fixture": {"v1": k.public_key().public_bytes_raw().hex()}}
                 for t, k in [(tid, key), (other, foreign_key)]}
@@ -78,6 +84,21 @@ def test_production_verifies_without_fixtures_across_restart(
         recorded = api.post(path, headers=headers, json=body)
         assert recorded.status_code == 200, recorded.text
         assert recorded.json()["verdict"] == "CONFIRM"
+        # Pre-normalization builds stored the caller offset and the attested UTC instant.
+        historical = {"request": {k: v for k, v in body.items() if k != "signed_evidence"},
+                      "evidence_source": "attested", "evidence": {
+                          "tenant": tid, "receipt_id": receipt["receipt_id"], "reference_id": "case_abc",
+                          "evidence_id": claims["evidence_id"], "observed_at": instant.isoformat(),
+                          "state": "success", "successful_action": receipt["action"]}}
+        old_digest = hashlib.sha256(json.dumps(historical, sort_keys=True).encode()).hexdigest()
+
+        db = create_engine(migrated_url)
+        try:
+            with db.begin() as conn:
+                conn.execute(update(observations).where(observations.c.receipt_id == receipt["receipt_id"],
+                    observations.c.evidence_id == claims["evidence_id"]).values(evidence_hash=old_digest))
+        finally:
+            db.dispose()
     with TestClient(create_app()) as api:
         replay = api.post(path, headers=headers, json=body)
         assert replay.status_code == 200 and replay.json() == recorded.json()

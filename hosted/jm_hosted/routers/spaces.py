@@ -10,7 +10,6 @@ from jm_hosted._typing import Request
 from sqlalchemy import func, insert, select, update
 from pydantic import StrictBool
 from jm_hosted.auth import tenant_id, require_role
-from jm_hosted.common.pii_validator import validate_no_pii, valid_machine_id
 from jm_hosted.billing.tiers import enforce_space_limit
 from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_table
 from jm_hosted.models import Space, SpaceCreate, SpacePage, Wire
@@ -40,10 +39,6 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
         require_quality_producer(tenant, payload.oracle_policy)
     if any(not v.strip() for v in [payload.name, payload.oracle_policy, *payload.categories, *payload.actions, *payload.factors]):
         raise HTTPException(422, "Blank names are not allowed")
-    if not valid_machine_id(payload.oracle_policy):
-        raise HTTPException(422, "Invalid oracle policy identifier")
-    if validate_no_pii({"name": payload.name, "categories": payload.categories, "actions": payload.actions, "factors": payload.factors}):
-        raise HTTPException(422, "Sensitive data is not allowed in space names")
     try:
         scorer = await asyncio.to_thread(build_scorer, payload)
     except ValueError:

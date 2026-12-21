@@ -1,0 +1,103 @@
+{
+  "spot": [
+    {
+      "name": "S1-page-loads",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "S2-title-present",
+      "passed": true,
+      "detail": "title='Score & Watch \u00b7 How Decisions Compound'"
+    },
+    {
+      "name": "S3-no-console-errors",
+      "passed": true,
+      "detail": "errors=[]"
+    },
+    {
+      "name": "S4-chart-exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "S5-decision-log-exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "S6-start-button-exists",
+      "passed": true,
+      "detail": "text='Run All'"
+    },
+    {
+      "name": "S7-accuracy-display",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "S8-learning-frozen-labels",
+      "passed": true,
+      "detail": "learning=True, frozen=True"
+    },
+    {
+      "name": "S9-mobile-no-hscroll",
+      "passed": true,
+      "detail": "scrollWidth=375"
+    },
+    {
+      "name": "S10-dark-mode-responds",
+      "passed": true,
+      "detail": "bg=rgb(244, 247, 245)"
+    },
+    {
+      "name": "S11-replay-data-loaded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "S12-rgi-branding",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "flow": [
+    {
+      "name": "F1-start-changes-state",
+      "passed": true,
+      "detail": "text_changed=True"
+    },
+    {
+      "name": "F2-numbers-appear-after-start",
+      "passed": true,
+      "detail": "found=['5.0 pp', '100%', '50%', '0%', '24/40']"
+    },
+    {
+      "name": "F3-chart-rendered",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "F4-multiple-decisions-visible",
+      "passed": false,
+      "detail": "rows=1"
+    },
+    {
+      "name": "F5-shows-final-result",
+      "passed": false,
+      "detail": ""
+    },
+    {
+      "name": "F6-screenshot-captured",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "F7-mobile-flow-works",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "pass": 17,
+  "fail": 2
+}

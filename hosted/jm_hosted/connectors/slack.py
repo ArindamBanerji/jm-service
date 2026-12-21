@@ -1,6 +1,9 @@
 """Slack Web API connector with a deterministic, credential-free fallback."""
 from __future__ import annotations
 
+import math
+from jm_hosted.timing import unix_seconds
+
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -321,8 +324,9 @@ class SlackConnector(ConnectorBase):
     @staticmethod
     def _timestamp_value(value: Any) -> float:
         try:
-            return float(value)
-        except (TypeError, ValueError):
+            numeric = float(value)
+            return numeric if math.isfinite(numeric) else 0.0
+        except (TypeError, ValueError, OverflowError):
             return 0.0
 
     @classmethod
@@ -335,7 +339,10 @@ class SlackConnector(ConnectorBase):
     @classmethod
     def _timestamp_iso(cls, value: str) -> str | None:
         numeric = cls._timestamp_value(value)
-        return datetime.fromtimestamp(numeric, timezone.utc).isoformat() if numeric else None
+        try:
+            return unix_seconds(numeric).isoformat() if numeric else None
+        except ValueError:
+            return None
 
     @staticmethod
     def _retry_after(response: Any) -> float:

@@ -1,13 +1,14 @@
 """Paddle-signed event intake; processing follows durable acknowledgment."""
 from __future__ import annotations
 
-from datetime import datetime
+from jm_hosted.timing import parse_timestamp
 from typing import Any
 import json
 import os
 import logging
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from jm_hosted._typing import Request
+from jm_hosted.middleware.body import BodyReader
 from dakshineshwari_common.billing.paddle import ingest, verify_signature
 from jm_hosted.billing.paddle import belongs_to_jm, process_event_safely
 
@@ -21,7 +22,7 @@ def _validate_event(event: object) -> dict[str, Any]:
     if any(not isinstance(event.get(field), str) or not event[field]
            for field in ("event_id", "event_type", "occurred_at")):
         raise ValueError("Missing event identity")
-    datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
+    parse_timestamp(event["occurred_at"])
     data = event["data"]
     def mapping(parent: dict[str, Any], name: str) -> dict[str, Any]:
         field = parent.get(name)
@@ -53,12 +54,7 @@ def _validate_event(event: object) -> dict[str, Any]:
 
 @router.post("/billing/events")
 async def events(request: Request, tasks: BackgroundTasks) -> dict[str, bool]:
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_EVENT_BYTES:
-            raise HTTPException(413, "Paddle event exceeds size limit")
-        body.extend(chunk)
-    raw = bytes(body)
+    raw = await BodyReader.read(request, limit=MAX_EVENT_BYTES, detail="Paddle event exceeds size limit")
     if not verify_signature(raw, request.headers.get("Paddle-Signature"), os.environ.get("PADDLE_WEBHOOK_SECRET", "")):
         raise HTTPException(400, "Invalid Paddle signature")
     try:

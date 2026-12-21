@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from typing import cast
 from uuid import UUID, uuid4
 
-from jm_hosted.common.pii_validator import valid_machine_id
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
+from jm_hosted.timing import precedes_receipt
 from jm_hosted._typing import Request
 
 from jm_hosted.scoring.transfer import memory_gate_decisions
@@ -32,8 +32,6 @@ router = APIRouter()
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
 async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:
-    if not valid_machine_id(payload.evidence_id):
-        raise HTTPException(422, "Sensitive data is not allowed in evidence identifiers")
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
         result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
@@ -54,7 +52,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                                      payload, space.evidence_policy)
         if evidence.observed_at != payload.observed_at:
             raise HTTPException(422, "Observation time does not match trusted evidence")
-        if payload.observed_at < decision.scored_at:
+        if precedes_receipt(payload.observed_at, decision.scored_at):
             raise HTTPException(422, "Observation time is invalid")
         digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"} if payload.outcome_quality is not None else {"signed_evidence", "outcome_quality"}),
             "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},

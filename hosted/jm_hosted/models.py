@@ -4,10 +4,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Annotated, Generic, Literal, TypeVar
 from uuid import UUID
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, Json
+from jm_hosted.contracts import MachineId, Name as Name, Opaque as Opaque, ReferenceId, SpaceName, UtcTimestamp
+from jm_hosted.timing import normalize_timestamp
+from pydantic import AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
-Name = Annotated[str, Field(min_length=1, max_length=128)]
 PlanName = Literal["free", "pro", "scale"]
 EvidencePolicy = Literal["reported", "attested_only"]
 EvidenceSource = Literal["reported", "attested"]
@@ -20,11 +21,9 @@ class TenantCreate(Wire):
 class TenantCreated(Wire):
     tenant_id: UUID
     zdr: bool
-Opaque = Annotated[str, Field(strict=True, min_length=1, max_length=64,
-                              pattern=r"^[A-Za-z0-9_-]+$")]
 class Reference(Wire):
-    reference_id: Opaque
-    reference_tags: list[Opaque] = Field(default_factory=list, max_length=5)
+    reference_id: ReferenceId
+    reference_tags: list[ReferenceId] = Field(default_factory=list, max_length=5)
 class BrainConfig(Wire):
     enabled: bool = False
     k: int = Field(default=10, strict=True, ge=1, le=100)
@@ -34,12 +33,12 @@ class BrainConfig(Wire):
 
 class SpaceCreate(Wire):
     brain: BrainConfig | None = None
-    name: Name
-    categories: list[Name] = Field(min_length=1, max_length=32)
-    actions: list[Name] = Field(min_length=2, max_length=32)
-    factors: list[Name] = Field(min_length=1, max_length=64)
+    name: SpaceName
+    categories: list[SpaceName] = Field(min_length=1, max_length=32)
+    actions: list[SpaceName] = Field(min_length=2, max_length=32)
+    factors: list[SpaceName] = Field(min_length=1, max_length=64)
     prior: list[Unit] | None = Field(default=None, max_length=32 * 32 * 64)
-    oracle_policy: Name
+    oracle_policy: MachineId
     evidence_policy: EvidencePolicy = "reported"
 class Space(Wire):
     id: UUID
@@ -70,17 +69,27 @@ class SignedEvidence(Wire):
     state: Literal["pending", "review", "immature", "ambiguous", "success"]
     successful_action: Name | None = None
     signature: str = Field(pattern=r"^[0-9a-f]{128}$", min_length=128, max_length=128)
-class VerifyIn(Wire):
+class ObservedTime(Wire):
+    observed_at: AwareDatetime
+    _legacy_observed_at: str = PrivateAttr()
+
+    def model_post_init(self, context: Any) -> None:
+        # Older persisted replay digests included the original numeric offset.
+        self._legacy_observed_at = self.observed_at.isoformat()
+        self.observed_at = normalize_timestamp(self.observed_at)
+
+
+class VerifyIn(ObservedTime):
     outcome_quality: Unit | None = Field(default=None, description=(
         "Measured quality from the tenant's oracle, from 0 to 1 (higher is better). "
         "Include the numeric outcome_quality and outcome_schema='quality_v1' in signed evidence claims."
     ))
     receipt_id: UUID
-    evidence_id: Name
-    observed_at: AwareDatetime
+    evidence_id: MachineId
     executed_action: Name
     factors: dict[Name, Unit] | None = None
     signed_evidence: SignedEvidence | None = None
+
 class Gate(Wire):
     category: Name
     verified: int
@@ -117,7 +126,7 @@ class LedgerEntry(Wire):
     reference_tags: list[Opaque] = Field(max_length=5)
     factors: list[Unit] | None = None
     event_id: UUID
-    at: AwareDatetime
+    at: UtcTimestamp
     kind: Literal["score","verification"]
     data: Score | Verification
 class PageQuery(Wire):
@@ -207,7 +216,7 @@ class EntityHook(Wire):
     hook_type: str
     source_receipt_id: UUID
     source_observation_id: UUID | None
-    source_watermark: AwareDatetime | None
+    source_watermark: UtcTimestamp | None
     payload: dict[str, Any]
     applies_to_epoch: bool
 
@@ -244,8 +253,8 @@ class DreamRun(Wire):
     epoch: int = Field(ge=0)
     trigger: Literal["manual", "scheduled", "catchup"]
     status: DreamStatus
-    scheduled_for: AwareDatetime | None = None
-    created_at: AwareDatetime | None = None
+    scheduled_for: UtcTimestamp | None = None
+    created_at: UtcTimestamp | None = None
 
 
 class DreamScheduleCreate(Wire):
@@ -260,7 +269,7 @@ class DreamSchedule(Wire):
     rule_id: UUID
     interval_seconds: int = Field(ge=60, le=604800)
     enabled: bool
-    next_run_at: AwareDatetime | None = None
+    next_run_at: UtcTimestamp | None = None
     revision: int = Field(ge=1)
 
 

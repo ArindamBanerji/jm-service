@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from jm_hosted.timing import precedes_receipt
 from jm_hosted.models import Verdict
 
 EvidenceState = Literal["pending", "review", "immature", "ambiguous", "success"]
@@ -20,6 +21,7 @@ class TrustedEvidence:
     observed_at: datetime
     state: EvidenceState
     successful_action: str | None = None
+    legacy_observed_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -47,7 +49,7 @@ def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: s
     if (evidence.tenant != decision.tenant or evidence.receipt_id != decision.receipt_id
             or evidence.reference_id != decision.reference_id):
         raise ValueError("Evidence belongs to another case")
-    if evidence.observed_at < decision.scored_at:
+    if precedes_receipt(evidence.observed_at, decision.scored_at):
         raise ValueError("Observation time is outside the decision interval")
     if evidence.state != "success":
         return "NO_LABEL", None

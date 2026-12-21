@@ -10,6 +10,7 @@ from typing import Any, Literal
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID
+from jm_hosted.contracts import IdempotencyKey
 from fastapi import APIRouter, Header, HTTPException, Query
 from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -104,8 +105,8 @@ async def configure(
     tenant_id: UUID,
     body: PolicyIn,
     request: Request,
+    request_key: IdempotencyKey,
     revision: int = Header(alias="If-Revision", ge=0),
-    request_key: UUID = Header(alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     tenant = str(tenant_id)
     if getattr(request.state, "tenant_id", None) != tenant:

@@ -72,7 +72,7 @@ class CounterfactualEngine:
     def _validate_policy(self, override: Mapping[str, Any]) -> dict[str, Any]:
         unknown = set(override) - set(DEFAULT_POLICY)
         if unknown:
-            raise ValueError(f"Unsupported policy parameter(s): {', '.join(sorted(unknown))}")
+            raise ValueError("Unsupported field in policy_override")
         normalized: dict[str, Any] = {}
         if "penalty_ratio" in override:
             value = _finite(override["penalty_ratio"], "penalty_ratio")
@@ -96,8 +96,8 @@ class CounterfactualEngine:
             weights: dict[str, float] = {}
             for action, weight in value.items():
                 if action not in self.config.actions:
-                    raise ValueError(f"Unknown action weight: {action}")
-                number = _finite(weight, f"action_weights.{action}")
+                    raise ValueError("Unknown action in action_weights")
+                number = _finite(weight, "action_weights")
                 if number < 0:
                     raise ValueError("action weights must be nonnegative")
                 weights[str(action)] = number
@@ -108,7 +108,7 @@ class CounterfactualEngine:
                 raise ValueError("freeze_categories must be a list of category names")
             unknown_categories = set(value) - set(self.config.categories)
             if unknown_categories:
-                raise ValueError(f"Unknown frozen category: {', '.join(sorted(unknown_categories))}")
+                raise ValueError("Unknown category in freeze_categories")
             normalized["freeze_categories"] = list(dict.fromkeys(value))
         return normalized
 
