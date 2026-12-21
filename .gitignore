@@ -27,3 +27,26 @@ UsersbanerAppDataLocalTemp/
 hosted/UsersbanerAppDataLocalTemp/
 nhamcs_data/ed2021
 nhamcs_data/ed2021.zip
+# Working test scripts (not part of product)
+jm_prod_suite_v*.py
+jm_production_test_suite_v*.py
+jm_production_smoke_test_v*.py
+jm_railway_pw_tests_v*.py
+jm_rl_expert_validation_v*.py
+jm_brain_demo_pw_test_v*.py
+jm_feedback_learning_pw_test_v*.py
+jm_state_compare.py
+jm_state_dump_*.json
+jm_*_results*.json
+jm_test_suite_results.json
+fix_conftest.py
+
+# Test result logs
+tb1_results*.txt
+
+# Working screenshots
+je_demo_*.png
+jm_brain_demo_*.png
+jm_feedback_learning_*.png
+jm_railway_screenshots/
+screenshots/
