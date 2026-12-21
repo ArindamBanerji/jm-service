@@ -1,11 +1,12 @@
 """TB-1: deep live-HTTP coverage for the score/verify/learn RL loop.
 
 Set JM_TEST_BASE_URL and JM_TEST_API_KEY for a dedicated test tenant. TB-1
-cleans that tenant's spaces. Without a key the tests skip. The default run
+cleans that tenant's spaces. Local runs without a key skip. The default run
 isolates each case. Use --fast to pool independent requests and share a space
 for compatible cases. Its last space is cleaned by the next run. Use --local
 to select http://localhost:8000 and disable retry delays. Run one pytest worker
-per free-tier tenant.
+per free-tier tenant. Remote runs require RAILWAY_TOKEN for a read-only preflight
+and compare against Git HEAD or JM_EXPECTED_COMMIT_SHA. See tests/release_checks.py.
 """
 from __future__ import annotations
 

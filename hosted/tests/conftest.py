@@ -49,6 +49,25 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         items[slot] = item
 
 
+def pytest_collection_finish(session: pytest.Session) -> None:
+    """Gate remote TB-1 runs after selection and before any fixture or test runs."""
+    if session.config.getoption("collectonly") or session.config.getoption("--local"):
+        return
+    suite = Path(__file__).with_name("test_rl_deep.py")
+    if not any(item.path == suite for item in session.items):
+        return
+    base = os.getenv("JM_TEST_BASE_URL", "http://localhost:8000")
+    host = httpx.URL(base).host
+    if host in {"localhost", "127.0.0.1", "::1"}:
+        return
+    from tests.release_checks import CheckFailed, execute
+
+    try:
+        execute("preflight", base)
+    except CheckFailed as exc:
+        pytest.exit(f"TB-1 preflight failed: {exc}", returncode=1)
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Register markers used by the live deep-learning suite."""
     config.addinivalue_line("markers", "slow: exercises a multi-decision live lifecycle")

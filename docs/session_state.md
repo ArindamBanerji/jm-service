@@ -5271,3 +5271,10 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Founder details use the company biography and existing site portrait. The publication count is shown as 45+ because the public research profile lists 46.
 - Verification: Playwright in Edge passed at 375 × 667, 768 × 768 and 1440 × 900 in light and dark. Verified above-fold pricing at all widths, panel and dialog mapping, executive links, all embedded image decodes, chart scale, neutral styles, sticky labels and edge fade at 375 px, source selection and gallery controls. Compared the three screenshot payloads, 48 comparison sources and five video destinations with v5. All fragment and repository links resolve. Git whitespace checks passed.
 - Root / hosted / mypy: not run for this HTML and session-log change. Migrations: none.
+
+
+## TB-1 release preflight and post-deployment smoke | 2026-12-21 UTC
+
+- Added hosted/tests/release_checks.py with independent preflight and smoke commands and a 25-second I/O budget per command. Remote TB-1 collection checks the sole successful active Railway deployment for the target domain, its Git SHA, the actual deployment snapshot's exemption prefixes, and the dedicated credential's ability to read usage. A stale SHA stops pytest before fixtures or tests run. The default expected commit is the checkout's HEAD, with JM_EXPECTED_COMMIT_SHA available for a pinned release.
+- The smoke check waits for public JM readiness, creates one uniquely named space, scores one decision, confirms its receipt, deletes the space and verifies its absence. It reserves seven seconds for cleanup, including reconciliation by exact name after an ambiguous create.
+- Live on production f1add08: preflight 2.78 s and smoke 2.33 s including Python startup. The stale-SHA pytest invocation exited with zero test cases, an unlisted key failed preflight, and one live A01 case passed through the automatic gate. TB-1 still collects 80 tests. All 32 focused tests and the three-file mypy check passed. No production deployment or exemption change for this work.
