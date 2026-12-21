@@ -19,6 +19,11 @@ from jm_hosted.models import Wire
 
 class Policy(Wire):
     enabled: StrictBool = False
+    source_refs: list[UUID] = Field(default_factory=list, max_length=100)
+    calibration_id: UUID | None = None
+    confidence_floor: float = Field(default=0.8, strict=True, ge=0.8, le=1)
+    external_extraction: StrictBool = False
+    retention_days: int = Field(default=30, strict=True, ge=1, le=30)
     graduation_threshold: int = Field(default=10, strict=True, ge=5, le=50)
     trusted_key_ids: list[UUID] = Field(default_factory=list, max_length=32)
     revision: int = Field(default=0, ge=0, strict=True)

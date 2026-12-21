@@ -393,6 +393,9 @@ class PostgresStore:
             if row is None:
                 return False
             await append(session, tenant_id, "SPACE_DELETE", object_id=space_id)
+            from jm_hosted.db.models import expertise_scans, expertise_capacity, expertise_replays, expertise_hints, expertise_dependencies
+            for table in (expertise_replays, expertise_dependencies, expertise_hints, expertise_capacity, expertise_scans):
+                await session.execute(delete(table).where(table.c.tenant_id == tenant_id, table.c.space_id == space_id))
             await session.execute(delete(decision_chains).where(decision_chains.c.tenant_id == tenant_id,
                 or_(decision_chains.c.source_space_id == space_id, decision_chains.c.target_space_id == space_id)))
             await session.execute(update(spaces).where(spaces.c.id == space_id)

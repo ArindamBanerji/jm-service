@@ -17,7 +17,7 @@ from jm_hosted.middleware.errors import database_error, route_error, RateLimited
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
-from jm_hosted.routers import expertise_demand, expertise_policy
+from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import health, chains, diagnostics, transfer, cohorts, uncertainty, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
@@ -167,10 +167,17 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             loaded.validate_startup()
             app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
             await feedback.replay_queued_feedback(app)
+        from asyncio import create_task, CancelledError
+        from contextlib import suppress
+        from jm_hosted.storage.expertise_retention import maintain
+        retention = create_task(maintain(app.state))
         app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", "")
         try:
             yield
         finally:
+            retention.cancel()
+            with suppress(CancelledError):
+                await retention
             if app.state.store is not None:
                 await app.state.store.close()
                 app.state.store = None
@@ -197,6 +204,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.store = store
     app.state.spaces = {}
     app.state.expertise_policies = {}
+    app.state.expertise_records = {}
     app.state.counterfactual_rate_windows = {}
     app.state.scores = {}
     app.state.scorers = {}
@@ -294,6 +302,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(uncertainty.router, prefix="/v1")
     app.include_router(expertise_policy.router, prefix="/v1")
     app.include_router(expertise_demand.router, prefix="/v1")
+    app.include_router(expertise_scan.router, prefix="/v1")
+    app.include_router(expertise_ingest.router, prefix="/v1")
     app.include_router(brain.router, prefix="/v1")
     app.include_router(entities.router, prefix="/v1")
     app.include_router(entity_importance.router, prefix="/v1")

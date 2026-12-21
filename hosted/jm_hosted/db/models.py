@@ -74,6 +74,50 @@ spaces = Table("spaces", metadata,
 Index("uq_active_space_name", spaces.c.tenant_id, spaces.c.name, unique=True,
       sqlite_where=spaces.c.deleted_at.is_(None), postgresql_where=spaces.c.deleted_at.is_(None))
 Index("spaces_tenant_page", spaces.c.tenant_id, spaces.c.id)
+
+expertise_scans = Table("expertise_scans", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False), Column("space_id", uuid_type, nullable=False),
+    Column("request_key", uuid_type), Column("digest", String(64), nullable=False),
+    Column("day", Date, nullable=False), Column("expires_at", timestamp, nullable=False),
+    Column("status", String(12), nullable=False), Column("payload", json_type),
+    ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], ondelete="CASCADE"),
+    UniqueConstraint("tenant_id", "space_id", "request_key"))
+Index("expertise_scan_day", expertise_scans.c.space_id, expertise_scans.c.day)
+Index("expertise_scan_expiry", expertise_scans.c.expires_at)
+
+expertise_hints = Table("expertise_hints", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
+    Column("space_id", uuid_type, nullable=False), Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    Column("source_identity", String(64), nullable=False), Column("content_digest", String(64), nullable=False),
+    Column("day", Date, nullable=False), Column("expires_at", timestamp, nullable=False), Column("payload", json_type, nullable=False),
+    ForeignKeyConstraint(["tenant_id","space_id"], ["spaces.tenant_id","spaces.id"], ondelete="CASCADE"),
+    UniqueConstraint("tenant_id","space_id","source_identity"), UniqueConstraint("tenant_id","space_id","id"))
+Index("expertise_hint_entity_day", expertise_hints.c.space_id, expertise_hints.c.entity_id, expertise_hints.c.day)
+Index("expertise_hint_expiry", expertise_hints.c.expires_at)
+
+expertise_replays = Table("expertise_replays", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
+    Column("space_id", uuid_type, nullable=False), Column("request_key", uuid_type, nullable=False),
+    Column("digest", String(64), nullable=False), Column("receipt_id", uuid_type, nullable=False),
+    ForeignKeyConstraint(["tenant_id","space_id","receipt_id"], ["expertise_hints.tenant_id","expertise_hints.space_id","expertise_hints.id"], ondelete="CASCADE"),
+    UniqueConstraint("tenant_id","space_id","request_key"))
+Index("expertise_replay_receipt", expertise_replays.c.receipt_id)
+
+expertise_dependencies = Table("expertise_dependencies", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
+    Column("space_id", uuid_type, nullable=False), Column("receipt_id", uuid_type, nullable=False),
+    Column("entity_id", uuid_type, ForeignKey("entities.id", ondelete="CASCADE"), nullable=False),
+    ForeignKeyConstraint(["tenant_id","space_id","receipt_id"], ["expertise_hints.tenant_id","expertise_hints.space_id","expertise_hints.id"], ondelete="CASCADE"),
+    UniqueConstraint("receipt_id","entity_id"))
+Index("expertise_dependency_subject", expertise_dependencies.c.tenant_id, expertise_dependencies.c.space_id, expertise_dependencies.c.entity_id)
+
+expertise_capacity = Table("expertise_capacity", metadata,
+    Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
+    Column("space_id", uuid_type, nullable=False), Column("day", Date, nullable=False), Column("used", Integer, nullable=False),
+    ForeignKeyConstraint(["tenant_id","space_id"], ["spaces.tenant_id","spaces.id"], ondelete="CASCADE"),
+    Column("bucket", String(36), nullable=False, server_default="space"),
+    UniqueConstraint("tenant_id","space_id","day","bucket"))
 rate_windows = Table("rate_windows", metadata,
     Column("tenant_id", uuid_type, ForeignKey("tenants.id")), Column("minute", timestamp),
     Column("used", Integer, nullable=False), PrimaryKeyConstraint("tenant_id", "minute"),

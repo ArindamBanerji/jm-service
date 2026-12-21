@@ -90,14 +90,15 @@ async def activate_epoch(space_id: UUID, epoch_id: UUID, payload: EpochActivate,
                          tenant: str = Depends(tenant_id)) -> Epoch:
     try:
         if request.app.state.in_memory:
-            reset = request.app.state.entity_epochs.activate(tenant, space_id, int(
-                next(item.epoch for item in request.app.state.entity_epochs._epochs[(tenant, space_id)]
-                     if item.id == epoch_id)), expected_epoch=payload.expected_epoch,
-                warm_start=payload.warm_start)
-            row = next(item for item in request.app.state.entity_epochs._epochs[(tenant, space_id)] if item.epoch == reset.epoch)
-            return Epoch(id=row.id, epoch=row.epoch, state=row.state, geometry_hash=row.geometry_hash,
-                         categories=list(row.categories), actions=list(row.actions), factors=list(row.factors),
-                         expressions=dict(row.expressions), prior=row.prior, parent_epoch=row.parent_epoch)
+            with request.app.state.write_lock:
+                reset = request.app.state.entity_epochs.activate(tenant, space_id, int(
+                    next(item.epoch for item in request.app.state.entity_epochs._epochs[(tenant, space_id)]
+                         if item.id == epoch_id)), expected_epoch=payload.expected_epoch,
+                    warm_start=payload.warm_start)
+                row = next(item for item in request.app.state.entity_epochs._epochs[(tenant, space_id)] if item.epoch == reset.epoch)
+                return Epoch(id=row.id, epoch=row.epoch, state=row.state, geometry_hash=row.geometry_hash,
+                             categories=list(row.categories), actions=list(row.actions), factors=list(row.factors),
+                             expressions=dict(row.expressions), prior=row.prior, parent_epoch=row.parent_epoch)
         async with request.app.state.store.space_write(tenant) as session:
             target = await activate_persisted_epoch(session, tenant_id=tenant, space_id=str(space_id),
                                                     epoch_id=str(epoch_id), expected_epoch=payload.expected_epoch,

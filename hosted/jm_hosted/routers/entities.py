@@ -539,14 +539,15 @@ async def get_config(entity_id: UUID, request: Request, space_id: UUID | None = 
 async def put_map(space_id: UUID, payload: MapIn, request: Request, tenant: str = Depends(tenant_id)) -> MapView:
     require_role(request, {"owner"}); _allow_persistent(request, tenant)
     if request.app.state.store is None:
-        space = request.app.state.spaces.get((tenant, space_id))
-        if space is None: raise HTTPException(404, "Space not found")
-        definition = payload.model_dump(mode="json"); compile_map(definition, space.config.categories, space.config.factors)
-        previous = request.app.state.entity_maps.get((tenant, space_id))
-        if previous is not None and int(previous.get("revision", 0)) > 0:
-            raise HTTPException(409, "The first factor map is immutable")
-        revision = 1
-        request.app.state.entity_maps[tenant, space_id] = {"revision": revision, "definition": definition}; return MapView(**definition, revision=revision)
+        with request.app.state.write_lock:
+            space = request.app.state.spaces.get((tenant, space_id))
+            if space is None: raise HTTPException(404, "Space not found")
+            definition = payload.model_dump(mode="json"); compile_map(definition, space.config.categories, space.config.factors)
+            previous = request.app.state.entity_maps.get((tenant, space_id))
+            if previous is not None and int(previous.get("revision", 0)) > 0:
+                raise HTTPException(409, "The first factor map is immutable")
+            revision = 1
+            request.app.state.entity_maps[tenant, space_id] = {"revision": revision, "definition": definition}; return MapView(**definition, revision=revision)
     async with request.app.state.store.space_write(tenant) as session:
         space = await _db_space(session, tenant, space_id)
         if space is None: raise HTTPException(404, "Space not found")

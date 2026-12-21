@@ -53,6 +53,8 @@ async def purge_db(session: AsyncSession, tenant_id: str, space_id: str, entity_
     """Delete subject-owned rows while preserving shared space aggregates and quota."""
     from jm_hosted.propagation.engine import retract
     from jm_hosted.conservation.budget import refresh_space
+    from jm_hosted.storage.expertise_retention import purge_subject
+    await purge_subject(session, tenant_id, space_id, entity_id)
     await retract(session,tenant_id,space_id,entity_id)
     receipt_ids = select(decisions.c.receipt_id).where(
         decisions.c.tenant_id == tenant_id, decisions.c.space_id == space_id,
@@ -150,6 +152,8 @@ def erase_memory(request: Request, tenant: str, entity_id: UUID) -> bool:
         raise HTTPException(409, "Another entity erasure is active for this space")
     barriers[space_key] = entity_id
     try:
+        from jm_hosted.storage.expertise_retention import purge_subject_memory
+        purge_subject_memory(request.app.state,tenant,str(space_id),str(entity_id))
         receipt_ids = {rid for rid, decision in request.app.state.decisions.items()
                        if getattr(decision, "tenant", None) == tenant and getattr(decision, "entity_id", None) == entity_id}
         for key2, saved in request.app.state.scores.items():

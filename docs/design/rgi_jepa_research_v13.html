@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RGI JEPA Research — Where Representation Learning Helps and Where Simple Prototypes Win</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a2e; --accent: #0a6e5c; --accent-light: #e8f5f1;
+    --muted: #5a6377; --border: #d1d5db; --code-bg: #f4f5f7;
+    --table-header: #0a6e5c; --table-header-text: #fff; --table-alt: #f8faf9;
+    --red: #b91c1c; --amber: #d97706; --green: #047857; --blue: #1d4ed8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --fg: #e2e8f0; --accent: #34d399; --accent-light: #1a2e2a;
+      --muted: #94a3b8; --border: #334155; --code-bg: #1e293b;
+      --table-header: #065f46; --table-header-text: #e2e8f0; --table-alt: #1e293b;
+      --red: #fca5a5; --amber: #fbbf24; --green: #6ee7b7; --blue: #93c5fd;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --fg: #e2e8f0; --accent: #34d399; --accent-light: #1a2e2a;
+    --muted: #94a3b8; --border: #334155; --code-bg: #1e293b;
+    --table-header: #065f46; --table-header-text: #e2e8f0; --table-alt: #1e293b;
+    --red: #fca5a5; --amber: #fbbf24; --green: #6ee7b7; --blue: #93c5fd;
+    color-scheme: dark;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; max-width: 920px; margin: 0 auto; padding: 2rem 1.5rem; }
+  h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
+  .subtitle { font-size: 1.1rem; color: var(--muted); margin-bottom: 2rem; font-style: italic; }
+  h2 { font-size: 1.4rem; font-weight: 700; color: var(--accent); margin-top: 2.5rem; margin-bottom: 1rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent-light); }
+  h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+  p { margin-bottom: 1rem; }
+  ul.scan { list-style: none; padding: 0; margin: 0 0 1.25rem 0; }
+  ul.scan li { padding: 0.35rem 0 0.35rem 1.5rem; position: relative; line-height: 1.5; }
+  ul.scan li::before { content: "\2022"; color: var(--accent); font-weight: 700; position: absolute; left: 0.25rem; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1.25rem 0; font-size: 0.9rem; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  th { background: var(--table-header); color: var(--table-header-text); padding: 0.7rem 0.85rem; text-align: left; font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--table-alt); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--accent-light); transition: background 0.15s; }
+
+  /* Synopsis */
+  .synopsis { background: linear-gradient(135deg, var(--accent-light) 0%, var(--code-bg) 100%); border: 1px solid var(--accent); border-radius: 10px; padding: 1.5rem 1.75rem; margin: 0 0 2rem 0; }
+  .synopsis-title { font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .synopsis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1.5rem; }
+  .synopsis-item { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.88rem; line-height: 1.5; }
+  .synopsis-label { font-weight: 700; color: var(--accent); white-space: nowrap; min-width: 5rem; }
+  @media (max-width: 600px) { .synopsis-grid { grid-template-columns: 1fr; } }
+
+  /* Architecture flow diagram */
+  /* old arch-* styles removed — replaced by ax-* architecture diagram */
+  .finding-box { background: var(--accent-light); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; margin: 1.25rem 0; border-radius: 0 6px 6px 0; }
+  .finding-box strong { color: var(--accent); }
+  .context-box { background: var(--code-bg); border-left: 4px solid var(--muted); padding: 1rem 1.25rem; margin: 1.25rem 0; border-radius: 0 6px 6px 0; }
+  .arch-map { background: var(--code-bg); padding: 1.25rem; border-radius: 6px; font-family: monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; margin: 1.25rem 0; white-space: pre; }
+  .chart-container { margin: 1.5rem 0; text-align: center; }
+  .chart-container img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border); }
+  /* Valid percentage override keeps the embedded research charts responsive. */
+  .chart-container img { max-width: 100%; }
+  .chart-caption { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; font-style: italic; }
+  .chart-canvas { display: block; width: 100%; height: 340px; max-height: 430px; margin: 0 auto; }
+  .chart-container { position: relative; }
+  .toc { position: fixed; left: max(1rem, calc(50% - 620px)); top: 7rem; width: 170px; z-index: 20; padding: 0.65rem; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in srgb, var(--bg) 94%, transparent); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .toc-title { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .toc a { display: block; padding: 0.2rem 0.35rem; color: var(--muted); text-decoration: none; font-size: 0.72rem; line-height: 1.35; border-left: 2px solid transparent; }
+  .toc a:hover, .toc a.active { color: var(--accent); border-left-color: var(--accent); }
+  .toc-toggle { display: none; position: fixed; top: 0.75rem; left: 0.75rem; z-index: 30; width: 2.2rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--accent); font-size: 1.2rem; }
+  .section-anchor { opacity: 0; margin-left: 0.45rem; color: var(--muted); font-size: 0.8em; text-decoration: none; transition: opacity 0.15s; }
+  h2:hover .section-anchor, .section-anchor:focus-visible { opacity: 1; }
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.5s ease, transform 0.5s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .scroll-progress { position: fixed; top: 0; left: 0; width: 0; height: 3px; z-index: 1000; background: var(--accent); transition: width 0.08s linear; }
+  @media (max-width: 1100px) { .toc { display: none; } .toc-toggle { display: block; } .toc.open { display: block; left: 0.75rem; top: 3.3rem; width: 190px; } }
+  @media (max-width: 600px) { .chart-canvas { height: 300px; max-height: 360px; } body { padding-top: 3rem; } table { display: block; max-width: 100%; overflow-x: auto; } }
+  .ref-list { font-size: 0.85rem; color: var(--muted); padding-left: 1.25rem; }
+  .ref-list li { margin-bottom: 0.4rem; }
+
+  /* Card-style takeaways */
+  .card-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 1.25rem 0; }
+  .card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem;
+    display: flex; align-items: flex-start; gap: 0.75rem; transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card-icon {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+  }
+  .card-icon.validated { background: #dcfce7; color: var(--green); }
+  .card-icon.envelope { background: #e0e7ff; color: var(--blue); }
+  .card-body { flex: 1; }
+  .card-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem; }
+  .card-detail { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+  .card-badge { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 3px; float: right; }
+  .badge-green { background: #dcfce7; color: var(--green); }
+  .badge-blue { background: #e0e7ff; color: var(--blue); }
+
+  /* Boundary cards */
+  .boundary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; margin: 1.25rem 0; }
+  .b-card {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.85rem 1rem; border-left: 3px solid var(--blue);
+  }
+  .b-card-title { font-weight: 600; font-size: 0.9rem; color: var(--fg); margin-bottom: 0.25rem; }
+  .b-card-vs { font-size: 0.8rem; color: var(--blue); font-weight: 600; margin-bottom: 0.2rem; }
+  .b-card-result { font-size: 0.82rem; color: var(--muted); }
+
+  .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+  .nav-back { font-size: 0.85rem; color: var(--accent); text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+  .nav-back:hover { text-decoration: underline; }
+  footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+  code { background: var(--code-bg); padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.85em; }
+  @media (max-width: 600px) { body { padding: 1rem; } h1 { font-size: 1.5rem; } .boundary-grid { grid-template-columns: 1fr; } }
+
+  /* ===== Section 3 architecture diagram (ax-*) ===== */
+  .ax-lede { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.25rem; }
+  .ax-lede strong { color: var(--fg); }
+  .ax { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; margin: 1rem 0 1.25rem; }
+  .ax-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .ax-why { flex: 1; border: 1px solid var(--border); border-radius: 10px; background: var(--code-bg); padding: 0.9rem 1.1rem 1rem; }
+  .ax-key { margin-top: 0.9rem; }
+  .ax-hop { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+  .ax-panel { --ax-hue: var(--accent); --ax-spine: 12rem; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-top: 4px solid var(--ax-hue); border-radius: 10px; padding: 1rem 1.1rem 1.1rem; }
+  .ax-panel.dlj { --ax-hue: var(--blue); --ax-spine: 100%; }
+  .ax-head { min-height: 4.6rem; margin-bottom: 0.6rem; }
+  .ax-kicker { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ax-hue); }
+  .ax-title { font-size: 1.08rem; font-weight: 700; line-height: 1.3; }
+  .ax-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+  /* spine: one step per row; node on the spine, optional sidecar to the right */
+  .ax-step { display: grid; grid-template-columns: var(--ax-spine) 2.25rem minmax(0, 1fr); }
+  .ax-panel.dlj .ax-step { grid-template-columns: minmax(0, 1fr); }
+  .ax-cell { display: flex; flex-direction: column; min-width: 0; }
+  .ax-cell::after { content: ""; flex: 1; width: 2px; margin: 0 auto; background: var(--ax-hue); opacity: 0.55; }
+  .ax-node { min-height: 3.5rem; display: flex; flex-direction: column; justify-content: center; background: var(--code-bg); border: 1px solid var(--border); border-left: 4px solid var(--ax-hue); border-radius: 8px; padding: 0.45rem 0.7rem; }
+  .ax-node b { font-size: 0.88rem; font-weight: 700; line-height: 1.25; }
+  .ax-node small { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+  .ax-node.io { background: var(--bg); border-left-width: 1px; border-style: solid; }
+  .ax-node.core { background: var(--accent-light); border-color: var(--accent); border-left-width: 4px; }
+  .ax-node.plus { background: var(--bg); border-color: var(--green); border-left-width: 4px; }
+  .ax-node.slot { min-height: 5.4rem; }
+  .ax-node.ghost { background: transparent; border: 1.5px dashed var(--red); }
+  .ax-node.ghost b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+  .ax-node.enc { background: var(--code-bg); background: color-mix(in srgb, var(--blue) 11%, var(--bg)); border: 1.5px solid var(--blue); border-left-width: 4px; }
+  .ax-badge { align-self: flex-start; margin: 0.2rem 0; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; line-height: 1; padding: 0.24rem 0.45rem; border-radius: 4px; white-space: nowrap; }
+  .ax-badge.no { color: var(--red); border: 1.5px solid var(--red); }
+  .ax-badge.yes { color: var(--bg); background: var(--blue); border: 1.5px solid var(--blue); }
+  .ax-down { width: var(--ax-spine); height: 1.15rem; position: relative; }
+  .ax-down::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 5px; width: 2px; margin-left: -1px; background: var(--ax-hue); opacity: 0.55; }
+  .ax-down::after { content: ""; position: absolute; left: 50%; bottom: 0; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--ax-hue); }
+
+  /* horizontal connectors between spine node and sidecar */
+  .ax-link { height: 3.5rem; display: flex; align-items: center; color: var(--muted); }
+  .ax-link::before, .ax-link::after { content: ""; }
+  .ax-link.out::before { flex: 1; border-top: 2px dotted currentColor; }
+  .ax-link.out::after { border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid currentColor; }
+  .ax-link.in { color: var(--green); }
+  .ax-link.in::before { border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 9px solid currentColor; }
+  .ax-link.in::after { flex: 1; border-top: 3px solid currentColor; }
+
+  /* sidecars */
+  .ax-side-wrap { min-width: 0; padding-bottom: 0.5rem; }
+  .ax-side { border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem 0.6rem; background: var(--bg); }
+  .ax-side.mem { border: 1.5px solid var(--green); background: var(--bg); background: color-mix(in srgb, var(--green) 7%, var(--bg)); }
+  .ax-side.aux { border-style: dashed; }
+  .ax-side-role { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); line-height: 1.5; }
+  .ax-side.mem .ax-side-role { color: var(--green); }
+  .ax-side.aux .ax-side-role { color: var(--amber); }
+  .ax-side-title { font-size: 0.86rem; font-weight: 700; line-height: 1.3; margin-bottom: 0.3rem; }
+  .ax-side ul, .ax-foot ul, .ax-why ul { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+  .ax-side li, .ax-foot li, .ax-why li { position: relative; padding-left: 0.85rem; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+  .ax-side li::before, .ax-foot li::before, .ax-why li::before { content: ""; position: absolute; left: 0.1rem; top: 0.55em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  .ax-side li b, .ax-foot li b, .ax-why li b { color: var(--fg); font-weight: 600; }
+  .ax-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  .ax-chip { font-size: 0.72rem; font-weight: 600; line-height: 1.3; padding: 0.16rem 0.45rem; border: 1px solid var(--border); border-radius: 5px; background: var(--code-bg); white-space: nowrap; }
+  .ax-chip.gate { border-color: var(--amber); }
+  .ax-chip.mem { border-color: var(--green); }
+  .ax-chip.ok { border-color: var(--accent); background: var(--accent-light); }
+  .ax-chip code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; font-weight: 500; }
+  .ax-a { font-size: 0.8rem; color: var(--muted); line-height: 1; }
+  .ax-up { height: 1.1rem; position: relative; }
+  .ax-up::before { content: ""; position: absolute; left: 1.5rem; top: 5px; bottom: 0; border-left: 2px dashed var(--muted); }
+  .ax-up::after { content: ""; position: absolute; left: 1.5rem; top: 0; margin-left: -4px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--muted); }
+
+  /* panel footers */
+  .ax-foot { margin-top: auto; padding-top: 0.75rem; }
+  .ax-foot-inner { border-top: 1px solid var(--border); padding-top: 0.7rem; }
+  .ax-foot-label { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; }
+  .ax-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.72rem; color: var(--muted); margin: 0; }
+  .ax-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .ax-legend i { display: inline-block; width: 1.4rem; height: 0; border-top: 2px solid var(--accent); }
+  .ax-legend i.g { border-top: 3px solid var(--green); }
+  .ax-legend i.d { border-top: 2px dotted var(--muted); }
+  .ax-legend i.m { border-top: 2px dashed var(--muted); }
+
+  @media (max-width: 760px) {
+    .ax { grid-template-columns: minmax(0, 1fr); }
+    .ax-head { min-height: 0; }
+  }
+  @media (max-width: 600px) {
+    .ax-panel { --ax-spine: 100%; padding: 0.9rem 0.85rem 1rem; }
+    .ax-step { grid-template-columns: minmax(0, 1fr); }
+    .ax-cell::after { display: none; }
+    .ax-link { display: none; }
+    .ax-side-wrap { margin: 0.4rem 0 0 0.9rem; padding: 0 0 0 0.75rem; border-left: 2px dotted var(--muted); }
+    .ax-side-wrap.in { border-left: 3px solid var(--green); }
+    .ax-node.slot { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<button class="toc-toggle" id="toc-toggle" type="button" aria-label="Open table of contents" aria-expanded="false">&#9776;</button>
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <div class="toc-title">On this page</div>
+</nav>
+
+<a href="/" class="nav-back">&larr; RGI Documentation</a>
+
+<h1>RGI JEPA Research</h1>
+<p class="subtitle">Where representation learning helps, where simple prototypes win, and how we mapped the boundary.</p>
+
+<div class="meta">
+  <span>~540 configurations</span>
+  <span>15 rounds</span>
+  <span>All simulated environments</span>
+  <span>December 2026</span>
+</div>
+
+<div class="synopsis">
+  <div class="synopsis-title">What This Page Covers</div>
+  <div class="synopsis-grid">
+    <div class="synopsis-item"><span class="synopsis-label">Question</span> Does JEPA-style representation learning improve on simple prototypes when factors are purpose-built?</div>
+    <div class="synopsis-item"><span class="synopsis-label">Answer</span> No. Centroid scoring, k-NN retrieval, and target encoding dominate across all tested conditions.</div>
+    <div class="synopsis-item"><span class="synopsis-label">Exception</span> DLJ mislabel detection &mdash; pretrained embeddings (DINOv2/CLIP) on raw images achieve AUROC 0.940.</div>
+    <div class="synopsis-item"><span class="synopsis-label">Discovery</span> Entity Memory (per-entity target encoding with shrinkage) adds R&sup2; 0.59-0.80 across 4 copilot domains.</div>
+    <div class="synopsis-item"><span class="synopsis-label">Boundary</span> Meeting data dilutes JM &mdash; relevance gate is protective, not additive. Value only for cold-start entities.</div>
+    <div class="synopsis-item"><span class="synopsis-label">Evidence</span> ~540 experiment configurations, 15 rounds, 10-30 seeds, independently reviewed. All simulated.</div>
+  </div>
+</div>
+
+<h2>1. Context: JEPA in 2026</h2>
+
+<p>Joint Embedding Predictive Architecture (JEPA) predicts representations in a learned latent space &mdash; skipping pixel-level reconstruction and learning structure directly.</p>
+
+<div class="context-box">
+<strong>Industry landscape:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li>V-JEPA 2.1 (Meta) &mdash; state-of-the-art video understanding, 1M+ hours, ViT-G 2B params</li>
+  <li>ACT-JEPA &mdash; robotic manipulation improvement</li>
+  <li>T-JEPA (ICLR 2025) &mdash; tabular SSL, matches gradient-boosted trees on benchmarks</li>
+  <li>Graph-JEPA (Skenderi et al., TMLR 2025) &mdash; masked subgraph prediction for graph-level representations; learns by predicting latent embeddings of masked subgraphs from context subgraphs, with no negative samples or augmentation</li>
+  <li>Polymer-JEPA (Piccoli &amp; Vogel, Digital Discovery 2026) &mdash; JEPA on molecular graphs, improves downstream performance when labeled data is very scarce</li>
+  <li>Recent analysis traces JEPA to Canonical Correlation Analysis (Hotelling, 1936) &mdash; under linearity and normalization, joint-embedding prediction recovers classical CCA subspaces</li>
+</ul>
+</div>
+
+<p>Graph-JEPA is the closest analog to RGI&rsquo;s regime: it operates on graph structures, uses masked prediction on subgraphs, and learns representations without labels. GAE&rsquo;s centroid scoring also operates on decision prototypes. The question: does representation learning add value over direct prototype scoring when factors are purpose-built for the domain?</p>
+
+<div class="finding-box">
+<strong>Scope:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li><strong>Tested:</strong> JEPA-family mechanisms vs simple baselines (centroids, k-NN, linear models) on <strong>purpose-built factor representations</strong> &mdash; the regime where enterprise AI systems operate</li>
+  <li><strong>Why it matters:</strong> when factors are designed for the task (procurement risk scores, alert severity features, labeler metadata), learned representations compete against an already-structured input</li>
+  <li><strong>Applies:</strong> wherever factors are engineered, not only at low dimensionality</li>
+  <li><strong>Does not apply:</strong> raw, high-dimensional inputs (images, text, sensor streams), where pretrained encoders remain the validated approach (DLJ demonstrates this at AUROC=0.940)</li>
+</ul>
+</div>
+
+<p><strong>Investigation scope:</strong> 15 rounds, ~540 experiment configurations, independently reviewed &mdash; from tabular JEPA through faithful Graph-JEPA (GNN with message passing) to Entity Memory and meeting ingestion.</p>
+
+<h2>2. The Operating Envelope</h2>
+
+<table>
+  <tr><th>Where JEPA Wins</th><th>Scale</th><th>RGI Match?</th></tr>
+  <tr><td>Video understanding (V-JEPA 2.1)</td><td>1M+ hours, 2B params</td><td><span style="background:#fef2f2;color:var(--red);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">NO</span> &mdash; video modality</td></tr>
+  <tr><td>Robotic manipulation (ACT-JEPA)</td><td>Continuous control</td><td><span style="background:#fef2f2;color:var(--red);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">NO</span> &mdash; continuous actions</td></tr>
+  <tr><td>Vision-language (VL-JEPA)</td><td>Large-scale pre-training</td><td><span style="background:#fef2f2;color:var(--red);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">NO</span> &mdash; image/text modality</td></tr>
+  <tr><td>Tabular SSL (T-JEPA, ICLR 2025)</td><td>Standard benchmarks</td><td><span style="background:#fffbeb;color:var(--amber);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">LIT</span> &mdash; matches, does not exceed</td></tr>
+  <tr><td>Graph-level SSL (Graph-JEPA, TMLR 2025)</td><td>Graph classification/regression</td><td><span style="background:#fef2f2;color:var(--red);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">TESTED</span> GNN 83.3% vs centroid 91.9%<br><span style="font-size:0.8rem;color:var(--muted);">(hard env, 10 seeds, p&lt;0.0001)</span></td></tr>
+  <tr><td>Image-label consistency (DLJ)</td><td>Pretrained embeddings (DINOv2/CLIP)</td><td><span style="background:#dcfce7;color:var(--green);padding:0.15rem 0.5rem;border-radius:3px;font-size:0.8rem;font-weight:600;">YES</span> AUROC 0.940<br><span style="font-size:0.8rem;color:var(--muted);">(simulated proxy, 10 seeds)</span></td></tr>
+</table>
+
+<div class="finding-box">
+  <strong>The crossover is structural: purpose-built factors vs raw inputs.</strong>
+  <ul class="scan" style="margin-top:0.5rem">
+    <li>When inputs are raw and high-dimensional (images, text, sensor data) &rarr; representation learning wins by extracting structure</li>
+    <li>When factors are purpose-built for the domain (risk scores, severity features, quality metrics) &rarr; simple prototypes dominate because the structure is already in the input</li>
+    <li>This holds regardless of dimensionality &mdash; 6 well-designed factors or 60 well-designed factors leave little for learned representations to discover</li>
+    <li>When factor design breaks down (multi-modal categories, M&ge;4 sub-patterns) &rarr; GLVQ with more prototypes solves it; learned representations still don&rsquo;t help</li>
+  </ul>
+</div>
+
+<h2>3. Architecture: Where Pretrained Encoders Sit</h2>
+
+<p class="ax-lede"><strong>Two flows, one encoder slot, opposite answers.</strong> Purpose-built factors skip the encoder &middot; raw images need it.</p>
+
+<div class="ax">
+
+  <!-- ============ FLOW 1: COPILOT SCORING ============ -->
+  <div class="ax-panel">
+    <div class="ax-head">
+      <div class="ax-kicker">Flow 1 &middot; main path</div>
+      <div class="ax-title">Copilot Scoring</div>
+      <div class="ax-sub">Purpose-built factors &middot; any dimensionality</div>
+    </div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node io"><b>Purpose-built factors</b><small>risk &middot; severity &middot; quality</small></div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node slot ghost">
+          <b>Pretrained encoder</b>
+          <span class="ax-badge no">Not used</span>
+          <small>structure already in the factors</small>
+        </div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node core"><b>Centroid Scorer</b><small>distance to decision prototypes</small></div>
+      </div>
+      <div class="ax-link out"></div>
+      <div class="ax-side-wrap">
+        <div class="ax-side">
+          <div class="ax-side-role">Learning loop</div>
+          <div class="ax-mini">
+            <span class="ax-chip gate">Conservation Gate <code>&alpha;&middot;q&middot;V &ge; &theta;</code></span>
+            <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip">k-NN Brain</span></span>
+            <span class="ax-hop"><span class="ax-a">&larr;</span><span class="ax-chip">Verified outcome</span></span>
+          </div>
+          <ul>
+            <li>&alpha; attention weight &middot; q quality &middot; V volume &middot; &theta; threshold</li>
+            <li>Outcome prediction <b>R&sup2; = 0.790</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node plus"><b>+ Entity Offset</b><small>added to the centroid score</small></div>
+      </div>
+      <div class="ax-link in"></div>
+      <div class="ax-side-wrap in">
+        <div class="ax-side mem">
+          <div class="ax-side-role">Supplies the additive offset</div>
+          <div class="ax-side-title">Entity Memory</div>
+          <ul>
+            <li>Per entity: <b>{count, sum, sum&sup2;}</b></li>
+            <li>Shrinkage weight <b>n/(n+&kappa;)</b></li>
+            <li><b>R&sup2; 0.59&ndash;0.80</b> (simulated)</li>
+          </ul>
+        </div>
+        <div class="ax-up"></div>
+        <div class="ax-side aux">
+          <div class="ax-side-role">Secondary pipeline &middot; cold-start only</div>
+          <div class="ax-side-title">Meeting ingestion</div>
+          <div class="ax-mini">
+            <span class="ax-chip">Meeting</span>
+            <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip">LLM extract</span></span>
+            <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip gate">Centroid gate</span></span>
+            <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip mem">Entity Memory</span></span>
+          </div>
+          <ul>
+            <li>Gate <b>AUROC = 0.909</b></li>
+            <li>Gate is <b>protective</b>, not additive</li>
+            <li>Only for entities JM does not already know</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node core"><b>Final Score</b><small>centroid score + entity offset</small></div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-node io"><b>Decision + Action</b></div>
+    </div>
+
+    <div class="ax-foot">
+      <div class="ax-foot-inner">
+        <div class="ax-foot-label">Validated scorers</div>
+        <div class="ax-mini">
+          <span class="ax-chip ok">Centroid &#10003;</span>
+          <span class="ax-chip ok">GLVQ &#10003; (M&ge;4)</span>
+          <span class="ax-chip ok">k-NN &#10003;</span>
+          <span class="ax-chip ok">Entity Memory &#10003;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FLOW 2: DLJ ============ -->
+  <div class="ax-col">
+  <div class="ax-panel dlj">
+    <div class="ax-head">
+      <div class="ax-kicker">Flow 2</div>
+      <div class="ax-title">DLJ &middot; Data Label Judgment</div>
+      <div class="ax-sub">Raw, high-dimensional images</div>
+    </div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node io"><b>Image</b><small>raw pixels &middot; no engineered factors</small></div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node slot enc">
+          <b>Pretrained encoder</b>
+          <span class="ax-badge yes">Used &middot; frozen</span>
+          <small>DINOv2 / CLIP &middot; cached per image</small>
+        </div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-cell">
+        <div class="ax-node"><b>Prototype Distance</b><small>embedding vs class prototype</small></div>
+      </div>
+    </div>
+    <div class="ax-down"></div>
+
+    <div class="ax-step">
+      <div class="ax-node io"><b>Mislabel Score</b><small>AUROC = 0.940</small></div>
+    </div>
+
+    <div class="ax-foot">
+      <div class="ax-foot-inner">
+        <div class="ax-foot-label">Side path &middot; no encoder</div>
+        <div class="ax-mini">
+          <span class="ax-chip">Metadata</span>
+          <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip">Linear / RF</span></span>
+          <span class="ax-hop"><span class="ax-a">&rarr;</span><span class="ax-chip">Labeler Quality</span></span>
+        </div>
+        <ul>
+          <li>AUROC 0.54&ndash;0.72</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="ax-why">
+    <div class="ax-foot-label">Why the split</div>
+    <ul>
+      <li><b>Engineered factors</b> &rarr; structure already in the input &rarr; simple prototypes win</li>
+      <li><b>Raw pixels</b> &rarr; structure must be extracted &rarr; frozen encoder earns its place</li>
+      <li>DLJ image path: the one place representation learning helps</li>
+    </ul>
+    <div class="ax-foot-label ax-key">Reading the diagram</div>
+    <div class="ax-legend">
+      <span><i></i>scoring path</span>
+      <span><i class="g"></i>additive entity offset</span>
+      <span><i class="d"></i>learning loop</span>
+      <span><i class="m"></i>cold-start ingestion</span>
+    </div>
+  </div>
+  </div>
+
+</div>
+
+<ul class="scan">
+  <li>k-NN label agreement (0.950) slightly beats prototype distance (0.940) &mdash; prototype preferred for O(1) production queries</li>
+  <li>DINOv2, CLIP, and I-JEPA all perform comparably &mdash; the value is in the pretrained representation, not a specific architecture</li>
+</ul>
+
+<h2>4. Experiment Results</h2>
+
+<h3>4.1 Graph-JEPA at GAE Scale</h3>
+
+<p>At GAE scale, the Graph-JEPA mechanisms were tested directly against centroid geometry across Rounds 1-6 and 11-13.</p>
+
+<ul class="scan">
+  <li><strong>Masked prediction on decision graphs:</strong> We first pre-trained encoders via masked factor prediction (analogous to Graph-JEPA&rsquo;s prediction objective, but at the factor level rather than the subgraph level). Follow-up experiments in &sect;7 test the full GNN mechanism with message passing and hyperbolic targets</li>
+  <li><strong>Graph-JEPA wins on molecular/chemical graphs</strong> (100K+ nodes, complex substructure). At GAE&rsquo;s scale (6-12 factors, 100-2K decisions), the graph structure is already captured by centroid geometry &mdash; there is insufficient latent complexity for masked prediction to discover</li>
+  <li><strong>JM world model (the direct test):</strong> k-NN on verified records achieves R&sup2;=0.790 for outcome prediction. The JEPA world model (predicting future state in latent space) reaches only R&sup2;=0.402 &mdash; a gap of 0.388 R&sup2; (10 seeds)</li>
+  <li><strong>Graph-JEPA&rsquo;s strength is hierarchical subgraph structure</strong> (they use hyperbolic coordinates for implicit hierarchy). GAE&rsquo;s decision categories are flat prototypes, not hierarchical subgraphs &mdash; a regime mismatch, not a method limitation</li>
+</ul>
+
+<div class="finding-box">
+<strong>Graph-JEPA connection:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li><strong>Why it works on molecules:</strong> rich substructure, complex topology, abundant unlabeled examples</li>
+  <li><strong>Why it doesn&rsquo;t transfer:</strong> exactly these are absent at enterprise decision scale &mdash; purpose-built factors leave no latent subgraph structure for masked prediction to discover</li>
+  <li>Consistent with Graph-JEPA&rsquo;s own results: gains scale with graph complexity</li>
+  <li><em>Full tables and the faithful GNN follow-up: &sect;7</em></li>
+</ul>
+</div>
+
+<h3>4.2 Two Tasks, Two Answers</h3>
+
+<div class="chart-container">
+<canvas id="chart-two-tasks" class="chart-canvas" role="img" aria-label="Two tasks two answers"></canvas>
+<div class="chart-caption">Left: copilot quality prediction (labeler quality AUROC). Right: DLJ mislabel detection (image-label AUROC). Pretrained embeddings win only the image task. All simulated.</div>
+</div>
+
+<h3>4.3 SSL vs Linear &mdash; Label Fraction Sweep</h3>
+
+<div class="chart-container">
+<canvas id="chart-ssl-linear" class="chart-canvas" role="img" aria-label="SSL vs Linear R-squared"></canvas>
+<div class="chart-caption">Masked-prediction pre-training on 99K unlabeled, probe on labeled subset. R&sup2; metric. 10 seeds, simulated. &Delta;AUROC = -1.0pp (p=0.059) at 1% labeled &mdash; not significant at &alpha;=0.05.</div>
+</div>
+
+<h3>4.4 DLJ Mislabel Detection</h3>
+
+<div class="chart-container">
+<canvas id="chart-dlj-auroc" class="chart-canvas" role="img" aria-label="DLJ AUROC by mislabel rate"></canvas>
+<div class="chart-caption">Realistic CIFAR-10N proxy: class overlap, confused pairs, heterogeneous variance. Simulated embeddings. 10 seeds.</div>
+</div>
+
+<div class="finding-box">
+<strong>DLJ&rsquo;s split architecture:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li><em>Is this labeler reliable?</em> &rarr; Linear/RF on metadata (labeler history, category, session fatigue). AUROC 0.54-0.72</li>
+  <li><em>Is this specific label correct?</em> &rarr; Pretrained embeddings, distance to prototype. AUROC 0.940 on realistic proxy</li>
+  <li>Production role: frozen embedding provider, computed once per image, cached</li>
+</ul>
+</div>
+
+<h3>4.5 GLVQ: Solving Multi-Modal Categories</h3>
+
+<div class="finding-box">
+<strong>GLVQ solved the multi-modal problem that emerged during the JEPA investigation.</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li><strong>Problem:</strong> when a category has <strong>M &ge; 4 sub-patterns</strong>, single-prototype centroids score 64% &mdash; a regime where representation learning might help</li>
+  <li><strong>Fix:</strong> Generalized Learning Vector Quantization (Sato &amp; Yamada, 1995) with <strong>K &ge; 2&times;M prototypes</strong> recovers 94.6% &mdash; more prototypes, not learned representations</li>
+  <li><strong>Cost:</strong> 0.011ms latency, constant regardless of store size</li>
+  <li><strong>Shipped:</strong> GAE v0.11.1 as <code>GLVQScorer</code></li>
+</ul>
+</div>
+
+<h2>5. Boundaries Defined</h2>
+
+<div class="chart-container">
+<canvas id="chart-boundaries" class="chart-canvas" role="img" aria-label="Boundaries defined"></canvas>
+<div class="chart-caption">Six mechanisms characterized against baselines. All simulated.</div>
+</div>
+
+<div class="boundary-grid">
+  <div class="b-card">
+    <div class="b-card-title">JEPA World Model</div>
+    <div class="b-card-vs">vs k-NN</div>
+    <div class="b-card-result">R&sup2;: 0.402 vs 0.790 &mdash; k-NN wins by 2&times;</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-title">SSL Probe (Quality Prediction)</div>
+    <div class="b-card-vs">vs Linear</div>
+    <div class="b-card-result">AUROC: 0.515 vs 0.542 &mdash; not significant (p=0.059)</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-title">JEPA Drift Detector</div>
+    <div class="b-card-vs">vs Page-Hinkley</div>
+    <div class="b-card-result">Missed 4/4 drift scenarios &mdash; standard methods are robust</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-title">Cross-Dataset Transfer</div>
+    <div class="b-card-vs">vs Gold-Label Injection</div>
+    <div class="b-card-result">Zero lift at 0-20 datasets &mdash; labeler identity is per-customer</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-title">Decision Trajectories (L=1-32)</div>
+    <div class="b-card-vs">vs No History</div>
+    <div class="b-card-result">No improvement; L=32 degraded &mdash; current decision is sufficient</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-title">EWMA Drift Detection</div>
+    <div class="b-card-vs">vs Rolling Mean</div>
+    <div class="b-card-result">Missed all scenarios &mdash; rolling mean (w=1000) is the robust default</div>
+  </div>
+</div>
+
+<p>Each boundary sharpens what the architecture IS by establishing what it ISN&rsquo;T. Characterize the operating envelope, ship what works.</p>
+
+<h2>6. Key Takeaways</h2>
+
+<div class="card-grid">
+  <div class="card">
+    <div class="card-icon validated">1</div>
+    <div class="card-body">
+      <div class="card-title">Simple prototypes match or exceed all learned representations tested <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">10-30 seeds, purpose-built factors. GNN JEPA 83.3% vs centroid 91.9% (&minus;8.1pp, p&lt;0.0001). Centroid is O(1) and auditable. All simulated.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon envelope">2</div>
+    <div class="card-body">
+      <div class="card-title">SSL shows no significant advantage over linear <span class="card-badge badge-blue">ENVELOPE</span></div>
+      <div class="card-detail">10 seeds: &Delta;AUROC = &minus;1.0pp (p=0.059, n.s.; favors linear). Linear matches or beats SSL at every label fraction, 0.1% to 10%.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">3</div>
+    <div class="card-body">
+      <div class="card-title">Pretrained embeddings (DINOv2/CLIP) detect mislabels <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">AUROC = 0.940 on simulated CIFAR-10N proxy (not JEPA architectures; the value is in pretrained representations regardless of training paradigm). Scales with mislabel rate: 0.909 at 5%, 0.969 at 30%.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">4</div>
+    <div class="card-body">
+      <div class="card-title">GLVQ recovers multi-modal accuracy <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">K &ge; 2&times;M prototypes: 64% &rarr; 94.6% when categories have &ge;4 sub-patterns. 0.011ms latency, constant regardless of store size.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">5</div>
+    <div class="card-body">
+      <div class="card-title">DLJ cold start = gold-label injection <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">Cross-dataset transfer: zero lift at any pre-training scale (0 to 20 datasets). Labeler identity is per-customer. First 100 gold-standard labels calibrate quality.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">6</div>
+    <div class="card-body">
+      <div class="card-title">Entity Memory: R&sup2; 0.59-0.80 across 4 domains (simulated) <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">Shrinkage + additive offset on centroid score; O(1) per decision. Lift tracks hidden entity effect size. Classical target encoding, not GNN.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon envelope">7</div>
+    <div class="card-body">
+      <div class="card-title">Meeting gate is protective, not additive <span class="card-badge badge-blue">DESIGN</span></div>
+      <div class="card-detail">Centroid distance gates external content (AUROC=0.909). Without a gate, 20 irrelevant meetings destroy JM (R&sup2; 0.726&rarr;0.003). Value only for cold-start entities.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">8</div>
+    <div class="card-body">
+      <div class="card-title">MLP JEPA pre-training adds nothing over random projection <span class="card-badge badge-blue">ENVELOPE</span></div>
+      <div class="card-detail">Identical accuracy across centroid, ridge and k-NN readouts (10 seeds, &Delta;=0.000). 5&times; training + EMA: same result. No collapse (effective rank 23.4/32). The input geometry is already sufficient.</div>
+    </div>
+  </div>
+</div>
+
+<h2>7. Graph-JEPA Experiments</h2>
+
+<p>Detailed results from 12 experiments (10-15 seeds each) testing every Graph-JEPA mechanism.</p>
+
+<h3>Results</h3>
+
+<table>
+  <tr><th>Experiment</th><th>Graph-JEPA</th><th>Centroid</th><th>&Delta;</th><th>p</th></tr>
+  <tr><td>GJEPA-MASK (1K dec, 20 cat)</td><td>100%</td><td>100%</td><td style="color:var(--muted)">0</td><td style="color:var(--muted)">ceiling</td></tr>
+  <tr><td>GJEPA-SCALE (100-5K)</td><td>98-100%</td><td>99-100%</td><td style="color:var(--muted)">&minus;0.1 to &minus;1pp</td><td style="color:var(--muted)">&mdash;</td></tr>
+  <tr><td>GJEPA-HIER (hierarchical)</td><td>99.6%</td><td>100%</td><td style="color:var(--red)"><strong>&minus;0.4pp</strong></td><td><strong>0.007</strong></td></tr>
+  <tr><td>GJEPA-WORLD (R&sup2;)</td><td>&minus;1.66</td><td>&mdash; (k-NN: &minus;0.22)</td><td style="color:var(--red)"><strong>&minus;1.45</strong></td><td><strong>&lt;0.0001</strong></td></tr>
+  <tr><td>GJEPA-DLJ (AUROC)</td><td>0.987</td><td>&mdash; (raw: 0.994)</td><td style="color:var(--red)"><strong>&minus;0.007</strong></td><td><strong>&lt;0.0001</strong></td></tr>
+  <tr><td>GJEPA-HARD 6d (15 seeds)</td><td>58.3%</td><td>65.2%</td><td style="color:var(--red)"><strong>&minus;6.9pp</strong></td><td><strong>&lt;0.0001</strong></td></tr>
+  <tr><td>GJEPA-HARD 12d (15 seeds)</td><td>81.1%</td><td>91.7%</td><td style="color:var(--red)"><strong>&minus;10.6pp</strong></td><td><strong>&lt;0.0001</strong></td></tr>
+</table>
+
+<h3>Cold-Start: Graph-JEPA&rsquo;s Only Signal</h3>
+
+<table>
+  <tr><th>Label %</th><th>Centroid</th><th>Graph-JEPA</th><th>Linear</th><th>GJ vs Linear</th></tr>
+  <tr><td>5%</td><td><strong>98.0%</strong></td><td>94.2%</td><td>84.0%</td><td><strong>+10.2pp</strong></td></tr>
+  <tr><td>10%</td><td><strong>100%</strong></td><td>99.6%</td><td>95.2%</td><td>+4.4pp</td></tr>
+  <tr><td>20%</td><td><strong>100%</strong></td><td>99.6%</td><td>97.4%</td><td>+2.2pp</td></tr>
+</table>
+
+<h3>Faithful Graph-JEPA: GNN with Message Passing (5 Follow-Up Experiments)</h3>
+
+<p>An independent review identified that the initial experiments tested a tabular MLP, not Graph-JEPA&rsquo;s GNN architecture. Five experiments addressed this:</p>
+
+<table>
+  <tr><th>Experiment</th><th>Finding</th></tr>
+  <tr><td><strong>GJEPA-FAITHFUL</strong><br>GNN + 2-hop message passing + hyperbolic target</td><td>GNN 83.3% (+2.0pp over MLP, p=0.0001). Hyperbolic 83.8%. <strong>Still &minus;8.1pp below centroid (91.9%).</strong></td></tr>
+  <tr><td><strong>GJEPA-READOUT</strong><br>Representation &times; readout grid</td><td>MLP JEPA = random init encoder across all readouts. <strong>Pre-training provides zero benefit.</strong></td></tr>
+  <tr><td><strong>GJEPA-TRAIN</strong><br>5&times; training + EMA schedule</td><td>Zero improvement (81.3% at 100ep = 500ep = 500ep+schedule). Effective rank 23.4/32. <strong>Not under-trained &mdash; structural limit.</strong></td></tr>
+  <tr><td><strong>GJEPA-AUDIT</strong><br>Oracle baselines + Bayes ceiling</td><td>Oracle R&sup2;=1.0. Estimated Bayes ceiling = 91.1% (hard env, 10 seeds). Centroid = 91.9% &mdash; the 0.8pp gap is finite-sample noise (centroid benefits from averaging, while Bayes is per-sample). <strong>Centroid is at the Bayes floor.</strong></td></tr>
+  <tr><td><strong>GJEPA-REL</strong><br>Relational graphs (SBM, 10 categories)</td><td>GNN JEPA (SSL + probe) 31.3% (+9.7pp over raw centroid). Ridge on mean-pooled neighbor features (supervised) 55.8%. Label propagation (semi-supervised, uses train labels) 98.1%. <strong>Label-aware methods capture relational signal far more efficiently than SSL pre-training.</strong></td></tr>
+</table>
+
+<div class="finding-box">
+<strong>Conclusion:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li>On both feature-only and relational decision graphs, simple supervised methods (centroids, label-aware aggregation) outperform Graph-JEPA&rsquo;s SSL representations</li>
+  <li>MLP JEPA pre-training adds nothing over random projection of purpose-built factors (10 seeds)</li>
+  <li>Graph-JEPA&rsquo;s structural mechanisms &mdash; GNN message passing, subgraph masking, hyperbolic targets &mdash; have all been tested</li>
+  <li><strong>When entity structure carries signal, the right tool is label-aware entity aggregation (target encoding with shrinkage), not SSL pre-training</strong></li>
+  <li><em>Scope note:</em> tests SSL pre-training vs supervised methods; a supervised GNN baseline remains untested</li>
+</ul>
+</div>
+
+<h2>8. Entity Memory: Per-Entity Target Encoding With Shrinkage</h2>
+
+<ul class="scan">
+  <li><strong>Lead-in:</strong> the Graph-JEPA investigation showed simple 1-hop aggregation captures entity signal 2&times; better than GNN representations</li>
+  <li><strong>Production question:</strong> copilot decisions share entities (suppliers, analysts, labelers, instruments) whose quality tendency is not visible in decision factors</li>
+  <li><strong>Answer:</strong> Entity Memory captures it via classical target encoding with shrinkage &mdash; no GNN needed</li>
+</ul>
+
+<h3>R&sup2; 0.59 to 0.80 Across 4 Copilot Domains (Simulated, 15 Seeds, Temporal Split)</h3>
+
+<table>
+  <tr><th>Domain</th><th>Factor-Only k-NN (R&sup2;)</th><th>Mean Predictor (R&sup2;)</th><th>Entity Memory (R&sup2;)</th><th>&Delta; vs Mean</th></tr>
+  <tr><td><strong>S2P</strong> (100 suppliers)</td><td style="color:var(--red)">&minus;0.189</td><td>0.000</td><td style="color:var(--green)"><strong>0.673</strong></td><td style="color:var(--green)"><strong>+0.673</strong></td></tr>
+  <tr><td><strong>SOC</strong> (30 analysts)</td><td style="color:var(--red)">&minus;0.200</td><td>0.000</td><td style="color:var(--green)"><strong>0.803</strong></td><td style="color:var(--green)"><strong>+0.803</strong></td></tr>
+  <tr><td><strong>DLJ</strong> (200 labelers)</td><td style="color:var(--red)">&minus;0.195</td><td>0.000</td><td style="color:var(--green)"><strong>0.741</strong></td><td style="color:var(--green)"><strong>+0.741</strong></td></tr>
+  <tr><td><strong>Trading</strong> (80 instruments)</td><td style="color:var(--red)">&minus;0.200</td><td>0.000</td><td style="color:var(--green)"><strong>0.593</strong></td><td style="color:var(--green)"><strong>+0.593</strong></td></tr>
+</table>
+
+<ul class="scan">
+  <li>All p &lt; 10<sup>&minus;6</sup> (paired t-test, 15 seeds, temporal split)</li>
+  <li><strong>Factor-only k-NN</strong> at R&sup2;&asymp;&minus;0.20 is a no-signal diagnostic &mdash; factors alone carry negligible entity information in this simulation</li>
+  <li><strong>No leakage:</strong> permuted entity null R&sup2;=&minus;0.073 confirms real signal</li>
+  <li><strong>Equivalent to textbook target encoding</strong> (&Delta;=&minus;0.020, p &lt; 10<sup>&minus;4</sup>)</li>
+</ul>
+
+<div class="context-box">
+<strong>Important qualifications:</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li><strong>Confirms the mechanism recovers a planted effect.</strong> Entity quality is simulated as per-entity Gaussian offsets orthogonal to factors, so the per-entity mean is the sufficient statistic by construction</li>
+  <li><strong>Production lift will be smaller.</strong> Factors partly encode entity information (price, lead time, defect rate correlate with supplier quality)</li>
+  <li><strong>Gradient-boosted models</strong> (XGBoost, LightGBM) with entity ID as a categorical feature would capture this automatically</li>
+  <li><strong>Entity Memory&rsquo;s value is not prediction quality:</strong> O(1) per decision, online update, no GPU, interpretable per-entity scores, integration with the conservation gate</li>
+  <li><strong>Lift tracks hidden effect size:</strong> R&sup2;=0 at effect=0, 0.67 at 0.5, 0.89 at 1.0</li>
+</ul>
+</div>
+
+<div class="card-grid">
+  <div class="card">
+    <div class="card-icon validated">&#10003;</div>
+    <div class="card-body">
+      <div class="card-title">Mechanism: target encoding with shrinkage <span class="card-badge badge-green">VALIDATED (sim)</span></div>
+      <div class="card-detail">Per-entity {count, sum, sum&sup2;} &rarr; shrinkage n/(n+&kappa;) toward global mean &rarr; additive offset on centroid score. O(1) per decision. Equivalent to classical target encoding (&Delta;=&minus;0.020 vs textbook, 15 seeds). Production lift depends on entity signal in factors.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">&#10003;</div>
+    <div class="card-body">
+      <div class="card-title">Shrinkage is non-negotiable <span class="card-badge badge-green">CRITICAL</span></div>
+      <div class="card-detail">Raw entity means break catastrophically at &le;4 decisions per entity (R&sup2;=&minus;2.35 at 2 dec/ent). Shrinkage (&kappa;=5) stays positive (R&sup2;=+0.18). Most real entities have sparse histories.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon validated">&#10003;</div>
+    <div class="card-body">
+      <div class="card-title">Additive offset, not extra dimensions <span class="card-badge badge-green">VALIDATED</span></div>
+      <div class="card-detail">Adding entity features as extra factor dimensions breaks centroid geometry (R&sup2;=&minus;2.89). Additive offset on the score works (R&sup2;=+0.22). Ridge on factors + entity mean is best (R&sup2;=0.665).</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-icon envelope">&#8505;</div>
+    <div class="card-body">
+      <div class="card-title">No decay default + step-change detection <span class="card-badge badge-blue">DESIGN</span></div>
+      <div class="card-detail">No-decay wins for stationary, random-walk, and slow-drift. Step changes: decay wins by +0.44 R&sup2;. Architecture: accumulate without decay, monitor for step changes via PSI.</div>
+    </div>
+  </div>
+</div>
+
+<h2>9. Meeting Ingestion: The Protective Gate</h2>
+
+<p><strong>Question:</strong> can JM decide whether a Zoom meeting&rsquo;s discussion should be coalesced into its accumulated expertise?<br><strong>Test content:</strong> realistic near-misses &mdash; adjacent topics, entity-only mentions, mixed-relevance segments.</p>
+
+<div class="finding-box">
+<strong>Core finding: the gate is PROTECTIVE, not additive.</strong>
+<ul class="scan" style="margin-top:0.5rem">
+  <li>Meeting data dilutes JM quality even with the best gate (&Delta;=&minus;0.070 R&sup2; vs claims-only baseline)</li>
+  <li><strong>No gate:</strong> 20 irrelevant meetings destroy accumulated expertise (R&sup2; 0.726 &rarr; 0.003)</li>
+  <li><strong>Gate:</strong> preserves it at 0.718</li>
+</ul>
+</div>
+
+<table>
+  <tr><th>Scenario</th><th>Quality R&sup2;</th><th>vs Baseline</th></tr>
+  <tr><td>Claims only (baseline)</td><td><strong>0.726</strong></td><td style="color:var(--muted)">&mdash;</td></tr>
+  <tr><td>+ 20 meetings (25% relevant), <strong>no gate</strong></td><td style="color:var(--red)"><strong>0.003</strong></td><td style="color:var(--red)"><strong>&minus;0.723</strong> <span style="background:#fef2f2;color:var(--red);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.75rem;font-weight:600;">DESTROYED</span></td></tr>
+  <tr><td>+ 20 meetings (25% relevant), <strong>relevance-gated</strong></td><td style="color:var(--green)"><strong>0.718</strong></td><td style="color:var(--green)">&minus;0.008 <span style="background:#dcfce7;color:var(--green);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.75rem;font-weight:600;">PRESERVED</span></td></tr>
+  <tr><td>+ 10 meetings (10-50% relevant), combined gate</td><td>0.657</td><td style="color:var(--amber)">&minus;0.070</td></tr>
+</table>
+
+<ul class="scan" style="font-size:0.85rem;color:var(--muted);">
+  <li>R&sup2; = quality prediction on held-out test claims; 15 seeds, temporal split</li>
+  <li>Meeting segments simulated; LLM factor extraction modeled as Gaussian noise (not real LLM extraction)</li>
+  <li>Gated (0.718) is slightly below claims-only (0.726) &mdash; the gate reduces damage but does not improve on structured claims data</li>
+</ul>
+
+<ul class="scan">
+  <li><strong>Relevance detection works:</strong> centroid distance AUROC=0.909 on hard near-miss content; factor proximity is the strongest signal</li>
+  <li><strong>Meeting ingestion adds value ONLY for cold-start entities</strong> (not in JM yet): +1.68 R&sup2; improvement (p&lt;0.0001)</li>
+  <li><strong>For well-known entities:</strong> claims data is strictly better than meeting-extracted data &mdash; do not ingest</li>
+  <li><strong>LLM extraction quality is the bottleneck:</strong> gate works at extraction noise &le;0.8 (AUROC &ge;0.78); above that, unreliable</li>
+</ul>
+
+<div class="boundary-grid">
+  <div class="b-card">
+    <div class="b-card-label" style="background:#e0e7ff;color:var(--blue);">DESIGN</div>
+    <div class="b-card-title">Centroid Distance as Relevance Gate</div>
+    <div class="b-card-vs">AUROC 0.909 on simulated near-miss (15 seeds)</div>
+    <div class="b-card-result">JM&rsquo;s existing centroid architecture serves as the proximity measure for external content. No new mechanism needed. Requires real LLM extraction validation.</div>
+  </div>
+  <div class="b-card">
+    <div class="b-card-label" style="background:#fef2f2;color:var(--red);">BOUNDARY</div>
+    <div class="b-card-title">Meeting Data Quality</div>
+    <div class="b-card-vs">vs Structured Claims</div>
+    <div class="b-card-result">Meeting-extracted data dilutes JM even when gated. Value only for cold-start entities with no claims history.</div>
+  </div>
+</div>
+
+<div class="finding-box">
+<strong>These findings led to the Expertise Scavenging pilot design</strong> &mdash; selectively extracting entity-level quality signals from unstructured sources (meetings, reviews, discussion notes) that JM would not otherwise see.
+<ul class="scan" style="margin-top:0.5rem">
+  <li><strong>Opt-in, cold-start-only, advisory:</strong> domain experts review meeting-derived hints alongside the primary recommendation</li>
+  <li><strong>Hints never enter</strong> primary scoring, conservation gates, or cross-entity transfer</li>
+  <li>The gate protects accumulated expertise; cold-start entities are the only case where ingestion adds value</li>
+</ul>
+</div>
+
+<h2>10. How We Tested &amp; Limitations</h2>
+
+<div class="context-box">
+<strong>Environment:</strong> All ~540 experiments ran in simulated environments &mdash; no production data. Decision graphs are synthetically generated with explicit factors (6-12 dimensions), category prototypes, and entity quality offsets. Entity effects (supplier/analyst/labeler quality tendencies) are planted as per-entity Gaussian offsets orthogonal to factors &mdash; in real data, factors may partly encode entity information, reducing the incremental lift from Entity Memory.
+</div>
+
+<ul class="scan">
+  <li><strong>Baselines:</strong> centroid (nearest-prototype), k-NN (k=5-10), ridge regression, mean predictor. Entity Memory baseline is target encoding.</li>
+  <li><strong>Splits:</strong> temporal (train on earlier decisions, test on later) for Entity Memory and Meeting experiments. Random with leave-one-out for JEPA scoring experiments.</li>
+  <li><strong>Seeds:</strong> 10-30 per experiment. Paired t-tests throughout. p-values reported for all comparisons.</li>
+  <li><strong>Badges:</strong> <span style="background:#dcfce7;color:var(--green);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.8rem;font-weight:600;">VALIDATED (sim)</span> = mechanism works in simulation; production pilot is the next step, not a given. <span style="background:#e0e7ff;color:var(--blue);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.8rem;font-weight:600;">ENVELOPE</span> = boundary characterized in simulation. <span style="background:#e0e7ff;color:var(--blue);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.8rem;font-weight:600;">DESIGN</span> = architecture decision derived from experiments, needs production validation.</li>
+  <li><strong>Meeting ingestion:</strong> LLM factor extraction is simulated as Gaussian noise on true factors &mdash; not actual LLM extraction. The extraction quality threshold (noise &le;0.8) is a simulator finding, not an LLM benchmark.</li>
+  <li><strong>Key limitation:</strong> JEPA was tested outside its native regime (high-dimensional, abundant unlabeled data). The investigation characterizes where JEPA does not help at RGI&rsquo;s scale, not where JEPA fails in general. DLJ (pretrained embeddings) is the one validated JEPA-adjacent use case.</li>
+</ul>
+
+<h2>11. When the Envelope Shifts</h2>
+
+<p>The boundary holds for RGI&rsquo;s current copilot regime: explicitly factored inputs, 6-12 dimensions, 100-2K decisions per category. It shifts when:</p>
+
+<div class="context-box">
+<ul class="scan">
+  <li><strong>Trigger:</strong> raw, high-dimensional data enters the pipeline &mdash; images in DLJ (demonstrated: AUROC=0.940 on proxy data), unstructured text, sensor streams, log data where factors are not pre-defined</li>
+  <li><strong>Consequence:</strong> pretrained embeddings become the feature extractor, and the centroid scorer operates on the embedding space rather than on explicit factors</li>
+  <li><strong>Status (roadmap):</strong> the scoring geometry is agnostic to how factors are produced, but this has not been experimentally validated on embedding-space inputs at copilot scale. DLJ is the first instance of this pattern (pretrained embeddings &rarr; prototype distance)</li>
+</ul>
+</div>
+
+<h2>12. References</h2>
+
+<ul class="ref-list">
+  <li>LeCun, Y. (2022). A Path Towards Autonomous Machine Intelligence. <em>Open Review</em>. The original JEPA proposal.</li>
+  <li>Bardes, A., Ponce, J., &amp; LeCun, Y. (2024). V-JEPA: Video Joint Embedding Predictive Architecture. Meta AI.</li>
+  <li>Assran, M., et al. (2023). Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA). <em>CVPR 2023</em>.</li>
+  <li>Skenderi, G., Li, H., Tang, J., &amp; Cristani, M. (2025). Graph-level Representation Learning with Joint-Embedding Predictive Architectures (Graph-JEPA). <em>TMLR</em>, January 2025. Masked subgraph prediction for graph SSL &mdash; the closest analog to GAE&rsquo;s regime.</li>
+  <li>Piccoli, F., Vogel, G., &amp; Weber, J.M. (2026). Joint Embedding Predictive Architecture for Self-Supervised Pretraining on Polymer Molecular Graphs. <em>Digital Discovery</em>, 5, 819.</li>
+  <li>T-JEPA &mdash; ICLR 2025. Tabular SSL with regularization tokens.</li>
+  <li>Sato, A. &amp; Yamada, K. (1995). Generalized Learning Vector Quantization. <em>NIPS 1995</em>.</li>
+  <li>Hotelling, H. (1936). Relations between two sets of variates. <em>Biometrika</em>, 28(3-4), 321-377. Under linearity and normalization, joint-embedding prediction recovers CCA subspaces.</li>
+  <li>Oquab, M., et al. (2024). DINOv2: Learning Robust Visual Features without Supervision. Meta AI.</li>
+  <li>Radford, A., et al. (2021). Learning Transferable Visual Models From Natural Language Supervision. OpenAI (CLIP).</li>
+  <li>Fleiss, A. / Rebellion Research (December 2026). &ldquo;Yann LeCun&rsquo;s JEPA Under the Microscope: Mathematical Innovation or Classical Statistics at Scale?&rdquo;</li>
+  <li>RGI experiment corpus: ~540 configurations, 15 rounds, independently reviewed. Tabular JEPA, faithful Graph-JEPA (GNN + hyperbolic), Entity Memory, and meeting ingestion. All simulated environments.</li>
+</ul>
+
+<footer>
+  <p>Arindam Banerji, PhD &middot; Dakshineshwari LLC &middot; <a href="https://dakshineshwari.net" style="color:var(--accent)">dakshineshwari.net</a></p>
+  <p>GAE: <code>pip install graph-attention-engine</code> &middot; Apache 2.0 &middot; v0.11.1</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const charts = [];
+  const css = () => {
+    const s = getComputedStyle(root);
+    return {
+      bg: s.getPropertyValue('--bg').trim(), fg: s.getPropertyValue('--fg').trim(),
+      accent: s.getPropertyValue('--accent').trim(), muted: s.getPropertyValue('--muted').trim(),
+      border: s.getPropertyValue('--border').trim(), blue: s.getPropertyValue('--blue').trim(),
+      red: s.getPropertyValue('--red').trim(), font: getComputedStyle(document.body).fontFamily
+    };
+  };
+  const common = (colors) => ({
+    responsive: true, maintainAspectRatio: false, animation: { duration: 700 },
+    plugins: { legend: { labels: { color: colors.fg, font: { family: colors.font, size: 11 } } },
+      tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y ?? ctx.parsed.x}` } } },
+    scales: {
+      x: { ticks: { color: colors.muted, font: { family: colors.font } }, grid: { color: colors.border } },
+      y: { ticks: { color: colors.muted, font: { family: colors.font } }, grid: { color: colors.border }, beginAtZero: true }
+    }
+  });
+  function destroyCharts() { while (charts.length) charts.pop().destroy(); }
+  function renderCharts() {
+    if (!window.Chart) return;
+    destroyCharts();
+    const c = css();
+    const canvas = (id) => document.getElementById(id)?.getContext('2d');
+    const task = canvas('chart-two-tasks');
+    if (task) charts.push(new Chart(task, { type: 'bar', data: {
+      labels: ['Copilot quality prediction', 'DLJ mislabel detection'],
+      datasets: [
+        { label: 'Linear', data: [0.542, null], backgroundColor: c.accent },
+        { label: 'SSL Probe', data: [0.515, null], backgroundColor: c.muted },
+        { label: 'Pretrained Emb.', data: [0.54, null], backgroundColor: c.muted },
+        { label: 'Prototype Distance', data: [null, 0.940], backgroundColor: c.muted },
+        { label: 'k-NN', data: [null, 0.950], backgroundColor: c.accent }
+      ]
+    }, options: { ...common(c), scales: { ...common(c).scales, y: { ...common(c).scales.y, max: 1, title: { display: true, text: 'AUROC', color: c.fg } } } } }));
+    const sweep = canvas('chart-ssl-linear');
+    if (sweep) charts.push(new Chart(sweep, { type: 'line', data: {
+      labels: ['0.1%', '0.5%', '1%', '2%', '5%', '10%'],
+      datasets: [
+        { label: 'SSL Probe', data: [0.11, 0.49, 0.515, 0.58, 0.61, 0.61], borderColor: c.blue, backgroundColor: c.blue, pointRadius: 4, tension: 0.25 },
+        { label: 'Linear', data: [0.40, 0.60, 0.542, 0.65, 0.69, 0.69], borderColor: c.accent, backgroundColor: c.accent, pointRadius: 4, tension: 0.25 }
+      ]
+    }, options: { ...common(c), scales: { ...common(c).scales, y: { ...common(c).scales.y, min: 0, max: 0.8, title: { display: true, text: 'R²', color: c.fg } }, x: { ...common(c).scales.x, title: { display: true, text: 'Label fraction', color: c.fg } } } } }));
+    const dlj = canvas('chart-dlj-auroc');
+    if (dlj) charts.push(new Chart(dlj, { type: 'bar', data: {
+      labels: ['5%', '10%', '15%', '20%', '25%', '30%'],
+      datasets: [{ label: 'Pretrained embeddings', data: [0.909, 0.940, 0.954, 0.959, 0.964, 0.969], backgroundColor: c.accent }]
+    }, options: { ...common(c), scales: { ...common(c).scales, y: { ...common(c).scales.y, min: 0.5, max: 1, title: { display: true, text: 'AUROC', color: c.fg } }, x: { ...common(c).scales.x, title: { display: true, text: 'Mislabel rate', color: c.fg } } } } }));
+    const bounds = canvas('chart-boundaries');
+    if (bounds) {
+      const qualitative = ['Missed 4/4 drift scenarios', 'Zero lift across 0-20 datasets', 'No improvement; L=32 degraded', 'Missed all scenarios'];
+      charts.push(new Chart(bounds, { type: 'bar', data: {
+        labels: ['JEPA World Model', 'SSL Probe', 'JEPA Drift', 'Cross-Dataset Transfer', 'Decision Trajectories', 'EWMA Drift'],
+        datasets: [
+          { label: 'Method', data: [0.402, 0.515, null, null, null, null], backgroundColor: c.red },
+          { label: 'Baseline / winner', data: [0.790, 0.542, null, null, null, null], backgroundColor: c.accent }
+        ]
+      }, options: { ...common(c), indexAxis: 'y', plugins: { ...common(c).plugins, tooltip: { callbacks: {
+        label: (ctx) => ctx.dataIndex < 2 ? `${ctx.dataset.label}: ${ctx.parsed.x}` : qualitative[ctx.dataIndex - 2]
+      } } }, scales: { x: { ...common(c).scales.x, min: 0, max: 1, title: { display: true, text: 'Score / AUROC', color: c.fg } }, y: { ...common(c).scales.y, beginAtZero: true } } } }));
+    }
+  }
+  function setupNavigation() {
+    const headings = [...document.querySelectorAll('h2')];
+    const toc = document.getElementById('toc');
+    headings.forEach((h, i) => {
+      const id = `section-${i + 1}`;
+      h.id = id;
+      const anchor = document.createElement('a');
+      anchor.className = 'section-anchor'; anchor.href = `#${id}`; anchor.textContent = '#'; anchor.title = 'Copy section link';
+      anchor.addEventListener('click', () => navigator.clipboard?.writeText(`${location.href.split('#')[0]}#${id}`));
+      h.append(anchor);
+      const link = document.createElement('a'); link.href = `#${id}`; link.textContent = h.textContent.replace(/#$/, '').trim();
+      link.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', `#${id}`); document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); });
+      toc.append(link);
+    });
+    const toggle = document.getElementById('toc-toggle');
+    toggle.addEventListener('click', () => { const open = toc.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
+    const progress = document.getElementById('scroll-progress');
+    const updateProgress = () => { const max = document.documentElement.scrollHeight - innerHeight; progress.style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`; };
+    addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+    const sectionObserver = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('active')), { rootMargin: '-18% 0px -70% 0px' });
+    headings.forEach((h, i) => { const link = toc.querySelectorAll('a')[i]; sectionObserver.observe(h); h.addEventListener('classchange', () => link.classList.add('active')); });
+    const activeObserver = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { headings.forEach((h, i) => toc.querySelectorAll('a')[i].classList.toggle('active', h === entry.target)); } }), { rootMargin: '-20% 0px -70% 0px' });
+    headings.forEach((h) => activeObserver.observe(h));
+    const reveal = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('visible')), { threshold: 0.1 });
+    headings.forEach((heading) => { let node = heading; while (node && node.nextElementSibling && node.nextElementSibling.tagName !== 'H2') { node = node.nextElementSibling; node.classList.add('reveal'); reveal.observe(node); } heading.classList.add('reveal'); reveal.observe(heading); });
+  }
+  setupNavigation(); renderCharts();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderCharts);
+})();
+</script>
+
+</body>
+</html>

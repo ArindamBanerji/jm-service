@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     entity_features_enabled: bool = False
     entity_cache_enabled: bool = False
     entity_mutation_limit: int = Field(default=1000, ge=1)
+    jm_expertise_calibrations: dict[str, dict[str, object]] = Field(default_factory=dict)
     jm_v3_agents: bool = False
     jm_v3_propagation: bool = False
     jm_v3_act_spaces: set[str] = Field(default_factory=set)
