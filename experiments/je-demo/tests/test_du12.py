@@ -9,7 +9,6 @@ from demo_host import serve
 from tests.test_chains_pw import browser  # noqa: F401 - installed Chromium/Edge launcher
 
 DEMO = Path(__file__).resolve().parents[1]
-SHOTS = DEMO / "screenshots" / "du12"
 
 
 @pytest.fixture(scope="module")
@@ -99,9 +98,8 @@ def choose(page, date, expected):
     expect(el(page,"route")).to_contain_text(expected)
 
 
-def capture(page, name):
-    SHOTS.mkdir(parents=True,exist_ok=True)
-    page.screenshot(path=str(SHOTS/(name+".png")),full_page=True)
+def capture(page, directory: Path, name: str) -> None:
+    page.screenshot(path=directory / f"{name}.png", full_page=True)
 
 
 def test_three_space_cards(chain):
@@ -136,12 +134,12 @@ def test_explanations_and_catalog(chain):
     expect(el(chain,"eb03")).to_have_attribute("open","")
 
 
-def test_chain_mobile(chain):
+def test_chain_mobile(chain, tmp_path):
     chain.set_viewport_size({"width":375,"height":840})
     cards=[c.bounding_box() for c in chain.locator(".du-flow article").all()]
     assert cards[0]["x"] == cards[2]["x"] and cards[0]["y"] < cards[1]["y"] < cards[2]["y"]
     assert chain.evaluate("innerWidth===document.documentElement.scrollWidth")
-    capture(chain,"chain-375")
+    capture(chain, tmp_path, "chain-375")
 
 
 def test_full_cascade_uses_one_reference(chain):
@@ -184,12 +182,12 @@ def test_history_updates_in_another_view(chain,browser,workspace):
         expect(el(second,"log").locator("tr").first).to_contain_text("invoice_match = 0.73",timeout=15000)
 
 
-def test_chain_dark(chain):
+def test_chain_dark(chain, tmp_path):
     chain.emulate_media(color_scheme="dark",reduced_motion="reduce")
     handoff(chain,"buyer");el(chain,"score-ap").click()
     expect(el(chain,"result-score-ap")).to_contain_text("From Buyer")
     assert chain.locator("#du-edge-0 i").evaluate("e=>getComputedStyle(e).animationName")=="none"
-    capture(chain,"chain-dark")
+    capture(chain, tmp_path, "chain-dark")
 
 
 def test_timeline_and_date_marker(policy):
@@ -218,12 +216,12 @@ def test_active_route_highlight(policy):
     expect(el(policy,"old-band")).not_to_have_class("du-current")
 
 
-def test_mobile_policy_timeline(policy):
+def test_mobile_policy_timeline(policy, tmp_path):
     policy.set_viewport_size({"width":375,"height":840})
     scroller=el(policy,"calendar").locator("..")
     assert scroller.evaluate("e=>{e.scrollLeft=150;return e.scrollLeft>0}")
     assert policy.evaluate("innerWidth===document.documentElement.scrollWidth")
-    scroller.evaluate("e=>e.scrollLeft=0");capture(policy,"policy-375")
+    scroller.evaluate("e=>e.scrollLeft=0");capture(policy, tmp_path, "policy-375")
 
 
 @pytest.mark.parametrize("day,gate,name",[("2026-12-31","OPEN","Prior journal"),("2027-01-01","CLOSED","Revised journal")])
@@ -252,9 +250,9 @@ def test_unrouted_date_clears_previous_selection(policy):
     expect(policy.locator(".du-current")).to_have_count(0)
 
 
-def test_policy_dark_and_unavailable_route(policy):
+def test_policy_dark_and_unavailable_route(policy, tmp_path):
     policy.emulate_media(color_scheme="dark")
-    capture(policy,"policy-dark")
+    capture(policy, tmp_path, "policy-dark")
     policy.route("**/spaces/route?*",lambda route:route.abort())
     choose(policy,"2026-04-04","unreachable")
     expect(el(policy,"policy-score")).to_be_disabled()
