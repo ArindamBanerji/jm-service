@@ -260,6 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <button class="tab" data-tab="log">API Log</button>
     <button class="tab" data-tab="scenarios">Scenarios</button>
     <button class="tab" data-tab="comparison">Compare</button>
+    <button class="tab" data-tab="expertise-scavenging">Expertise Scavenging</button>
   </div>
   <button class="tab-scroll" id="tab-scroll-right" type="button" aria-label="Scroll tabs right" hidden>›</button>
   </div>
@@ -610,6 +611,35 @@ document.addEventListener("DOMContentLoaded", () => {
   <section class="panel" id="panel-expertise-transfer" aria-label="Expertise Transfer"><jm-field-demo compact view="expertise-transfer"></jm-field-demo></section>
   <section class="panel du56" id="panel-scenarios" aria-label="Scenario Walkthroughs"></section>
   <section class="panel du56" id="panel-comparison" aria-label="Comparison"></section>
+  <section class="panel du12" id="panel-expertise-scavenging" aria-label="Expertise Scavenging">
+    <header><h2>Expertise Scavenging</h2><p>Review a case-note hint for a cold subject and follow its evidence through graduation.</p></header>
+    <div class="card"><div class="du-head"><h3>Guided case review</h3><span>Synthetic walkthrough</span></div>
+      <div class="metric-grid">
+        <article class="metric"><div class="label">Established control · primary recommendation</div><strong id="xs-control">Standard review</strong></article>
+        <article class="metric"><div class="label">Cold subject · primary recommendation</div><strong>Standard review</strong></article>
+      </div>
+      <div id="xs-stage" aria-live="polite"></div>
+      <div class="btn-row" id="xs-controls"></div>
+    </div>
+    <article class="card"><h3>Live workspace</h3><p id="xs-live" role="status">Connect an enabled pilot space in Setup to inspect its current review queue.</p>
+      <button type="button" class="btn" id="xs-refresh">Refresh live queue</button></article>
+    <article class="card"><h3>Frozen experiment · HARD-DILUTION</h3>
+      <p>R² in the reported dilution experiment. Both series start at 0.718 with zero irrelevant meetings.</p>
+      <svg viewBox="0 0 400 110" role="img" aria-label="Frozen R squared series over 0, 1, 5, 10 and 20 irrelevant meetings" style="width:100%;max-width:580px">
+        <path d="M18 15 H380 M18 15 V90 H380" stroke="var(--border)" fill="none"/>
+        <polyline points="18,18 36,19 109,28 199,44 380,90" fill="none" stroke="var(--warn)" stroke-width="3"/>
+        <path d="M18 18 H380" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 3"/>
+        <g fill="var(--fg)" font-size="9"><text x="18" y="105">0 meetings</text><text x="315" y="105">20 meetings</text></g>
+      </svg>
+      <p>Gated R² held at 0.718. Ungated R² fell to 0.003. The separate source-mixing experiment used a claims-only baseline of 0.726.</p>
+    </article>
+    <details class="card"><summary>Pilot evaluation recipe</summary>
+      <ol><li>Freeze the factor schema, approved calibration and graduation threshold. Hold out entire sources and subjects.</li>
+        <li>Compare primary-only review with primary plus reviewed hints for new subjects. Keep established subjects as an isolation control.</li>
+        <li>Record independent observed outcomes, reviewer time, abstentions, overrides and sample sizes. Report uncertainty by subject.</li>
+        <li>Check primary rankings, gates and transfer before and after review. Stop if controls change. Report live predictive accuracy only after sufficient held-out outcomes.</li></ol>
+    </details>
+  </section>
   <div class="panel" id="panel-log">
     <div class="card">
       <h3>API Call Log</h3>
@@ -2298,6 +2328,57 @@ calendar();resetCase();clearRoute();
   }));
   window.addEventListener("hashchange", followHash);
   followHash();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById("panel-expertise-scavenging"), stage=root.querySelector("#xs-stage"), buttons=root.querySelector("#xs-controls");
+  let step=0, deferred=false, stale=false, evidenceOpen=false;
+  const stages=[
+    ["Demand","One cold subject has four of five qualifying primary outcomes. The established control has already graduated."],
+    ["Dry-run scan","Three segments scanned. One eligible, one established subject skipped, one ambiguous value rejected. Zero ingested."],
+    ["Pending human review","Advisory — from Case note · Pending · Segment 1 · Extraction confidence 0.90. Action distances: Standard review 0.36, Escalate 0.09."],
+    ["Evidence-supported review","Verified · The independent case disposition records Escalate. Advisory weight 0.20 (four of five primary outcomes). Learned: false."],
+    ["Graduation","Established — advisory no longer active. A fifth independently verified primary outcome graduates the subject."]
+  ];
+  function action(label, fn) {
+    const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label;
+    b.addEventListener("click",()=>{fn();render();buttons.querySelector("button")?.focus()}); buttons.append(b);
+  }
+  function render(){
+    const h=document.createElement("h4"),p=document.createElement("p"); h.textContent=stages[step][0];
+    p.textContent=stale?"Preview expired. Rescan to obtain an eligible candidate.":deferred?"Review deferred. The hint is pending. No observed outcome was recorded.":step===2 && evidenceOpen?"Case disposition CD-004 · Independently observed action: Escalate. Review this disposition before recording the outcome.":stages[step][1];
+    stage.replaceChildren(h,p); buttons.replaceChildren();
+    if(stale) action("Rescan source",()=>{stale=false;step=1});
+    else if(deferred) action("Resume review",()=>{deferred=false});
+    else if(step===0) action("Run dry scan",()=>{step=1});
+    else if(step===1) {action("Select eligible candidate",()=>{step=2});action("Expire preview",()=>{stale=true})}
+    else if(step===2) {
+      if(evidenceOpen) action("Record observed outcome",()=>{step=3});
+      else action("Review case disposition",()=>{evidenceOpen=true});
+      action("Defer review",()=>{deferred=true;evidenceOpen=false});
+    }
+    else if(step===3) action("Verify fifth primary outcome",()=>{step=4});
+    if(step>0) action("Restart walkthrough",()=>{step=0;stale=false;deferred=false;evidenceOpen=false});
+  }
+  root.querySelector("#xs-refresh").addEventListener("click",async event=>{
+    const label=root.querySelector("#xs-live"), button=event.currentTarget;
+    if(!API_KEY || !spaceId){label.textContent="Connect an enabled pilot space in Setup.";return}
+    button.disabled=true;
+    try {
+      let count=0,cursor=null;
+      do {
+        const qs=new URLSearchParams({state:"pending",limit:"100"});if(cursor)qs.set("cursor",cursor);
+        const r=await fetch(BASE+"/spaces/"+encodeURIComponent(spaceId)+"/expertise/hints?"+qs,{headers:{"Authorization":"Bearer "+API_KEY},redirect:"error"});
+        if(!r.ok)throw Error(r.status===404?"Expertise is disabled for this space.":"Unable to read the hint queue.");
+        const page=await r.json();count+=page.items.length;cursor=page.next_cursor;
+      } while(cursor);
+      label.textContent=count+" pending hints in the connected space.";
+    } catch(error){label.textContent=error.message}
+    finally{button.disabled=false}
+  });
+  render();
+  if(location.hash==="#expertise-scavenging")document.querySelector('[data-tab="expertise-scavenging"]').click();
 })();
 </script>
 </body>

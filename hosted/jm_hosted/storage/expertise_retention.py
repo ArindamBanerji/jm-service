@@ -11,6 +11,7 @@ from jm_hosted.db.models import (
     expertise_scans,
     expertise_hints,
     expertise_replays,
+    expertise_reviews,
     expertise_dependencies,
     expertise_capacity,
 )
@@ -57,7 +58,7 @@ def purge_subject_memory(state: Any, tenant: str, sid: str, eid: str) -> None:
         elif (
             (key[0] == expertise_hints.name and row["id"] in erased)
             or (
-                key[0] in (expertise_dependencies.name, expertise_replays.name)
+                key[0] in (expertise_reviews.name, expertise_dependencies.name, expertise_replays.name)
                 and row["receipt_id"] in erased
             )
             or (key[0] == expertise_capacity.name and row["bucket"] == eid)
@@ -77,7 +78,7 @@ async def purge_subject(session: AsyncSession, tenant: str, sid: str, eid: str) 
             )
         )
     ).all()
-    for table in (expertise_replays, expertise_dependencies):
+    for table in (expertise_reviews, expertise_replays, expertise_dependencies):
         await session.execute(delete(table).where(table.c.receipt_id.in_(erased)))
     await session.execute(
         delete(expertise_hints).where(expertise_hints.c.id.in_(erased))
@@ -94,6 +95,44 @@ async def purge_subject(session: AsyncSession, tenant: str, sid: str, eid: str) 
     )
 
 
+def revoked_source(row: dict[str, Any], sources: set[str], *, scan: bool) -> bool:
+    if scan and row["status"] != "ready":
+        return True
+    prefix = "expertise.scan:" if scan else "expertise.hint:"
+    data = open_sealed(row["payload"], row["tenant_id"], prefix + row["id"])
+    return (data if scan else data["provenance"])["source_ref"] in sources
+
+
+async def retract_sources(state: Any, session: AsyncSession | None, tenant: str, sid: str, sources: set[str]) -> None:
+    """Remove revoked material under the policy lock, retaining only anonymous quota accounting."""
+    if not sources:
+        return
+    scope = {"tenant_id": tenant, "space_id": sid}
+    children = (expertise_reviews, expertise_replays, expertise_dependencies)
+    if session is None:
+        scoped = [(k, r) for k, r in state.expertise_records.items()
+                  if r["tenant_id"] == tenant and r["space_id"] == sid]
+        ids = {r["id"] for (kind, _), r in scoped
+               if kind == expertise_hints.name and revoked_source(r, sources, scan=False)}
+        for key, row in scoped:
+            if key[0] == expertise_scans.name and revoked_source(row, sources, scan=True):
+                row.update(status="expired", payload=None, request_key=None, digest="")
+            elif ((key[0] == expertise_hints.name and row["id"] in ids)
+                  or (key[0] in {t.name for t in children} and row["receipt_id"] in ids)):
+                del state.expertise_records[key]
+        return
+    for table in (expertise_scans, expertise_hints):
+        rows = (await session.execute(select(table).filter_by(**scope))).mappings()
+        ids = {r["id"] for r in rows if revoked_source(dict(r), sources, scan=table is expertise_scans)}
+        if table is expertise_scans:
+            await session.execute(update(table).where(table.c.id.in_(ids)).values(
+                status="expired", payload=None, request_key=None, digest=""))
+        else:
+            for child in children:
+                await session.execute(delete(child).where(child.c.receipt_id.in_(ids)))
+            await session.execute(delete(table).where(table.c.id.in_(ids)))
+
+
 async def sweep(state: Any) -> None:
     now = server_now()
     if state.store is None:
@@ -107,7 +146,7 @@ async def sweep(state: Any) -> None:
                 if (
                     (key[0] == expertise_hints.name and row["id"] in expired_ids)
                     or (
-                        key[0] in (expertise_replays.name, expertise_dependencies.name)
+                        key[0] in (expertise_reviews.name, expertise_replays.name, expertise_dependencies.name)
                         and row["receipt_id"] in expired_ids
                     )
                     or (key[0] == expertise_capacity.name and row["day"] < now.date())
@@ -123,7 +162,7 @@ async def sweep(state: Any) -> None:
         return
     async with state.store.sessions.begin() as session:
         stale = expertise_hints.c.expires_at <= now
-        for table in (expertise_replays, expertise_dependencies):
+        for table in (expertise_reviews, expertise_replays, expertise_dependencies):
             await session.execute(
                 delete(table).where(
                     table.c.receipt_id.in_(select(expertise_hints.c.id).where(stale))

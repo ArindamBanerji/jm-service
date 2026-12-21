@@ -11,6 +11,7 @@ from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import spaces
 from jm_hosted.routers.entities import _allow_persistent, _feature_enabled
 from jm_hosted.routers.transfer import snapshot
+from jm_hosted.storage.expertise_retention import retract_sources
 
 router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 
@@ -56,14 +57,16 @@ async def put_policy(
     state = request.app.state
     if state.store is None:
         with state.write_lock:
-            policy = next_policy(ex.memory_policy(request, tenant, space_id), body)
+            current = ex.memory_policy(request, tenant, space_id)
+            policy = next_policy(current, body)
+            await retract_sources(state, None, tenant, str(space_id), {str(i) for i in set(current.source_refs) - set(policy.source_refs)})
             state.expertise_policies[tenant, space_id] = policy.model_dump(mode="json")
             ex.memory_latch(request, tenant, space_id, policy)
             return policy
     async with state.store.space_write(tenant) as session:
-        policy = next_policy(
-            await ex.read_policy(session, tenant, space_id, lock=True), body
-        )
+        current = await ex.read_policy(session, tenant, space_id, lock=True)
+        policy = next_policy(current, body)
+        await retract_sources(state, session, tenant, str(space_id), {str(i) for i in set(current.source_refs) - set(policy.source_refs)})
         await session.execute(
             update(spaces)
             .where(spaces.c.tenant_id == tenant, spaces.c.id == str(space_id))

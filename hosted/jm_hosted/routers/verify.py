@@ -34,6 +34,9 @@ router = APIRouter()
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
 async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id),
                  pending_review: bool = False) -> Verification:
+    if payload.receipt_id.version == 5:
+        from jm_hosted.routers.expertise_review import verify_hint
+        return await verify_hint(request, tenant, space_id, payload)
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
         result = await flows.verify(request.app.state.store, tenant, space_id, payload, request, pending_review=pending_review)

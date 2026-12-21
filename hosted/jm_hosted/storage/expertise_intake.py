@@ -181,9 +181,9 @@ class Intake:
 
 @asynccontextmanager
 async def transaction(
-    request: Request, tenant: str, sid: UUID, *, billing: bool = False
+    request: Request, tenant: str, sid: UUID, *, billing: bool = False, review: bool = False
 ) -> AsyncIterator[Intake]:
-    access(request, tenant)
+    access(request, tenant, read=review)
     state = request.app.state
 
     async def context(session: AsyncSession | None) -> Intake:
@@ -209,11 +209,12 @@ async def transaction(
             key_id = ex.issuer(request, tenant)
             allowed = (
                 select(api_keys.c.id)
-                .filter_by(tenant_id=tenant, id=key_id, role="owner", revoked_at=None)
+                .filter_by(tenant_id=tenant, id=key_id, revoked_at=None)
+                .where(api_keys.c.role.in_(("owner", "verifier") if review else ("owner",)))
                 .with_for_update(read=True)
             )
             if not await session.scalar(owner) or not await session.scalar(allowed):
-                raise HTTPException(403, "Active owner authorization required")
+                raise HTTPException(403, "Active expertise authorization required")
             if (
                 not state.store.journal
                 or len(os.environ.get("ZDR_MASTER_KEY", "").encode()) < 32

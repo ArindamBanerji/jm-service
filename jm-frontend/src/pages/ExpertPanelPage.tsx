@@ -28,6 +28,7 @@ import {
   type Impact,
 } from './ExpertImpact'
 import type { Space } from '../workspace'
+import { ExpertiseWorkspace } from './ExpertiseWorkspace'
 import '../styles/expert.css'
 
 type Receipt = {
@@ -178,7 +179,7 @@ function ReceiptCard({
       </header>
       <h3>{row.reference_id}</h3>
       <div className="recommendation">
-        <strong>{row.action}</strong>
+        <span>Primary recommendation</span><strong>{row.action}</strong>
         <TierBadge tier={row.tier} />
       </div>
       <p>
@@ -434,6 +435,7 @@ function Workspace({ space }: { space: Space }) {
           </ErrorBoundary>
         </aside>
       </div>
+      <ErrorBoundary><ExpertiseWorkspace base={base} actions={actions} revision={version}/></ErrorBoundary>
       <ErrorBoundary>
         <CorrectionHistory history={history} actions={actions} />
       </ErrorBoundary>

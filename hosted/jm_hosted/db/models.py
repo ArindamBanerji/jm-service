@@ -104,6 +104,17 @@ expertise_replays = Table("expertise_replays", metadata,
     UniqueConstraint("tenant_id","space_id","request_key"))
 Index("expertise_replay_receipt", expertise_replays.c.receipt_id)
 
+expertise_reviews = Table("expertise_reviews", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False), Column("space_id", uuid_type, nullable=False),
+    Column("receipt_id", uuid_type, nullable=False),
+    Column("evidence_key", String(64), nullable=False), Column("request_digest", String(64), nullable=False),
+    Column("final_slot", String(8)), Column("payload", json_type, nullable=False),
+    ForeignKeyConstraint(["tenant_id", "space_id", "receipt_id"],
+                         ["expertise_hints.tenant_id", "expertise_hints.space_id", "expertise_hints.id"],
+                         ondelete="CASCADE"),
+    UniqueConstraint("receipt_id", "evidence_key"), UniqueConstraint("receipt_id", "final_slot"))
+
 expertise_dependencies = Table("expertise_dependencies", metadata,
     Column("id", uuid_type, primary_key=True), Column("tenant_id", uuid_type, nullable=False),
     Column("space_id", uuid_type, nullable=False), Column("receipt_id", uuid_type, nullable=False),

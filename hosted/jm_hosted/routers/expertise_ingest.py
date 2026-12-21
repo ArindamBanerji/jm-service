@@ -208,12 +208,13 @@ async def ingest(
                 "input_kind",
                 "policy_version",
                 "calibration_version",
+                "calibration_digest",
                 "extractor_version",
                 "scorer_revision",
             )
         }
         payload = seal(
-            dict(response=response, provenance=provenance, candidate=item),
+            dict(response=response, provenance=provenance, candidate=item, issued_at=now.isoformat()),
             tenant,
             "expertise.hint:" + str(rid),
         )

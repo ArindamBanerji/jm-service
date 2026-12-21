@@ -34,3 +34,13 @@
 .expert-drawer textarea { resize:vertical; }
 @container (max-width:760px) { .expert-columns { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:600px) { .expert-drawer { width:100vw; border:0; padding:20px 16px max(24px,env(safe-area-inset-bottom)); } }
+
+.hint-workspace { display: grid; gap: 1.25rem; min-width: 0; }
+.hint-workspace section, .hint-workspace details { border-top: 1px solid var(--border); padding-top: 1rem; }
+.hint-workspace p { margin: .45rem 0; }
+.hint-workspace summary { cursor: pointer; font-weight: 600; }
+.hint-receipt { border-inline-start: 3px solid var(--accent-ink); overflow-wrap: anywhere; margin-top: .65rem; }
+.hint-form { display: grid; gap: .65rem; margin-block: 1rem; max-width: 34rem; }
+.hint-form label { display: grid; gap: .25rem; }
+.hint-form input, .hint-form textarea, .hint-form select { min-width: 0; width: 100%; padding: .55rem; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: .35rem; }
+.hint-form footer { display: flex; flex-wrap: wrap; gap: .5rem; }

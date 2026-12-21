@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timedelta
@@ -40,7 +41,7 @@ class IssuanceClock(datetime):
 
 
 @contextmanager
-def serve(port: int = 0):
+def serve(port: int = 0, *, app_ready: Callable[[FastAPI], None] | None = None):
     """Real JM routes, existing fixture owner, scale space allowance, historical issuance in EB-06."""
     env = {"ZDR_MASTER_KEY": secrets.token_hex(32), "CURSOR_SIGNING_KEY": secrets.token_hex(32)}
     with patch.dict(os.environ, env), patch.object(logging.getLogger("jm_hosted.telemetry"), "disabled", True), patch.object(score, "datetime", IssuanceClock), patch.object(
@@ -48,6 +49,8 @@ def serve(port: int = 0):
     ):
         jm = create_app(in_memory=True, settings=Settings(jm_env="development", database_url="",
                                                           entity_features_enabled=True))
+        if app_ready is not None:
+            app_ready(jm)
         key = getattr(hosted_owner_headers, "__wrapped__")()["X-API-Key"]
         issued: Counter[str] = Counter()
 
@@ -85,7 +88,7 @@ def serve(port: int = 0):
             thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
             thread.start()
             try:
-                for _ in range(200):
+                for _ in range(1200):
                     if server.started:
                         break
                     if not thread.is_alive():

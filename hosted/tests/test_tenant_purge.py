@@ -27,7 +27,7 @@ from jm_hosted.db.models import (billing_accounts, billing_batches, billing_even
 from jm_hosted.db.models import (chain_propagation_log, decision_chains, graduation_ledger,
                                   judgment_capital_configs, spaces)
 from jm_hosted.db.models import (
-    expertise_capacity, expertise_dependencies, expertise_hints, expertise_replays, expertise_scans,
+    expertise_capacity, expertise_dependencies, expertise_hints, expertise_replays, expertise_scans, expertise_reviews,
 )
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
@@ -61,6 +61,9 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             content_digest="c" * 64, day=now.date(), expires_at=now, payload={"fixture": "sealed"}))
         await session.execute(insert(expertise_replays).values(
             **scope, id=str(uuid4()), request_key=str(uuid4()), digest="d" * 64, receipt_id=hint_id))
+        await session.execute(insert(expertise_reviews).values(
+            **scope, id=str(uuid4()), receipt_id=hint_id, evidence_key="e" * 64,
+            request_digest="f" * 64, final_slot="final", payload={"fixture": "sealed"}))
         await session.execute(insert(expertise_dependencies).values(
             **scope, id=str(uuid4()), receipt_id=hint_id, entity_id=target_entity))
         await session.execute(insert(expertise_capacity).values(
