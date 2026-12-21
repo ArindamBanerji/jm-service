@@ -5630,3 +5630,11 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - F05 now checks donor provenance and recipient history; the scoring demo test distinguishes the Score button from the Score tab. Counter-based UUIDs satisfy the idempotency wire contract. Cohort tests exercised same-day shadow divergence and recovery; a historical accuracy-drop baseline remained outside the freshly emptied production dataset.
 - Added external HTTP and Chromium suites, sanitized logs, screenshots and report under tests/external/. Mypy passed for the external sources and feedback router. Git whitespace checks passed. No new production configuration or schema changes.
 - Full report: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\tests\external\v36_test_report.md
+
+## JM-EXPERTISE-REVIEW — Expertise Scavenging implementation readiness
+
+- Date: 2026-12-21. Status: PASS for design review. Pilot remains opt-in pending calibration, implementation and held-out evaluation.
+- Reviewed the design, requested hosted routers and storage/scoring contracts. Preserved the six reported result tables. Distinguished absolute proximity from R1 uncertainty, the two R² baselines, and injected noise from extraction confidence. No independent reproduction of the experiments was claimed.
+- Specified isolated hint receipts and outcome review, protected primary gate windows, trusted source/subject attribution, versioned policy, bounded intake, graduation, erasure, and the product and demo views. Resolved all four open questions.
+- Updated docs/design/expertise_scavenging_design_v1.md and created docs/design/expertise_scavenging_review_v1.md. The latter contains the A–E severity review, before/after decisions, six individually usable implementation prompts and a risk register.
+- Verification: checked 24 checklist items, six reported evidence tables, all relative links, seven fields in each prompt and 79 unique named future tests. Git whitespace checks passed. Documentation only; no runtime tests, mypy, migrations or deployment.
