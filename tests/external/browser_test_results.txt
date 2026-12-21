@@ -1,0 +1,112 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 45 items
+
+tests/external/jm_v36_browser_tests.py::test_product_spot[P01_sidebar] PASSED [  2%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P02_dashboard] PASSED [  4%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P03_theme] PASSED [  6%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P04_navigation] PASSED [  8%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P05_settings] PASSED [ 11%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P06_onboarding] PASSED [ 13%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P07_mobile] PASSED [ 15%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P08_dark] PASSED [ 17%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P09_breadcrumbs] PASSED [ 20%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P10_expert] PASSED [ 22%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P11_masked_key] PASSED [ 24%]
+tests/external/jm_v36_browser_tests.py::test_product_spot[P12_usage] PASSED [ 26%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF01_open_space] PASSED [ 28%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF02_decisions] PASSED [ 31%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF03_gate] PASSED [ 33%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF04_feedback] PASSED [ 35%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF05_settings_return] PASSED [ 37%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF06_wizard] PASSED [ 40%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF07_expert_queue] PASSED [ 42%]
+tests/external/jm_v36_browser_tests.py::test_product_flow[PF08_mobile_menu] PASSED [ 44%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D01_setup] PASSED [ 46%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D02_score] PASSED [ 48%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D03_feedback] PASSED [ 51%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D04_chaining] PASSED [ 53%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D05_policy] PASSED [ 55%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D06_scale] PASSED [ 57%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D07_transfer] PASSED [ 60%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D08_scenarios] PASSED [ 62%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D09_comparison] PASSED [ 64%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D10_mobile] PASSED [ 66%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D11_dark] PASSED  [ 68%]
+tests/external/jm_v36_browser_tests.py::test_demo_spot[D12_public_source] PASSED [ 71%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF01_score] FAILED [ 73%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF02_handoff] PASSED [ 75%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF03_date_switch] PASSED [ 77%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF04_transfer] PASSED [ 80%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF05_insurance] PASSED [ 82%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF06_next_step] PASSED [ 84%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF07_comparison_play] PASSED [ 86%]
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF08_all_tabs] PASSED [ 88%]
+tests/external/jm_v36_browser_tests.py::test_expert_demo[E01_load] PASSED [ 91%]
+tests/external/jm_v36_browser_tests.py::test_expert_demo[E02_source] PASSED [ 93%]
+tests/external/jm_v36_browser_tests.py::test_expert_demo[E03_scoring] PASSED [ 95%]
+tests/external/jm_v36_browser_tests.py::test_expert_demo[E04_mobile] PASSED [ 97%]
+tests/external/jm_v36_browser_tests.py::test_expert_demo[E05_dark] PASSED [100%]
+
+================================== FAILURES ===================================
+_________________________ test_demo_flow[DF01_score] __________________________
+tests\external\jm_v36_browser_tests.py:409: in test_demo_flow
+    await slider.focus()
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\playwright\async_api\_generated.py:11018: in click
+    await self._impl_obj.click(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\playwright\_impl\_locator.py:174: in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\playwright\_impl\_frame.py:598: in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.Error: Locator.click: Error: strict mode violation: get_by_role("button", name="Score", exact=True) resolved to 2 elements:
+E       1) <button data-tab="score" class="tab active">Score</button> aka locator("#tabs").get_by_role("button", name="Score")
+E       2) <button onclick="scoreOne()" class="btn btn-primary">Score</button> aka locator("#panel-score").get_by_role("button", name="Score")
+E
+E   Call log:
+E     - waiting for get_by_role("button", name="Score", exact=True)
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 90 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 1 failed, 44 passed, 90 warnings in 204.55s (0:03:24) ============
+
+Focused rerun on the same deployment
+
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 45 items / 44 deselected / 1 selected
+
+tests/external/jm_v36_browser_tests.py::test_demo_flow[DF01_score] PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 90 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 1 passed, 44 deselected, 90 warnings in 4.74s ================

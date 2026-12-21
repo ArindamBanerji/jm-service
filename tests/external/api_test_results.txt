@@ -1,0 +1,163 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 93 items
+
+tests/external/jm_v36_api_tests.py::test_A01_health PASSED               [  1%]
+tests/external/jm_v36_api_tests.py::test_A02_registration PASSED         [  2%]
+tests/external/jm_v36_api_tests.py::test_A03_create_space PASSED         [  3%]
+tests/external/jm_v36_api_tests.py::test_A04_score PASSED                [  4%]
+tests/external/jm_v36_api_tests.py::test_A05_uncertainty PASSED          [  5%]
+tests/external/jm_v36_api_tests.py::test_A06_confirm PASSED              [  6%]
+tests/external/jm_v36_api_tests.py::test_A07_override PASSED             [  7%]
+tests/external/jm_v36_api_tests.py::test_A08_closed PASSED               [  8%]
+tests/external/jm_v36_api_tests.py::test_A09_twenty PASSED               [  9%]
+tests/external/jm_v36_api_tests.py::test_A10_gate_open PASSED            [ 10%]
+tests/external/jm_v36_api_tests.py::test_A11_usage_delta PASSED          [ 11%]
+tests/external/jm_v36_api_tests.py::test_A12_webhook_crud SKIPPED (K...) [ 12%]
+tests/external/jm_v36_api_tests.py::test_A13_importance SKIPPED (KEY...) [ 13%]
+tests/external/jm_v36_api_tests.py::test_A14_qualification PASSED        [ 15%]
+tests/external/jm_v36_api_tests.py::test_A15_feature_discovery PASSED    [ 16%]
+tests/external/jm_v36_api_tests.py::test_A16_pricing PASSED              [ 17%]
+tests/external/jm_v36_api_tests.py::test_A17_invalid_factors PASSED      [ 18%]
+tests/external/jm_v36_api_tests.py::test_A18_missing_space PASSED        [ 19%]
+tests/external/jm_v36_api_tests.py::test_A19_unauthenticated PASSED      [ 20%]
+tests/external/jm_v36_api_tests.py::test_A20_rate_limit PASSED           [ 21%]
+tests/external/jm_v36_api_tests.py::test_B01_correction PASSED           [ 22%]
+tests/external/jm_v36_api_tests.py::test_B02_closed_queue PASSED         [ 23%]
+tests/external/jm_v36_api_tests.py::test_B03_stats PASSED                [ 24%]
+tests/external/jm_v36_api_tests.py::test_B04_history PASSED              [ 25%]
+tests/external/jm_v36_api_tests.py::test_B05_duplicate PASSED            [ 26%]
+tests/external/jm_v36_api_tests.py::test_B06_invalid_action PASSED       [ 27%]
+tests/external/jm_v36_api_tests.py::test_B07_probability_shift PASSED    [ 29%]
+tests/external/jm_v36_api_tests.py::test_B08_gate_after_feedback PASSED  [ 30%]
+tests/external/jm_v36_api_tests.py::test_B09_queue_order PASSED          [ 31%]
+tests/external/jm_v36_api_tests.py::test_B10_queue_verified PASSED       [ 32%]
+tests/external/jm_v36_api_tests.py::test_B11_queue_category PASSED       [ 33%]
+tests/external/jm_v36_api_tests.py::test_B12_queue_limit PASSED          [ 34%]
+tests/external/jm_v36_api_tests.py::test_B13_correction_ratio PASSED     [ 35%]
+tests/external/jm_v36_api_tests.py::test_B14_empty_stats PASSED          [ 36%]
+tests/external/jm_v36_api_tests.py::test_B15_rl_loop PASSED              [ 37%]
+tests/external/jm_v36_api_tests.py::test_C01_create PASSED               [ 38%]
+tests/external/jm_v36_api_tests.py::test_C02_list PASSED                 [ 39%]
+tests/external/jm_v36_api_tests.py::test_C03_delete PASSED               [ 40%]
+tests/external/jm_v36_api_tests.py::test_C04_cross_tenant PASSED         [ 41%]
+tests/external/jm_v36_api_tests.py::test_C05_invalid_mapping PASSED      [ 43%]
+tests/external/jm_v36_api_tests.py::test_C06_cycle PASSED                [ 44%]
+tests/external/jm_v36_api_tests.py::test_C07_propagation PASSED          [ 45%]
+tests/external/jm_v36_api_tests.py::test_C08_mapped_factor PASSED        [ 46%]
+tests/external/jm_v36_api_tests.py::test_C09_history PASSED              [ 47%]
+tests/external/jm_v36_api_tests.py::test_C10_stop_propagation PASSED     [ 48%]
+tests/external/jm_v36_api_tests.py::test_C11_target_score PASSED         [ 49%]
+tests/external/jm_v36_api_tests.py::test_C12_fanout PASSED               [ 50%]
+tests/external/jm_v36_api_tests.py::test_D01_dates PASSED                [ 51%]
+tests/external/jm_v36_api_tests.py::test_D02_invalid_dates PASSED        [ 52%]
+tests/external/jm_v36_api_tests.py::test_D03_route PASSED                [ 53%]
+tests/external/jm_v36_api_tests.py::test_D04_gap PASSED                  [ 54%]
+tests/external/jm_v36_api_tests.py::test_D05_unbounded FAILED            [ 55%]
+tests/external/jm_v36_api_tests.py::test_D06_routed_score PASSED         [ 56%]
+tests/external/jm_v36_api_tests.py::test_D07_boundary PASSED             [ 58%]
+tests/external/jm_v36_api_tests.py::test_D08_new_gate PASSED             [ 59%]
+tests/external/jm_v36_api_tests.py::test_D09_old_gate PASSED             [ 60%]
+tests/external/jm_v36_api_tests.py::test_D10_adjacent PASSED             [ 61%]
+tests/external/jm_v36_api_tests.py::test_E01_empty PASSED                [ 62%]
+tests/external/jm_v36_api_tests.py::test_E02_agent_decisions PASSED      [ 63%]
+tests/external/jm_v36_api_tests.py::test_E03_verified PASSED             [ 64%]
+tests/external/jm_v36_api_tests.py::test_E04_agent_accuracy PASSED       [ 65%]
+tests/external/jm_v36_api_tests.py::test_E05_category PASSED             [ 66%]
+tests/external/jm_v36_api_tests.py::test_E06_detail PASSED               [ 67%]
+tests/external/jm_v36_api_tests.py::test_E07_stable PASSED               [ 68%]
+tests/external/jm_v36_api_tests.py::test_E08_degrade PASSED              [ 69%]
+tests/external/jm_v36_api_tests.py::test_E09_regression_alert PASSED     [ 70%]
+tests/external/jm_v36_api_tests.py::test_E10_recovery PASSED             [ 72%]
+tests/external/jm_v36_api_tests.py::test_F01_empty PASSED                [ 73%]
+tests/external/jm_v36_api_tests.py::test_F02_qualified PASSED            [ 74%]
+tests/external/jm_v36_api_tests.py::test_F03_preview PASSED              [ 75%]
+tests/external/jm_v36_api_tests.py::test_F04_cross_tenant PASSED         [ 76%]
+tests/external/jm_v36_api_tests.py::test_F05_apply FAILED                [ 77%]
+tests/external/jm_v36_api_tests.py::test_F06_history PASSED              [ 78%]
+tests/external/jm_v36_api_tests.py::test_F07_recipient_closed PASSED     [ 79%]
+tests/external/jm_v36_api_tests.py::test_F08_transferred_scores PASSED   [ 80%]
+tests/external/jm_v36_api_tests.py::test_G01_default PASSED              [ 81%]
+tests/external/jm_v36_api_tests.py::test_G02_glvq PASSED                 [ 82%]
+tests/external/jm_v36_api_tests.py::test_G03_distances PASSED            [ 83%]
+tests/external/jm_v36_api_tests.py::test_G04_empty_diagnostics PASSED    [ 84%]
+tests/external/jm_v36_api_tests.py::test_G05_diagnostics_counts PASSED   [ 86%]
+tests/external/jm_v36_api_tests.py::test_G06_switch_resets_gate PASSED   [ 87%]
+tests/external/jm_v36_api_tests.py::test_G07_switch_preserves_receipt PASSED [ 88%]
+tests/external/jm_v36_api_tests.py::test_G08_score_after_switch PASSED   [ 89%]
+tests/external/jm_v36_api_tests.py::test_H01_shell PASSED                [ 90%]
+tests/external/jm_v36_api_tests.py::test_H02_docs PASSED                 [ 91%]
+tests/external/jm_v36_api_tests.py::test_H03_deep_health PASSED          [ 92%]
+tests/external/jm_v36_api_tests.py::test_H04_schema PASSED               [ 93%]
+tests/external/jm_v36_api_tests.py::test_H05_static_assets PASSED        [ 94%]
+tests/external/jm_v36_api_tests.py::test_I01_chain_uncertainty PASSED    [ 95%]
+tests/external/jm_v36_api_tests.py::test_I02_policy_cohorts PASSED       [ 96%]
+tests/external/jm_v36_api_tests.py::test_I03_glvq_uncertainty PASSED     [ 97%]
+tests/external/jm_v36_api_tests.py::test_I04_pipeline PASSED             [ 98%]
+tests/external/jm_v36_api_tests.py::test_I05_transfer_verification PASSED [100%]
+
+================================== FAILURES ===================================
+_____________________________ test_D05_unbounded ______________________________
+tests\external\jm_v36_api_tests.py:521: in test_D05_unbounded
+    ???
+tests\external\jm_external.py:88: in call
+    if response.status_code == 429 and status != 429 and attempt < 2:
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: KEY_3 GET v1/spaces/route?as_of=1900-01-01: HTTP 404 {'error': 'not_found', 'detail': 'No policy covers this date', 'stage': 'route'}
+_______________________________ test_F05_apply ________________________________
+tests\external\jm_v36_api_tests.py:696: in test_F05_apply
+    r["applied"]
+E   KeyError: 'recipient_space_id'
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 186 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\external\jm_external.py:86: KEY_1: HTTP 403 Full analytics requires an eligible plan
+SKIPPED [1] tests\external\jm_external.py:86: KEY_1: HTTP 404 Entity features are not enabled
+====== 2 failed, 89 passed, 2 skipped, 186 warnings in 424.07s (0:07:04) ======
+
+Focused rerun on the same deployment
+
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.0.3, pluggy-1.5.0 -- C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Scripts\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service
+configfile: pyproject.toml
+plugins: anyio-4.15.1, fugue-0.9.1, langsmith-0.14.17, platformdirs-4.14.0, asyncio-1.5.0, cov-6.1.0, env-1.1.5, freezegun-0.4.2, rerunfailures-16.7, timeout-2.4.0, typeguard-4.2.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 93 items / 91 deselected / 2 selected
+
+tests/external/jm_v36_api_tests.py::test_D05_unbounded FAILED            [ 50%]
+tests/external/jm_v36_api_tests.py::test_F05_apply PASSED                [100%]
+
+================================== FAILURES ===================================
+_____________________________ test_D05_unbounded ______________________________
+tests\external\jm_v36_api_tests.py:520: in test_D05_unbounded
+    assert jm.call("GET", "v1/spaces/route?as_of=" + day)["id"] == a
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\external\jm_external.py:102: in call
+    response.status_code == status
+E   AssertionError: KEY_3 GET v1/spaces/route?as_of=1900-01-01: HTTP 404 {'error': 'not_found', 'detail': 'No policy covers this date', 'stage': 'route'}
+============================== warnings summary ===============================
+..\..\..\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: 186 warnings
+  C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\proj-envs\python_expts_venv\Lib\site-packages\pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pytest.__version__) < LooseVersion('3.6.0'):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========== 1 failed, 1 passed, 91 deselected, 186 warnings in 28.15s ==========
