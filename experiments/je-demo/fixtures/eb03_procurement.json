@@ -1,0 +1,148 @@
+{
+  "scenario": "eb03",
+  "spaces": {
+    "buyer": {
+      "name": "EB-03 Buyer",
+      "categories": [
+        "invoice"
+      ],
+      "actions": [
+        "release",
+        "review"
+      ],
+      "factors": [
+        "pack_factor",
+        "discrepancy"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-05",
+      "effective_until": "2030-01-06"
+    },
+    "ap": {
+      "name": "EB-03 Accounts payable",
+      "categories": [
+        "invoice"
+      ],
+      "actions": [
+        "release",
+        "review"
+      ],
+      "factors": [
+        "invoice_match",
+        "match_status"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-06",
+      "effective_until": "2030-01-07"
+    },
+    "treasury": {
+      "name": "EB-03 Treasury",
+      "categories": [
+        "invoice"
+      ],
+      "actions": [
+        "release",
+        "review"
+      ],
+      "factors": [
+        "forecast_confidence",
+        "due_band"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-07",
+      "effective_until": "2030-01-08"
+    }
+  },
+  "chains": [
+    {
+      "source": "buyer",
+      "target": "ap",
+      "factor_mapping": {
+        "pack_factor": "invoice_match"
+      }
+    },
+    {
+      "source": "ap",
+      "target": "treasury",
+      "factor_mapping": {
+        "match_status": "forecast_confidence"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "entity_type": "system",
+      "external_key": "sd15-supplier",
+      "display_name": "Fixture supplier"
+    },
+    {
+      "entity_type": "system",
+      "external_key": "sd15-item",
+      "display_name": "Fixture carton"
+    }
+  ],
+  "link_type": "related_to",
+  "link_metadata": {"relationship": "supplies"},
+  "decisions": [
+    {"space": "buyer", "reference_id": "eb03-case-0001", "category": "invoice", "factors": {"pack_factor": 0.24, "discrepancy": 0.87}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0002", "category": "invoice", "factors": {"pack_factor": 0.89, "discrepancy": 0.76}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0003", "category": "invoice", "factors": {"pack_factor": 0.44, "discrepancy": 0.68}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0004", "category": "invoice", "factors": {"pack_factor": 0.57, "discrepancy": 0.37}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0005", "category": "invoice", "factors": {"pack_factor": 0.35, "discrepancy": 0.75}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0006", "category": "invoice", "factors": {"pack_factor": 0.42, "discrepancy": 0.75}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0007", "category": "invoice", "factors": {"pack_factor": 0.79, "discrepancy": 0.25}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0008", "category": "invoice", "factors": {"pack_factor": 0.76, "discrepancy": 0.82}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0009", "category": "invoice", "factors": {"pack_factor": 0.14, "discrepancy": 0.35}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0010", "category": "invoice", "factors": {"pack_factor": 0.45, "discrepancy": 0.15}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0011", "category": "invoice", "factors": {"pack_factor": 0.65, "discrepancy": 0.26}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0012", "category": "invoice", "factors": {"pack_factor": 0.41, "discrepancy": 0.08}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0013", "category": "invoice", "factors": {"pack_factor": 0.6, "discrepancy": 0.25}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0014", "category": "invoice", "factors": {"pack_factor": 0.16, "discrepancy": 0.77}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0015", "category": "invoice", "factors": {"pack_factor": 0.56, "discrepancy": 0.22}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0016", "category": "invoice", "factors": {"pack_factor": 0.14, "discrepancy": 0.7}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0017", "category": "invoice", "factors": {"pack_factor": 0.4, "discrepancy": 0.66}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0018", "category": "invoice", "factors": {"pack_factor": 0.36, "discrepancy": 0.58}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0019", "category": "invoice", "factors": {"pack_factor": 0.79, "discrepancy": 0.05}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0020", "category": "invoice", "factors": {"pack_factor": 0.2, "discrepancy": 0.36}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0021", "category": "invoice", "factors": {"pack_factor": 0.1, "discrepancy": 0.57}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0022", "category": "invoice", "factors": {"pack_factor": 0.5, "discrepancy": 0.52}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0023", "category": "invoice", "factors": {"pack_factor": 0.2, "discrepancy": 0.08}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0024", "category": "invoice", "factors": {"pack_factor": 0.69, "discrepancy": 0.36}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0025", "category": "invoice", "factors": {"pack_factor": 0.28, "discrepancy": 0.64}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0026", "category": "invoice", "factors": {"pack_factor": 0.72, "discrepancy": 0.21}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0027", "category": "invoice", "factors": {"pack_factor": 0.82, "discrepancy": 0.13}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0028", "category": "invoice", "factors": {"pack_factor": 0.35, "discrepancy": 0.37}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0029", "category": "invoice", "factors": {"pack_factor": 0.76, "discrepancy": 0.34}, "outcome": "confirm"},
+    {"space": "buyer", "reference_id": "eb03-case-0030", "category": "invoice", "factors": {"pack_factor": 0.56, "discrepancy": 0.52}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0011", "category": "invoice", "factors": {"invoice_match": 0.06, "match_status": 0.56}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0012", "category": "invoice", "factors": {"invoice_match": 0.1, "match_status": 0.19}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0013", "category": "invoice", "factors": {"invoice_match": 0.16, "match_status": 0.67}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0014", "category": "invoice", "factors": {"invoice_match": 0.69, "match_status": 0.08}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0015", "category": "invoice", "factors": {"invoice_match": 0.3, "match_status": 0.21}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0016", "category": "invoice", "factors": {"invoice_match": 0.69, "match_status": 0.12}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0017", "category": "invoice", "factors": {"invoice_match": 0.15, "match_status": 0.42}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0018", "category": "invoice", "factors": {"invoice_match": 0.43, "match_status": 0.5}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0019", "category": "invoice", "factors": {"invoice_match": 0.36, "match_status": 0.19}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0020", "category": "invoice", "factors": {"invoice_match": 0.36, "match_status": 0.21}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0021", "category": "invoice", "factors": {"invoice_match": 0.51, "match_status": 0.82}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0022", "category": "invoice", "factors": {"invoice_match": 0.28, "match_status": 0.69}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0023", "category": "invoice", "factors": {"invoice_match": 0.8, "match_status": 0.53}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0024", "category": "invoice", "factors": {"invoice_match": 0.11, "match_status": 0.35}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0025", "category": "invoice", "factors": {"invoice_match": 0.24, "match_status": 0.17}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0026", "category": "invoice", "factors": {"invoice_match": 0.72, "match_status": 0.84}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0027", "category": "invoice", "factors": {"invoice_match": 0.42, "match_status": 0.11}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0028", "category": "invoice", "factors": {"invoice_match": 0.13, "match_status": 0.8}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0029", "category": "invoice", "factors": {"invoice_match": 0.83, "match_status": 0.41}, "outcome": "confirm"},
+    {"space": "ap", "reference_id": "eb03-case-0030", "category": "invoice", "factors": {"invoice_match": 0.64, "match_status": 0.24}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0021", "category": "invoice", "factors": {"forecast_confidence": 0.67, "due_band": 0.79}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0022", "category": "invoice", "factors": {"forecast_confidence": 0.12, "due_band": 0.24}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0023", "category": "invoice", "factors": {"forecast_confidence": 0.81, "due_band": 0.07}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0024", "category": "invoice", "factors": {"forecast_confidence": 0.7, "due_band": 0.51}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0025", "category": "invoice", "factors": {"forecast_confidence": 0.15, "due_band": 0.42}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0026", "category": "invoice", "factors": {"forecast_confidence": 0.66, "due_band": 0.51}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0027", "category": "invoice", "factors": {"forecast_confidence": 0.41, "due_band": 0.74}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0028", "category": "invoice", "factors": {"forecast_confidence": 0.73, "due_band": 0.9}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0029", "category": "invoice", "factors": {"forecast_confidence": 0.22, "due_band": 0.38}, "outcome": "confirm"},
+    {"space": "treasury", "reference_id": "eb03-case-0030", "category": "invoice", "factors": {"forecast_confidence": 0.18, "due_band": 0.26}, "outcome": "confirm"}
+  ]
+}

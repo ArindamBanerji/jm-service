@@ -1,0 +1,127 @@
+{
+  "scenario": "eb01",
+  "spaces": {
+    "donor": {
+      "name": "Linda's Office",
+      "categories": [
+        "approve",
+        "inspect",
+        "desk_review"
+      ],
+      "actions": [
+        "approve",
+        "inspect",
+        "desk_review"
+      ],
+      "factors": [
+        "estimate_band",
+        "roof_type",
+        "assembly_count",
+        "storm_severity",
+        "claim_history",
+        "region_risk"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-02",
+      "effective_until": "2030-01-03"
+    },
+    "recipient": {
+      "name": "Priya's Office",
+      "categories": [
+        "approve",
+        "inspect",
+        "desk_review"
+      ],
+      "actions": [
+        "approve",
+        "inspect",
+        "desk_review"
+      ],
+      "factors": [
+        "estimate_band",
+        "roof_type",
+        "assembly_count",
+        "storm_severity",
+        "claim_history",
+        "region_risk"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-03",
+      "effective_until": "2030-01-04"
+    }
+  },
+  "transfer_payload": {
+    "mapping": {
+      "actions": {
+        "approve": "approve",
+        "inspect": "inspect",
+        "desk_review": "desk_review"
+      },
+      "categories": {
+        "approve": "approve",
+        "inspect": "inspect",
+        "desk_review": "desk_review"
+      },
+      "factors": {
+        "estimate_band": "estimate_band",
+        "roof_type": "roof_type",
+        "assembly_count": "assembly_count",
+        "storm_severity": "storm_severity",
+        "claim_history": "claim_history",
+        "region_risk": "region_risk"
+      }
+    }
+  },
+  "decisions": [
+    {"space": "donor", "reference_id": "eb01-case-0001", "category": "inspect", "factors": {"estimate_band": 0.63, "roof_type": 0.43, "assembly_count": 0.1, "storm_severity": 0.6, "claim_history": 0.85, "region_risk": 0.72}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0002", "category": "inspect", "factors": {"estimate_band": 0.78, "roof_type": 0.33, "assembly_count": 0.67, "storm_severity": 0.28, "claim_history": 0.05, "region_risk": 0.27}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0003", "category": "inspect", "factors": {"estimate_band": 0.38, "roof_type": 0.27, "assembly_count": 0.55, "storm_severity": 0.22, "claim_history": 0.87, "region_risk": 0.48}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0004", "category": "inspect", "factors": {"estimate_band": 0.89, "roof_type": 0.94, "assembly_count": 0.43, "storm_severity": 0.57, "claim_history": 0.17, "region_risk": 0.84}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0005", "category": "inspect", "factors": {"estimate_band": 0.35, "roof_type": 0.43, "assembly_count": 0.67, "storm_severity": 0.23, "claim_history": 0.36, "region_risk": 0.17}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0006", "category": "inspect", "factors": {"estimate_band": 0.05, "roof_type": 0.44, "assembly_count": 0.88, "storm_severity": 0.48, "claim_history": 0.88, "region_risk": 0.12}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0007", "category": "inspect", "factors": {"estimate_band": 0.23, "roof_type": 0.89, "assembly_count": 0.43, "storm_severity": 0.55, "claim_history": 0.65, "region_risk": 0.18}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0008", "category": "inspect", "factors": {"estimate_band": 0.77, "roof_type": 0.16, "assembly_count": 0.15, "storm_severity": 0.63, "claim_history": 0.24, "region_risk": 0.42}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0009", "category": "inspect", "factors": {"estimate_band": 0.44, "roof_type": 0.78, "assembly_count": 0.57, "storm_severity": 0.51, "claim_history": 0.37, "region_risk": 0.68}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0010", "category": "inspect", "factors": {"estimate_band": 0.59, "roof_type": 0.65, "assembly_count": 0.17, "storm_severity": 0.9, "claim_history": 0.44, "region_risk": 0.25}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0011", "category": "inspect", "factors": {"estimate_band": 0.64, "roof_type": 0.12, "assembly_count": 0.83, "storm_severity": 0.58, "claim_history": 0.81, "region_risk": 0.14}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0012", "category": "inspect", "factors": {"estimate_band": 0.95, "roof_type": 0.7, "assembly_count": 0.28, "storm_severity": 0.29, "claim_history": 0.33, "region_risk": 0.37}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0013", "category": "inspect", "factors": {"estimate_band": 0.55, "roof_type": 0.79, "assembly_count": 0.79, "storm_severity": 0.59, "claim_history": 0.94, "region_risk": 0.77}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0014", "category": "inspect", "factors": {"estimate_band": 0.84, "roof_type": 0.06, "assembly_count": 0.22, "storm_severity": 0.37, "claim_history": 0.77, "region_risk": 0.36}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0015", "category": "inspect", "factors": {"estimate_band": 0.28, "roof_type": 0.3, "assembly_count": 0.06, "storm_severity": 0.23, "claim_history": 0.14, "region_risk": 0.91}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0016", "category": "inspect", "factors": {"estimate_band": 0.36, "roof_type": 0.94, "assembly_count": 0.74, "storm_severity": 0.18, "claim_history": 0.82, "region_risk": 0.36}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0017", "category": "inspect", "factors": {"estimate_band": 0.86, "roof_type": 0.74, "assembly_count": 0.62, "storm_severity": 0.08, "claim_history": 0.79, "region_risk": 0.25}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0018", "category": "inspect", "factors": {"estimate_band": 0.89, "roof_type": 0.62, "assembly_count": 0.42, "storm_severity": 0.19, "claim_history": 0.54, "region_risk": 0.09}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0019", "category": "inspect", "factors": {"estimate_band": 0.43, "roof_type": 0.51, "assembly_count": 0.58, "storm_severity": 0.86, "claim_history": 0.72, "region_risk": 0.18}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0020", "category": "inspect", "factors": {"estimate_band": 0.67, "roof_type": 0.11, "assembly_count": 0.33, "storm_severity": 0.54, "claim_history": 0.15, "region_risk": 0.94}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0021", "category": "inspect", "factors": {"estimate_band": 0.86, "roof_type": 0.6, "assembly_count": 0.73, "storm_severity": 0.26, "claim_history": 0.06, "region_risk": 0.71}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0022", "category": "inspect", "factors": {"estimate_band": 0.07, "roof_type": 0.93, "assembly_count": 0.56, "storm_severity": 0.51, "claim_history": 0.4, "region_risk": 0.1}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0023", "category": "inspect", "factors": {"estimate_band": 0.43, "roof_type": 0.69, "assembly_count": 0.75, "storm_severity": 0.61, "claim_history": 0.61, "region_risk": 0.77}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0024", "category": "inspect", "factors": {"estimate_band": 0.12, "roof_type": 0.93, "assembly_count": 0.5, "storm_severity": 0.87, "claim_history": 0.73, "region_risk": 0.71}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0025", "category": "inspect", "factors": {"estimate_band": 0.14, "roof_type": 0.93, "assembly_count": 0.52, "storm_severity": 0.51, "claim_history": 0.66, "region_risk": 0.18}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0026", "category": "inspect", "factors": {"estimate_band": 0.25, "roof_type": 0.76, "assembly_count": 0.63, "storm_severity": 0.49, "claim_history": 0.24, "region_risk": 0.91}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0027", "category": "inspect", "factors": {"estimate_band": 0.6, "roof_type": 0.08, "assembly_count": 0.57, "storm_severity": 0.59, "claim_history": 0.8, "region_risk": 0.14}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0028", "category": "inspect", "factors": {"estimate_band": 0.8, "roof_type": 0.89, "assembly_count": 0.81, "storm_severity": 0.08, "claim_history": 0.6, "region_risk": 0.56}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0029", "category": "inspect", "factors": {"estimate_band": 0.92, "roof_type": 0.77, "assembly_count": 0.53, "storm_severity": 0.32, "claim_history": 0.38, "region_risk": 0.34}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0030", "category": "inspect", "factors": {"estimate_band": 0.92, "roof_type": 0.28, "assembly_count": 0.92, "storm_severity": 0.59, "claim_history": 0.13, "region_risk": 0.58}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0031", "category": "approve", "factors": {"estimate_band": 0.51, "roof_type": 0.63, "assembly_count": 0.19, "storm_severity": 0.49, "claim_history": 0.7, "region_risk": 0.87}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0032", "category": "desk_review", "factors": {"estimate_band": 0.79, "roof_type": 0.39, "assembly_count": 0.38, "storm_severity": 0.51, "claim_history": 0.07, "region_risk": 0.11}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0033", "category": "approve", "factors": {"estimate_band": 0.35, "roof_type": 0.66, "assembly_count": 0.77, "storm_severity": 0.79, "claim_history": 0.16, "region_risk": 0.14}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0034", "category": "desk_review", "factors": {"estimate_band": 0.94, "roof_type": 0.15, "assembly_count": 0.69, "storm_severity": 0.88, "claim_history": 0.35, "region_risk": 0.72}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0035", "category": "approve", "factors": {"estimate_band": 0.24, "roof_type": 0.36, "assembly_count": 0.93, "storm_severity": 0.65, "claim_history": 0.06, "region_risk": 0.31}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0036", "category": "desk_review", "factors": {"estimate_band": 0.77, "roof_type": 0.65, "assembly_count": 0.11, "storm_severity": 0.93, "claim_history": 0.13, "region_risk": 0.59}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0037", "category": "approve", "factors": {"estimate_band": 0.32, "roof_type": 0.56, "assembly_count": 0.47, "storm_severity": 0.56, "claim_history": 0.22, "region_risk": 0.63}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0038", "category": "desk_review", "factors": {"estimate_band": 0.62, "roof_type": 0.28, "assembly_count": 0.26, "storm_severity": 0.67, "claim_history": 0.51, "region_risk": 0.67}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0039", "category": "approve", "factors": {"estimate_band": 0.41, "roof_type": 0.6, "assembly_count": 0.47, "storm_severity": 0.26, "claim_history": 0.74, "region_risk": 0.22}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0040", "category": "desk_review", "factors": {"estimate_band": 0.56, "roof_type": 0.92, "assembly_count": 0.15, "storm_severity": 0.5, "claim_history": 0.23, "region_risk": 0.16}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0041", "category": "approve", "factors": {"estimate_band": 0.47, "roof_type": 0.78, "assembly_count": 0.64, "storm_severity": 0.41, "claim_history": 0.71, "region_risk": 0.28}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0042", "category": "desk_review", "factors": {"estimate_band": 0.6, "roof_type": 0.87, "assembly_count": 0.41, "storm_severity": 0.29, "claim_history": 0.15, "region_risk": 0.47}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0043", "category": "approve", "factors": {"estimate_band": 0.5, "roof_type": 0.41, "assembly_count": 0.28, "storm_severity": 0.77, "claim_history": 0.51, "region_risk": 0.19}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0044", "category": "desk_review", "factors": {"estimate_band": 0.21, "roof_type": 0.83, "assembly_count": 0.74, "storm_severity": 0.82, "claim_history": 0.93, "region_risk": 0.81}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0045", "category": "approve", "factors": {"estimate_band": 0.38, "roof_type": 0.25, "assembly_count": 0.11, "storm_severity": 0.1, "claim_history": 0.65, "region_risk": 0.52}, "outcome": "override"},
+    {"space": "donor", "reference_id": "eb01-case-0046", "category": "desk_review", "factors": {"estimate_band": 0.13, "roof_type": 0.9, "assembly_count": 0.55, "storm_severity": 0.68, "claim_history": 0.32, "region_risk": 0.76}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0047", "category": "approve", "factors": {"estimate_band": 0.65, "roof_type": 0.38, "assembly_count": 0.8, "storm_severity": 0.12, "claim_history": 0.39, "region_risk": 0.83}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0048", "category": "desk_review", "factors": {"estimate_band": 0.24, "roof_type": 0.91, "assembly_count": 0.76, "storm_severity": 0.27, "claim_history": 0.94, "region_risk": 0.29}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0049", "category": "approve", "factors": {"estimate_band": 0.28, "roof_type": 0.73, "assembly_count": 0.17, "storm_severity": 0.35, "claim_history": 0.93, "region_risk": 0.71}, "outcome": "confirm"},
+    {"space": "donor", "reference_id": "eb01-case-0050", "category": "desk_review", "factors": {"estimate_band": 0.54, "roof_type": 0.07, "assembly_count": 0.65, "storm_severity": 0.48, "claim_history": 0.2, "region_risk": 0.58}, "outcome": "override"}
+  ]
+}

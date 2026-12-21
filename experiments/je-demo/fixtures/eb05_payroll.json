@@ -1,0 +1,66 @@
+{
+  "scenario": "eb05",
+  "spaces": {
+    "payroll": {
+      "name": "EB-05 Payroll review",
+      "categories": [
+        "shift_correction",
+        "pay_dispute"
+      ],
+      "actions": [
+        "reconcile",
+        "specialist"
+      ],
+      "factors": [
+        "clock_match",
+        "disputed_amount",
+        "review_history"
+      ],
+      "oracle_policy": "sd15.reported",
+      "effective_from": "2030-01-09",
+      "effective_until": "2030-01-10"
+    }
+  },
+  "decisions": [
+    {"space": "payroll", "reference_id": "eb05-case-0001", "category": "shift_correction", "factors": {"clock_match": 0.72, "disputed_amount": 0.62, "review_history": 0.6}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0002", "category": "shift_correction", "factors": {"clock_match": 0.59, "disputed_amount": 0.21, "review_history": 0.87}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0003", "category": "shift_correction", "factors": {"clock_match": 0.35, "disputed_amount": 0.39, "review_history": 0.15}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0004", "category": "shift_correction", "factors": {"clock_match": 0.55, "disputed_amount": 0.27, "review_history": 0.69}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0005", "category": "shift_correction", "factors": {"clock_match": 0.38, "disputed_amount": 0.48, "review_history": 0.23}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0006", "category": "shift_correction", "factors": {"clock_match": 0.79, "disputed_amount": 0.2, "review_history": 0.72}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0007", "category": "shift_correction", "factors": {"clock_match": 0.7, "disputed_amount": 0.58, "review_history": 0.81}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0008", "category": "shift_correction", "factors": {"clock_match": 0.37, "disputed_amount": 0.31, "review_history": 0.72}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0009", "category": "shift_correction", "factors": {"clock_match": 0.81, "disputed_amount": 0.52, "review_history": 0.13}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0010", "category": "shift_correction", "factors": {"clock_match": 0.91, "disputed_amount": 0.38, "review_history": 0.62}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0011", "category": "shift_correction", "factors": {"clock_match": 0.69, "disputed_amount": 0.91, "review_history": 0.9}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0012", "category": "shift_correction", "factors": {"clock_match": 0.93, "disputed_amount": 0.16, "review_history": 0.51}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0013", "category": "shift_correction", "factors": {"clock_match": 0.63, "disputed_amount": 0.76, "review_history": 0.6}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0014", "category": "shift_correction", "factors": {"clock_match": 0.55, "disputed_amount": 0.73, "review_history": 0.61}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0015", "category": "shift_correction", "factors": {"clock_match": 0.12, "disputed_amount": 0.13, "review_history": 0.51}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0016", "category": "shift_correction", "factors": {"clock_match": 0.85, "disputed_amount": 0.73, "review_history": 0.62}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0017", "category": "shift_correction", "factors": {"clock_match": 0.43, "disputed_amount": 0.42, "review_history": 0.55}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0018", "category": "shift_correction", "factors": {"clock_match": 0.51, "disputed_amount": 0.63, "review_history": 0.33}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0019", "category": "shift_correction", "factors": {"clock_match": 0.4, "disputed_amount": 0.78, "review_history": 0.51}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0020", "category": "shift_correction", "factors": {"clock_match": 0.26, "disputed_amount": 0.34, "review_history": 0.62}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0021", "category": "shift_correction", "factors": {"clock_match": 0.9, "disputed_amount": 0.06, "review_history": 0.31}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0022", "category": "shift_correction", "factors": {"clock_match": 0.53, "disputed_amount": 0.13, "review_history": 0.63}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0023", "category": "shift_correction", "factors": {"clock_match": 0.94, "disputed_amount": 0.31, "review_history": 0.37}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0024", "category": "shift_correction", "factors": {"clock_match": 0.45, "disputed_amount": 0.67, "review_history": 0.8}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0025", "category": "shift_correction", "factors": {"clock_match": 0.34, "disputed_amount": 0.87, "review_history": 0.41}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0026", "category": "shift_correction", "factors": {"clock_match": 0.45, "disputed_amount": 0.68, "review_history": 0.8}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0027", "category": "shift_correction", "factors": {"clock_match": 0.51, "disputed_amount": 0.77, "review_history": 0.33}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0028", "category": "shift_correction", "factors": {"clock_match": 0.74, "disputed_amount": 0.54, "review_history": 0.11}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0029", "category": "shift_correction", "factors": {"clock_match": 0.32, "disputed_amount": 0.45, "review_history": 0.36}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0030", "category": "shift_correction", "factors": {"clock_match": 0.37, "disputed_amount": 0.93, "review_history": 0.06}, "outcome": "override"},
+    {"space": "payroll", "reference_id": "eb05-case-0031", "category": "pay_dispute", "factors": {"clock_match": 0.51, "disputed_amount": 0.86, "review_history": 0.13}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0032", "category": "pay_dispute", "factors": {"clock_match": 0.14, "disputed_amount": 0.57, "review_history": 0.15}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0033", "category": "pay_dispute", "factors": {"clock_match": 0.64, "disputed_amount": 0.36, "review_history": 0.36}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0034", "category": "pay_dispute", "factors": {"clock_match": 0.85, "disputed_amount": 0.46, "review_history": 0.77}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0035", "category": "pay_dispute", "factors": {"clock_match": 0.88, "disputed_amount": 0.71, "review_history": 0.94}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0036", "category": "pay_dispute", "factors": {"clock_match": 0.32, "disputed_amount": 0.57, "review_history": 0.45}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0037", "category": "pay_dispute", "factors": {"clock_match": 0.22, "disputed_amount": 0.6, "review_history": 0.72}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0038", "category": "pay_dispute", "factors": {"clock_match": 0.81, "disputed_amount": 0.48, "review_history": 0.59}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0039", "category": "pay_dispute", "factors": {"clock_match": 0.29, "disputed_amount": 0.89, "review_history": 0.26}, "outcome": "confirm"},
+    {"space": "payroll", "reference_id": "eb05-case-0040", "category": "pay_dispute", "factors": {"clock_match": 0.86, "disputed_amount": 0.92, "review_history": 0.65}, "outcome": "confirm"}
+  ]
+}
