@@ -388,7 +388,7 @@ async def apply_queued_feedback(request: Request, tenant: str, space_id: UUID) -
     return await _apply_db_feedback(request, tenant, space_id)
 
 
-async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
+async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID, *, replay: bool = False) -> int:
     """Drain durable preferences under the same space lock as scoring."""
     store = request.app.state.store
     settings = request.app.state.settings
@@ -398,6 +398,9 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
             spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None))
             .with_for_update(key_share=True))).mappings().first()
         if space_row is None:
+            # A space can be deleted between replay's inventory and this transaction.
+            if replay:
+                return 0
             raise HTTPException(404, "Space not found")
         config = SpaceCreate.model_validate(space_row["config"])
         feedback_row = (await session.execute(select(feedback_config).where(
@@ -490,12 +493,14 @@ async def replay_queued_feedback(app: Any) -> int:
     if app.state.store is None:
         return 0
     async with app.state.store.sessions() as session:
-        scopes = list((await session.execute(select(
-            feedback_events.c.tenant_id, feedback_events.c.space_id).where(
-                feedback_events.c.applied.is_(False)).group_by(
-                    feedback_events.c.tenant_id, feedback_events.c.space_id))).all())
+        events = feedback_events.c
+        eligible = select(events.tenant_id, events.space_id).select_from(
+            feedback_events.join(spaces, (events.space_id == spaces.c.id) &
+                                 (events.tenant_id == spaces.c.tenant_id))
+        ).where(events.applied.is_(False), spaces.c.deleted_at.is_(None)).distinct()
+        scopes = (await session.execute(eligible)).all()
     request = type("StartupRequest", (), {"app": app})()
     total = 0
     for tenant, space_id in scopes:
-        total += await _apply_db_feedback(request, str(tenant), UUID(str(space_id)))
+        total += await _apply_db_feedback(request, str(tenant), UUID(str(space_id)), replay=True)
     return total

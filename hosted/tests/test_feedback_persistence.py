@@ -132,6 +132,31 @@ def test_dashboard_confirm_survives_restart(db_client: TestClient, migrated_url:
             assert not restarted.get("/v1/dashboard/feedback-queue", headers=headers).json()["items"]
 
 
+def test_restart_replays_active_feedback_after_another_space_was_deleted(
+    db_client: TestClient, migrated_url: str,
+) -> None:
+    deleted, headers, _ = _setup(db_client)
+    receipt = db_score(db_client, headers, deleted, .5)
+    pending = db_client.post(f"/v1/spaces/{deleted}/feedback", headers=headers, json={
+        "receipt_id": receipt["receipt_id"], "queue_review": True,
+        "correct_action": "wait" if receipt["action"] == "do" else "do",
+    })
+    assert pending.status_code == 200
+    assert pending.json()["applied"] is False
+    assert db_client.delete(f"/v1/spaces/{deleted}", headers=headers).status_code == 204
+
+    active, owner, tenant_id, score = _open_space(db_client)
+    cast(FastAPI, db_client.app).state.regime_closed.add((tenant_id, UUID(active), "routine"))
+    assert _submit(db_client, active, owner, score).json()["applied"] is False
+    with TestClient(create_app()) as restarted:
+        assert restarted.get("/health").status_code == 200
+        stats = restarted.get(f"/v1/spaces/{active}/feedback/stats", headers=owner)
+        assert stats.json()["preference_updates_applied"] == 1
+    with create_engine(migrated_url).connect() as connection:
+        assert connection.execute(select(feedback_events.c.applied).where(
+            feedback_events.c.space_id == deleted)).scalar_one() is False
+
+
 def test_dashboard_merge_persists_entity_link_after_restart(db_client: TestClient, migrated_url: str) -> None:
     space_id, headers, tenant_id, _ = _open_space(db_client)
     cast(FastAPI, db_client.app).state.entity_feature_tenants.add(tenant_id)
