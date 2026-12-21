@@ -29,7 +29,7 @@ type FeedbackEvent = {
 type Stats = {
   explicit_count: number
   implicit_count: number
-  implicit_accepted?: number
+  acceptance_rate?: number | null
   preference_updates_applied: number
 }
 export function Feedback({ space }: { space: Space }) {
@@ -97,9 +97,9 @@ export function Feedback({ space }: { space: Space }) {
             <dt>Acceptance rate</dt>
             <dd>
               {percent(
-                stats.data.implicit_count && stats.data.implicit_accepted != null
-                  ? stats.data.implicit_accepted / stats.data.implicit_count
-                  : null
+                stats.data.acceptance_rate ?? (stats.data.explicit_count > 0
+                  ? stats.data.preference_updates_applied / stats.data.explicit_count
+                  : null)
               )}
             </dd>
           </div>

@@ -145,7 +145,9 @@ export function SettingsPage() {
           <div className="adm-axis"><small>{daily[0].day}</small><small>{daily[daily.length-1].day}</small></div></figure> : <p>Daily usage unavailable</p>}</> : <p>{usageError?'Usage unavailable':'Loading usage…'}</p>}
       <a href="/jm/pricing" target="_blank" rel="noopener noreferrer">Upgrade ↗</a>
     </section></div>
-    <section className="adm-card"><div className="adm-heading"><h2>Spaces</h2><small>{spaces.length} / {usage?.space_limit ?? '—'} spaces</small></div>
+    <section className="adm-card"><div className="adm-heading"><h2>Spaces</h2><small>{spaces.length} / {usage?.space_limit ?? '—'} spaces {usage?.space_limit != null && spaces.length > usage.space_limit && (
+      <span className="pill warning" tabIndex={0} title="Contact support to increase your space limit.">(over limit)</span>
+    )}</small></div>
       <ul className="adm-list">{spaces.map(s=><li key={s.id}><div><Link to={'/spaces/'+s.id}>{s.config.name}</Link>
         <small>{details[s.id]?.total_decisions?.toLocaleString() ?? '—'} decisions{(s.config.effective_from || s.config.effective_until) && ' · '+(s.config.effective_from || 'Open start')+' → '+(s.config.effective_until || 'Open end')}</small></div>
         <div className="adm-row">{details[s.id]?.gate_status && <GateStatusBadge status={details[s.id].gate_status}/>}

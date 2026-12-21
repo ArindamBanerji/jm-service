@@ -28,13 +28,13 @@
       this.shadowRoot.innerHTML = `<link rel="stylesheet" href="${esc(styles)}"><div class="field">
         <header><p class="kicker">${this.scale ? "Field dispatch" : "Commercial claims"}</p>
         <h2>${this.scale ? "Scale Intelligence" : "Expertise Transfer"}</h2></header>
-        <form class="connect"><label>Demo tenant API key <input type="password" required autocomplete="off"></label>
+        <form class="connect" novalidate><label>Demo tenant API key <input type="password" autocomplete="off"></label>
         <button>Connect</button></form><p class="notice" role="status" aria-live="polite">Connect to view the seeded workspace.</p>
         <div class="body"></div></div>`;
       this.find("form").onsubmit = event => {
         event.preventDefault();
         const key = this.find("input").value.trim();
-        if (!key) return;
+        if (!key) { this.say("Enter a demo tenant API key to connect."); return; }
         this.useKey(key);
       };
       this.find(".body").onclick = event => {

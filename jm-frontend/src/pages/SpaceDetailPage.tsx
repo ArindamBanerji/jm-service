@@ -60,7 +60,7 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
                 n != null && (
                   <circle key={i} cx={x(i)} cy={y(n)} r="2">
                     <title>
-                      {stamp(ordered[i].timestamp)} · {fmt(n)}
+                      {stamp(ordered[i].timestamp)} · {accuracy ? fmt(n) : n.toFixed(2)}
                     </title>
                   </circle>
                 )
@@ -69,7 +69,7 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
         ))}
       </svg>
       <figcaption>
-        {accuracy ? 'Accuracy' : 'Signal  ━   Threshold  ┄'} · {stamp(ordered[0].timestamp)} –{' '}
+        {accuracy ? 'Accuracy' : `Signal ━ ${ordered.at(-1)?.signal?.toFixed(2) ?? '—'}   Threshold ┄ ${ordered.at(-1)?.theta_min?.toFixed(2) ?? '—'}`} · {stamp(ordered[0].timestamp)} –{' '}
         {stamp(ordered.at(-1)?.timestamp)}
       </figcaption>
     </figure>
@@ -149,10 +149,10 @@ function OverviewTab({ space }: { space: Space }) {
                     <td>
                       <Accuracy value={g.q} />
                     </td>
-                    <td>{fmt(g.alpha)}</td>
+                    <td>{g.alpha.toFixed(2)}</td>
                     <td>{fmt(g.q)}</td>
-                    <td>{fmt(g.signal)}</td>
-                    <td>{fmt(g.theta)}</td>
+                    <td>{g.signal.toFixed(2)}</td>
+                    <td>{g.theta?.toFixed(2) ?? '—'}</td>
                     <td>
                       <GateStatusBadge status={g.status} />
                     </td>
@@ -204,7 +204,7 @@ function GateTab({ id }: { id: string }) {
               {Object.entries({
                 Verified: fmt(g.verified),
                 Accuracy: percent(g.q),
-                Alpha: fmt(g.alpha),
+                Alpha: g.alpha.toFixed(2),
                 q: fmt(g.q),
               }).map(([k, v]) => (
                 <div key={k}>

@@ -18,3 +18,10 @@ table{border-collapse:collapse;width:100%;font-size:.85rem;text-align:left}td,th
 dialog{position:fixed;inset:0 0 0 auto;max-width:100%;width:440px;max-height:100dvh;height:100dvh;margin:0;border:0;border-left:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:24px;overflow:auto}dialog[open]{animation:slide .2s ease-out}dialog::backdrop{background:#0c161aa6}.close{float:right}.detail{clear:both;padding-top:14px}.timeline{display:flex;gap:2px;min-width:0}.window{flex:1;min-width:0;display:grid;grid-template-rows:auto 80px auto;align-items:end;text-align:center}.window i{height:var(--amount);background:var(--good)}.window strong{font-size:.67rem}.window small{font-size:.7rem}@keyframes slide{from{transform:translateX(40px);opacity:.2}}
 @media(max-width:670px){.duo,.offices{grid-template-columns:1fr}.offices{row-gap:24px}.flow{left:50%;top:calc(50% - 5px);width:24px;transform:rotate(90deg)}.connect label{display:grid}.connect input{width:100%}.legend{font-size:.78rem}dialog{width:100vw;border:0;padding:16px}.chart{min-width:420px}}
 @media(prefers-reduced-motion:reduce){.moving i,dialog[open]{animation:none}}
+
+@media (max-width: 480px) {
+  :host([compact]) .chart { min-width: 0; grid-template-columns: 30px minmax(0, 1fr); padding-inline: 0; }
+  :host([compact]) .plot { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 3px; padding: 0; }
+  :host([compact]) .bar { width: 100%; min-width: 0; font-size: 11px; }
+  :host([compact]) :is(th, td) { white-space: normal; padding-inline: 4px; }
+}

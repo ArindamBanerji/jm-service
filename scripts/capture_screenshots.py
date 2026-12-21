@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from fnmatch import fnmatchcase
 import json
 import mimetypes
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -23,21 +26,32 @@ from fixtures.common import Api
 from seed_du34 import prepare
 
 
-async def capture(page: Page, output: Path, label: str) -> int:
+async def capture(page: Page, output: Path, label: str, only: list[str]) -> int:
+    if not label.startswith("tab"):
+        long_decimal = await page.evaluate(
+            r"() => document.body.innerText.match(/(?<![\w.])-?\d+\.\d{5,}(?![\w.])/)?.[0]"
+        )
+        assert not long_decimal, f"{label}: unformatted decimal {long_decimal}"
+    saved = 0
+    themes: tuple[Literal["light", "dark"], ...] = ("light", "dark")
     for width in (375, 768, 1440):
         await page.set_viewport_size({"width": width, "height": 900})
-        for theme in ("light", "dark"):
+        for theme in themes:
+            filename = f"{label}_{width}_{theme}.jpg"
+            if only and not any(fnmatchcase(filename, pattern) for pattern in only):
+                continue
             await page.emulate_media(color_scheme=theme, reduced_motion="reduce")
             await page.evaluate(
                 "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"
             )
             await page.screenshot(
-                path=output / f"{label}_{width}_{theme}.jpg",
+                path=output / filename,
                 quality=85,
                 type="jpeg",
                 full_page=True,
                 animations="disabled",
             )
+            saved += 1
             overflow = await page.evaluate(
                 "document.documentElement.scrollWidth-innerWidth"
             )
@@ -46,8 +60,9 @@ async def capture(page: Page, output: Path, label: str) -> int:
                     f"{label} {width} {theme}: horizontal overflow {overflow}px",
                     flush=True,
                 )
-    print(label, flush=True)
-    return 6
+    if saved:
+        print(f"{label}: {saved}", flush=True)
+    return saved
 
 
 def seed_product(api: Api) -> str:
@@ -104,7 +119,7 @@ def seed_product(api: Api) -> str:
     return sid
 
 
-async def product(page: Page, origin: str, api: Api, base: str, output: Path) -> int:
+async def product(page: Page, origin: str, api: Api, base: str, output: Path, only: list[str]) -> int:
     sid = await asyncio.to_thread(seed_product, api)
     base = (base or origin).rstrip("/")
     if not urlsplit(base).path.strip("/"):
@@ -117,7 +132,10 @@ async def product(page: Page, origin: str, api: Api, base: str, output: Path) ->
         response = await route.fetch(url=address)
         await route.fulfill(response=response)
 
-    await page.route("**/jm/v1/**", relay)
+    await page.route(
+        lambda url: urlsplit(url).netloc != urlsplit(origin).netloc and urlsplit(url).path.startswith("/jm/v1/"),
+        relay,
+    )
     await page.add_init_script(
         "localStorage.setItem('jm.brain.apiKey'," + json.dumps(api.key) + ")"
     )
@@ -136,19 +154,19 @@ async def product(page: Page, origin: str, api: Api, base: str, output: Path) ->
         await expect(
             page.get_by_role("heading", name=ready, exact=True).first
         ).to_be_visible()
-        total += await capture(page, output, label)
+        total += await capture(page, output, label, only)
         if label == "expert":
             await page.get_by_role("button", name="Correct", exact=True).first.click()
             await expect(page.get_by_role("dialog")).to_be_visible()
-            total += await capture(page, output, "expert_correction")
+            total += await capture(page, output, "expert_correction", only)
     await page.goto(base + "/onboarding", wait_until="networkidle")
     await expect(page.get_by_role("button", name="Get Started")).to_be_visible()
-    total += await capture(page, output, "onboarding_welcome")
+    total += await capture(page, output, "onboarding_welcome", only)
     await page.get_by_role("button", name="Get Started").click()
     await page.get_by_label("Space name").fill("Claims review")
     await page.get_by_role("button", name="Create Space").click()
     await expect(page.get_by_role("heading", name="Score a decision")).to_be_visible()
-    total += await capture(page, output, "onboarding_score")
+    total += await capture(page, output, "onboarding_score", only)
     await page.get_by_role("button", name="Score", exact=True).click()
     await page.get_by_role("button", name="Continue to verification").click()
     await page.get_by_role("button", name="Verify", exact=True).click()
@@ -156,10 +174,10 @@ async def product(page: Page, origin: str, api: Api, base: str, output: Path) ->
     await expect(
         page.get_by_role("heading", name="Your Enterprise Brain is set up")
     ).to_be_visible()
-    return total + await capture(page, output, "onboarding_complete")
+    return total + await capture(page, output, "onboarding_complete", only)
 
 
-async def demo(page: Page, origin: str, api: Api, html: Path, output: Path) -> int:
+async def demo(page: Page, origin: str, api: Api, html: Path, output: Path, only: list[str]) -> int:
     async def asset(route: Route) -> None:
         name = urlsplit(route.request.url).path.removeprefix("/capture/")
         path = (html.parent / name).resolve()
@@ -209,8 +227,7 @@ async def demo(page: Page, origin: str, api: Api, html: Path, output: Path) -> i
                 "200 verified", timeout=180000
             )
         if tab in ("scale-intelligence", "expertise-transfer"):
-            await panel.get_by_label("Demo tenant API key").fill(api.key)
-            await panel.get_by_role("button", name="Connect", exact=True).click()
+            # The field demo automatically connects using the key entered in Setup.
             await expect(panel.locator(".body article").first).to_be_visible(
                 timeout=30000
             )
@@ -218,11 +235,23 @@ async def demo(page: Page, origin: str, api: Api, html: Path, output: Path) -> i
             await expect(panel.locator(".pick")).to_have_count(6)
         if tab == "comparison":
             await panel.get_by_label("Demo tenant API key").fill(api.key)
-            for n in range(1, 11):
-                await panel.get_by_role("button", name="Next Decision").click()
-                await expect(panel.locator(".metrics")).to_contain_text(f"{n}/50")
-            await expect(panel.locator("canvas").first).to_be_visible()
-        total += await capture(page, output, f"tab{i}_{label}")
+            await panel.get_by_label("Speed").select_option("5")
+            await panel.get_by_role("button", name="Play", exact=True).click()
+            # Pause on a measured lead, since the two policies can still tie at case 35.
+            await page.wait_for_function("""() => {
+                const root = document.getElementById('panel-comparison');
+                const count = parseInt(root.querySelector('.metrics strong')?.textContent);
+                const chart = window.Chart?.getChart(root.querySelector('canvas'));
+                const [jm, baseline] = chart?.data.datasets ?? [];
+                return count >= 35 && jm?.data.at(-1) > baseline?.data.at(-1);
+            }""", timeout=120_000)
+            await panel.get_by_role("button", name="Pause", exact=True).click()
+            await expect(panel.get_by_role("button", name="Next Decision")).to_be_enabled()
+            await expect(panel.locator(".metrics strong").last).to_have_text(
+                re.compile(r"Modeled impact · \$[1-9][0-9,]*$")
+            )
+            print(await panel.locator(".metrics").inner_text(), flush=True)
+        total += await capture(page, output, f"tab{i}_{label}", only)
     return total
 
 
@@ -246,9 +275,9 @@ async def run(args: argparse.Namespace, origin: str, key: str) -> None:
                     ),
                 )
             if args.target == "product":
-                n = await product(page, origin, api, args.base_url, output)
+                n = await product(page, origin, api, args.base_url, output, args.only)
             else:
-                n = await demo(page, origin, api, args.html.resolve(), output)
+                n = await demo(page, origin, api, args.html.resolve(), output, args.only)
             print(f"{n} screenshots saved to {output}")
             await browser.close()
     finally:
@@ -263,6 +292,7 @@ if __name__ == "__main__":
         default="",
         help="Product frontend origin or mounted URL. Defaults to the local built frontend.",
     )
+    parser.add_argument("--only", nargs="+", default=[], help="Capture matching JPEG filenames or glob patterns.")
     parser.add_argument("--html", type=Path, default=DEMO / "brain.html")
     parser.add_argument(
         "--chart-js",

@@ -33,9 +33,9 @@ header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
 .dot-yellow { background: var(--warn); }
 
 /* Tabs */
-.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px;
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px;
   border-bottom: 2px solid var(--border); margin-bottom: 16px; }
-.tab { padding: 8px 16px; cursor: pointer; border: none; background: none;
+.tab { flex: none; padding: 8px 10px; cursor: pointer; border: none; background: none;
   color: var(--muted); font-size: 0.9rem; font-weight: 500; white-space: nowrap;
   border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
 .tab:hover { color: var(--fg); }
@@ -234,21 +234,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   <div class="tabs" id="tabs">
     <button class="tab active" data-tab="setup">Setup</button>
-    <button class="tab" data-tab="score">Score & Learn</button>
-    <button class="tab" data-tab="gate">Conservation Gate</button>
-    <button class="tab" data-tab="capital">Judgment Capital</button>
-    <button class="tab" data-tab="feedback">Expert Feedback</button>
-    <button class="tab" data-tab="v3">v3.3 Features</button>
+    <button class="tab" data-tab="score">Score</button>
+    <button class="tab" data-tab="gate">Gate</button>
+    <button class="tab" data-tab="capital">Capital</button>
+    <button class="tab" data-tab="feedback">Expert</button>
+    <button class="tab" data-tab="v3">Features</button>
     <button class="tab" data-tab="cohorts">Cohort Health</button>
-    <button class="tab" data-tab="decision-chain">Decision Chaining</button>
-    <button class="tab" data-tab="policy-switch">Policy Versions</button>
-    <button class="tab" data-tab="chaining">Chaining</button>
+    <button class="tab" data-tab="decision-chain">Chain Demo</button>
+    <button class="tab" data-tab="policy-switch">Policy</button>
+    <button class="tab" data-tab="chaining">Decision Chaining</button>
     <button class="tab" data-tab="transfer-center">Transfer Center</button>
-    <button class="tab" data-tab="scale-intelligence">Scale Intelligence</button>
-    <button class="tab" data-tab="expertise-transfer">Expertise Transfer</button>
+    <button class="tab" data-tab="scale-intelligence">Cohort</button>
+    <button class="tab" data-tab="expertise-transfer">Transfer</button>
     <button class="tab" data-tab="log">API Log</button>
-    <button class="tab" data-tab="scenarios">Scenario Walkthroughs</button>
-    <button class="tab" data-tab="comparison">Comparison</button>
+    <button class="tab" data-tab="scenarios">Scenarios</button>
+    <button class="tab" data-tab="comparison">Compare</button>
   </div>
 
   <!-- SETUP -->
@@ -591,8 +591,8 @@ document.addEventListener("DOMContentLoaded", () => {
       <button class="btn" id="du-policy-verify" disabled>Verify in new policy</button><p id="du-policy-outcome" role="status"></p></div>
   </section>
 
-  <section class="panel" id="panel-scale-intelligence" aria-label="Scale Intelligence"><jm-field-demo view="scale-intelligence"></jm-field-demo></section>
-  <section class="panel" id="panel-expertise-transfer" aria-label="Expertise Transfer"><jm-field-demo view="expertise-transfer"></jm-field-demo></section>
+  <section class="panel" id="panel-scale-intelligence" aria-label="Scale Intelligence"><jm-field-demo compact view="scale-intelligence"></jm-field-demo></section>
+  <section class="panel" id="panel-expertise-transfer" aria-label="Expertise Transfer"><jm-field-demo compact view="expertise-transfer"></jm-field-demo></section>
   <section class="panel du56" id="panel-scenarios" aria-label="Scenario Walkthroughs"></section>
   <section class="panel du56" id="panel-comparison" aria-label="Comparison"></section>
   <div class="panel" id="panel-log">

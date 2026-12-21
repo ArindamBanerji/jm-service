@@ -266,11 +266,23 @@ def test_screenshots(page: Page, backend: Api, view: str) -> None:
 def test_hf_tabs_and_key_reuse(page: Page, backend: Api) -> None:
     page.route("https://cdnjs.cloudflare.com/**", lambda route: route.abort())
     page.goto(backend.origin + "/du34/brain.html", wait_until="domcontentloaded")
-    page.get_by_role("button", name="Scale Intelligence", exact=True).click()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    tabs = page.locator("#tabs .tab")
+    names = tabs.all_text_contents()
+    assert len(names) == len(set(names))
+    assert {"Chain Demo", "Decision Chaining"} <= set(names)
+    assert tabs.evaluate_all("""tabs => tabs.every(tab => {
+        const r = tab.getBoundingClientRect(), bar = tab.parentElement.getBoundingClientRect();
+        return r.left >= bar.left && r.right <= bar.right && tab.scrollWidth <= tab.clientWidth;
+    })""")
+    page.get_by_role("button", name="Cohort", exact=True).click()
     box = page.locator('jm-field-demo[view="scale-intelligence"]')
+    expect(box.locator("form")).to_have_attribute("novalidate", "")
+    box.get_by_role("button", name="Connect", exact=True).click()
+    expect(box.locator(".notice")).to_have_text("Enter a demo tenant API key to connect.")
     box.get_by_label("Demo tenant API key").fill(backend.key)
     box.get_by_role("button", name="Connect", exact=True).click()
     expect(box.locator(".bar")).to_have_count(5)
-    page.get_by_role("button", name="Expertise Transfer", exact=True).click()
+    page.get_by_role("button", name="Transfer", exact=True).click()
     target = page.locator('jm-field-demo[view="expertise-transfer"]')
     expect(target.get_by_text("Ready to transfer")).to_be_visible()

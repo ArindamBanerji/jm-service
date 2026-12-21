@@ -179,7 +179,7 @@ export function alertDelta(type: string, value: number) {
   const signed = (n: number) => (n > 0 ? '+' : '') + fmt(n)
   return type === 'accuracy_drop'
     ? signed(100 * value) + ' pp'
-    : signed(value) + (type === 'stale' ? ' days' : ' signal')
+    : type === 'stale' ? signed(value) + ' days' : (value > 0 ? '+' : '') + value.toFixed(2) + ' signal'
 }
 export function dateRange(s: Space) {
   const { effective_from: from, effective_until: until } = s.config

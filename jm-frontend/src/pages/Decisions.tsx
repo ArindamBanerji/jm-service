@@ -82,7 +82,7 @@ export function Decisions({ space }: { space: Space }) {
             (e) =>
               e.kind === 'score' &&
               (!category || e.data.category === category) &&
-              (!tier || e.data.tier === tier) &&
+              (!tier || (e.data.tier || 'SHADOW') === tier) &&
               (!from || e.at.slice(0, 10) >= from) &&
               (!until || e.at.slice(0, 10) <= until)
           )
@@ -206,7 +206,7 @@ export function Decisions({ space }: { space: Space }) {
                           </td>
                           <td>{d.category}</td>
                           <td>{d.action}</td>
-                          <td>{d.tier ? <TierBadge tier={d.tier} /> : '—'}</td>
+                          <td>{<TierBadge tier={d.tier || 'SHADOW'} />}</td>
                           <td>
                             <code title={d.receipt_id}>{d.receipt_id.slice(0, 8)}…</code>{' '}
                             <button

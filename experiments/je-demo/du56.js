@@ -50,7 +50,7 @@ function controls(s){
   if(manual)manual.disabled=s.busy||s.play||s.model?.feed.length===50;
 }
 const notices='<div class="status" role="status"></div><span class="error" role="alert"></span> <button data-action="retry" hidden>Retry</button>';
-const auth=()=>`<label class="auth">Demo tenant API key <input type="password" autocomplete="off" placeholder="${key||API_KEY?"Key available for this page":"Enter owner key"}"></label>`;
+const auth=()=>`<label class="auth">Demo tenant API key <input type="password" autocomplete="off" placeholder="${key||API_KEY?"Key available":"Enter owner key"}"></label>`;
 function takeKey(s){const input=find(s,'input[type="password"]');key=input?.value.trim()||key||API_KEY;if(input)input.value="";if(!key)throw Error("Enter a demo tenant API key and retry.");return key;}
 async function ready(s){
   if(!s.w)s.w=await workspace(takeKey(s));

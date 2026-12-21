@@ -82,7 +82,7 @@ test('submit a correction and refresh history and totals', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page.locator('tbody')).toContainText('Approve → Review')
   await expect(page.locator('tbody')).toContainText('34% → 38%')
-  await expect(page.getByText('80%', { exact: true })).toBeVisible()
+  await expect(page.locator('dt', { hasText: 'Acceptance rate' }).locator('..').locator('dd')).toHaveText('100%')
   expect(writes).toEqual([
     { path: 'spaces/s1/feedback', body: { receipt_id: receipt, correct_action: 'Review' } },
   ])
