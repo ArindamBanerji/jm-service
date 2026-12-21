@@ -1,4 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { SettingsPage } from './pages/SettingsPage'
+import { OnboardingPage } from './pages/OnboardingPage'
+import './styles/admin.css'
 import { Shell } from './components/Shell'
 import { Icon, type IconName } from './components/Icon'
 import { ApiProvider, useApi } from './components/shared/ApiProvider'
@@ -18,8 +21,6 @@ function DashboardPage() { return <Placeholder title="Dashboard" issue={1} icon=
 function SpaceListPage() { return <Placeholder title="Spaces" issue={2} icon="spaces" variant="table" /> }
 function SpaceDetailPage() { return <Placeholder title="Space details" issue={2} icon="spaces" variant="card" /> }
 function ExpertPanelPage() { return <Placeholder title="Expert Panel" issue={3} icon="expert" variant="text" /> }
-function SettingsPage() { return <Placeholder title="Settings" issue={4} icon="settings" variant="card" /> }
-function OnboardingPage() { return <Placeholder title="Onboarding" issue={5} icon="brand" variant="card" /> }
 
 function WorkspaceRoutes() {
   const { apiKey } = useApi()

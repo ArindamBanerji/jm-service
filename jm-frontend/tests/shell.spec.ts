@@ -48,7 +48,7 @@ test('shell, identity, navigation, usage and dashboard breadcrumb', async ({ pag
 })
 
 for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces — coming in JM-UI-2'],
-  ['Expert Panel', 'Expert Panel — coming in JM-UI-3'], ['Settings', 'Settings — coming in JM-UI-4']]) {
+  ['Expert Panel', 'Expert Panel — coming in JM-UI-3'], ['Settings', 'Settings']]) {
   test('navigate to ' + link, async ({ page }) => {
     await fixture(page)
     await visit(page, 'onboarding')
@@ -57,7 +57,7 @@ for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces — comi
     await page.keyboard.press('Enter')
     await expect(heading(page, expected)).toBeVisible()
     await expect(target).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('img', { name: /placeholder/ })).toBeVisible()
+    if (expected.includes('coming in')) await expect(page.getByRole('img', { name: /placeholder/ })).toBeVisible()
   })
 }
 
@@ -96,7 +96,7 @@ test('mobile drawer opens, traps focus and closes on navigation', async ({ page 
   await menu.click()
   await nav(page).getByRole('link', { name: 'Settings' }).click()
   await expect(nav(page)).toBeHidden()
-  await expect(heading(page, 'Settings — coming in JM-UI-4')).toBeVisible()
+  await expect(heading(page, 'Settings')).toBeVisible()
 })
 
 test('theme changes sidebar and persists over reload and system preference', async ({ page }) => {
@@ -117,7 +117,7 @@ test('empty tenant enters onboarding from a deep link', async ({ page }) => {
   await fixture(page, { empty: true })
   await visit(page, 'spaces/test-id')
   await expect(page).toHaveURL(/\/jm\/brain\/onboarding$/)
-  await expect(heading(page, 'Onboarding — coming in JM-UI-5')).toBeVisible()
+  await expect(heading(page, 'Onboarding')).toBeVisible()
 })
 
 test('missing or invalid credentials can be replaced', async ({ page }) => {

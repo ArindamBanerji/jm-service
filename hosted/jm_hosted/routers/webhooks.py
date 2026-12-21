@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
+
+import httpx
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -181,3 +184,32 @@ async def delete_webhook(space_id: UUID, hook_id: UUID, request: Request,
         raise HTTPException(404, "Webhook not found")
     record["active"] = False
     return _hook(record)
+
+
+@router.post("/spaces/{space_id}/webhooks/{hook_id}/test")
+async def test_delivery(space_id: UUID, hook_id: UUID, request: Request,
+                        tenant: str = Depends(tenant_id)) -> dict[str, int]:
+    """Send a signed test event to the registered destination using the worker transport."""
+    from jm_hosted.worker import _send
+
+    require_role(request, {"owner"})
+    await _full_access(request, tenant)
+    await _space_exists(request, tenant, space_id)
+    if no_egress():
+        raise HTTPException(503, "Outbound webhooks disabled")
+    if request.app.state.store is None:
+        hook = request.app.state.webhooks.get((tenant, space_id, hook_id))
+    else:
+        async with request.app.state.store.sessions() as session:
+            hook = (await session.execute(select(webhook_configs.c.url, webhook_configs.c.secret_ciphertext,
+                webhook_configs.c.active).where(webhook_configs.c.space_id == str(space_id),
+                webhook_configs.c.id == str(hook_id)))).mappings().first()
+    if not hook or not hook["active"]:
+        raise HTTPException(404, "Active webhook not found")
+    row = dict(hook, tenant_id=tenant, id=str(uuid4()), payload={"event": "webhook.test", "space_id": str(space_id)})
+    try:
+        async with asyncio.timeout(8):
+            code = await _send(row, datetime.now(timezone.utc).isoformat())
+    except (OSError, ValueError, TimeoutError, httpx.HTTPError):
+        raise HTTPException(502, "Webhook delivery failed") from None
+    return {"status_code": code}

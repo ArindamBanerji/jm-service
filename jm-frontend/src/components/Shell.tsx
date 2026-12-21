@@ -6,6 +6,7 @@ import { TopBar } from './TopBar'
 import { ApiError, KeyPrompt, useApi } from './shared/ApiProvider'
 import { ErrorBoundary } from './shared/ErrorBoundary'
 import { LoadingSkeleton } from './shared/LoadingSkeleton'
+import { AdminSpaces } from '../pages/adminShared'
 import { useWorkspace } from '../workspace'
 
 function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>, 'spaces' | 'usage'> & { close?: () => void }) {
@@ -55,8 +56,9 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
 
 export function Shell() {
   const { apiKey, setApiKey } = useApi()
-  const { spaces, usage, error, retry } = useWorkspace()
-  const { pathname } = useLocation()
+  const { spaces, setSpaces, usage, error, retry } = useWorkspace()
+  const { pathname, state } = useLocation()
+  const createdSpace = pathname === '/' && spaces?.find(s => s.id === state?.createdSpaceId)
   const drawer = useRef<HTMLDialogElement>(null)
   const [mobile, setMobile] = useState(() => matchMedia('(width < 768px)').matches)
   useEffect(() => {
@@ -75,7 +77,7 @@ export function Shell() {
   </section>
   else if (!spaces) content = <div className="message" role="status" aria-label="Loading workspace"><LoadingSkeleton variant="card" /></div>
   else if (!spaces.length && pathname !== '/onboarding') content = <Navigate to="/onboarding" replace />
-  else content = <Outlet />
+  else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}><Outlet /></AdminSpaces.Provider>
 
   return <div className="frame">
     <a className="skip" href="#main">Skip to content</a>
@@ -85,7 +87,7 @@ export function Shell() {
     </dialog> : <aside className="sidebar"><Sidebar spaces={spaces} usage={usage} /></aside>}
     <div className="work-area">
       <TopBar spaces={spaces} openMenu={() => drawer.current?.showModal()} />
-      <main id="main" tabIndex={-1}><ErrorBoundary key={pathname}>{content}</ErrorBoundary></main>
+      <main id="main" tabIndex={-1}><ErrorBoundary key={pathname}>{createdSpace && <p className="adm-created" role="status">Created <Link to={'/spaces/' + createdSpace.id}>{createdSpace.config.name}</Link></p>}{content}</ErrorBoundary></main>
     </div>
   </div>
 }

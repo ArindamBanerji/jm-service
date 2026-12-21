@@ -31,6 +31,9 @@ async def authenticate(request: Request, *, route_prefix: str = "") -> Response 
     from jm_hosted.middleware.auth import authenticate as database_auth, authenticate_fixture
     from jm_hosted.routers import health, register
 
+    # The static pricing page opens in a new tab without a tenant credential.
+    if request.method in {"GET", "HEAD"} and request.url.path == "/jm/pricing":
+        return None
     store = request.app.state.store
     if store is None and not request.app.state.in_memory:
         return health.configuration_response(request)

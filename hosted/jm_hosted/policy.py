@@ -1,4 +1,4 @@
-"""Half-open tenant policy intervals, including unbounded legacy spaces."""
+"""Half-open tenant policy intervals, for dated spaces."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -33,10 +33,14 @@ def conflict(attempt: UUID, existing: str) -> HTTPException:
 
 
 def check_memory(attempt: UUID, config: PolicyDates, others: Iterable[Space]) -> None:
+    if config.effective_from is None and config.effective_until is None:
+        return
     for other in others:
         if other.id == attempt:
             continue
         start, end = other.config.effective_from, other.config.effective_until
+        if start is None and end is None:
+            continue
         if end and config.effective_from and end <= config.effective_from:
             continue
         if start and config.effective_until and config.effective_until <= start:
@@ -45,9 +49,7 @@ def check_memory(attempt: UUID, config: PolicyDates, others: Iterable[Space]) ->
 
 
 def choose(matches: Iterable[Space]) -> Space:
-    rows = list(matches)
-    dated = [s for s in rows if s.config.effective_from or s.config.effective_until]
-    candidates = dated or rows
+    candidates = [s for s in matches if s.config.effective_from or s.config.effective_until]
     if not candidates:
         raise HTTPException(404, "No policy covers this date")
     if len(candidates) > 1:
@@ -65,8 +67,11 @@ def merged(config: SpaceCreate, patch: PolicyDates) -> SpaceCreate:
 
 async def check_db(session: AsyncSession, tenant: str, attempt: UUID, config: PolicyDates) -> None:
     """Caller holds the tenant row lock (SQLite reserves the writer at entry)."""
+    if config.effective_from is None and config.effective_until is None:
+        return
     query = select(spaces.c.id).where(spaces.c.tenant_id == tenant, spaces.c.id != str(attempt),
-                                      spaces.c.deleted_at.is_(None))
+                                      spaces.c.deleted_at.is_(None),
+                                      or_(spaces.c.effective_from.is_not(None), spaces.c.effective_until.is_not(None)))
     if config.effective_from:
         query = query.where(or_(spaces.c.effective_until.is_(None), spaces.c.effective_until > config.effective_from))
     if config.effective_until:

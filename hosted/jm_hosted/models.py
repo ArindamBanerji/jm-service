@@ -181,6 +181,11 @@ class CompatIn(Wire):
 class CompatOut(Wire):
     answers: dict[str, Ranked]
     jm: Score
+class DailyDecisions(Wire):
+    day: date
+    count: int
+
+
 class Usage(Wire):
     tenant_id: str
     month: date
@@ -189,6 +194,11 @@ class Usage(Wire):
     verified: int
     quota: int | None
     accrued_usd: str
+    daily: list[DailyDecisions] | None = None
+    key_role: str | None = None
+    space_limit: int | None = None
+
+
 class HookIn(Wire):
     url: HttpUrl
     events: set[Verdict] = Field(min_length=1)

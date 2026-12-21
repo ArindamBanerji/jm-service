@@ -36,7 +36,7 @@ export function useWorkspace() {
     load().catch(e => { if (!signal.aborted) setError(e) })
     return () => controller.abort()
   }, [apiKey, request, attempt])
-  return { spaces, usage, error, retry: () => setAttempt(a => a + 1) }
+  return { spaces, setSpaces, usage, error, retry: () => setAttempt(a => a + 1) }
 }
 
 export function useAlerts(spaces: Space[] | null) {

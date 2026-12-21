@@ -74,7 +74,7 @@ def test_disjoint(api, first, second):
 
 
 @pytest.mark.parametrize("first,second", [
-    ((None, None), (None, None)), ((None, CUT), (OLD, None)), ((OLD, CUT), (None, None)),
+    ((OLD, CUT), (None, CUT)), ((None, CUT), (OLD, None)), ((OLD, CUT), (OLD, None)),
     ((OLD, CUT), (OLD, CUT)), ((OLD, None), (CUT, None)), ((None, CUT), (None, OLD))])
 def test_overlap(api, first, second):
     old = create(api, "old", *first)
@@ -87,14 +87,15 @@ def test_overlap(api, first, second):
 def test_update_dates(api):
     old = create(api, "old")
     path = BASE + "/" + old["id"]
-    for patch in ({"effective_until": CUT}, {"effective_from": OLD}, {"effective_from": None}):
+    patches: list[dict[str, str | None]] = [{"effective_until": CUT}, {"effective_from": OLD}, {"effective_from": None}]
+    for patch in patches:
         result = api[0].patch(path, json=patch, headers=api[1])
         assert result.status_code == 200
         assert result.json()["config"].items() >= patch.items()
     assert route(api, CUT).status_code == 404
 
 
-@pytest.mark.parametrize("patch,status", [({"effective_until": None}, 409), ({"effective_from": CUT}, 422)])
+@pytest.mark.parametrize("patch,status", [({"effective_until": "2028-01-01"}, 409), ({"effective_from": CUT}, 422)])
 def test_failed_patch_preserves_dates(api, patch, status):
     old = create(api, "old", None, CUT)
     create(api, "new", CUT)
@@ -104,8 +105,8 @@ def test_failed_patch_preserves_dates(api, patch, status):
 
 def test_cross_tenant(api):
     other = tenant(api[0])[1]
-    first = create(api, "policy")
-    second = create((api[0], other), "policy")
+    first = create(api, "policy", CUT)
+    second = create((api[0], other), "policy", CUT)
     assert route(api, CUT).json()["id"] == first["id"]
     assert route((api[0], other), CUT).json()["id"] == second["id"]
 
@@ -136,7 +137,8 @@ def test_gap_and_deleted_space(api):
 
 
 def test_legacy(api):
-    assert create(api, "legacy")["id"] == route(api, OLD).json()["id"]
+    create(api, "legacy")
+    assert route(api, OLD).status_code == 404
 
 
 @pytest.mark.parametrize("ambiguous", [True, False])
@@ -151,8 +153,7 @@ def test_grandfathered_overlap(api, migrated_url, ambiguous):
     engine.dispose()
     result = route(api, CUT)
     if ambiguous:
-        assert result.status_code == 409
-        assert set(result.json()["detail"]["space_ids"]) == {first["id"], second["id"]}
+        assert result.status_code == 404
     else:
         assert result.json()["id"] == second["id"]
 
@@ -209,7 +210,7 @@ def test_combined_mount_and_explicit_replay(client, headers, monkeypatch):
     combined = TestClient(combined_app.app, headers=headers)
     try:
         base = "/jm/v1"
-        created = combined.post(base + "/spaces", json=config("legacy"))
+        created = combined.post(base + "/spaces", json=config("dated", CUT))
         assert created.status_code == 201, created.text
         sid = created.json()["id"]
         assert combined.get(base + "/spaces/route", params={"as_of": CUT}).json()["id"] == sid
@@ -242,7 +243,8 @@ async def test_pg_concurrent_policy_writers(pg_schema, api_environment):
         failures = [r for r in outcomes if isinstance(r, HTTPException)]
         assert len(failures) == 1 and failures[0].status_code == 409
         winners = [str(r.id) for r in outcomes if not isinstance(r, HTTPException)]
-        assert failures[0].detail["space_ids"][1:] == winners
+        detail: object = failures[0].detail
+        assert isinstance(detail, dict) and detail["space_ids"][1:] == winners
     finally:
         await store.engine.dispose()
 
@@ -269,7 +271,7 @@ def test_multiple_dated_matches_are_ambiguous(api, migrated_url):
 
 def test_routed_score_obeys_target_erasure_fence(api, migrated_url):
     from sqlalchemy import text
-    target = create(api, "policy")
+    target = create(api, "policy", CUT)
     engine = create_engine(migrated_url)
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO entity_erasure_barriers (space_id) VALUES (:space)"), {"space": target["id"]})
