@@ -5638,3 +5638,11 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Specified isolated hint receipts and outcome review, protected primary gate windows, trusted source/subject attribution, versioned policy, bounded intake, graduation, erasure, and the product and demo views. Resolved all four open questions.
 - Updated docs/design/expertise_scavenging_design_v1.md and created docs/design/expertise_scavenging_review_v1.md. The latter contains the A–E severity review, before/after decisions, six individually usable implementation prompts and a risk register.
 - Verification: checked 24 checklist items, six reported evidence tables, all relative links, seven fields in each prompt and 79 unique named future tests. Git whitespace checks passed. Documentation only; no runtime tests, mypy, migrations or deployment.
+
+## JEPA-RESEARCH-V8 — research page corrections
+
+- Date: 2026-12-21. Created `docs/design/rgi_jepa_research_v8.html` from v7 while preserving all four embedded base64 images byte-for-byte.
+- Replaced `%%` artifacts in body content with `%` (CSS template escapes remain untouched), updated the footer to GAE v0.11.1, and added the §4.1 cross-reference to §7. §7 now opens with the requested one-line experiment summary and retains its results tables, cold-start table, and faithful GNN follow-up without the duplicated narrative/cards.
+- Added §4.5 GLVQ multi-modal category findings, the §9 Expertise Scavenging pilot reference, the smoother §8 Entity Memory transition, and “(n.s. at α=0.05)” to takeaway #2.
+- Added prefers-color-scheme and explicit dark-theme tokens, made context/boundary/architecture surfaces variable-backed, and added a valid responsive chart-width override so the page has no horizontal overflow at 600px.
+- Verification: Playwright rendered all 12 sections at 1440px in light and dark mode; dark body background resolved to `rgb(15, 23, 42)`; 600px and 1440px document widths matched their viewports; body `%%` count is zero; image payloads are identical; output size is 410,320 bytes; `git diff --check` passed.
