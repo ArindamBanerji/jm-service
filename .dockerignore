@@ -5,6 +5,11 @@ __pycache__
 .git
 frontend/node_modules
 frontend/dist
+jm-frontend/node_modules
+jm-frontend/dist
+jm-frontend/test-results
+jm-frontend/artifacts
+jm-frontend/.env*
 .mypy_cache
 node_modules
 *.egg-info
