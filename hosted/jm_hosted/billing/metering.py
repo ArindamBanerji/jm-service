@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil
+from jm_hosted.billing.tiers import next_month
 from datetime import datetime, timezone
 from typing import Any, cast
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import String, cast as sql_cast, and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +18,12 @@ from jm_hosted.models import PlanName
 
 
 class ScoreLimitExceeded(Exception):
-    def __init__(self, tenant_id: str, plan: str, limit: int) -> None:
+    def __init__(self, tenant_id: str, plan: str, limit: int, now: datetime) -> None:
+        reset = datetime.combine(next_month(now.date()), datetime.min.time(), tzinfo=timezone.utc)
+        self.retry_after = max(1, ceil((reset - now).total_seconds()))
         self.body = {"error": "decision_limit_reached", "plan": plan,
-                     "limit": limit, "upgrade_url": f"/v1/tenants/{tenant_id}/upgrade"}
+                     "limit": limit, "stage": "quota", "exempt": False, "retry_after": self.retry_after,
+                     "upgrade_url": f"/v1/tenants/{tenant_id}/upgrade"}
         super().__init__("Monthly decision limit exceeded")
 
 
@@ -31,10 +36,11 @@ class UsageSnapshot:
     allowed_cidrs: tuple[str, ...]
     active_spaces: int
     zdr: bool = False
+    credential_agent: str | None = None
 
 
 async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
-                         *, include_spaces: bool = False) -> UsageSnapshot:
+                         *, include_spaces: bool = False, credential_key_id: str | None = None) -> UsageSnapshot:
     """Read policy and period counters from the same database snapshot."""
     month = now.date().replace(day=1)
     history = monthly_usage.alias("history")
@@ -54,6 +60,15 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
         .outerjoin(monthly_usage, and_(monthly_usage.c.tenant_id == tenants.c.id,
                                        monthly_usage.c.month == month))
     ).where(tenants.c.id == tenant_id)
+    if credential_key_id is not None:
+        from jm_hosted.conservation.partitions import credentials
+
+        # Read binding identity and retirement with the mandatory policy snapshot.
+        # A worker never grants access based on a stale cached permission.
+        agent = select(case((credentials.c.active, sql_cast(credentials.c.agent_id, String)),
+                            else_="inactive")).where(credentials.c.tenant_id == tenant_id,
+                            credentials.c.key_id == credential_key_id).limit(1).scalar_subquery()
+        query = query.add_columns(agent.label("credential_agent"))
     if include_spaces:
         active = select(func.count()).select_from(spaces).where(
             spaces.c.tenant_id == tenant_id, spaces.c.deleted_at.is_(None)).scalar_subquery()
@@ -62,7 +77,8 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
     if row is None:
         return UsageSnapshot("free", "active", 0, 0, (), 0)
     return UsageSnapshot(cast(PlanName, row["plan"]), row["account_status"] or "active", row["scored"] or 0,
-                         row["verified"] or 0, tuple(row["allowed_cidrs"] or ()), row.get("active_spaces", 0), bool(row["zdr"]))
+                         row["verified"] or 0, tuple(row["allowed_cidrs"] or ()), row.get("active_spaces", 0), bool(row["zdr"]),
+                         row.get("credential_agent"))
 
 
 async def current_plan(session: AsyncSession, tenant_id: str, now: datetime) -> str:
@@ -70,7 +86,8 @@ async def current_plan(session: AsyncSession, tenant_id: str, now: datetime) -> 
 
 
 async def initialize_month(session: AsyncSession, tenant_id: str, now: datetime, *,
-                           plan: str | None = None, scored: int = 0, verified: int = 0) -> str:
+                           plan: str | None = None, scored: int = 0, verified: int = 0,
+                           decision_limit_exempt: bool = False) -> str:
     """Apply the receipt's counter change and effective plan in one fenced write."""
     from jm_hosted.billing.tiers import tier
     if plan is None:
@@ -84,10 +101,10 @@ async def initialize_month(session: AsyncSession, tenant_id: str, now: datetime,
         index_elements=["tenant_id", "month"], set_={
             "plan": plan, "unit_usd": 0, "scored": monthly_usage.c.scored + scored,
             "verified": monthly_usage.c.verified + verified
-        }, where=(monthly_usage.c.scored < limit) if scored else None
+        }, where=(monthly_usage.c.scored < limit) if scored and not decision_limit_exempt else None
     ).returning(monthly_usage.c.tenant_id))
     if changed is None:
-        raise ScoreLimitExceeded(tenant_id, plan, limit)
+        raise ScoreLimitExceeded(tenant_id, plan, limit, now)
     return plan
 
 

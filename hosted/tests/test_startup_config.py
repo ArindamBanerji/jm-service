@@ -32,7 +32,7 @@ def test_all_errors_reported_at_startup_and_readiness(configured, monkeypatch):
     with_lifespan_bypassed = TestClient(app)
     response = with_lifespan_bypassed.get("/health")
     assert response.status_code == 503
-    assert response.json() == {"status": "misconfigured", "missing": sorted(REQUIRED)}
+    assert response.json() == {"status": "misconfigured", "stage": "configuration", "missing": sorted(REQUIRED)}
     assert with_lifespan_bypassed.get("/v1/spaces").status_code == 503
     with_lifespan_bypassed.close()
 
@@ -75,5 +75,5 @@ def test_lifespan_loads_environment_at_startup(configured, monkeypatch):
     with pytest.raises(RuntimeError, match="KEY_PEPPER"), TestClient(app):
         pytest.fail("startup used stale configuration")
     probe = TestClient(app)
-    assert probe.get("/health").json() == {"status": "misconfigured", "missing": ["KEY_PEPPER"]}
+    assert probe.get("/health").json() == {"status": "misconfigured", "stage": "configuration", "missing": ["KEY_PEPPER"]}
     probe.close()

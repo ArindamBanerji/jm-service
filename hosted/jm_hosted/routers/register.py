@@ -8,6 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
 from jm_hosted._typing import Request
+from jm_hosted.middleware.errors import limited
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
@@ -50,8 +51,7 @@ def enforce_rate_limit(request: Request) -> JSONResponse | None:
         recent = attempts.setdefault(address, [])
         if len(recent) >= _MAX_ATTEMPTS:
             retry_after = max(1, ceil(_WINDOW_SECONDS - (now - recent[0])))
-            return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
-                                headers={"Retry-After": str(retry_after)})
+            return limited("Registration rate limit exceeded", "registration_limit", retry_after, "registration")
         recent.append(now)
     return None
 

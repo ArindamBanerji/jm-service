@@ -25,7 +25,7 @@ def test_fence_body_reaches_score_through_combined_middleware(monkeypatch) -> No
         request.state.key_role = "verifier"
         return await check_fence(request)
 
-    monkeypatch.setattr(combined_app, "authenticate", authenticate)
+    monkeypatch.setattr("jm_hosted.middleware.auth.authenticate", authenticate)
 
     async def check():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=combined_app.app),
@@ -54,7 +54,7 @@ def test_fence_body_reaches_score_through_combined_middleware(monkeypatch) -> No
 def test_jm_routes_are_prefixed_and_dlj_stays_mounted() -> None:
     paths = set(combined_app.app.openapi()["paths"])
     expected = {"/jm" + path for path in jm_app.openapi()["paths"]
-                if path in {"/health", "/register"} or path.startswith("/v1/")}
+                if path in {"/health", "/register"} or path.startswith(("/health/", "/v1/"))}
     expected.update(path for path in jm_app.openapi()["paths"] if path.startswith("/jm/pricing"))
     assert expected == paths
     assert "/jm/health" in paths
@@ -90,7 +90,7 @@ def test_jm_authentication_still_guards_included_routes(monkeypatch) -> None:
         seen.append((request.scope["path"], route_prefix))
         return JSONResponse({"detail": "Invalid API key"}, status_code=401)
 
-    monkeypatch.setattr(combined_app, "authenticate", deny)
+    monkeypatch.setattr("jm_hosted.middleware.auth.authenticate", deny)
 
     async def check() -> None:
         transport = httpx.ASGITransport(app=combined_app.app)
@@ -146,7 +146,7 @@ def test_jm_authenticated_state_reaches_router(monkeypatch) -> None:
         assert limit == 50
         return {"items": [], "next_cursor": None}
 
-    monkeypatch.setattr(combined_app, "authenticate", allow)
+    monkeypatch.setattr("jm_hosted.middleware.auth.authenticate", allow)
     monkeypatch.setattr(combined_app.spaces.flows, "list_spaces", list_spaces)
 
     async def check() -> None:

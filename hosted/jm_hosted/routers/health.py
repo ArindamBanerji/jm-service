@@ -13,8 +13,8 @@ def configuration_response(request: Request) -> JSONResponse:
     settings = request.app.state.settings
     if settings.configuration_errors:
         return JSONResponse(status_code=503, content=MisconfiguredHealth(
-            missing=sorted(settings.configuration_errors)).model_dump())
-    return JSONResponse(status_code=503, content={"status": "unavailable", "version": settings.jm_version})
+            missing=sorted(settings.configuration_errors)).model_dump() | {"stage": "configuration"})
+    return JSONResponse(status_code=503, content={"status": "unavailable", "version": settings.jm_version, "stage": "configuration"})
 
 
 @router.get("/v1/health", response_model=Health, responses={503: {"model": Health | MisconfiguredHealth}})

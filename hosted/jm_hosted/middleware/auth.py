@@ -2,6 +2,11 @@
 # mypy: disable-error-code=type-arg
 from __future__ import annotations
 
+from collections import OrderedDict
+from threading import Lock
+from time import monotonic
+import json
+import logging
 import hmac
 import hashlib
 import ipaddress
@@ -9,22 +14,69 @@ import re
 from sqlalchemy import select
 from datetime import datetime, timezone
 from jm_hosted._typing import Request
+from jm_hosted.auth import _token, is_exempt, router_path
 from fastapi.responses import JSONResponse, Response
-from dakshineshwari_common.auth import hash_key, resolve_principal
+from dakshineshwari_common.auth import Principal as AuthenticatedKey, hash_key as hash_key, resolve_principal
+from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
+from jm_hosted.middleware.errors import database_error, limited
 
 from jm_hosted.storage.postgres import InactiveKey, PostgresStore
 from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.middleware.fence import check as check_erasure_fence
-from jm_hosted.score_trace import timed
+from jm_hosted.score_trace import LogBudget, timed
+
+
+logger = logging.getLogger(__name__)
+logger.addFilter(LogBudget(20))
+
+
+class BindingCache:
+    """Per-application LRU of immutable agent-to-space bindings."""
+
+    def __init__(self, maximum: int = 1024, ttl: float = 60.0):
+        self.maximum = maximum
+        self.ttl = ttl
+        self.entries: OrderedDict[tuple[str, str], tuple[float, str, str]] = OrderedDict()
+        self.lock = Lock()
+
+    def get(self, key: tuple[str, str], agent: str) -> str | None:
+        with self.lock:
+            entry = self.entries.get(key)
+            if entry is None:
+                return None
+            expires, cached_agent, space = entry
+            if expires <= monotonic() or agent != cached_agent:
+                del self.entries[key]
+                return None
+            self.entries.move_to_end(key)
+            return space
+
+    def put(self, key: tuple[str, str], agent: str, space: str) -> None:
+        with self.lock:
+            self.entries[key] = (monotonic() + self.ttl, agent, space)
+            self.entries.move_to_end(key)
+            if len(self.entries) > self.maximum:
+                self.entries.popitem(last=False)
+
+
+async def authenticate_fixture(request: Request) -> Response | None:
+    fixtures = {"demo-owner-a": "tenant-a", "demo-owner-b": "tenant-b"}
+    request.state.tenant_id = fixtures.get(_token(request))
+    return await check_erasure_fence(request)
 
 
 async def authenticate(request: Request, store: PostgresStore, *, route_prefix: str = "") -> Response | None:
-    # Mounted deployments expose /jm/... externally while hosted routers still
-    # match /... internally. Apply public-route rules to the router path.
-    route_path = request.scope.get("path", "")
-    root_path = route_prefix or request.scope.get("root_path", "").rstrip("/")
-    if root_path and route_path.startswith(root_path + "/"):
-        route_path = route_path[len(root_path):]
+    try:
+        return await _authenticate(request, store, route_prefix)
+    except (DBAPIError, PoolTimeout) as exc:
+        return await database_error(request, exc)
+    except ConnectionError:
+        return JSONResponse({"stage": "database", "error": "database_unavailable",
+                             "detail": "Database connection unavailable"}, status_code=503)
+
+
+async def _authenticate(request: Request, store: PostgresStore, route_prefix: str) -> Response | None:
+    route_path = router_path(request, route_prefix)
     if request.method in {"GET", "HEAD"} and re.fullmatch(
             r"/jm/dashboard(?:/?|/index\.html|/assets/[A-Za-z0-9_-]+\.(?:css|js))", request.scope["path"]):
         return None
@@ -32,7 +84,12 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
                      "/v1/auth/recover/confirm": 5}
     maximum = public_limits.get(route_path)
     registration = route_path == "/register" and isinstance(store, PostgresStore)
-    if registration or maximum is not None:
+    token = _token(request)
+    configured = is_exempt(token, request.app.state.settings.jm_rate_limit_exempt_keys)
+    principal: AuthenticatedKey | None = None
+    if configured and (registration or maximum is not None):
+        principal = await resolve_principal("Bearer " + token, request.app.state.settings.key_pepper, store)
+    if principal is None and (registration or maximum is not None):
         pepper = request.app.state.settings.key_pepper
         address = request.client.host if request.client is not None else "unknown"
         ip_hash = hmac.new(pepper.encode(), address.encode(), hashlib.sha256).hexdigest()
@@ -40,46 +97,50 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
             with timed("registration_retry_after"):
                 retry = await store.registration_retry_after(ip_hash, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
             if retry:
-                return JSONResponse({"detail": "Registration rate limit exceeded"}, status_code=429,
-                                    headers={"Retry-After": str(retry)})
+                return limited("Registration rate limit exceeded", "registration_limit", retry, "registration")
             return None
         assert maximum is not None
         with timed("public_rate_limit"):
             allowed = await store.public_rate_limit(route_path, ip_hash, maximum, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         if not allowed:
-            return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
-                                headers={"Retry-After": "60"})
+            return limited("Rate limit exceeded", "rate_limited", 60, "auth")
         return None
-    if route_path in {"/health", "/v1/health", "/register", "/v1/tenants", "/v1/billing/events", "/v1/admin/set-tier", "/v1/admin/log-drain", "/v1/admin/logs"}:
+    if principal is None and route_path in {"/health", "/v1/health", "/register", "/v1/tenants", "/v1/billing/events", "/v1/admin/set-tier", "/v1/admin/log-drain", "/v1/admin/logs"}:
         return None
-    authorization = request.headers.get("authorization", "")
-    if not authorization.startswith("Bearer ") or authorization.count(" ") != 1:
-        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
-    pepper = request.app.state.settings.key_pepper
-    with timed("resolve_principal"):
-        principal = await resolve_principal(authorization, pepper, store)
+    if not token:
+        return JSONResponse({"stage": "auth", "error": "invalid_api_key", "detail": "Invalid API key"}, status_code=401)
     if principal is None:
-        return JSONResponse({"detail": "Invalid API key"}, status_code=401)
-    key_prefix = authorization[7:17]
-    exempt_prefixes = {prefix.strip()[:10] for prefix in request.app.state.settings.jm_rate_limit_exempt_keys
-                       if prefix.strip()}
-    rate_limit_exempt = key_prefix in exempt_prefixes
+        with timed("resolve_principal"):
+            principal = await resolve_principal("Bearer " + token, request.app.state.settings.key_pepper, store)
+    if principal is None:
+        return JSONResponse({"stage": "auth", "error": "invalid_api_key", "detail": "Invalid API key"}, status_code=401)
+    rate_limit_exempt = configured
     now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     async with store.sessions() as session:
         with timed("usage_snapshot"):
-            snapshot = await usage_snapshot(session, principal.tenant_id, now)
-        if principal.role in {"scorer", "verifier"}:
-            from jm_hosted.conservation.partitions import credentials
-            with timed("credential_lookup"):
-                binding = (await session.execute(select(credentials).filter_by(
-                    tenant_id=principal.tenant_id, key_id=principal.key_id).limit(1))).mappings().first()
-            if binding:
-                # Bound keys may only use endpoints that enforce the registry field/category grants.
-                path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|predict|warn|brain|agents/([^/]+)/(?:gate|importance))", route_path)
-                if (not binding["active"] or not request.app.state.settings.jm_v3_agents
-                        or path is None or path[1] != binding["space_id"]
-                        or (path[3] is not None and path[3] != binding["agent_id"])):
-                    return JSONResponse({"detail": "Agent credential outside permitted scope"}, status_code=403)
+            key_id = principal.key_id if principal.role in {"scorer", "verifier"} else None
+            snapshot = await usage_snapshot(session, principal.tenant_id, now, credential_key_id=key_id)
+        agent = snapshot.credential_agent
+        if agent is not None:
+            denial = JSONResponse({"stage": "auth", "error": "insufficient_scope",
+                                   "detail": "Agent credential outside permitted scope"}, status_code=403)
+            path = re.fullmatch(r"/v1/spaces/([^/]+)/(score|verify|predict|warn|brain|agents/([^/]+)/(?:gate|importance))", route_path)
+            if (agent == "inactive" or not request.app.state.settings.jm_v3_agents or path is None
+                    or (path[3] is not None and path[3] != agent)):
+                return denial
+            key = (principal.tenant_id, principal.key_id)
+            cache: BindingCache = request.app.state.credential_bindings
+            space_id = cache.get(key, agent)
+            if space_id is None:
+                from jm_hosted.conservation.partitions import credentials
+                with timed("credential_lookup"):
+                    space_id = await session.scalar(select(credentials.c.space_id).filter_by(
+                        tenant_id=principal.tenant_id, key_id=principal.key_id, agent_id=agent, active=True))
+                if space_id is None:
+                    return denial
+                cache.put(key, agent, space_id)
+            if path[1] != space_id:
+                return denial
     cidrs = snapshot.allowed_cidrs
     if cidrs:
         try:
@@ -88,7 +149,11 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
         except ValueError:
             allowed = False
         if not allowed:
-            return JSONResponse({"detail": "Request IP not in tenant allowlist"}, status_code=403)
+            fields = {"event": "client_ip_denied", "tenant_id": principal.tenant_id,
+                      "client_ip": request.client.host if request.client else None,
+                      "allowed_cidrs": list(cidrs)}
+            logger.warning("%s", json.dumps(fields), extra=fields)
+            return JSONResponse({"stage": "auth", "error": "ip_not_allowed", "detail": "Request IP not in tenant allowlist"}, status_code=403)
     plan = snapshot.plan
     request.state.zdr = snapshot.zdr
     request.state.plan = plan
@@ -99,13 +164,14 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
             with timed("rate_limit"):
                 admitted = await store.rate_limit(principal.key_id, maximum, now)
         except InactiveKey:
-            return JSONResponse({"detail": "Invalid API key"}, status_code=401)
+            return JSONResponse({"stage": "auth", "error": "invalid_api_key", "detail": "Invalid API key"}, status_code=401)
         if not admitted:
-            return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429,
-                                headers={"Retry-After": "60"})
+            return limited("Rate limit exceeded", "rate_limited", 60, "auth")
+    request.state.authenticated_key = principal
     request.state.tenant_id = principal.tenant_id
     request.state.key_role = principal.role
     request.state.key_id = principal.key_id
+    request.state.rate_limit_exempt = rate_limit_exempt
     with timed("check_erasure_fence"):
         fenced = await check_erasure_fence(request)
     if fenced is not None:
