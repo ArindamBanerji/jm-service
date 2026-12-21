@@ -44,6 +44,7 @@ async function fixture(
       suffix = url.pathname.split('/s1/')[1]
     const json = (value: unknown, status = 200) => route.fulfill({ status, json: value })
     if (suffix === 'feedback/pending') {
+      expect(url.searchParams.get('priority')).toBe('uncertainty')
       const off = Number(url.searchParams.get('offset')),
         limit = Number(url.searchParams.get('limit'))
       return json({ items: pending.slice(off, off + limit), has_more: pending.length > off + limit })

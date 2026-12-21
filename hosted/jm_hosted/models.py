@@ -6,6 +6,7 @@ from typing import Any, Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 from jm_hosted.contracts import MachineId, Name as Name, Opaque as Opaque, ReferenceId, SpaceName, UtcTimestamp
 from jm_hosted.timing import normalize_timestamp
+from jm_hosted.scoring.uncertainty import uncertainty_score as distance_uncertainty
 from typing import Self
 from pydantic import model_validator, AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
@@ -81,6 +82,7 @@ class Score(Wire):
     receipt_id: UUID
     action: Name
     ranked: list[Ranked]
+    uncertainty_score: Unit = Field(default_factory=lambda data: distance_uncertainty(r.distance for r in data["ranked"]))
     confidence: Unit
     category: Name
     tier: Literal["SHADOW","PROPOSE","ACT"]

@@ -12,6 +12,7 @@ from jm_hosted._typing import Request
 from pydantic import AfterValidator, Field
 from jm_hosted.contracts import screen_text
 from jm_hosted.feedback import reviews
+from jm_hosted.routers.uncertainty import ranked_pending
 from sqlalchemy import Boolean, Float, Integer, case, column, func, insert, select, table, update
 
 from jm_hosted.db.models import uuid_type, timestamp
@@ -274,7 +275,14 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
 
 @router.get("/spaces/{space_id}/feedback/pending")
 async def pending_reviews(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
-                          offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100)) -> dict[str, Any]:
+                          offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100),
+                          priority: Literal["recent", "uncertainty"] = "recent") -> dict[str, Any]:
+    if priority == "uncertainty":
+        rows = await ranked_pending(request, tenant, space_id, offset=offset, limit=limit + 1, expert_panel=True)
+        items = [dict(receipt_id=r.receipt_id, reference_id=r.reference_id, category=r.category,
+                      timestamp=r.scored_at, action=r.recommended_action, tier=r.tier, factors=r.factors,
+                      uncertainty_score=r.uncertainty_score, confidence=r.confidence) for r in rows[:limit]]
+        return {"items": items, "has_more": len(rows) > limit}
     require_role(request, {"owner", "verifier"})
     return await reviews.pending(request, tenant, space_id, offset, limit)
 

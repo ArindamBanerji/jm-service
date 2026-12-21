@@ -229,7 +229,7 @@ function Workspace({ space }: { space: Space }) {
     [version, refreshHistory] = useState(0)
   const lock = useRef(false),
     observations = useRef(new Map<string, { id: string; at: string }>())
-  const path = (n: number) => base + '/feedback/pending?limit=10&offset=' + n * 10
+  const path = (n: number) => base + '/feedback/pending?priority=uncertainty&limit=10&offset=' + n * 10
   const queue = useRead<{ items: Receipt[]; has_more: boolean }>(path(page))
   const gate = useRead<Gates>(base + '/gate'),
     stats = useRead<{ expert: Impact }>(base + '/feedback/stats?mine=true')
@@ -352,7 +352,7 @@ function Workspace({ space }: { space: Space }) {
       )}
       <div className="expert-columns">
         <ErrorBoundary>
-          <Panel title="Pending review queue" tools={<span className="minor">Newest first</span>}>
+          <Panel title="Pending review queue" tools={<span className="minor">Highest uncertainty first</span>}>
             {error && !selected && <p role="alert">{error}</p>}
             {done && (
               <ReceiptCard
