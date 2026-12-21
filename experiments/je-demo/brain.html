@@ -105,6 +105,22 @@ footer a { color: var(--accent); }
 .chain-light.recent { background:var(--success); }
 #chain-status { position:sticky; bottom:0; background:var(--surface); color:var(--fg); }
 @media(max-width:600px){ .chain-grid,.chain-pair {grid-template-columns:1fr;} }
+.co-controls,.co-grid {display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0}
+.co-grid {display:grid;grid-template-columns:3fr 2fr;align-items:start}
+.co-grid>* {min-width:0}
+#panel-cohorts button,#panel-cohorts select {background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+.co-bar,.co-alert {width:100%;padding:.5rem;text-align:left;overflow-wrap:anywhere;cursor:pointer;border-radius:5px;margin:.2rem 0}
+.co-bar[aria-pressed=true] {outline:2px solid var(--accent)}
+.co-bar i,.co-window i {display:block;height:.55rem;background:var(--accent);margin-top:.25rem}
+.co-bar.good i {background:var(--success)} .co-bar.fair i {background:var(--warn)} .co-bar.low i {background:var(--danger)}
+#co-alerts {max-height:16rem;overflow:auto} #co-badge {padding:.1rem .5rem;border-radius:1rem;background:var(--accent);color:var(--surface)}
+#co-detail {margin:0 0 0 auto;max-height:100dvh;height:100dvh;width:min(440px,100%);max-width:100%;padding:1.25rem;
+ background:var(--surface);color:var(--fg);border:1px solid var(--border);overflow:auto}
+#co-detail[open] {animation:co-appear .16s ease-out} @keyframes co-appear {from {transform:translateX(15%)}}
+#co-detail::backdrop {background:#10182088} #co-detail h4 {margin-top:1rem}
+#co-close {float:right} #co-title {overflow-wrap:anywhere;clear:both} .co-window {margin:.35rem 0;font-size:.82rem}
+@media(max-width:600px) {.co-grid {grid-template-columns:1fr} #co-detail {width:100vw} #co-detail[open] {animation:none}}
+@media(prefers-reduced-motion:reduce) {#co-detail[open] {animation:none}}
 </style>
 </head>
 <body>
@@ -128,6 +144,7 @@ footer a { color: var(--accent); }
     <button class="tab" data-tab="capital">Judgment Capital</button>
     <button class="tab" data-tab="feedback">Expert Feedback</button>
     <button class="tab" data-tab="v3">v3.3 Features</button>
+    <button class="tab" data-tab="cohorts">Cohort Health</button>
     <button class="tab" data-tab="chaining">Chaining</button>
     <button class="tab" data-tab="log">API Log</button>
   </div>
@@ -336,6 +353,30 @@ footer a { color: var(--accent); }
   </div>
 
   <!-- API LOG -->
+  <div class="panel" id="panel-cohorts">
+    <section class="card">
+      <h2>Cohort Health</h2><p id="co-source" aria-live="polite"></p>
+      <div class="co-controls">
+        <label>Period <select id="co-period"><option value="7d">7 days</option><option value="30d" selected>30 days</option><option value="all">All time</option></select></label>
+        <label>Category <select id="co-category"><option value="">All categories</option></select></label>
+        <button class="btn" id="co-refresh">Refresh live data</button>
+      </div>
+      <p id="co-summary" role="status"></p>
+    </section>
+    <div class="co-grid">
+      <section class="card"><h3>Accuracy by agent</h3><div id="co-bars"></div></section>
+      <section class="card"><h3>Active alerts <span id="co-badge">0</span></h3><div id="co-alerts"></div></section>
+    </div>
+    <section class="card"><h3>Regression simulation</h3><p>Compare one agent’s recent accuracy with its baseline and the group average.</p>
+      <div class="co-controls"><button class="btn" id="co-add">Add agent with regression</button>
+        <label>Drop threshold (percentage points) <input type="number" id="co-threshold" value="10" min="0.1" max="100" step="0.1" required></label>
+        <button class="btn" id="co-detect" disabled>Show alert</button><button class="btn" id="co-recover" disabled>Simulate recovery</button></div>
+    </section>
+    <dialog id="co-detail" aria-labelledby="co-title">
+      <button class="btn" id="co-close">Close detail</button><h3 id="co-title"></h3><p id="co-count"></p>
+      <h4>Per-category accuracy</h4><div id="co-breakdown"></div><h4>Accuracy over 10 windows</h4><div id="co-windows"></div>
+    </dialog>
+  </div>
   <div class="panel" id="panel-chaining">
     <section class="card">
       <h3>Chain configuration</h3>
@@ -473,6 +514,7 @@ async function connect() {
     document.getElementById("status-version").textContent = "v" + (r.data?.version || "?");
     // Create or find space
     await ensureSpace();
+    document.dispatchEvent(new Event("cohort-connected"));
   } else {
     document.getElementById("status-dot").className = "status-dot dot-red";
     document.getElementById("status-text").textContent = "Connection failed";
@@ -1107,6 +1149,148 @@ async function runFeedbackDemo() {
   });
   document.querySelector('[data-tab="chaining"]').addEventListener("click", () => act(refresh));
   controls();
+})();
+</script>
+<script>
+(() => {
+  const el = id => document.getElementById("co-" + id);
+  const node = (tag, value, cls) => {
+    const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n;
+  };
+  const pct = x => x == null ? "Unverified" : Math.round(100*x) + "%";
+  const path = () => "/spaces/" + encodeURIComponent(spaceId) + "/cohorts";
+  const day = 86400000;
+  let sample = null, detected = false, selected = null, seq = 0, detailSeq = 0;
+  const params = () => new URLSearchParams({period:el("period").value, ...(el("category").value ? {category:el("category").value} : {})});
+  async function read(url) {
+    const r = await api("GET", url);
+    if (!r.ok) throw new Error("Cohort request failed (HTTP " + r.status + ").");
+    return r.data;
+  }
+  function highlight(id) {
+    selected = id;
+    for (const bar of el("bars").children) bar.setAttribute("aria-pressed", String(bar.dataset.key === id));
+  }
+  function draw(rows, alerts) {
+    const verified = rows.reduce((s,r) => s+r.verified_count,0);
+    const correct = rows.reduce((s,r) => s+(r.accuracy||0)*r.verified_count,0);
+    el("summary").textContent = rows.length + " agents · Average accuracy " + pct(verified ? correct/verified : null) + " (weighted by verified decisions)";
+    el("bars").replaceChildren();
+    for (const r of rows) {
+      const band = r.accuracy == null ? "unknown" : r.accuracy>.8 ? "good" : r.accuracy>=.6 ? "fair" : "low";
+      const bar = node("button",r.group_key+" · "+pct(r.accuracy)+" · "+r.decision_count+" decisions","co-bar "+band);
+      bar.dataset.key = r.group_key;
+      const fill = node("i",""); fill.style.width = 100*(r.accuracy||0)+"%";
+      bar.append(fill); bar.onclick = () => detail(r.group_key); el("bars").append(bar);
+    }
+    if (!rows.length) el("bars").textContent = "No agents in this period.";
+    highlight(selected); el("badge").textContent = alerts.length; el("alerts").replaceChildren();
+    for (const a of alerts) {
+      const fmt = a.alert_type==="stale" ? n=>n.toFixed(1)+" days" : a.alert_type==="shadow_divergence" ? n=>n.toFixed(2) : pct;
+      const delta = a.alert_type==="accuracy_drop" ? (100*a.delta).toFixed(1)+" pp" : fmt(a.delta);
+      const b = node("button","⚠ "+a.agent_id+" · "+a.alert_type+" · "+fmt(a.current_value)+" vs "+fmt(a.baseline_value)+" ("+delta+")","co-alert");
+      b.onclick = async () => {
+        if (![...el("bars").children].some(bar => bar.dataset.key===a.agent_id)) {
+          el("period").value="all"; await refresh();
+        }
+        highlight(a.agent_id);
+        [...el("bars").children].find(bar => bar.dataset.key===a.agent_id)?.focus();
+      };
+      el("alerts").append(b);
+    }
+    if (!alerts.length) el("alerts").textContent = "No active alerts.";
+  }
+  function categories(keys) {
+    const prev=el("category").value;
+    el("category").replaceChildren(new Option("All categories",""), ...keys.map(k=>new Option(k,k)));
+    if (keys.includes(prev)) el("category").value=prev;
+  }
+  function batches(id, recentCorrect, size) {
+    return [{id, days:10, total:size, correct:.9*size},{id,days:0,total:size,correct:recentCorrect}];
+  }
+  function sampleListing() {
+    const ids=[...new Set(sample.map(b=>b.id))];
+    const rows=ids.map(id=>{
+      const bs=sample.filter(b=>b.id===id && (el("period").value!=="7d" || b.days<=7));
+      const n=bs.reduce((s,b)=>s+b.total,0);
+      return {group_key:id,decision_count:n,verified_count:n,accuracy:bs.reduce((s,b)=>s+b.correct,0)/n};
+    }).sort((a,b)=>b.decision_count-a.decision_count);
+    const alerts=[];
+    if(detected) for(const id of ids){
+      const [past,recent]=sample.filter(b=>b.id===id);
+      const current=recent.correct/recent.total, base=past.correct/past.total;
+      const dropPoints = Number(((base - current) * 100).toFixed(9));
+      if(el("threshold").validity.valid && dropPoints > el("threshold").valueAsNumber) alerts.push({agent_id:id,alert_type:"accuracy_drop",current_value:current,baseline_value:base,delta:current-base});
+    }
+    return {rows,alerts};
+  }
+  async function refresh() {
+    const ticket=++seq;
+    detailSeq++; el("detail").close();
+    el("detect").disabled = !sample || !el("threshold").validity.valid;
+    el("recover").disabled = !sample;
+    if(sample) {
+      categories(["routine"]); el("source").textContent="Simulated agents"; const s=sampleListing(); draw(s.rows,s.alerts); return;
+    }
+    el("source").textContent=spaceId ? "Connected space" : "Connect a space to view live cohorts.";
+    if(!spaceId){categories([]);draw([],[]);return;}
+    try {
+      const filter=el("category").value, base=path();
+      const [list,alerts,cats]=await Promise.all([read(base+"?"+params()),read(base+"/alerts"+(filter?"?category="+encodeURIComponent(filter):"")),
+          read(base+"?group_by=category&period=all")]);
+      if(ticket!==seq)return;
+      categories(cats.cohorts.map(c=>c.group_key));draw(list.cohorts,alerts.alerts);
+    } catch(e){if(ticket===seq){draw([],[]);el("source").textContent=e.message;}}
+  }
+  function simulatedDetail(id) {
+    const batches = sample.filter(b => b.id === id && (el("period").value !== "7d" || b.days < 7));
+    const count = batches.reduce((sum, b) => sum + b.total, 0);
+    const correct = batches.reduce((sum, b) => sum + b.correct, 0);
+    // Every simulated receipt has a final label. Signal is the number correct at full coverage.
+    const gate = count >= 20 && correct >= 23.53 / count ? "OPEN" : "CLOSED";
+    const now = Date.now();
+    const first = now - Math.max(...batches.map(b => b.days)) * day;
+    const width = Math.ceil((now - first + 1) / 10);
+    const timeline = Array.from({length: 10}, (_, i) => {
+      const start = first + i * width;
+      const end = start + width;
+      const bucket = batches.filter(b => start <= now - b.days * day && now - b.days * day < end);
+      const n = bucket.reduce((sum, b) => sum + b.total, 0);
+      return {window_start: new Date(start).toISOString(), window_end: new Date(end).toISOString(),
+        decision_count: n, accuracy: n ? bucket.reduce((sum, b) => sum + b.correct, 0) / n : null};
+    });
+    return {decision_count: count, verified_count: count, timeline,
+      per_category: [{category: "routine", accuracy: correct / count, gate_status: gate}]};
+  }
+  async function detail(id) {
+    highlight(id);
+    const ticket=++detailSeq;
+    el("title").textContent=id;el("count").textContent="Loading…";
+    el("breakdown").replaceChildren(); el("windows").replaceChildren();
+    if(!el("detail").open)el("detail").showModal();
+    try {
+      const d = sample ? simulatedDetail(id) : await read(path()+"/"+encodeURIComponent(id)+"?"+params());
+      if(ticket!==detailSeq)return;
+      el("count").textContent=d.decision_count+" decisions · "+d.verified_count+" verified";
+      for(const c of d.per_category)el("breakdown").append(node("p",c.category+" · "+pct(c.accuracy)+" · "+c.gate_status));
+      for(const w of d.timeline) {
+        const line=node("div",w.window_start.slice(0,10)+" · "+pct(w.accuracy)+" · "+w.decision_count+" decisions","co-window");
+        line.title=w.window_start+" to "+w.window_end;const bar=node("i","");bar.style.width=(w.accuracy||0)*100+"%";line.append(bar);el("windows").append(line);
+      }
+    }catch(e){if(ticket===detailSeq)el("count").textContent=e.message;}
+  }
+  el("close").onclick=()=>el("detail").close();
+  el("refresh").onclick=()=>{sample=null;selected=null;refresh();};
+  el("period").onchange=el("category").onchange=refresh;
+  el("add").onclick=()=>{
+    if(!sample)sample=batches("Peer agent",900,1000);
+    sample.push(...batches("Regression agent "+(sample.length/2),7,10));detected=false;el("period").value="7d";refresh();
+  };
+  el("threshold").oninput=()=>{ if(sample) refresh(); };
+  el("detect").onclick=()=>{detected=true;refresh();};
+  el("recover").onclick=()=>{for(const b of sample)if(!b.days && b.correct/b.total<.9){b.correct+=20;b.total+=20;}detected=true;refresh();};
+  document.querySelector('[data-tab="cohorts"]').addEventListener("click",refresh);
+  document.addEventListener("cohort-connected",()=>{if(document.getElementById("panel-cohorts").classList.contains("active"))refresh();});
 })();
 </script>
 </body>

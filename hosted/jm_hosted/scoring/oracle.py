@@ -42,6 +42,7 @@ class Decision:
     epoch: int = 0
     brain_epoch: int = 0
     tenant_zdr: bool = False
+    reference_tags: tuple[str, ...] = ()
 
 
 def adjudicate(decision: Decision, evidence: TrustedEvidence, executed_action: str, now: datetime) -> tuple[Verdict, str | None]:

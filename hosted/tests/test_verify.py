@@ -105,8 +105,13 @@ def test_wrong_space_receipt_hidden(db_client: TestClient, migrated_url: str,
     with engine.begin() as conn:
         conn.execute(update(monthly_usage).where(monthly_usage.c.tenant_id == tid).values(plan="pro"))
     engine.dispose()
-    original, other = [db_client.post("/v1/spaces", headers=owner,
-                       json={**sample_space_config, "name": name}).json()["id"] for name in ("original", "other")]
+    space_ids = []
+    for name, bound in (("original", "effective_until"), ("other", "effective_from")):
+        created = db_client.post("/v1/spaces", headers=owner,
+                                 json={**sample_space_config, "name": name, bound: "2027-01-01"})
+        assert created.status_code == 201, created.text
+        space_ids.append(created.json()["id"])
+    original, other = space_ids
     score = score_case(db_client, original, owner, sample_score_input)
     body = {"receipt_id": score["receipt_id"], "evidence_id": "observation",
             "observed_at": datetime.now(timezone.utc).isoformat(), "executed_action": score["action"]}

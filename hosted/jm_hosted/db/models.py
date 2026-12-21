@@ -99,6 +99,7 @@ decisions = Table("decisions", metadata,
     CheckConstraint("json_type(reference_tags)='array' AND json_array_length(reference_tags)<=5", name="ck_reference_tags_sqlite").ddl_if(dialect="sqlite"),
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL AND jsonb_typeof(factors)='array')", name="ck_decision_factors").ddl_if(dialect="postgresql"),
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL)", name="ck_decision_factors_sqlite").ddl_if(dialect="sqlite"))
+Index("ix_decisions_space_agent_created", decisions.c.space_id, decisions.c.agent_id, decisions.c.scored_at)
 Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
 Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
