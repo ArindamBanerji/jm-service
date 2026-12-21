@@ -155,6 +155,45 @@ footer a { color: var(--accent); }
 @keyframes tc-down {0%{top:0;opacity:0}20%,80%{opacity:1}100%{top:100%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.tc-moving i{animation:none}}
 </style>
+<style>
+.du12 {color-scheme:light dark;min-width:0;overflow-wrap:anywhere}
+.du12 header{text-align:left;padding:8px 0 18px}
+.du12 .card>p,.du12 details p{color:var(--muted);margin:8px 0}
+.du12 .du-notice,.du12 .du-result:not(:empty){border-left:3px solid var(--accent);padding-left:10px}
+.du12 .du-head,.du12 .du-step-controls{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.du12 .du-head h3{margin:0}
+.du12 .btn{border:1px solid var(--border);color:var(--fg);background:var(--bg)}
+.du12 .btn-primary{background:var(--accent);color:var(--surface)}
+.du12 button:disabled{opacity:.5;cursor:not-allowed}
+.du-flow,.du-compare,.du-controls{display:grid;gap:10px;align-items:stretch;margin:14px 0}
+.du-flow{grid-template-columns:1fr .95fr 1fr .95fr 1fr}
+.du-flow article,.du-compare article,.du-calendar>div{padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}
+.du-flow article{display:grid;align-content:center}
+.du12 h4{font-size:1.05rem}
+.du12 small,.du-flow article span{font-size:.82rem;color:var(--muted)}
+.du-edge{position:relative;align-self:center;text-align:center;font:600 .76rem/1.3 ui-monospace,monospace;color:var(--accent);padding-bottom:15px}
+.du-edge::after{content:'→';position:absolute;inset:auto 0 -7px;font-size:1.2rem}
+.du-edge i,.du-edge i:before,.du-edge i:after{position:absolute;background:var(--accent);width:5px;height:5px;border-radius:50%}
+.du-edge i{left:5%;bottom:1px;opacity:0}.du-edge i:before,.du-edge i:after{content:'';left:-7px}.du-edge i:after{left:-14px}
+.du-edge.sent i{animation:du-hop 1s ease-out 2}
+@keyframes du-hop{0%{left:12%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:95%;opacity:0}}
+.du12 .du-highlight,.du12 .du-ok{color:var(--success);font-weight:650}
+.du12 .du-highlight{display:block;background:var(--accent-bg);padding:6px 10px;border-radius:5px}
+.du12 .du-fail{color:var(--danger)}.du12 .du-compare,.du-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.du12 label{display:block;font-size:.9rem;margin:10px 0}.du12 select,.du12 input[type=date]{background:var(--bg);color:var(--fg);border:1px solid var(--border);padding:6px;border-radius:5px;max-width:100%}
+.du12 input[type=range]{display:block;width:100%;accent-color:var(--accent)}.du12 output{float:right;font-variant-numeric:tabular-nums}
+.du-steps{padding-left:1.5rem;margin-bottom:12px}.du-steps li{border-top:1px solid var(--border);padding:12px 0}
+.du12 summary{color:var(--accent);cursor:pointer;font-weight:600}.du12 details,.du12 .du-step-controls{margin-top:7px}
+.du-scroll{overflow-x:auto;max-width:100%;margin:14px 0}.du12 table{width:100%;min-width:510px;border-collapse:collapse}
+.du12 td,.du12 th{text-align:left;padding:7px;border-bottom:1px solid var(--border);font-size:.86rem}
+.du-calendar{position:relative;display:grid;grid-template-columns:1fr 1fr;min-width:490px;padding:22px 4px 6px;gap:4px}
+.du-calendar small{display:block}.du-calendar .du-current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg),0 0 9px var(--accent);background:var(--accent-bg)}
+#du-today{position:absolute;top:18px;bottom:0;border-left:2px solid var(--warn);pointer-events:none}
+#du-today b{white-space:nowrap;width:max-content;position:absolute;bottom:100%;transform:translateX(-50%);font-size:.7rem;color:var(--warn)}
+.du12 a{color:var(--accent)}
+@media(max-width:650px){.du-flow,.du-compare,.du-controls{grid-template-columns:1fr}.du-edge{justify-self:center;padding:2px 20px}.du-edge::after{content:'↓';inset:-2px auto auto 0}.du-edge.sent i{left:5px;animation:du-down .8s ease-out 2}.du-edge i:before,.du-edge i:after{left:0;top:-5px}.du-edge i:after{top:-10px}@keyframes du-down{from{top:0;opacity:0}30%{opacity:1}to{top:100%;opacity:0}}}
+@media(prefers-reduced-motion:reduce){.du-edge.sent i{animation:none}}
+</style>
 </head>
 <body>
 <div class="container">
@@ -178,6 +217,8 @@ footer a { color: var(--accent); }
     <button class="tab" data-tab="feedback">Expert Feedback</button>
     <button class="tab" data-tab="v3">v3.3 Features</button>
     <button class="tab" data-tab="cohorts">Cohort Health</button>
+    <button class="tab" data-tab="decision-chain">Decision Chaining</button>
+    <button class="tab" data-tab="policy-switch">Policy Versions</button>
     <button class="tab" data-tab="chaining">Chaining</button>
     <button class="tab" data-tab="transfer-center">Transfer Center</button>
     <button class="tab" data-tab="log">API Log</button>
@@ -474,6 +515,55 @@ footer a { color: var(--accent); }
     </div>
     <p id="tc-status" role="status" aria-live="polite"></p>
   </section>
+  <section class="panel du12" id="panel-decision-chain" aria-labelledby="du-chain-title">
+    <header><h2 id="du-chain-title">Decision Chaining</h2><p>Follow one carton correction from a purchase order to a cash forecast.</p></header>
+    <div class="card"><h3>Buyer → AP → Treasury</h3>
+      <div class="du-flow">
+        <article><h4>Buyer</h4><span id="du-g-buyer">Gate unknown</span></article>
+        <div class="du-edge" id="du-edge-0"><span>pack_factor → invoice_match</span><i></i></div>
+        <article><h4>AP</h4><span id="du-g-ap">Gate unknown</span></article>
+        <div class="du-edge" id="du-edge-1"><span>invoice_match → forecast_confidence</span><i></i></div>
+        <article><h4>Treasury</h4><span id="du-g-treasury">Gate unknown</span></article>
+      </div>
+      <p>Load the EB-03 spaces and up to 60 synthetic outcomes. Create Chain connects their verified decisions.</p>
+      <div class="btn-row"><button class="btn" id="du-load-chain">Load demo data</button><button class="btn btn-primary" id="du-create">Create Chain</button>
+        <button class="btn" id="du-delete" disabled>Delete chain</button><strong id="du-active"></strong></div>
+      <p class="du-notice" id="du-chain-status" role="status">Connect your API key in Setup to load live data.</p>
+    </div>
+    <div class="card"><h3>Trace an invoice</h3><p id="du-case">A single case reference connects all three scores.</p>
+      <div class="du-controls"><label>Pack factor <output id="du-pack-val">0.85</output><input id="du-pack" type="range" min="0" max="100" value="85"></label>
+      <label>Discrepancy <output id="du-disc-val">0.87</output><input id="du-disc" type="range" min="0" max="100" value="87"></label></div>
+      <ol class="du-steps" id="du-steps"></ol><button class="btn" id="du-next-case">Start another invoice</button>
+    </div>
+    <div class="card"><div class="du-head"><h3>Propagation log</h3><button class="btn" id="du-log-refresh">Refresh log</button></div>
+      <div class="du-scroll" tabindex="0" aria-label="Propagation history"><table><thead><tr><th>Time</th><th>Source → target</th><th>Factors written</th><th>Status</th></tr></thead><tbody id="du-log"></tbody></table></div>
+      <p id="du-log-empty">Load the spaces to read their history.</p></div>
+    <details class="card" id="du-eb03"><summary>EB-03 · Trace One Carton Through Three Ledgers</summary>
+      <p>Receiving counts cartons while the purchase order counts pieces. A buyer verifies the conversion, AP resolves the invoice, and Treasury uses that result to score the payment forecast.</p>
+      <a href="brain_scenarios_v3.md" target="_blank" rel="noopener">Open the scenario catalog ↗</a></details>
+  </section>
+
+  <section class="panel du12" id="panel-policy-switch" aria-labelledby="du-policy-title">
+    <header><h2 id="du-policy-title">Policy Versions</h2><p>Route a journal decision across the year-end policy change.</p></header>
+    <div class="card"><div class="du-head"><h3>Policy timeline</h3><button class="btn" id="du-load-policy">Load demo data</button></div>
+      <p>Load the two EB-02 spaces and up to 200 synthetic verifications in the old policy. Setup includes December 31 in the old demo policy.</p>
+      <div class="du-scroll" tabindex="0" aria-label="Policy timeline"><div class="du-calendar" id="du-calendar">
+        <div id="du-old-band"><strong>Old Policy</strong><small>Jan 1 – Dec 31, 2026</small></div>
+        <div id="du-new-band"><strong>New Policy</strong><small>Jan 1 – Dec 31, 2027</small></div>
+        <span id="du-today" hidden><b>Today</b></span></div></div>
+      <p id="du-calendar-note"></p>
+      <label>Score as of <input type="date" id="du-date" value="2027-01-01"></label>
+      <p id="du-route" aria-live="polite">Select a date to inspect its live route.</p>
+      <button class="btn btn-primary" id="du-policy-score" disabled>Score as of selected date</button>
+      <p class="du-result" id="du-policy-result"></p>
+      <p id="du-policy-status" class="du-notice" role="status">Connect your API key in Setup to load live data.</p></div>
+    <div class="card"><h3>Gate comparison</h3><div class="du-compare">
+      <article><h4>Old Policy</h4><p id="du-old-stats">Awaiting live evidence</p></article><article><h4>New Policy</h4><p id="du-new-stats">Awaiting live evidence</p></article></div>
+      <p>Historical evidence cannot shortcut the new policy. The new space must earn its own gate from zero.</p>
+      <label>Observed action <select id="du-policy-action" disabled></select></label>
+      <button class="btn" id="du-policy-verify" disabled>Verify in new policy</button><p id="du-policy-outcome" role="status"></p></div>
+  </section>
+
   <div class="panel" id="panel-log">
     <div class="card">
       <h3>API Call Log</h3>
@@ -544,12 +634,13 @@ async function apiFull(method, url, body) {
   }
 }
 
-async function api(method, path, body) {
+async function api(method, path, body, options = {}) {
   callCount++;
   const url = BASE + path;
   const opts = { method, headers: { "Authorization": "Bearer " + API_KEY, "Content-Type": "application/json" } };
+  if (options.signal) opts.signal = options.signal;
   if (body) {
-    if (method === "POST") opts.headers["Idempotency-Key"] = crypto.randomUUID();
+    if (method === "POST") opts.headers["Idempotency-Key"] = options.idempotencyKey || crypto.randomUUID();
     opts.body = JSON.stringify(body);
   }
   log(`${method} ${path}`, "log-info");
@@ -569,6 +660,7 @@ async function api(method, path, body) {
 
 async function connect() {
   API_KEY = document.getElementById("api-key").value.trim();
+  document.dispatchEvent(new Event("jm-demo-key"));
   if (!API_KEY) return alert("Enter an API key");
   const r = await apiFull("GET", BASE_ROOT + "/jm/health");
   if (r.ok) {
@@ -1498,6 +1590,611 @@ async function runFeedbackDemo() {
   el("target").onchange = () => load(el("donor").value,el("target").value);
   el("refresh").onclick = () => load();
   document.querySelector('[data-tab="transfer-center"]').addEventListener("click",()=>{ if (!executing) load(); });
+})();
+</script>
+<script>
+// EB-02 and EB-03 axes and confirmed input samples from fixtures/eb0{2,3}_*.json.
+(() => {
+"use strict";
+const fixture = {
+  "chain": {
+    "spaces": {
+      "buyer": {
+        "name": "EB-03 Buyer",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "pack_factor",
+          "discrepancy"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-05",
+        "effective_until": "2030-01-06"
+      },
+      "ap": {
+        "name": "EB-03 Accounts payable",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "invoice_match",
+          "match_status"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-06",
+        "effective_until": "2030-01-07"
+      },
+      "treasury": {
+        "name": "EB-03 Treasury",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "forecast_confidence",
+          "due_band"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-07",
+        "effective_until": "2030-01-08"
+      }
+    },
+    "samples": {
+      "buyer": [
+        ["invoice", {"pack_factor": 0.24, "discrepancy": 0.87}],
+        ["invoice", {"pack_factor": 0.89, "discrepancy": 0.76}],
+        ["invoice", {"pack_factor": 0.44, "discrepancy": 0.68}],
+        ["invoice", {"pack_factor": 0.57, "discrepancy": 0.37}],
+        ["invoice", {"pack_factor": 0.35, "discrepancy": 0.75}],
+        ["invoice", {"pack_factor": 0.42, "discrepancy": 0.75}],
+        ["invoice", {"pack_factor": 0.79, "discrepancy": 0.25}],
+        ["invoice", {"pack_factor": 0.76, "discrepancy": 0.82}],
+        ["invoice", {"pack_factor": 0.14, "discrepancy": 0.35}],
+        ["invoice", {"pack_factor": 0.45, "discrepancy": 0.15}],
+        ["invoice", {"pack_factor": 0.65, "discrepancy": 0.26}],
+        ["invoice", {"pack_factor": 0.41, "discrepancy": 0.08}],
+        ["invoice", {"pack_factor": 0.6, "discrepancy": 0.25}],
+        ["invoice", {"pack_factor": 0.16, "discrepancy": 0.77}],
+        ["invoice", {"pack_factor": 0.56, "discrepancy": 0.22}],
+        ["invoice", {"pack_factor": 0.14, "discrepancy": 0.7}],
+        ["invoice", {"pack_factor": 0.4, "discrepancy": 0.66}],
+        ["invoice", {"pack_factor": 0.36, "discrepancy": 0.58}],
+        ["invoice", {"pack_factor": 0.79, "discrepancy": 0.05}],
+        ["invoice", {"pack_factor": 0.2, "discrepancy": 0.36}],
+        ["invoice", {"pack_factor": 0.1, "discrepancy": 0.57}],
+        ["invoice", {"pack_factor": 0.5, "discrepancy": 0.52}],
+        ["invoice", {"pack_factor": 0.2, "discrepancy": 0.08}],
+        ["invoice", {"pack_factor": 0.69, "discrepancy": 0.36}],
+        ["invoice", {"pack_factor": 0.28, "discrepancy": 0.64}],
+        ["invoice", {"pack_factor": 0.72, "discrepancy": 0.21}],
+        ["invoice", {"pack_factor": 0.82, "discrepancy": 0.13}],
+        ["invoice", {"pack_factor": 0.35, "discrepancy": 0.37}],
+        ["invoice", {"pack_factor": 0.76, "discrepancy": 0.34}],
+        ["invoice", {"pack_factor": 0.56, "discrepancy": 0.52}]
+      ],
+      "ap": [
+        ["invoice", {"invoice_match": 0.06, "match_status": 0.56}],
+        ["invoice", {"invoice_match": 0.1, "match_status": 0.19}],
+        ["invoice", {"invoice_match": 0.16, "match_status": 0.67}],
+        ["invoice", {"invoice_match": 0.69, "match_status": 0.08}],
+        ["invoice", {"invoice_match": 0.3, "match_status": 0.21}],
+        ["invoice", {"invoice_match": 0.69, "match_status": 0.12}],
+        ["invoice", {"invoice_match": 0.15, "match_status": 0.42}],
+        ["invoice", {"invoice_match": 0.43, "match_status": 0.5}],
+        ["invoice", {"invoice_match": 0.36, "match_status": 0.19}],
+        ["invoice", {"invoice_match": 0.36, "match_status": 0.21}],
+        ["invoice", {"invoice_match": 0.51, "match_status": 0.82}],
+        ["invoice", {"invoice_match": 0.28, "match_status": 0.69}],
+        ["invoice", {"invoice_match": 0.8, "match_status": 0.53}],
+        ["invoice", {"invoice_match": 0.11, "match_status": 0.35}],
+        ["invoice", {"invoice_match": 0.24, "match_status": 0.17}],
+        ["invoice", {"invoice_match": 0.72, "match_status": 0.84}],
+        ["invoice", {"invoice_match": 0.42, "match_status": 0.11}],
+        ["invoice", {"invoice_match": 0.13, "match_status": 0.8}],
+        ["invoice", {"invoice_match": 0.83, "match_status": 0.41}],
+        ["invoice", {"invoice_match": 0.64, "match_status": 0.24}]
+      ],
+      "treasury": [
+        ["invoice", {"forecast_confidence": 0.67, "due_band": 0.79}],
+        ["invoice", {"forecast_confidence": 0.12, "due_band": 0.24}],
+        ["invoice", {"forecast_confidence": 0.81, "due_band": 0.07}],
+        ["invoice", {"forecast_confidence": 0.7, "due_band": 0.51}],
+        ["invoice", {"forecast_confidence": 0.15, "due_band": 0.42}],
+        ["invoice", {"forecast_confidence": 0.66, "due_band": 0.51}],
+        ["invoice", {"forecast_confidence": 0.41, "due_band": 0.74}],
+        ["invoice", {"forecast_confidence": 0.73, "due_band": 0.9}],
+        ["invoice", {"forecast_confidence": 0.22, "due_band": 0.38}],
+        ["invoice", {"forecast_confidence": 0.18, "due_band": 0.26}]
+      ]
+    },
+    "chains": [
+      {
+        "source": "buyer",
+        "target": "ap",
+        "factor_mapping": {
+          "pack_factor": "invoice_match"
+        }
+      },
+      {
+        "source": "ap",
+        "target": "treasury",
+        "factor_mapping": {
+          "match_status": "forecast_confidence"
+        }
+      }
+    ]
+  },
+  "policy": {
+    "spaces": {
+      "old_policy": {
+        "name": "EB-02 Prior journal policy",
+        "categories": [
+          "consolidation",
+          "intercompany",
+          "accrual"
+        ],
+        "actions": [
+          "route_parent",
+          "route_local",
+          "route_specialist"
+        ],
+        "factors": [
+          "entity_count",
+          "amount_band",
+          "reviewer_match",
+          "policy_version",
+          "prior_returns",
+          "control_tier"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2026-01-01",
+        "effective_until": "2026-12-31"
+      },
+      "new_policy": {
+        "name": "EB-02 Revised journal policy",
+        "categories": [
+          "consolidation",
+          "intercompany",
+          "accrual"
+        ],
+        "actions": [
+          "route_parent",
+          "route_local",
+          "route_specialist"
+        ],
+        "factors": [
+          "entity_count",
+          "amount_band",
+          "reviewer_match",
+          "policy_version",
+          "prior_returns",
+          "control_tier"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2027-01-01",
+        "effective_until": "2028-01-01"
+      }
+    },
+    "samples": {
+      "old_policy": [
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.66, "reviewer_match": 0.39, "policy_version": 0.55, "prior_returns": 0.7, "control_tier": 0.89}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.28, "reviewer_match": 0.86, "policy_version": 0.34, "prior_returns": 0.62, "control_tier": 0.43}],
+        ["consolidation", {"entity_count": 0.38, "amount_band": 0.82, "reviewer_match": 0.37, "policy_version": 0.55, "prior_returns": 0.13, "control_tier": 0.95}],
+        ["consolidation", {"entity_count": 0.29, "amount_band": 0.51, "reviewer_match": 0.61, "policy_version": 0.16, "prior_returns": 0.61, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.69, "reviewer_match": 0.93, "policy_version": 0.33, "prior_returns": 0.52, "control_tier": 0.8}],
+        ["consolidation", {"entity_count": 0.43, "amount_band": 0.36, "reviewer_match": 0.76, "policy_version": 0.47, "prior_returns": 0.17, "control_tier": 0.47}],
+        ["consolidation", {"entity_count": 0.67, "amount_band": 0.16, "reviewer_match": 0.62, "policy_version": 0.6, "prior_returns": 0.76, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.76, "amount_band": 0.42, "reviewer_match": 0.66, "policy_version": 0.8, "prior_returns": 0.29, "control_tier": 0.61}],
+        ["consolidation", {"entity_count": 0.39, "amount_band": 0.73, "reviewer_match": 0.83, "policy_version": 0.4, "prior_returns": 0.9, "control_tier": 0.27}],
+        ["consolidation", {"entity_count": 0.16, "amount_band": 0.21, "reviewer_match": 0.31, "policy_version": 0.82, "prior_returns": 0.9, "control_tier": 0.06}],
+        ["consolidation", {"entity_count": 0.76, "amount_band": 0.33, "reviewer_match": 0.71, "policy_version": 0.17, "prior_returns": 0.38, "control_tier": 0.53}],
+        ["consolidation", {"entity_count": 0.23, "amount_band": 0.4, "reviewer_match": 0.89, "policy_version": 0.43, "prior_returns": 0.1, "control_tier": 0.92}],
+        ["consolidation", {"entity_count": 0.43, "amount_band": 0.27, "reviewer_match": 0.94, "policy_version": 0.92, "prior_returns": 0.25, "control_tier": 0.42}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.41, "reviewer_match": 0.8, "policy_version": 0.42, "prior_returns": 0.83, "control_tier": 0.16}],
+        ["consolidation", {"entity_count": 0.37, "amount_band": 0.77, "reviewer_match": 0.11, "policy_version": 0.75, "prior_returns": 0.85, "control_tier": 0.14}],
+        ["consolidation", {"entity_count": 0.28, "amount_band": 0.93, "reviewer_match": 0.15, "policy_version": 0.78, "prior_returns": 0.56, "control_tier": 0.1}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.83, "reviewer_match": 0.33, "policy_version": 0.66, "prior_returns": 0.25, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.92, "amount_band": 0.05, "reviewer_match": 0.36, "policy_version": 0.53, "prior_returns": 0.63, "control_tier": 0.83}],
+        ["consolidation", {"entity_count": 0.38, "amount_band": 0.41, "reviewer_match": 0.32, "policy_version": 0.94, "prior_returns": 0.35, "control_tier": 0.45}],
+        ["consolidation", {"entity_count": 0.48, "amount_band": 0.79, "reviewer_match": 0.65, "policy_version": 0.08, "prior_returns": 0.88, "control_tier": 0.21}],
+        ["consolidation", {"entity_count": 0.23, "amount_band": 0.5, "reviewer_match": 0.35, "policy_version": 0.14, "prior_returns": 0.78, "control_tier": 0.2}],
+        ["consolidation", {"entity_count": 0.88, "amount_band": 0.38, "reviewer_match": 0.53, "policy_version": 0.28, "prior_returns": 0.37, "control_tier": 0.91}],
+        ["consolidation", {"entity_count": 0.86, "amount_band": 0.94, "reviewer_match": 0.61, "policy_version": 0.29, "prior_returns": 0.75, "control_tier": 0.86}],
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.06, "reviewer_match": 0.85, "policy_version": 0.67, "prior_returns": 0.83, "control_tier": 0.86}],
+        ["consolidation", {"entity_count": 0.52, "amount_band": 0.28, "reviewer_match": 0.35, "policy_version": 0.66, "prior_returns": 0.69, "control_tier": 0.77}],
+        ["consolidation", {"entity_count": 0.08, "amount_band": 0.88, "reviewer_match": 0.45, "policy_version": 0.92, "prior_returns": 0.88, "control_tier": 0.47}],
+        ["consolidation", {"entity_count": 0.84, "amount_band": 0.06, "reviewer_match": 0.93, "policy_version": 0.92, "prior_returns": 0.6, "control_tier": 0.56}],
+        ["consolidation", {"entity_count": 0.31, "amount_band": 0.21, "reviewer_match": 0.46, "policy_version": 0.5, "prior_returns": 0.75, "control_tier": 0.25}],
+        ["consolidation", {"entity_count": 0.68, "amount_band": 0.62, "reviewer_match": 0.7, "policy_version": 0.61, "prior_returns": 0.52, "control_tier": 0.9}],
+        ["consolidation", {"entity_count": 0.56, "amount_band": 0.48, "reviewer_match": 0.47, "policy_version": 0.18, "prior_returns": 0.71, "control_tier": 0.14}],
+        ["intercompany", {"entity_count": 0.64, "amount_band": 0.52, "reviewer_match": 0.17, "policy_version": 0.63, "prior_returns": 0.88, "control_tier": 0.5}],
+        ["accrual", {"entity_count": 0.56, "amount_band": 0.82, "reviewer_match": 0.57, "policy_version": 0.4, "prior_returns": 0.08, "control_tier": 0.35}],
+        ["intercompany", {"entity_count": 0.14, "amount_band": 0.39, "reviewer_match": 0.94, "policy_version": 0.27, "prior_returns": 0.63, "control_tier": 0.31}],
+        ["accrual", {"entity_count": 0.33, "amount_band": 0.38, "reviewer_match": 0.37, "policy_version": 0.19, "prior_returns": 0.95, "control_tier": 0.32}],
+        ["intercompany", {"entity_count": 0.79, "amount_band": 0.45, "reviewer_match": 0.49, "policy_version": 0.82, "prior_returns": 0.69, "control_tier": 0.54}],
+        ["accrual", {"entity_count": 0.14, "amount_band": 0.91, "reviewer_match": 0.74, "policy_version": 0.56, "prior_returns": 0.11, "control_tier": 0.92}],
+        ["intercompany", {"entity_count": 0.85, "amount_band": 0.6, "reviewer_match": 0.58, "policy_version": 0.53, "prior_returns": 0.12, "control_tier": 0.25}],
+        ["accrual", {"entity_count": 0.11, "amount_band": 0.31, "reviewer_match": 0.9, "policy_version": 0.83, "prior_returns": 0.07, "control_tier": 0.23}],
+        ["intercompany", {"entity_count": 0.57, "amount_band": 0.65, "reviewer_match": 0.14, "policy_version": 0.37, "prior_returns": 0.86, "control_tier": 0.56}],
+        ["accrual", {"entity_count": 0.87, "amount_band": 0.23, "reviewer_match": 0.73, "policy_version": 0.83, "prior_returns": 0.13, "control_tier": 0.53}],
+        ["intercompany", {"entity_count": 0.23, "amount_band": 0.34, "reviewer_match": 0.1, "policy_version": 0.42, "prior_returns": 0.78, "control_tier": 0.61}],
+        ["accrual", {"entity_count": 0.82, "amount_band": 0.64, "reviewer_match": 0.08, "policy_version": 0.12, "prior_returns": 0.53, "control_tier": 0.47}],
+        ["intercompany", {"entity_count": 0.23, "amount_band": 0.83, "reviewer_match": 0.66, "policy_version": 0.08, "prior_returns": 0.22, "control_tier": 0.75}],
+        ["accrual", {"entity_count": 0.73, "amount_band": 0.34, "reviewer_match": 0.16, "policy_version": 0.69, "prior_returns": 0.51, "control_tier": 0.27}],
+        ["intercompany", {"entity_count": 0.89, "amount_band": 0.53, "reviewer_match": 0.2, "policy_version": 0.93, "prior_returns": 0.93, "control_tier": 0.41}],
+        ["accrual", {"entity_count": 0.71, "amount_band": 0.54, "reviewer_match": 0.26, "policy_version": 0.14, "prior_returns": 0.52, "control_tier": 0.86}],
+        ["intercompany", {"entity_count": 0.63, "amount_band": 0.86, "reviewer_match": 0.62, "policy_version": 0.82, "prior_returns": 0.55, "control_tier": 0.87}],
+        ["accrual", {"entity_count": 0.79, "amount_band": 0.51, "reviewer_match": 0.44, "policy_version": 0.82, "prior_returns": 0.29, "control_tier": 0.77}],
+        ["intercompany", {"entity_count": 0.64, "amount_band": 0.81, "reviewer_match": 0.06, "policy_version": 0.71, "prior_returns": 0.72, "control_tier": 0.2}],
+        ["accrual", {"entity_count": 0.48, "amount_band": 0.36, "reviewer_match": 0.78, "policy_version": 0.17, "prior_returns": 0.47, "control_tier": 0.57}]
+      ]
+    }
+  }
+};
+const by = name => document.getElementById("du-" + name);
+const put = (id, value) => { by(id).textContent = value; };
+const node = (tag, value) => Object.assign(document.createElement(tag), {textContent:value});
+const roleNames = {buyer:"Buyer", ap:"AP", treasury:"Treasury", old_policy:"Old Policy", new_policy:"New Policy"};
+const known = {chain:["buyer","ap","treasury"], policy:["old_policy","new_policy"]};
+const cutoff = "2027-01-01";
+const edges = fixture.chain.chains;
+const spaces = {}, stats = {}, links = [], receipts = {}, history = {};
+const busy = {chain:false, policy:false};
+let session = new AbortController(), route = null, caseRef, policyReceipt, policyAttempt, historyRead = 0, dateRead = 0;
+const path = (role, suffix) => "/spaces/" + spaces[role].id + "/" + suffix;
+const signalFor = () => session.signal;
+function ensureSession(signal) {
+  if (signal.aborted) throw new Error("The connected workspace changed.");
+  if (!API_KEY) throw new Error("Connect your API key in Setup, then try again.");
+}
+async function call(signal, method, url, body, idempotencyKey) {
+  ensureSession(signal);
+  const response = await api(method,url,body,{signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),idempotencyKey});
+  ensureSession(signal);
+  if (!response.ok) {
+    const d = response.data?.detail;
+    const detail = typeof d === "string" ? d : d?.error || response.data?.error || "";
+    throw new Error(response.status ? "JM returned HTTP " + response.status + (detail ? " · " + detail : "") :
+      "JM is unreachable. Check the connection and retry.");
+  }
+  return response.data;
+}
+function controls() {
+  const ready = known.chain.every(r=>spaces[r]);
+  for (const id of ["load-chain","create","next-case","log-refresh","delete"]) by(id).disabled =
+    busy.chain || (id==="delete" && !links.some(Boolean)) || (id==="log-refresh" && !ready);
+  by("create").disabled ||= links.length===2 && links.every(Boolean);
+  for (const role of known.chain) {
+    const prior = role==="ap" ? "buyer" : role==="treasury" ? "ap" : null;
+    const step=by("score-"+role);
+    if (!step) continue;
+    step.disabled=busy.chain || !ready || !!receipts[role] || (!!prior && !receipts[prior]?.verified);
+    if(role!=="treasury") {
+      by("verify-"+role).disabled=busy.chain || !receipts[role] || !!receipts[role].verified;
+      by("action-"+role).disabled=by("verify-"+role).disabled || !!receipts[role]?.observation;
+    }
+  }
+  for(const id of ["pack","disc"]) by(id).disabled=busy.chain || !!receipts.buyerKey;
+  by("load-policy").disabled=busy.policy;
+  by("date").disabled=busy.policy;
+  by("policy-score").disabled=busy.policy || !route;
+  by("policy-verify").disabled=busy.policy || !policyReceipt || policyReceipt.routed_space_id!==spaces.new_policy?.id;
+  by("policy-action").disabled=by("policy-verify").disabled || !!policyReceipt?.observation;
+}
+async function work(kind, fn) {
+  if(busy[kind]) return;
+  busy[kind]=true; controls();
+  const signal=signalFor();
+  try { ensureSession(signal); await fn(signal); }
+  catch(e) { if(!signal.aborted) put(kind+"-status",e.message); }
+  finally { if(!signal.aborted) {busy[kind]=false;controls();} }
+}
+async function inventory(signal) {
+  let cursor="", result=[];
+  do {
+    const page=await call(signal,"GET","/spaces?limit=100"+(cursor?"&cursor="+encodeURIComponent(cursor):""));
+    result.push(...page.items); cursor=page.next_cursor;
+  } while(cursor);
+  return result;
+}
+async function locate(kind, signal, create) {
+  const existing=await inventory(signal);
+  for(const role of known[kind]) {
+    const config={...fixture[kind].spaces[role]};
+    if(role==="old_policy") config.effective_until=cutoff; // API end is exclusive
+    let space=existing.find(s=>s.config.name===config.name);
+    if(space) {
+      const prior=space.config;
+      const legacyEnd=role==="old_policy" && prior.effective_until==="2026-12-31";
+      if(!["actions","categories","factors","oracle_policy","effective_from","effective_until"].every(k=>
+        (k==="effective_until" && legacyEnd) || JSON.stringify(prior[k])===JSON.stringify(config[k]))) {
+        throw new Error(config.name+" exists with a different configuration. Use a dedicated demo workspace.");
+      }
+      if(create && legacyEnd) space=await call(signal,"PATCH","/spaces/"+space.id,{effective_until:cutoff});
+    } else if(create) {
+      space=await call(signal,"POST","/spaces",config);
+    }
+    spaces[role]=space;
+  }
+  return known[kind].every(r=>spaces[r]);
+}
+async function evidence(role,signal) {
+  const [summary,gate]=await Promise.all([call(signal,"GET",path(role,"dashboard/overview?summary_only=true")),call(signal,"GET",path(role,"gate"))]);
+  const category=spaces[role].config.categories[0];
+  stats[role]={...summary,gate:gate.categories.find(g=>g.category===category)?.status || "Unknown"};
+  const s=stats[role];
+  if(known.chain.includes(role)) put("g-"+role,s.gate+" · "+s.verified+" verified");
+  else put((role==="old_policy"?"old":"new")+"-stats",s.verified+" verified · "+
+    (s.accuracy==null?"—":Math.round(s.accuracy*100)+"%")+" accuracy · "+s.gate+" ("+category+")");
+  return s;
+}
+function seedKey(role, i) {
+  // Reserve a repeatable UUID for each seed ordinal in this demo space.
+  const id=spaces[role].id;
+  return id.slice(0,-8) + ((parseInt(id.slice(-8),16) ^ (0xd0120000+i))>>>0).toString(16).padStart(8,"0");
+}
+async function seed(kind,role,limit,signal) {
+  const base=await evidence(role,signal);
+  const samples=fixture[kind].samples[role], actions=spaces[role].config.actions;
+  let overrides=Math.round(base.verified*(1-(base.accuracy??1)));
+  for(let i=base.verified;i<limit;i++) {
+    put(kind+"-status","Loading synthetic outcomes · "+roleNames[role]+" · "+i+" / "+limit+" verified");
+    const [category,factors]=samples[i%samples.length], key=seedKey(role,i);
+    const s=await call(signal,"POST",path(role,"score"),{category,factors,reference:{reference_id:"du12-"+role+"-"+i}},key);
+    const override=kind==="policy" && overrides<Math.floor((i+1)*16/200);
+    const v=await call(signal,"POST",path(role,"verify"),{receipt_id:s.receipt_id,observed_at:new Date().toISOString(),
+      evidence_id:"du12-seed-"+role+"-"+i,executed_action:override?actions.find(a=>a!==s.action):s.action});
+    if(v.verdict!=="CONFIRM" && v.verdict!=="OVERRIDE") throw new Error("Fixture outcome remains unresolved. Inspect the API log.");
+    if(v.verdict==="OVERRIDE") overrides++;
+  }
+  return evidence(role,signal);
+}
+function actionOptions(id,role,recommended) {
+  by(id).replaceChildren(...spaces[role].config.actions.map(a=>new Option(a,a)));
+  by(id).value=recommended;
+}
+const explanations = {
+  buyer:["Score Buyer","Inspect the carton conversion and discrepancy before scoring the purchase order."],
+  verifyBuyer:["Verify Buyer","The buyer corrects a pack factor mismatch. JM can pass the issued conversion to AP when verification triggers learning."],
+  ap:["Score AP","AP’s next invoice score reads the verified conversion for this invoice reference."],
+  verifyAP:["Verify AP","AP verifies the invoice match before Treasury can receive a factor."],
+  treasury:["Score Treasury","Treasury scores the payment forecast using AP’s verified input and the due-date band."]
+};
+function buildSteps() {
+  const rows=[["buyer","score-buyer"],["verifyBuyer","verify-buyer"],["ap","score-ap"],["verifyAP","verify-ap"],["treasury","score-treasury"]];
+  by("steps").replaceChildren(...rows.map(([k,id])=>{
+    const li=document.createElement("li"), bar=node("div",""), b=node("button",explanations[k][0]);
+    b.id="du-"+id; b.className="btn"; bar.className="du-step-controls";
+    const [verb,role]=id.split("-");
+    if(verb==="verify") {
+      const label=node("label","Observed "+roleNames[role]+" action "), select=document.createElement("select");
+      select.id="du-action-"+role;label.append(select);bar.append(label);
+    }
+    b.onclick=()=>work("chain",s=>verb==="score"?scoreCase(role,s):verifyCase(role,s));bar.append(b);
+    const result=node("div","");result.id="du-result-"+id;
+    const detail=document.createElement("details"), link=node("a","EB-03 scenario");
+    link.href="#du-eb03";link.onclick=()=>{by("eb03").open=true;};
+    detail.append(node("summary","What just happened?"),node("p",explanations[k][1]),link);li.append(bar,result,detail);return li;
+  }));
+}
+function resetCase() {
+  caseRef="du12-"+crypto.randomUUID();
+  Object.keys(receipts).forEach(k=>delete receipts[k]);
+  put("case","Invoice reference · "+caseRef);
+  buildSteps(); controls();
+}
+async function readLinks(signal) {
+  for(const [i,edge] of edges.entries()) {
+    const target=spaces[edge.target].id;
+    const list=await call(signal,"GET",path(edge.source,"chain"));
+    const found=list.chains.find(c=>c.target_space_id===target);
+    const dest=i===0?"invoice_match":"forecast_confidence";
+    const allowed=i===0?["pack_factor"]:["invoice_match","match_status"];
+    if(found && !(Object.keys(found.factor_mapping).length===1 && allowed.some(f=>found.factor_mapping[f]===dest))) {
+      throw new Error("A different mapping already connects these spaces. Inspect it in Chaining.");
+    }
+    links[i]=found || null;
+    const source=found?Object.keys(found.factor_mapping)[0]:allowed[0];
+    by("edge-"+i).querySelector("span").textContent=source+" → "+dest;
+  }
+  put("active",links.every(Boolean)?"Chain active":links.some(Boolean)?"One link active":"No links");
+}
+async function readHistory(signal) {
+  const version=++historyRead;
+  const groups=await Promise.all(edges.map(async edge=>{
+    const log=await call(signal,"GET",path(edge.source,"chain/history?limit=50"));
+    return log.events.filter(e=>e.target_space_id===spaces[edge.target].id)
+      .map(e=>({...e,source:edge.source,target:edge.target}));
+  }));
+  if(version!==historyRead) return;
+  const events=groups.flat().sort((a,b)=>b.propagated_at.localeCompare(a.propagated_at));
+  for(const e of events) history[e.receipt_id]=e;
+  by("log").replaceChildren(...events.map(e=>{
+    const tr=document.createElement("tr");
+    const status=node("td",e.status==="success"?"✓ Success":"Failed · "+(e.error_detail || "see API log"));
+    status.className=e.status==="success"?"du-ok":"du-fail";
+    tr.append(node("td",new Date(e.propagated_at).toLocaleString()),node("td",roleNames[e.source]+" → "+roleNames[e.target]),
+      node("td",Object.entries(e.factors_written).map(([f,v])=>f+" = "+v).join(", ") || "—"),status);return tr;
+  }));
+  put("log-empty",events.length?"":"No propagation events recorded.");
+}
+async function loadChain(signal,mode) {
+  if(!await locate("chain",signal,mode!=="inspect")) {put("chain-status","Load demo data to set up the three EB-03 spaces.");return}
+  await readLinks(signal); // Check route support and validate existing mappings before seed writes.
+  if(mode==="load" || mode==="create") {
+    for(const r of known.chain) await seed("chain",r,fixture.chain.samples[r].length,signal);
+  } else { await Promise.all(known.chain.map(r=>evidence(r,signal))); }
+  if(mode==="create") {
+    for(const [i,e] of edges.entries()) if(!links[i]) {
+      const factor_mapping=i===0?e.factor_mapping:{invoice_match:"forecast_confidence"};
+      await call(signal,"POST",path(e.source,"chain"),{target_space_id:spaces[e.target].id,factor_mapping});
+    }
+    await readLinks(signal);
+  }
+  await readHistory(signal);put("chain-status",links.every(Boolean)?"Ready to score an invoice.":"Spaces ready. Create Chain to connect them.");
+}
+async function scoreCase(role,signal) {
+  let factors;
+  const sample=fixture.chain.samples[role][0];
+  if(role==="buyer") factors={pack_factor:Number(by("pack").value)/100,discrepancy:Number(by("disc").value)/100};
+  else if(role==="ap") factors={...sample[1],invoice_match:0};
+  else factors={...sample[1],forecast_confidence:0};
+  const key=receipts[role+"Key"] ||= crypto.randomUUID();
+  const s=await call(signal,"POST",path(role,"score"),{category:sample[0],factors,reference:{reference_id:caseRef}},key);
+  receipts[role]=s;
+  const box=by("result-score-"+role);
+  box.replaceChildren(node("p",s.action+" · "+s.tier));
+  if(role!=="buyer") {
+    const index=role==="ap"?0:1, prev=edges[index].source;
+    const incoming=s.propagated_factors || {};
+    for(const [f,v] of Object.entries(incoming)) {
+      const event=history[receipts[prev]?.receipt_id];
+      const from=event?.factors_written[f]===v?"From "+roleNames[prev]+": ":"Propagated: ";
+      const mark=node("strong",from+f+" = "+v);mark.className="du-highlight";box.append(mark);
+    }
+    if(!Object.keys(incoming).length) box.append(node("p","No propagated factor for this invoice. Using supplied factors."));
+  }
+  if(role!=="treasury") actionOptions("action-"+role,role,s.action);
+  put("chain-status",roleNames[role]+" scored · "+s.receipt_id);
+}
+async function verifyCase(role,signal) {
+  const s=receipts[role];
+  s.observation ||= {receipt_id:s.receipt_id,evidence_id:"du12-"+s.receipt_id,observed_at:new Date().toISOString(),
+    executed_action:by("action-"+role).value};
+  const v=await call(signal,"POST",path(role,"verify"),s.observation);
+  s.verified=v;
+  const result="result-verify-"+role;
+  put(result,v.verdict+" · "+v.gate.status+" · "+(v.learned?"learned":"no learning"));
+  await readHistory(signal);
+  const e=history[s.receipt_id], index=role==="buyer"?0:1;
+  if(e?.status==="success") {
+    const edge=by("edge-"+index);edge.classList.remove("sent");void edge.offsetWidth;edge.classList.add("sent");
+    const label=Object.entries(e.factors_written).map(([f,n])=>f+" = "+n).join(", ");
+    edge.querySelector("span").textContent=Object.keys(links[index]?.factor_mapping || edges[index].factor_mapping)[0]+" → "+label;
+    put(result,by(result).textContent+" · Sent "+label+" to "+roleNames[e.target]);
+  } else put(result,by(result).textContent+" · "+(e?.error_detail || "No handoff recorded."));
+  await evidence(role,signal);
+  put("chain-status","Verification recorded for "+roleNames[role]+".");
+}
+function calendar() {
+  const today=new Date().toISOString().slice(0,10), start=Date.parse("2026-01-01"), end=Date.parse("2028-01-01");
+  const position=(Date.parse(today)-start)/(end-start), mark=by("today");
+  mark.hidden=position<0 || position>=1;
+  mark.style.left=(100*position)+"%";
+  put("calendar-note","Today · "+today+" UTC"+(mark.hidden?" (outside the policy timeline)":""));
+}
+function clearRoute() {
+  route=null; policyReceipt=null; policyAttempt=null;
+  by("old-band").classList.remove("du-current");by("new-band").classList.remove("du-current");
+  by("policy-action").replaceChildren();
+  for(const id of ["policy-result","policy-outcome","route"]) put(id,"");
+  controls();
+}
+async function routeDay(signal) {
+  const seq=++dateRead, date=by("date").value;
+  clearRoute();
+  if(!date || !spaces.old_policy || !spaces.new_policy) return;
+  put("route","Looking up the policy for "+date+"…");
+  try {
+    const r=await call(signal,"GET","/spaces/route?as_of="+encodeURIComponent(date));
+    if(seq!==dateRead || date!==by("date").value) return;
+    const role=known.policy.find(rn=>spaces[rn].id===r.id);
+    if(!role) throw new Error("This date routes outside the EB-02 demo.");
+    route=r;by(role==="old_policy"?"old-band":"new-band").classList.add("du-current");
+    const gate=r.gate.categories.find(c=>c.category===fixture.policy.spaces.old_policy.categories[0]);
+    put("route",date+" → "+r.config.name+" · "+gate.status);
+  } catch(e) {
+    if(seq===dateRead && !signal.aborted) put("route","No live route selected. "+e.message);
+  } finally { if(!signal.aborted) controls(); }
+}
+async function loadPolicy(signal,create) {
+  clearRoute();
+  if(!await locate("policy",signal,create)) {put("policy-status","Load demo data to set up the EB-02 comparison.");return}
+  // Check the successor route before filling the old space with fixture history.
+  if(create) {
+    const successor=await call(signal,"GET","/spaces/route?as_of="+cutoff);
+    if(successor.id!==spaces.new_policy.id) throw new Error("January 1 routes outside the EB-02 new policy.");
+    await seed("policy","old_policy",200,signal);
+  }
+  await Promise.all(known.policy.map(r=>evidence(r,signal)));
+  const end=new Date(Date.parse(spaces.old_policy.config.effective_until)-86400000);
+  by("old-band").querySelector("small").textContent=spaces.old_policy.config.effective_from+" through "+end.toISOString().slice(0,10);
+  await routeDay(signal);
+  put("policy-status","Showing live counts and gates. Reopening the demo preserves each space’s evidence.");
+}
+async function scorePolicy(signal) {
+  const expected=route.id, date=by("date").value;
+  const [category,factors]=fixture.policy.samples.old_policy[0];
+  policyReceipt=null;put("policy-outcome","");put("policy-result","Scoring…");by("policy-action").replaceChildren();
+  const key=policyAttempt ||= crypto.randomUUID();
+  const score=await call(signal,"POST","/score",{as_of:date,category,factors,reference:{reference_id:"du12-"+key}},key);
+  policyAttempt=null;
+  put("policy-result","Routed space: "+score.routed_space_name+" · "+score.routed_space_id+" · Tier "+score.tier+" · "+score.action);
+  if(score.routed_space_id!==expected) {route=null;throw new Error("The policy changed during scoring. Select the date again.");}
+  policyReceipt=score;
+  if(score.routed_space_id===spaces.new_policy.id) actionOptions("policy-action","new_policy",score.action);
+}
+async function verifyPolicy(signal) {
+  const score=policyReceipt;
+  const before=await evidence("new_policy",signal);
+  score.observation ||= {receipt_id:score.receipt_id,evidence_id:"du12-"+score.receipt_id,
+    observed_at:new Date().toISOString(),executed_action:by("policy-action").value};
+  const v=await call(signal,"POST",path("new_policy","verify"),score.observation);
+  policyReceipt=null;
+  put("policy-outcome","Verification recorded · "+v.verdict);
+  const after=await evidence("new_policy",signal);
+  put("policy-outcome",before.verified+" → "+after.verified+" verified · "+after.gate+". The new policy is learning independently.");
+}
+by("load-chain").onclick=()=>work("chain",s=>loadChain(s,"load"));
+by("create").onclick=()=>work("chain",s=>loadChain(s,"create"));
+by("delete").onclick=()=>work("chain",async s=>{
+  await readLinks(s);
+  for(const [i,edge] of edges.entries()) if(links[i]) {
+    await call(s,"DELETE",path(edge.source,"chain/"+links[i].chain_id)); links[i]=null;
+  }
+  await readLinks(s);await readHistory(s);put("chain-status","Links removed. Existing propagation records remain in the log.");
+});
+by("log-refresh").onclick=()=>work("chain",async s=>{await readLinks(s);await readHistory(s);put("chain-status","History refreshed.");});
+by("next-case").onclick=resetCase;
+for(const id of ["pack","disc"]) by(id).oninput=()=>put(id+"-val",(Number(by(id).value)/100).toFixed(2));
+by("load-policy").onclick=()=>work("policy",s=>loadPolicy(s,true));
+by("date").onchange=()=>routeDay(signalFor());
+by("policy-score").onclick=()=>work("policy",scorePolicy);
+by("policy-verify").onclick=()=>work("policy",verifyPolicy);
+document.querySelector('[data-tab="decision-chain"]').addEventListener("click",()=>work("chain",s=>loadChain(s,"inspect")));
+document.querySelector('[data-tab="policy-switch"]').addEventListener("click",()=>work("policy",s=>loadPolicy(s,false)));
+let polling=false;
+setInterval(async()=>{
+  if(polling || !API_KEY || busy.chain || !known.chain.every(r=>spaces[r]) || document.hidden ||
+      !document.getElementById("panel-decision-chain").classList.contains("active")) return;
+  const s=signalFor();polling=true;
+  try {await readHistory(s)} catch(e) {if(!s.aborted)put("chain-status","History refresh failed. "+e.message)}
+  finally {polling=false}
+},6000);
+document.addEventListener("jm-demo-key",()=>{
+  session.abort();session=new AbortController();
+  for(const map of [spaces,stats,history]) Object.keys(map).forEach(k=>delete map[k]);
+  links.length=0;busy.chain=busy.policy=false;historyRead++;dateRead++;
+  by("log").replaceChildren();put("log-empty","Load the spaces to read their history.");put("active","");
+  for(const role of known.chain) put("g-"+role,"Gate unknown");
+  for(const side of ["old","new"]) put(side+"-stats","Awaiting live evidence");
+  for(const [i,e] of edges.entries()) by("edge-"+i).querySelector("span").textContent=i===0?"pack_factor → invoice_match":"invoice_match → forecast_confidence";
+  for(const kind of ["chain","policy"]) put(kind+"-status","Open the tab to inspect this workspace.");
+  resetCase();clearRoute();
+});
+calendar();resetCase();clearRoute();
 })();
 </script>
 </body>
