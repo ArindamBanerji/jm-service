@@ -68,6 +68,14 @@ def test_apply_three_corrections_survives_restart(db_client: TestClient, migrate
     with TestClient(create_app()) as restarted:
         stats = restarted.get(f"/v1/spaces/{space_id}/feedback/stats", headers=headers)
         history = restarted.get(f"/v1/spaces/{space_id}/feedback/history", headers=headers).json()["items"]
+        mine = restarted.get(f"/v1/spaces/{space_id}/feedback/stats?mine=true", headers=headers).json()["expert"]
+    assert mine["submitted"] == 3
+    shifts = [event["score_after"] - event["score_before"] for event in history]
+    assert mine["changed"] == sum(abs(shift) > 1e-12 for shift in shifts)
+    assert mine["categories_influenced"] == int(bool(mine["changed"]))
+    for action, value in mine["shifts"].items():
+        selected = [shift for shift, event in zip(shifts, history) if event["preferred_action"] == action]
+        assert abs(value - sum(selected) / len(selected)) < 1e-12
     assert len(history) == 3
     for event in history:
         assert 0 <= event["score_before"] <= 1 and 0 <= event["score_after"] <= 1

@@ -48,7 +48,7 @@ test('shell, identity, navigation, usage and dashboard breadcrumb', async ({ pag
 })
 
 for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces — coming in JM-UI-2'],
-  ['Expert Panel', 'Expert Panel — coming in JM-UI-3'], ['Settings', 'Settings']]) {
+  ['Expert Panel', 'Expert Panel'], ['Settings', 'Settings']]) {
   test('navigate to ' + link, async ({ page }) => {
     await fixture(page)
     await visit(page, 'onboarding')
@@ -74,7 +74,7 @@ test('deep link, named breadcrumbs, and parent navigation', async ({ page }) => 
   await fixture(page)
   await visit(page, 'spaces/test-id/expert')
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
-  await expect(heading(page, 'Expert Panel — coming in JM-UI-3')).toBeVisible()
+  await expect(heading(page, 'Expert Panel')).toBeVisible()
   await expect(crumbs.locator('li')).toHaveText(['Dashboard', 'Service operations', 'Expert'])
   await crumbs.getByRole('link', { name: 'Service operations' }).click()
   await page.reload()

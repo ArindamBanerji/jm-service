@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from jm_hosted.storage.erasure import event_bindings
 
-HEAD = "041_space_created_at"
+HEAD = "042_expert_reviews"
 
 
 def upgrade_019() -> None:

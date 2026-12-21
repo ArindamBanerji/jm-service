@@ -32,7 +32,7 @@ type Api = {
   request: <T>(path: string, init?: RequestInit) => Promise<T>
 }
 export class ApiError extends Error {
-  constructor(readonly status: number) { super('Request failed (' + status + ')') }
+  constructor(readonly status: number, readonly detail?: string) { super('Request failed (' + status + ')') }
 }
 
 const Context = createContext<Api | null>(null)
@@ -49,7 +49,14 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     const response = await fetch(baseUrl + '/' + path.replace(/^\/+/, ''), {
       ...init, headers, redirect: 'error',
     })
-    if (!response.ok) throw new ApiError(response.status)
+    if (!response.ok) {
+      let detail: string | undefined
+      if (response.headers.get('content-type')?.includes('json')) {
+        const body = await response.json().catch(() => null)
+        if (typeof body?.detail === 'string') detail = body.detail
+      }
+      throw new ApiError(response.status, detail)
+    }
     return response.status === 204 ? undefined as T : response.json()
   }, [apiKey])
   return <Context.Provider value={{ baseUrl, apiKey, setApiKey, request }}>{children}</Context.Provider>

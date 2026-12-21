@@ -1,0 +1,502 @@
+import { useState, useEffect, useRef, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useParams } from 'react-router-dom'
+import { ApiError, useApi } from '../components/shared/ApiProvider'
+import { ErrorBoundary } from '../components/shared/ErrorBoundary'
+import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
+import { GateStatusBadge } from '../components/shared/GateStatusBadge'
+import { TierBadge } from '../components/shared/TierBadge'
+import {
+  detailPath,
+  fmt,
+  percent,
+  spacePath,
+  stamp,
+  useRead,
+  useReader,
+  useTenant,
+  type Gates,
+  type Point,
+} from './data'
+import { Failure, Meter, Panel } from './panels'
+import {
+  AccuracyChart,
+  CorrectionHistory,
+  ImpactNumbers,
+  useCorrections,
+  type Impact,
+} from './ExpertImpact'
+import type { Space } from '../workspace'
+import '../styles/expert.css'
+
+type Receipt = {
+  receipt_id: string
+  reference_id: string
+  timestamp: string
+  action: string
+  tier: 'SHADOW' | 'PROPOSE' | 'ACT'
+  category: string
+  confidence: number
+  factors: Record<string, number>
+}
+const factors = (r: Receipt) =>
+  Object.entries(r.factors).sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+
+function CorrectionForm({
+  receipt,
+  actions,
+  busy,
+  error,
+  close,
+  save,
+}: {
+  receipt: Receipt
+  actions: string[]
+  busy: boolean
+  error: string
+  close: () => void
+  save: (action: string, reason: string) => void
+}) {
+  const [action, setAction] = useState(''),
+    [reason, setReason] = useState('')
+  const drawer = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = drawer.current!,
+      trigger = document.activeElement
+    // Keep the desktop queue accessible beside the drawer. On mobile it fills the viewport.
+    const media = matchMedia('(max-width: 600px)')
+    const show = () => {
+      if (el.open) el.close()
+      if (media.matches) el.showModal()
+      else el.show()
+      el.querySelector('select')?.focus()
+    }
+    show()
+    media.addEventListener('change', show)
+    return () => {
+      media.removeEventListener('change', show)
+      el.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
+  }, [])
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (action && !busy) save(action, reason.trim())
+  }
+  return createPortal(
+    <dialog
+      ref={drawer}
+      className="expert-drawer"
+      aria-labelledby="edit-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) close()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !busy) {
+          e.preventDefault()
+          close()
+        }
+      }}
+    >
+      <header className="panel-head">
+        <h2 id="edit-title">Correct decision</h2>
+        <button
+          type="button"
+          disabled={busy}
+          aria-label="Close correction"
+          className="quiet"
+          onClick={close}
+        >
+          ×
+        </button>
+      </header>
+      <p>
+        <strong>{receipt.reference_id}</strong> · {receipt.category}
+      </p>
+      <p>
+        Recommended action <b>{receipt.action}</b>
+      </p>
+      <h3>Receipt factors</h3>
+      <dl className="expert-factors">
+        {factors(receipt).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{fmt(v)}</dd>
+          </div>
+        ))}
+      </dl>
+      <form onSubmit={submit}>
+        <label>
+          Correct action
+          <select required value={action} onChange={(e) => setAction(e.target.value)}>
+            <option value="">Select an action</option>
+            {actions
+              .filter((a) => a !== receipt.action)
+              .map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Reason (optional)
+          <textarea
+            rows={4}
+            maxLength={500}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="action" disabled={!action || busy}>
+          Submit correction
+        </button>
+      </form>
+    </dialog>,
+    document.body
+  )
+}
+
+function ReceiptCard({
+  row,
+  onAgree,
+  onCorrect,
+  disabled,
+  status,
+}: {
+  row: Receipt
+  onAgree: () => void
+  onCorrect: () => void
+  disabled: boolean
+  status?: string
+}) {
+  return (
+    <article className="expert-receipt" aria-label={row.reference_id}>
+      <header>
+        <span>{row.category}</span>
+        <time dateTime={row.timestamp}>{stamp(row.timestamp)}</time>
+      </header>
+      <h3>{row.reference_id}</h3>
+      <div className="recommendation">
+        <strong>{row.action}</strong>
+        <TierBadge tier={row.tier} />
+      </div>
+      <p>
+        Confidence <b>{percent(row.confidence)}</b>
+      </p>
+      <dl className="expert-factors">
+        {factors(row)
+          .slice(0, 3)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{fmt(v)}</dd>
+            </div>
+          ))}
+      </dl>
+      {status ? (
+        <strong className="reviewed" role="status">
+          {status}
+        </strong>
+      ) : (
+        <footer>
+          <button className="agree" onClick={onAgree} disabled={disabled}>
+            <span aria-hidden="true">✓</span> Agree
+          </button>
+          <button
+            className="correct"
+            onClick={onCorrect}
+            disabled={disabled || !Object.keys(row.factors).length}
+          >
+            <span aria-hidden="true">✎</span> Correct
+          </button>
+        </footer>
+      )}
+    </article>
+  )
+}
+
+function Workspace({ space }: { space: Space }) {
+  const base = spacePath(space.id),
+    { request } = useApi(),
+    reader = useReader()
+  const [page, setPage] = useState(0),
+    [selected, select] = useState<Receipt>(),
+    [done, setDone] = useState<{ row: Receipt; status: string }>()
+  const [error, setError] = useState(''),
+    [notice, setNotice] = useState(''),
+    [busy, setBusy] = useState(false),
+    [version, refreshHistory] = useState(0)
+  const lock = useRef(false),
+    observations = useRef(new Map<string, { id: string; at: string }>())
+  const path = (n: number) => base + '/feedback/pending?limit=10&offset=' + n * 10
+  const queue = useRead<{ items: Receipt[]; has_more: boolean }>(path(page))
+  const gate = useRead<Gates>(base + '/gate'),
+    stats = useRead<{ expert: Impact }>(base + '/feedback/stats?mine=true')
+  const timeline = useRead<{ items: Point[] }>(base + '/dashboard/timeline'),
+    history = useCorrections(base, version)
+  const actions = space.config.actions ?? []
+  function navigate(n: number) {
+    reader.invalidate(path(n))
+    setPage(n)
+    setDone(undefined)
+    setError('')
+    setNotice('')
+    select(undefined)
+  }
+  function refresh() {
+    queue.retry()
+    gate.retry()
+    stats.retry()
+    timeline.retry()
+    refreshHistory((n) => n + 1)
+    reader.invalidate(base + '/feedback/history')
+    reader.invalidate(base + '/feedback/stats')
+    reader.invalidate(base + '/dashboard?summary_only=true')
+  }
+  async function review(row: Receipt, correction?: { action: string; reason: string }) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      if (correction) {
+        const result = await request<{ applied: boolean }>(base + '/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            receipt_id: row.receipt_id,
+            correct_action: correction.action,
+            queue_review: true,
+            ...(correction.reason ? { reason: correction.reason } : {}),
+          }),
+        })
+        setNotice(
+          result.applied
+            ? 'Correction recorded and applied.'
+            : 'Correction recorded. This will improve future scoring after the gate opens.'
+        )
+      } else {
+        const evidence = observations.current.get(row.receipt_id) ?? {
+          id: crypto.randomUUID(),
+          at: new Date().toISOString(),
+        }
+        observations.current.set(row.receipt_id, evidence)
+        const result = await request<{ verdict: string }>(base + '/verify?pending_review=true', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': evidence.id },
+          body: JSON.stringify({
+            receipt_id: row.receipt_id,
+            evidence_id: evidence.id,
+            observed_at: evidence.at,
+            executed_action: row.action,
+          }),
+        })
+        observations.current.delete(row.receipt_id)
+        if (result.verdict === 'NO_LABEL') {
+          setNotice('Observation recorded. A final outcome is still pending.')
+          refresh()
+          return
+        }
+        setNotice('Agreement recorded.')
+      }
+      setDone({ row, status: 'Reviewed' })
+      select(undefined)
+      refresh()
+    } catch (e) {
+      if (!correction && e instanceof ApiError && [400, 403, 409, 422].includes(e.status))
+        observations.current.delete(row.receipt_id)
+      if (
+        e instanceof ApiError &&
+        e.status === 409 &&
+        (!e.detail || /already|final judgment|conflicting evidence replay/i.test(e.detail))
+      ) {
+        setDone({ row, status: 'Already reviewed' })
+        select(undefined)
+        refresh()
+      } else
+        setError(
+          e instanceof ApiError
+            ? 'Review could not be saved (' +
+                e.status +
+                '). ' +
+                (e.detail ?? 'Check the receipt and your access.')
+            : 'Cannot reach JM API. Try again.'
+        )
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  function correct(row: Receipt) {
+    setError('')
+    select(row)
+  }
+  return (
+    <div className="product expert">
+      <Link className="back" to={detailPath(space.id)}>
+        ← Back to {space.config.name}
+      </Link>
+      <header className="page-heading">
+        <h1>Expert Panel</h1>
+        <span className="range">{space.config.name}</span>
+      </header>
+      {notice && (
+        <div className="expert-notice" role="status">
+          {notice}
+          <button className="quiet" aria-label="Dismiss notification" onClick={() => setNotice('')}>
+            ×
+          </button>
+        </div>
+      )}
+      <div className="expert-columns">
+        <ErrorBoundary>
+          <Panel title="Pending review queue" tools={<span className="minor">Newest first</span>}>
+            {error && !selected && <p role="alert">{error}</p>}
+            {done && (
+              <ReceiptCard
+                row={done.row}
+                status={done.status}
+                disabled
+                onAgree={() => {}}
+                onCorrect={() => {}}
+              />
+            )}
+            {queue.error ? (
+              <Failure retry={queue.retry} />
+            ) : queue.loading ? (
+              <LoadingSkeleton variant="card" />
+            ) : (
+              <div className="expert-cards">
+                {queue.data?.items
+                  .filter((r) => r.receipt_id !== done?.row.receipt_id)
+                  .map((row) => (
+                    <ReceiptCard
+                      key={row.receipt_id}
+                      row={row}
+                      disabled={busy}
+                      onAgree={() => void review(row)}
+                      onCorrect={() => correct(row)}
+                    />
+                  ))}
+              </div>
+            )}
+            {queue.data?.items.length === 0 && (
+              <p>{page ? 'No more pending decisions.' : 'No pending decisions.'}</p>
+            )}
+            {(page > 0 || queue.data?.has_more) && (
+              <footer className="pager">
+                <button className="quiet" disabled={!page || busy} onClick={() => navigate(page - 1)}>
+                  Previous
+                </button>
+                <span>Page {page + 1}</span>
+                <button
+                  className="quiet"
+                  disabled={!queue.data?.has_more || busy}
+                  onClick={() => navigate(page + 1)}
+                >
+                  Next
+                </button>
+              </footer>
+            )}
+          </Panel>
+        </ErrorBoundary>
+        <aside>
+          <ErrorBoundary>
+            <Panel title="Category gates">
+              {gate.loading && <LoadingSkeleton variant="card" />}
+              {gate.error && <Failure retry={gate.retry} />}
+              {gate.data?.categories.map((g) => (
+                <article className="expert-gate" key={g.category}>
+                  <header className="panel-head">
+                    <h3>{g.category}</h3>
+                    <GateStatusBadge status={g.status} />
+                  </header>
+                  <Meter gate={g} />
+                  <p>
+                    {fmt(g.verified)} verified · {percent(g.q)} accuracy
+                  </p>
+                  <p>
+                    {g.status === 'OPEN'
+                      ? 'Your corrections are actively improving scoring in ' + g.category + '.'
+                      : g.verified < 20
+                      ? 'The system needs at least ' +
+                        (20 - g.verified) +
+                        ' more verified decisions in ' +
+                        g.category +
+                        ' before corrections can take effect.'
+                      : 'The verification minimum is met. Corrections wait until the category gate opens.'}
+                  </p>
+                </article>
+              ))}
+            </Panel>
+          </ErrorBoundary>
+        </aside>
+      </div>
+      <ErrorBoundary>
+        <CorrectionHistory history={history} actions={actions} />
+      </ErrorBoundary>
+      <ErrorBoundary>
+        <Panel title="Correction impact">
+          {stats.loading ? (
+            <LoadingSkeleton variant="card" />
+          ) : stats.error ? (
+            <Failure retry={stats.retry} />
+          ) : stats.data?.expert ? (
+            <ImpactNumbers impact={stats.data.expert} />
+          ) : (
+            <p>Personal impact is unavailable.</p>
+          )}
+          <h3>Accuracy over time</h3>
+          {timeline.error ? (
+            <Failure retry={timeline.retry} />
+          ) : timeline.loading ? (
+            <LoadingSkeleton variant="chart" />
+          ) : (
+            timeline.data && (
+              <AccuracyChart points={timeline.data.items} corrections={history.items ?? []} />
+            )
+          )}
+        </Panel>
+      </ErrorBoundary>
+      {selected && (
+        <CorrectionForm
+          key={selected.receipt_id}
+          receipt={selected}
+          actions={actions}
+          busy={busy}
+          error={error}
+          close={() => {
+            select(undefined)
+            setError('')
+          }}
+          save={(action, reason) => void review(selected, { action, reason })}
+        />
+      )}
+    </div>
+  )
+}
+
+export function ExpertPanelPage() {
+  const { id } = useParams(),
+    { spaces } = useTenant(),
+    space = spaces.find((s) => s.id === id)
+  if (space) return <Workspace key={space.id} space={space} />
+  return (
+    <div className="product">
+      <header className="page-heading">
+        <h1>Expert Panel</h1>
+      </header>
+      <Panel title={id ? 'Space not found' : 'Select a space to review'}>
+        <ul className="rows">
+          {spaces.map((s) => (
+            <li key={s.id}>
+              <Link to={detailPath(s.id) + '/expert'}>{s.config.name}</Link>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </div>
+  )
+}

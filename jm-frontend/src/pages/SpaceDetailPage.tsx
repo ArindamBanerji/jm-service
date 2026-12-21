@@ -343,7 +343,7 @@ export function SpaceDetailPage() {
       </Link>
       <header className="page-heading">
         <h1>{space.config.name}</h1>
-        <Range space={space} />
+        <div className="button-row"><Range space={space} /><Link className="action" to={'/' + spacePath(id) + '/expert'}>Expert Panel</Link></div>
       </header>
       <nav className="space-tabs" aria-label="Space sections">
         {tabs.map((t) => (

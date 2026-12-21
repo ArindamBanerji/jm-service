@@ -31,10 +31,11 @@ router = APIRouter()
 
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
-async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id)) -> Verification:
+async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id),
+                 pending_review: bool = False) -> Verification:
     if request.app.state.store is not None:
         require_role(request, {"owner", "verifier"})
-        result = await flows.verify(request.app.state.store, tenant, space_id, payload, request)
+        result = await flows.verify(request.app.state.store, tenant, space_id, payload, request, pending_review=pending_review)
         if not getattr(request.state, "replay", False):
             await apply_queued_feedback(request, tenant, space_id)
         return result
@@ -67,6 +68,8 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             if saved["digest"] != digest:
                 raise HTTPException(409, "Conflicting evidence replay")
             return cast(Verification, saved["response"])
+        if pending_review and payload.receipt_id in request.app.state.feedback_engine.corrected_receipts(tenant, space_id):
+            raise HTTPException(409, "Correction already recorded for this receipt")
         if payload.receipt_id in request.app.state.finals:
             raise HTTPException(409, "Final judgment already exists")
         try:

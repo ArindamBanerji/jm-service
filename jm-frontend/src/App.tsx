@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { ExpertPanelPage } from './pages/ExpertPanelPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { SpaceDetailPage } from './pages/SpaceDetailPage'
 import { DataScope } from './pages/data'
@@ -22,7 +23,7 @@ function Placeholder({ title, issue, icon, variant }: PlaceholderProps) {
 }
 
 function SpaceListPage() { return <Placeholder title="Spaces" issue={2} icon="spaces" variant="table" /> }
-function ExpertPanelPage() { return <Placeholder title="Expert Panel" issue={3} icon="expert" variant="text" /> }
+
 
 function WorkspaceRoutes() {
   const { apiKey } = useApi()

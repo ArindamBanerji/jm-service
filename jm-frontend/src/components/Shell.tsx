@@ -44,7 +44,7 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       </div>
       {expanded && !!spaces?.length && <div className="subnav" id="space-list">{spaces.map(s =>
         <NavLink key={s.id} to={'/spaces/' + encodeURIComponent(s.id)} onClick={close}>{s.config.name}</NavLink>)}</div>}
-      {item('/expert', 'expert', 'Expert Panel')}
+      {item(pathname.match(/^\/spaces\/[^/]+/)?.[0].concat('/expert') ?? '/expert', 'expert', 'Expert Panel')}
       <div className="nav-divider" />
       <div className="group-label">Manage</div>
       {item('/settings', 'settings', 'Settings')}

@@ -2,20 +2,23 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Any, Literal, cast
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
-from pydantic import Field
-from sqlalchemy import Boolean, Float, Integer, String, case, column, func, insert, select, table, update
+from pydantic import AfterValidator, Field
+from jm_hosted.contracts import screen_text
+from jm_hosted.feedback import reviews
+from sqlalchemy import Boolean, Float, Integer, case, column, func, insert, select, table, update
 
-from jm_hosted.db.models import uuid_type, json_type, timestamp
+from jm_hosted.db.models import uuid_type, timestamp
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.feedback.contracts import FeedbackConfig, FeedbackEvent, FeedbackStats
 from jm_hosted.feedback.engine import (DuplicateCorrectionError, FeedbackDisabledError, FeedbackEngine, ReceiptContext)
-from jm_hosted.db.models import decisions, spaces
+from jm_hosted.db.models import decisions, observations, spaces
 from jm_hosted.models import SpaceCreate, Wire
 from jm_hosted.scoring.gate import category_gate
 from jm_hosted.scoring.transfer import memory_gate_decisions
@@ -32,18 +35,15 @@ _feedback_config_meta = table(
     column("implicit_weight", Float), column("explicit_weight", Float),
     column("min_feedback_before_update", Integer), column("enabled", Boolean),
     column("updated_at", timestamp))
-_feedback_events_meta = table(
-    "feedback_events", column("id", uuid_type), column("tenant_id", uuid_type), column("space_id", uuid_type),
-    column("receipt_id", uuid_type), column("feedback_type", String), column("preferred_action", String),
-    column("rejected_action", String), column("weight", Float), column("context", json_type),
-    column("applied", Boolean), column("created_at", timestamp))
 feedback_config = _feedback_config_meta
-feedback_events = _feedback_events_meta
+feedback_events = reviews.events
 
 
 class ExplicitFeedbackIn(Wire):
     receipt_id: UUID
     correct_action: str = Field(min_length=1, max_length=128)
+    reason: Annotated[str, Field(max_length=500), AfterValidator(screen_text)] | None = None
+    queue_review: bool = False
 
 
 class ImplicitFeedbackIn(Wire):
@@ -175,6 +175,9 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
         c = feedback_events.c
         scope = (c.tenant_id == tenant, c.space_id == str(space_id), c.receipt_id == str(context.receipt_id))
         prior = None
+        if context.queue_review and await session.scalar(select(observations.c.id).where(
+                observations.c.receipt_id == str(context.receipt_id), observations.c.verdict != "NO_LABEL")):
+            raise HTTPException(409, "Final judgment already exists")
         if explicit:
             actions = select(c.preferred_action).where(
                 *scope, c.feedback_type == "explicit_correction").order_by(c.created_at, c.id)
@@ -193,7 +196,7 @@ async def _persist_db_event(request: Request, tenant: str, space_id: UUID, conte
                 return result
         await session.execute(insert(feedback_events).values(
             id=str(event_id), tenant_id=tenant, space_id=str(space_id), receipt_id=str(context.receipt_id),
-            feedback_type=event.feedback_type, preferred_action=event.preferred_action,
+            reviewer_id=context.reviewer_id, feedback_type=event.feedback_type, preferred_action=event.preferred_action,
             rejected_action=event.rejected_action, weight=event.weight,
             context=seal(event.context or {}, tenant, f"feedback.context:{event_id}"), applied=bool(result.get("applied")),
             created_at=event.created_at or datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
@@ -209,7 +212,7 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
         # Stage only this receipt. Durable learning restores and commits the checkpoint under lock.
         engine = FeedbackEngine()
         config = await _db_config(request, tenant, space_id)
-        if config is None and explicit and gate != "OPEN":
+        if config is None and explicit and gate != "OPEN" and not context.queue_review:
             raise HTTPException(409, "Explicit feedback requires an OPEN category gate")
         if config is None:
             config = FeedbackConfig(enabled=explicit, min_feedback_before_update=1)
@@ -233,6 +236,8 @@ async def _process(request: Request, tenant: str, space_id: UUID, context: Recei
 
     if request.app.state.store is None:
         with request.app.state.write_lock:
+            if context.queue_review and context.receipt_id in request.app.state.finals:
+                raise HTTPException(409, "Final judgment already exists")
             return record(None)
     result = await _persist_db_event(request, tenant, space_id, context, engine, record, explicit)
     await apply_queued_feedback(request, tenant, space_id)
@@ -248,6 +253,8 @@ async def submit_feedback(space_id: UUID, payload: ExplicitFeedbackIn, request: 
                           tenant: str = Depends(tenant_id)) -> dict[str, Any]:
     require_role(request, {"owner", "verifier"})
     context = await _context(request, tenant, space_id, payload.receipt_id)
+    context = replace(context, reviewer_id=reviews.reviewer(request, tenant), reason=payload.reason,
+                      queue_review=payload.queue_review)
     return await _process(request, tenant, space_id, context,
                           lambda engine, gate, prior: engine.process_explicit_correction(
                               payload.receipt_id, payload.correct_action, receipt=context,
@@ -265,9 +272,19 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
                               receipt=context, tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=False)
 
 
-@router.get("/spaces/{space_id}/feedback/stats", response_model=FeedbackStats)
+@router.get("/spaces/{space_id}/feedback/pending")
+async def pending_reviews(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
+                          offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100)) -> dict[str, Any]:
+    require_role(request, {"owner", "verifier"})
+    return await reviews.pending(request, tenant, space_id, offset, limit)
+
+
+@router.get("/spaces/{space_id}/feedback/stats", response_model=FeedbackStats, response_model_exclude_unset=True)
 async def feedback_stats(space_id: UUID, request: Request,
-                         tenant: str = Depends(tenant_id)) -> FeedbackStats:
+                         tenant: str = Depends(tenant_id), mine: bool = False) -> FeedbackStats:
+    if mine:
+        require_role(request, {"owner", "verifier"})
+        return FeedbackStats(expert=await reviews.impact(request, tenant, space_id))
     if request.app.state.store is None:
         _space_config(request, tenant, space_id)
         return _engine(request).stats(tenant, space_id)
@@ -286,8 +303,11 @@ async def feedback_stats(space_id: UUID, request: Request,
 
 @router.get("/spaces/{space_id}/feedback/history")
 async def feedback_history(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
-                           limit: int = Query(50, ge=1, le=100)) -> dict[str, Any]:
+                           limit: int = Query(50, ge=1, le=100), mine: bool = False,
+                           offset: int = Query(0, ge=0)) -> dict[str, Any]:
     require_role(request, {"owner", "verifier"})
+    if mine:
+        return await reviews.history(request, tenant, space_id, offset, limit)
     store = request.app.state.store
     if store is None:
         _space_config(request, tenant, space_id)
@@ -427,7 +447,9 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
                                "feedback_applied_revision": revision}
             await session.execute(update(feedback_events).where(
                 feedback_events.c.id == str(row["id"]), feedback_events.c.applied.is_(False)).values(
-                    applied=True, context=seal(updated_context, tenant, f"feedback.context:{row['id']}")))
+                    applied=True, score_delta=(updated_context["score_after"] - updated_context["score_before"]
+                                               if "score_after" in updated_context else None),
+                    context=seal(updated_context, tenant, f"feedback.context:{row['id']}")))
             await session.execute(update(spaces).where(
                 spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).values(
                     revision=revision, tensor=scorer.mu.flatten(order="C").tolist(), scorer_runtime=state,

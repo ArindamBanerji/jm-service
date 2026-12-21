@@ -30,6 +30,9 @@ class ReceiptContext:
     factors: tuple[float, ...]
     actions: tuple[str, ...]
     ranked_actions: tuple[str, ...] = ()
+    reviewer_id: str | None = None
+    reason: str | None = None
+    queue_review: bool = False
 
     @property
     def alternate_action(self) -> str | None:
@@ -85,14 +88,15 @@ class FeedbackEngine:
                                     prior_actions: Sequence[str] | None = None) -> dict[str, Any]:
         context = self._context(receipt_id, receipt, tenant_id, space_id)
         config = self.config(context.tenant_id, context.space_id)
-        self._require_enabled(config)
+        if not context.queue_review or (context.tenant_id, context.space_id) in self._configs:
+            self._require_enabled(config)
         if correct_action not in context.actions:
             raise ValueError("Unknown action")
         if prior_actions is None:
             prior_actions = [item.event.preferred_action for item in self._events.get(
                 (context.tenant_id, context.space_id), []) if item.event.receipt_id == receipt_id
                 and item.event.feedback_type == "explicit_correction"]
-        if correct_action in prior_actions:
+        if (context.queue_review and prior_actions) or correct_action in prior_actions:
             raise DuplicateCorrectionError("Correction already recorded for this receipt")
         rejected = prior_actions[-1] if prior_actions else context.scored_action
         if correct_action == rejected:
@@ -130,6 +134,8 @@ class FeedbackEngine:
         key = (tenant_id, space_id)
         self._last_gate[key] = gate_status
         config = self.config(tenant_id, space_id)
+        if key not in self._configs and any(r.context.queue_review for r in self._events.get(key, ())):
+            config = FeedbackConfig(enabled=True, min_feedback_before_update=1)
         if not config.enabled or gate_status != "OPEN":
             return 0
         events = [item for item in self._events.get(key, [])
@@ -162,6 +168,14 @@ class FeedbackEngine:
                 return stored.event
         return None
 
+    def corrected_receipts(self, tenant: str, sid: UUID) -> set[UUID]:
+        return {r.event.receipt_id for r in self._events.get((tenant, sid), [])
+                if r.event.feedback_type == "explicit_correction"}
+
+    def personal(self, tenant: str, sid: UUID, who: str) -> list[_StoredEvent]:
+        return [r for r in self._events.get((tenant, sid), []) if r.context.reviewer_id == who
+                and r.event.feedback_type == "explicit_correction"]
+
     def pending_events(self, tenant_id: str, space_id: UUID) -> list[FeedbackEvent]:
         return [stored.event for stored in self._events.get((tenant_id, space_id), []) if not stored.applied]
 
@@ -185,20 +199,18 @@ class FeedbackEngine:
                               rejected_action=rejected, weight=weight, created_at=now,
                               context={"category": context.category, "category_index": context.category_index,
                                        "gate_status": gate_status, "factors": list(context.factors),
-                                       "actions": list(context.actions)})
+                                       "actions": list(context.actions),
+                                       **({"reason": context.reason} if context.reason else {})})
         stored = _StoredEvent(event=event, tenant_id=context.tenant_id,
                               space_id=context.space_id, context=context)
         key = (context.tenant_id, context.space_id)
         self._events.setdefault(key, []).append(stored)
         self._last_gate[key] = gate_status
         config = self.config(*key)
-        applied = False
-        if gate_status == "OPEN" and len(self._events[key]) >= config.min_feedback_before_update:
-            applied = bool(self.batch_apply_queued(tenant_id=context.tenant_id,
-                                                   space_id=context.space_id,
-                                                   gate_status=gate_status,
-                                                   category=context.category))
-        return {"event_id": event.event_id, "applied": applied or stored.applied,
+        if gate_status == "OPEN" and (context.queue_review or len(self._events[key]) >= config.min_feedback_before_update):
+            self.batch_apply_queued(tenant_id=context.tenant_id, space_id=context.space_id,
+                                    gate_status=gate_status, category=context.category)
+        return {"event_id": event.event_id, "applied": stored.applied,
                 "gate_status": gate_status, "feedback_type": feedback_type}
 
     @staticmethod

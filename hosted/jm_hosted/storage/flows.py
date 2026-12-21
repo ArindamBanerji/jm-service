@@ -632,7 +632,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
 
 
 async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: VerifyIn,
-                 request: Request) -> Verification:
+                 request: Request, *, pending_review: bool = False) -> Verification:
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
     async with store.space_write(tenant) as session:
@@ -705,6 +705,14 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 await session.execute(update(observations).where(observations.c.id == old["id"]).values(evidence_hash=digest))
             request.state.replay = True
             return Verification.model_validate(old["response"])
+        if pending_review:
+            from jm_hosted.feedback.reviews import events as feedback_events
+            c = feedback_events.c
+            corrected = await session.scalar(select(c.id).where(
+                c.tenant_id == tenant, c.space_id == str(space_id),
+                c.receipt_id == str(payload.receipt_id), c.feedback_type == "explicit_correction").limit(1))
+            if corrected is not None:
+                raise HTTPException(409, "Correction already recorded for this receipt")
         prior = (await session.execute(select(observations.c.id).where(
             observations.c.receipt_id == str(payload.receipt_id), observations.c.verdict != "NO_LABEL"))).first()
         if prior is not None:

@@ -34,6 +34,7 @@ class FeedbackConfig(Wire):
 
 
 class FeedbackStats(Wire):
+    expert: dict[str, Any] | None = None
     total_events: int = Field(default=0, ge=0)
     explicit_count: int = Field(default=0, ge=0)
     implicit_count: int = Field(default=0, ge=0)
