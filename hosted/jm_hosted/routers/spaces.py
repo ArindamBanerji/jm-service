@@ -19,6 +19,8 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer
 from jm_hosted.scoring.evidence import require_quality_producer
 from jm_hosted.scoring.checkpoint import capture, mac
 from jm_hosted.scoring.gate import category_gate
+from jm_hosted.scoring.transfer_analytics import factor_coverage
+from jm_hosted.scoring.transfer import transfer_log
 from jm_hosted.scoring.transfer import (TransferPackage, TransferPolicy,
                                          memory_gate_decisions, restore_scorer, snapshot_scorer, transfer_history)
 from jm_hosted.storage import flows
@@ -119,6 +121,13 @@ def _memory_package(request: Request, tenant: str, donor_id: UUID, recipient_id:
     })
 
 
+def _log_entry(tenant: str, transfer_id: UUID, package: TransferPackage) -> dict[str, Any]:
+    return dict(id=str(transfer_id), tenant_id=tenant, source_space_id=str(package.donor_space_id),
+                target_space_id=str(package.recipient_space_id), transferred_at=package.transfer_timestamp,
+                centroid_count=package.shape[0] * package.shape[1], category_count=package.shape[0],
+                factor_coverage=factor_coverage(package.categories, package.actions, package.factors))
+
+
 def _transfer_response(package: TransferPackage, validation: Any) -> dict[str, Any]:
     return {**validation.as_dict(), "donor_space_id": str(package.donor_space_id),
             "recipient_space_id": str(package.recipient_space_id),
@@ -188,7 +197,8 @@ async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Requ
             for category in recipient.config.categories:
                 ledger.record_transition(tenant, space_id, category, ledger.current_level(category), "SHADOW",
                                          {"transfer": result.donor_provenance}, trigger="transfer_applied")
-            return {**result.as_dict(), "transfer_id": str(transfer_id)}
+            request.app.state.transfer_log.append(_log_entry(tenant, transfer_id, package))
+            return {**result.as_dict(), "transfer_id": str(transfer_id), "transfer_log_id": str(transfer_id)}
     async with request.app.state.store.space_write(tenant, exclusive=True) as session:
         rows = list((await session.execute(select(space_table).where(
             space_table.c.tenant_id == tenant, space_table.c.deleted_at.is_(None),
@@ -251,34 +261,8 @@ async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Requ
                 id=str(uuid4()), tenant_id=tenant, space_id=str(space_id), category_id=category,
                 previous_level=previous or "SHADOW", new_level="SHADOW", timestamp=package.transfer_timestamp,
                 evidence_json=evidence, trigger="transfer_applied", receipt_id=None))
-        return {**result.as_dict(), "transfer_id": str(transfer_id)}
-
-
-@router.get("/spaces/{space_id}/transfer/history")
-async def transfer_history_list(space_id: UUID, request: Request,
-                                tenant: str = Depends(tenant_id)) -> dict[str, Any]:
-    if request.app.state.store is None:
-        _memory_space(request, tenant, space_id)
-        items = list(reversed(getattr(request.app.state, "transfer_history", {}).get((tenant, space_id), [])))
-        items = [{key: value for key, value in item.items() if key not in {"pre_state", "package"}}
-                 for item in items]
-        return {"tenant_id": tenant, "space_id": str(space_id), "items": items, "count": len(items)}
-    async with request.app.state.store.sessions() as session:
-        if not await session.scalar(select(space_table.c.id).where(
-            space_table.c.tenant_id == tenant, space_table.c.id == str(space_id), space_table.c.deleted_at.is_(None))):
-            raise HTTPException(404, "Space not found")
-        columns = [col for col in transfer_history.c if col.name not in {"pre_state", "package"}]
-        rows = (await session.execute(select(*columns).where(
-            transfer_history.c.tenant_id == tenant, transfer_history.c.recipient_space_id == str(space_id)
-        ).order_by(transfer_history.c.created_at.desc(), transfer_history.c.id.desc()))).mappings()
-        items = [dict(row) for row in rows]
-    for item in items:
-        for key in ("id", "tenant_id", "recipient_space_id", "donor_space_id"):
-            item[key] = str(item[key])
-        for key in ("created_at", "reverted_at"):
-            if item[key] is not None:
-                item[key] = item[key].isoformat()
-    return {"tenant_id": tenant, "space_id": str(space_id), "items": items, "count": len(items)}
+        await session.execute(insert(transfer_log).values(**_log_entry(tenant, transfer_id, package)))
+        return {**result.as_dict(), "transfer_id": str(transfer_id), "transfer_log_id": str(transfer_id)}
 
 
 @router.post("/spaces/{space_id}/transfer/revert")

@@ -42,7 +42,7 @@ from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
 from jm_hosted.scoring.graduation import append_db_transition
-from jm_hosted.scoring.transfer import db_evidence_boundary
+from jm_hosted.scoring.transfer import db_evidence_boundary, observe_db_opening
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
@@ -338,7 +338,7 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
                          evidence_policy=old["evidence_policy"])
         await policy.check_db(session, tenant, UUID(space_id), payload)
         await store.check_space_quota(session, tenant)
-        await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name,
+        await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, first_gate_open_decisions=0,
             evidence_policy=payload.evidence_policy,
             effective_from=payload.effective_from, effective_until=payload.effective_until,
             config=payload.model_dump(mode="json", exclude={"effective_from", "effective_until"}), shape=list(scorer.mu.shape),
@@ -525,6 +525,14 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         result = Score(propagated_factors=incoming, receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
                        confidence=ranked[0].probability, category=payload.category, tier=tier,
                        revision=part["scorer_revision"] if part else row["revision"])
+        # Verification takes the space row before the tenant audit lock. A
+        # score can itself open the gate by evicting old evidence, so use the
+        # same lock order only while the first opening is still unrecorded.
+        track_opening = bool(gate.verified and row["first_gate_open_decisions"] == 0)
+        if track_opening:
+            ordinal = await session.scalar(select(spaces.c.first_gate_open_decisions).where(
+                spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)).with_for_update(key_share=True))
+            track_opening = ordinal == 0
         # Audit, quota, and month-close share a tenant fence. Hold it only for
         # the commit tail; centroid scoring above uses plain reads.
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
@@ -613,6 +621,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                                                                   payload.category, active_epoch_number)
             post_issue = category_gate(payload.category, issued, current_finals, sources,
                 forced_closed=await _durable_gate_closure(session, request, tenant, space_id, payload.category))
+            if track_opening and post_issue.status == "OPEN":
+                await observe_db_opening(session, tenant, space_id)
             await append_db_transition(session, tenant, space_id, payload.category, post_issue,
                                        sum(v == "CONFIRM" for v in current_finals.values()),
                                        act_enabled, UUID(receipt), None, False)
@@ -778,6 +788,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         elif verdict != "NO_LABEL":
             following = ("GATE_HOLD", str(payload.receipt_id))
         await audit_append(session, tenant, "VERIFY", object_id=str(payload.receipt_id), following=following)
+        if current_gate.status == "OPEN" and space["first_gate_open_decisions"] == 0:
+            await observe_db_opening(session, tenant, space_id)
         if learned and not row["tenant_zdr"] and partition_id is None:
             await decision_chaining.propagate(request, session, tenant, config, decision, payload, response)
         await session.execute(insert(observations).values(id=observation_id, receipt_id=str(payload.receipt_id),

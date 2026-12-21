@@ -121,6 +121,39 @@ footer a { color: var(--accent); }
 #co-close {float:right} #co-title {overflow-wrap:anywhere;clear:both} .co-window {margin:.35rem 0;font-size:.82rem}
 @media(max-width:600px) {.co-grid {grid-template-columns:1fr} #co-detail {width:100vw} #co-detail[open] {animation:none}}
 @media(prefers-reduced-motion:reduce) {#co-detail[open] {animation:none}}
+
+#panel-transfer-center {overflow-wrap:anywhere}
+#panel-transfer-center select {max-width:100%;display:block;min-width:0;background:var(--surface);color:var(--fg)}
+#panel-transfer-center label {display:block;margin:6px 0}
+#panel-transfer-center [hidden] {display:none}
+.tc-controls,.tc-readiness {display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.tc-controls .btn,.tc-link {background:var(--bg);color:var(--fg);border:1px solid var(--border)}
+.tc-controls {justify-content:space-between}
+.tc-readiness {margin:14px 0}
+.tc-ring {--progress:0%;flex:none;border-radius:50%;width:76px;height:76px;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--progress),var(--border) 0)}
+.tc-ring span {background:var(--surface);border-radius:50%;width:62px;height:62px;display:grid;place-items:center;font-size:.84rem;font-weight:700}
+#tc-badge {padding:3px 10px;border:1px solid var(--border);border-radius:20px;display:inline-block}
+#tc-badge.ready,.tc-open {color:var(--success)}
+.tc-closed {color:var(--warn)}
+#tc-gates,#tc-factors {padding-left:21px;margin:.6rem 0}
+#tc-preview,.tc-table {max-width:100%;overflow:auto}
+#tc-preview {max-height:34rem;padding:4px 2px}
+.tc-compare {display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr);align-items:center;margin:12px 0}
+.tc-compare article {align-self:stretch;border:1px solid var(--border);border-radius:8px;padding:14px}
+.tc-compare small {color:var(--muted)}
+.tc-path {height:2px;background:var(--border);position:relative}
+.tc-path i {position:absolute;display:block;opacity:0;background:var(--accent);height:8px;width:8px;border-radius:50%;top:-3px}
+.tc-moving i {animation:tc-flow .7s ease-out both}
+.tc-moving i:nth-child(2) {animation-delay:.12s}
+.tc-moving i:nth-child(3) {animation-delay:.24s}
+@keyframes tc-flow {0%{left:0;opacity:0}20%,80%{opacity:1}100%{left:100%;opacity:0}}
+.tc-table table {min-width:520px}
+.tc-link {cursor:pointer;border:0;text-decoration:underline;padding:2px 4px;color:var(--accent)}
+#tc-status {min-height:1.5em;color:var(--fg)}
+#tc-execute:disabled {opacity:.55}
+@media(max-width:600px){.tc-compare{grid-template-columns:minmax(0,1fr)}.tc-path{width:2px;height:28px;margin:auto}.tc-moving i{animation-name:tc-down}.tc-path i{left:-3px}#tc-preview{max-height:23rem}}
+@keyframes tc-down {0%{top:0;opacity:0}20%,80%{opacity:1}100%{top:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.tc-moving i{animation:none}}
 </style>
 </head>
 <body>
@@ -146,6 +179,7 @@ footer a { color: var(--accent); }
     <button class="tab" data-tab="v3">v3.3 Features</button>
     <button class="tab" data-tab="cohorts">Cohort Health</button>
     <button class="tab" data-tab="chaining">Chaining</button>
+    <button class="tab" data-tab="transfer-center">Transfer Center</button>
     <button class="tab" data-tab="log">API Log</button>
   </div>
 
@@ -411,6 +445,35 @@ footer a { color: var(--accent); }
     </section>
     <p role="status" id="chain-status"></p>
   </div>
+  <section class="panel" id="panel-transfer-center" aria-label="Transfer Center">
+    <div class="card">
+      <h3>Transfer readiness</h3>
+      <div class="tc-controls"><label>Donor space<select id="tc-donor"></select></label>
+        <button type="button" class="btn" id="tc-refresh">Refresh</button></div>
+      <div class="tc-readiness"><div class="tc-ring" id="tc-ring" role="progressbar" aria-label="Verified decisions toward transfer readiness" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span id="tc-fraction">0 / 50</span></div>
+        <div><strong id="tc-badge"></strong><p id="tc-stats"></p></div></div>
+      <ul id="tc-gates" aria-label="Donor category gates"></ul>
+    </div>
+    <div class="card">
+      <h3>Preview a transfer</h3>
+      <label>Target space<select id="tc-target"></select></label>
+      <div id="tc-preview" tabindex="0" aria-label="Transfer comparison">
+        <div class="tc-compare">
+          <article><small>Donor</small><h4 id="tc-from">—</h4><p id="tc-from-stats"></p></article>
+          <div class="tc-path" id="tc-path" aria-hidden="true"><i></i><i></i><i></i></div>
+          <article><small>Recipient</small><h4 id="tc-to">—</h4><p id="tc-to-stats"></p><p id="tc-received"></p></article>
+        </div>
+        <p id="tc-package"></p><ul id="tc-factors" aria-label="Factor coverage"></ul>
+        <p id="tc-estimate"></p><p id="tc-compat"></p>
+      </div>
+      <label id="tc-overwrite-label" hidden><input type="checkbox" id="tc-overwrite"> Replace this recipient’s priors and reset its gate evidence.</label>
+      <div class="btn-row"><button class="btn btn-primary" type="button" id="tc-execute" disabled>Execute Transfer</button></div>
+    </div>
+    <div class="card"><h3>Transfer history</h3>
+      <div id="tc-history" class="tc-table" tabindex="0" aria-label="Outgoing transfers"></div>
+    </div>
+    <p id="tc-status" role="status" aria-live="polite"></p>
+  </section>
   <div class="panel" id="panel-log">
     <div class="card">
       <h3>API Call Log</h3>
@@ -1291,6 +1354,150 @@ async function runFeedbackDemo() {
   el("recover").onclick=()=>{for(const b of sample)if(!b.days && b.correct/b.total<.9){b.correct+=20;b.total+=20;}detected=true;refresh();};
   document.querySelector('[data-tab="cohorts"]').addEventListener("click",refresh);
   document.addEventListener("cohort-connected",()=>{if(document.getElementById("panel-cohorts").classList.contains("active"))refresh();});
+})();
+// Plan a transfer from the donor, then execute through the recipient-owned apply API.
+(() => {
+  const el = key => document.getElementById("tc-" + key);
+  const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  let spaces = [], preview = null, generation = 0, executing = false, loadedKey = "";
+  const url = (id, tail) => "/spaces/" + id + "/transfer/" + tail;
+  const current = ticket => ticket === generation && loadedKey === API_KEY;
+  const status = text => { el("status").textContent = text; };
+  const gates = states => Object.entries(states).map(([name,value]) => name + " " + value).join(" · ");
+  async function call(method, path, body) {
+    const r = await api(method,path,body);
+    if (!r.ok) throw new Error(typeof r.data?.detail === "string" ? r.data.detail : "JM returned " + r.status + ". See the API log.");
+    return r.data;
+  }
+  function controls() {
+    el("execute").disabled = executing || !preview?.compatible || !preview?.donor.transfer_ready ||
+      (preview.target.current_decision_count > 0 && !el("overwrite").checked);
+    for (const id of ["donor","target","refresh","overwrite"]) el(id).disabled = executing;
+  }
+  function clearPreview() {
+    preview = null;
+    el("overwrite").checked = false; el("overwrite-label").hidden = true;
+    for (const key of ["from","to","from-stats","to-stats","received","package","estimate","compat","factors"]) el(key).replaceChildren();
+    controls();
+  }
+  function readiness(r) {
+    const n = r.verified_count, min = r.recommended_minimum;
+    el("ring").style.setProperty("--progress", Math.min(100,100*n/min) + "%");
+    el("ring").setAttribute("aria-valuemax", min);
+    el("ring").setAttribute("aria-valuenow", Math.min(n,min));
+    el("ring").setAttribute("aria-valuetext", n + " verified; recommended minimum " + min);
+    el("fraction").textContent = n + " / " + min;
+    el("badge").textContent = r.transfer_ready ? "Ready to transfer" :
+      n < min ? "Needs " + (min-n) + " more verifications" : "Needs an open category gate";
+    el("badge").classList.toggle("ready",r.transfer_ready);
+    el("stats").textContent = n + " verified · " + (r.accuracy == null ? "Accuracy unavailable" : (100*r.accuracy).toFixed(1) + "% accuracy");
+    el("gates").replaceChildren(...r.categories.map(c=>node("li",c.name + " · " + c.gate_status + " · " + c.verified_count + " verified in gate window")));
+  }
+  function comparison(p) {
+    preview = p; readiness(p.donor);
+    el("from").textContent = p.donor.space_name; el("to").textContent = p.target.space_name;
+    el("from-stats").textContent = p.donor.verified_count + " verified · " + p.donor.centroid_count + " centroids";
+    el("to-stats").textContent = p.target.current_decision_count + " decisions · " + p.target.current_verified_count +
+      " verified · " + gates(p.target.current_gate_status);
+    const t = p.will_transfer;
+    el("package").textContent = t.centroid_count + " centroid vectors, including initialized priors · " + (t.categories_with_centroids.join(", ") || "No compatible categories");
+    el("factors").replaceChildren(...Object.entries(t.factor_coverage).map(([f,n])=>node("li",f + " · " + n + " vectors")));
+    el("estimate").textContent = p.estimated_shadow_decisions == null ? "No recorded donor gate opening." :
+      "Estimated shadow period: ~" + p.estimated_shadow_decisions + " decisions, based on the donor’s first open gate. The recipient earns its own gate.";
+    el("compat").textContent = [...p.reasons,...p.warnings].join(" ");
+    el("overwrite-label").hidden = !p.target.current_decision_count;
+    controls();
+  }
+  function history(rows, donor) {
+    const box = el("history"); box.replaceChildren();
+    if (!rows.length) { box.append(node("p","No transfers yet")); return; }
+    const table = document.createElement("table"), head = table.createTHead().insertRow();
+    for (const label of ["Date","Donor → target","Centroids","Recipient gates now"]) head.append(node("th",label));
+    const body = table.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = new Date(row.transferred_at).toLocaleString();
+      const route = tr.insertCell(); route.append(donor + " → ");
+      if (row.target_current_gate == null) route.append("(deleted)");
+      else {
+        const open = node("button",row.target_space_name); open.className = "tc-link";
+        open.onclick = () => {
+          if (executing) return;
+          const selected = spaces.find(s=>s.id === row.target_space_id);
+          if (selected) { spaceId = selected.id; showSpace(selected); }
+          load(row.target_space_id);
+        };
+        route.append(open);
+      }
+      tr.insertCell().textContent = row.centroid_count;
+      const cell = tr.insertCell();
+      for (const [name,gate] of Object.entries(row.target_current_gate || {})) {
+        const item = node("div",(gate === "OPEN" ? "✓ " : "◷ ") + name + " " + gate);
+        item.className = gate === "OPEN" ? "tc-open" : "tc-closed"; cell.append(item);
+      }
+      if (row.target_current_gate == null) cell.textContent = "Unavailable";
+    }
+    box.append(table);
+  }
+  async function load(preferred, preferredTarget, receipt) {
+    const ticket = ++generation, keyChanged = loadedKey !== API_KEY;
+    loadedKey = API_KEY;
+    const donorId = preferred || (!keyChanged && el("donor").value);
+    const targetId = preferredTarget || (!keyChanged && el("target").value);
+    clearPreview();
+    el("history").replaceChildren(); el("gates").replaceChildren();
+    el("badge").textContent = ""; el("stats").textContent = ""; el("fraction").textContent = "—";
+    el("ring").style.setProperty("--progress","0%"); el("ring").setAttribute("aria-valuenow","0");
+    el("ring").removeAttribute("aria-valuetext");
+    if (keyChanged) { el("donor").replaceChildren(); el("target").replaceChildren(); }
+    if (!API_KEY) { status("Connect with your API key in Setup."); return; }
+    status("Loading transfer data…");
+    try {
+      let cursor = null; const list = [];
+      do {
+        const page = await call("GET","/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+        if (!current(ticket)) return;
+        list.push(...page.items); cursor = page.next_cursor;
+      } while(cursor);
+      spaces = list;
+      el("donor").replaceChildren(...spaces.map(s=>new Option(s.config.name,s.id)));
+      if (spaces.some(s=>s.id === donorId)) el("donor").value = donorId;
+      const donor = el("donor").value;
+      el("target").replaceChildren(...spaces.filter(s=>s.id !== donor).map(s=>new Option(s.config.name,s.id)));
+      if (targetId !== donor && spaces.some(s=>s.id === targetId)) el("target").value = targetId;
+      const target = el("target").value;
+      if (!donor) { status("Create a decision space to inspect its readiness."); return; }
+      const [data,log] = await Promise.all([
+        call("GET",url(donor,target ? "preview?target=" + target : "readiness")), call("GET",url(donor,"history"))]);
+      if (!current(ticket)) return;
+      if (target) comparison(data); else readiness(data);
+      history(log.transfers, (data.donor || data).space_name);
+      if (receipt) el("received").textContent = receipt;
+      status(receipt || (target ? "" : "Create a second space to preview a transfer."));
+    } catch (e) { if (current(ticket)) status((receipt ? receipt + " Refresh failed: " : "") + e.message); }
+  }
+  function animate() {
+    const path = el("path"); path.classList.remove("tc-moving");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      void path.offsetWidth; path.classList.add("tc-moving");
+    }
+  }
+  el("execute").onclick = async () => {
+    if (el("execute").disabled || !preview) return;
+    const donor = preview.donor.space_id, target = preview.target.space_id, count = preview.will_transfer.centroid_count;
+    executing = true; controls(); status("Applying transfer…");
+    try {
+      const result = await call("POST",url(target,"apply"),{donor_space_id:donor,confirm_overwrite:el("overwrite").checked});
+      animate();
+      await load(donor,target,count + " centroids received · " + gates(result.recipient_gate_status));
+    } catch (e) { clearPreview(); status(e.message + " Refresh the preview before retrying."); }
+    finally { executing = false; controls(); }
+  };
+  el("overwrite").onchange = controls;
+  el("donor").onchange = () => load(el("donor").value);
+  el("target").onchange = () => load(el("donor").value,el("target").value);
+  el("refresh").onclick = () => load();
+  document.querySelector('[data-tab="transfer-center"]').addEventListener("click",()=>{ if (!executing) load(); });
 })();
 </script>
 </body>

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
 from jm_hosted.scoring.graduation import GraduationLedger
-from jm_hosted.scoring.transfer import memory_gate_decisions
+from jm_hosted.scoring.transfer import memory_gate_decisions, observe_memory_opening
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.contracts import IdempotencyKey
@@ -173,6 +173,7 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
                 forced_closed=(tenant, space_id, payload.category) in request.app.state.regime_closed or
                 not request.app.state.qualification_engine.gate_allowed(tenant, space_id))
             ledger = request.app.state.graduation_ledgers.setdefault((tenant, space_id), GraduationLedger())
+            observe_memory_opening(request.app.state, tenant, space_id, post_issue.status)
             ledger.observe(tenant, space_id, payload.category, post_issue,
                                          round((post_issue.q or 0.0) * post_issue.verified),
                                          admin_act_enabled=request.app.state.admin_act_enabled.get((tenant, space_id), False),

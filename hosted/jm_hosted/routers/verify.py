@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted.timing import precedes_receipt
 from jm_hosted._typing import Request
 
-from jm_hosted.scoring.transfer import memory_gate_decisions
+from jm_hosted.scoring.transfer import memory_gate_decisions, observe_memory_opening
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.brain import JMBrain
 from jm_hosted.models import Verification, VerifyIn
@@ -141,6 +141,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                     }
         await apply_queued_feedback(request, tenant, space_id)
         forced = (tenant, space_id, decision.category) in request.app.state.regime_closed
+        observe_memory_opening(request.app.state, tenant, space_id, response.gate.status)
         await record_gate_transition(request, tenant, space_id, decision.category, response.gate,
                                      round((response.gate.q or 0.0) * response.gate.verified),
                                      admin_act_enabled=request.app.state.admin_act_enabled.get((tenant, space_id), False),

@@ -8,12 +8,25 @@ from typing import Any, Mapping
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import Column, Float, ForeignKey, Index, Integer, Table, func, select
+from sqlalchemy import Column, Float, ForeignKey, Index, Integer, Table, Text, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jm_hosted.db.models import json_type, metadata, timestamp, uuid_type
+from jm_hosted.db.models import decisions, spaces, json_type, metadata, timestamp, uuid_type
 from jm_hosted.models import SpaceCreate
 from jm_hosted.scoring.oracle import Decision
+
+
+transfer_log = Table("transfer_log", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("source_space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("target_space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("transferred_at", timestamp, nullable=False),
+    Column("centroid_count", Integer, nullable=False),
+    Column("category_count", Integer, nullable=False),
+    Column("factor_coverage", json_type, nullable=False),
+    Column("tenant_id", Text, nullable=False))
+Index("ix_transfer_log_source", transfer_log.c.tenant_id, transfer_log.c.source_space_id,
+      transfer_log.c.transferred_at, transfer_log.c.id)
 
 
 transfer_history = Table(
@@ -34,6 +47,21 @@ transfer_history = Table(
 )
 Index("transfer_history_recipient_page", transfer_history.c.tenant_id,
       transfer_history.c.recipient_space_id, transfer_history.c.created_at, transfer_history.c.id)
+
+
+def observe_memory_opening(state: Any, tenant: str, sid: UUID, status: str) -> None:
+    key = tenant, sid
+    if status == "OPEN" and key not in state.first_gate_openings:
+        state.first_gate_openings[key] = sum(d.tenant == tenant and d.space_id == sid for d in state.decisions.values())
+
+
+async def observe_db_opening(session: AsyncSession, tenant: str, sid: UUID) -> None:
+    # Called under the score/verify write transaction. The conditional update
+    # preserves the first opening when concurrent decisions qualify.
+    issued = select(func.count()).select_from(decisions).where(
+        decisions.c.tenant_id == tenant, decisions.c.space_id == str(sid)).scalar_subquery()
+    await session.execute(update(spaces).where(spaces.c.id == str(sid), spaces.c.tenant_id == tenant,
+        spaces.c.first_gate_open_decisions == 0).values(first_gate_open_decisions=issued))
 
 
 async def db_evidence_boundary(session: AsyncSession, tenant: str, space_id: UUID) -> datetime | None:
