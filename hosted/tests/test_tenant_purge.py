@@ -24,10 +24,11 @@ from jm_hosted.db.models import (billing_accounts, billing_batches, billing_even
     entity_dream_rules, entity_dream_schedules, entity_dream_runs, entity_dream_items, entity_dream_tenant_slots,
     event_binding_index, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
-from jm_hosted.db.models import graduation_ledger, judgment_capital_configs
+from jm_hosted.db.models import (chain_propagation_log, decision_chains, graduation_ledger,
+                                  judgment_capital_configs, spaces)
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
-from jm_hosted.scoring.transfer import transfer_history
+from jm_hosted.scoring.transfer import transfer_history, transfer_log
 
 
 async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> str:
@@ -70,6 +71,17 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             space_id=sid, tenant_id=tenant_id, cost_per_error={"routine": 100.0},
             replacement_cost_per_decision=50.0, accuracy_without_learning=0.55,
             decisions_per_year=2000, updated_at=now))
+        recipient, chain = str(uuid4()), str(uuid4())
+        await session.execute(insert(spaces).values(tenant_id=tenant_id, id=recipient, name="recipient",
+            config={}, shape=[1, 1, 1], tensor_cold=[0], tensor=[0], engine_version="test"))
+        await session.execute(insert(decision_chains).values(id=chain, tenant_id=tenant_id, source_space_id=sid,
+            target_space_id=recipient, factor_mapping={"risk":"risk"}))
+        await session.execute(insert(chain_propagation_log).values(id=str(uuid4()), tenant_id=tenant_id,
+            original_chain_id=chain, chain_id=chain, source_space_id=sid, target_space_id=recipient,
+            source_receipt_id=receipt, factors_written={"risk":0.5}, status="success", propagated_at=now))
+        await session.execute(insert(transfer_log).values(id=str(uuid4()), tenant_id=tenant_id,
+            source_space_id=sid, target_space_id=recipient, transferred_at=now, centroid_count=1,
+            category_count=1, factor_coverage={"risk":1}))
         await session.execute(insert(transfer_history).values(
             id=str(uuid4()), tenant_id=tenant_id, recipient_space_id=sid,
             donor_space_id=sid, created_at=now, decisions_at_transfer=0,

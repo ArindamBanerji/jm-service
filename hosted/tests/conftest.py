@@ -49,32 +49,6 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         items[slot] = item
 
 
-@pytest.fixture(scope="package", autouse=True)
-def hosted_working_directory() -> Iterator[None]:
-    """Resolve hosted migration and subprocess paths from the package root."""
-    with chdir(Path(__file__).resolve().parents[1]):
-        yield
-
-
-def pytest_addoption(parser: pytest.Parser) -> None:
-    group = parser.getgroup("TB-1")
-    group.addoption("--fast", action="store_true", help="Share compatible TB-1 spaces and pipeline independent decisions")
-    group.addoption("--local", action="store_true", help="Run TB-1 on localhost:8000 without retry delays")
-
-
-@pytest.hookimpl(trylast=True)
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    if not config.getoption("--fast"):
-        return
-    # The free tier allows one live space. Finish isolated tests before creating
-    # the session space, without changing the position of other modules' tests.
-    slots = [i for i, item in enumerate(items) if item.path.name == "test_rl_deep.py"]
-    selected = [items[i] for i in slots]
-    selected.sort(key=lambda item: "shared_space" in getattr(item, "fixturenames", ()))
-    for slot, item in zip(slots, selected):
-        items[slot] = item
-
-
 def pytest_collection_finish(session: pytest.Session) -> None:
     """Gate remote TB-1 runs after selection and before any fixture or test runs."""
     if session.config.getoption("collectonly") or session.config.getoption("--local"):

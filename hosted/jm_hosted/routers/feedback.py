@@ -320,7 +320,7 @@ async def feedback_stats(space_id: UUID, request: Request,
             func.count(case((events.applied.is_(True), 1))), func.max(events.created_at)
         ).where(events.tenant_id == tenant, events.space_id == str(space_id)))).one()
     return FeedbackStats(total_events=total, explicit_count=explicit, implicit_count=total - explicit, implicit_accepted=accepted,
-                         preference_updates_applied=applied, last_feedback_at=last)
+                         preference_updates_applied=applied, last_feedback_at=reviews.utc(last) if last else None)
 
 
 @router.get("/spaces/{space_id}/feedback/history")
@@ -333,7 +333,7 @@ async def feedback_history(space_id: UUID, request: Request, tenant: str = Depen
     store = request.app.state.store
     if store is None:
         _space_config(request, tenant, space_id)
-        return {"items": _engine(request).history(tenant, space_id, limit)}
+        return {"items": _engine(request).history(tenant, space_id, limit, offset)}
     if await store.space(tenant, str(space_id)) is None:
         raise HTTPException(404, "Space not found")
     c = feedback_events.c
@@ -341,10 +341,11 @@ async def feedback_history(space_id: UUID, request: Request, tenant: str = Depen
         rows = (await session.execute(select(c.id.label("event_id"), c.receipt_id, c.feedback_type,
             c.preferred_action, c.rejected_action, c.created_at, c.applied, c.context).where(
             c.tenant_id == tenant, c.space_id == str(space_id)).order_by(
-            c.created_at.desc(), c.id.desc()).limit(limit))).mappings()
+            c.created_at.desc(), c.id.desc()).offset(offset).limit(limit))).mappings()
         items = []
         for row in rows:
             item = dict(row)
+            item["created_at"] = reviews.utc(item["created_at"])
             sealed = item.pop("context")
             if item["applied"] and item["feedback_type"] == "explicit_correction":
                 context = open_sealed(sealed, tenant, f"feedback.context:{item['event_id']}")

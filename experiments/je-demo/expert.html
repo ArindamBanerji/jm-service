@@ -217,13 +217,16 @@ th span { display: block; color: var(--muted); font-weight: 400; }
 <header class="mast">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> JM / Enterprise Brain</div>
-    <details class="connection">
+    <details class="connection" open>
       <summary>API connection</summary>
       <div class="connection-box">
         <strong>enterprise-brain-demo</strong>
-        <p id="space-status" class="muted" role="status">Connecting to JM…</p>
+        <p id="space-status" class="muted" role="status">Enter a tenant API key to connect.</p>
         <label for="api-key">Demo API key</label>
-        <input type="password" id="api-key" readonly>
+        <form id="connect-form">
+          <input type="password" id="api-key" required autocomplete="off">
+          <button type="submit">Connect</button>
+        </form>
       </div>
     </details>
   </div>
@@ -1920,8 +1923,8 @@ th span { display: block; color: var(--muted); font-weight: 400; }
 "use strict";
 
 const CASES = JSON.parse(document.getElementById("case-library").textContent);
-const API_BASE = "https://dlj.dakshineshwari.net/jm/v1";
-const DEMO_KEY = "jm_sk_w85lvgx_7Gn9I-hKXfrz64ma9Ts2Ff5cFrr3rHUoANs";
+const API_BASE = (document.querySelector('meta[name="jm-api-base"]')?.content || "https://dlj.dakshineshwari.net/jm/v1").replace(/\/$/, "");
+let credential = "";
 const STORAGE = "enterprise-brain-demo/v2";
 const LAYERS = {
   insurance: {title: "Layer 1: Institutional Knowledge", color: "#DC2626"},
@@ -1976,9 +1979,10 @@ function loadState() {
   return freshState();
 }
 
-let state = loadState();
+let state = freshState();
 
 function persist() {
+  if (!credential) return;
   try {
     sessionStorage.setItem(STORAGE, JSON.stringify(state));
   } catch {
@@ -1991,9 +1995,10 @@ function responseError(title, detail) {
 }
 
 async function api(path, method = "GET", body, headers = {}) {
+  if (!credential) throw responseError("Connection required", "Enter your key under API connection.");
   const options = {
     method,
-    headers: {Authorization: "Bearer " + DEMO_KEY, ...headers}
+    headers: {Authorization: "Bearer " + credential, ...headers}
   };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
@@ -2009,7 +2014,7 @@ async function api(path, method = "GET", body, headers = {}) {
     } catch {
       throw responseError("Cannot reach JM API",
         "Check the network and browser access to " + API_BASE +
-        ". To check manually, GET /spaces with Authorization: Bearer " + DEMO_KEY + ". Then retry.");
+        ". Then retry.");
     }
     if (response.status === 429 && attempt === 0) {
       await delay(2000);
@@ -2081,7 +2086,10 @@ async function connect() {
   byId("space-status").textContent = "Connecting to JM…";
   const space = await findSpace() ?? await createSpace();
   if (!space.id) throw responseError("API error", "JM did not return a space ID.");
-  if (state.spaceId && state.spaceId !== space.id) state = freshState(space.id);
+  if (state.spaceId !== space.id) {
+    const saved = loadState();
+    state = saved.spaceId === space.id ? saved : freshState(space.id);
+  }
   state.spaceId = space.id;
   persist();
   ready = true;
@@ -2495,7 +2503,25 @@ function render() {
 }
 
 function start() {
-  byId("api-key").value = DEMO_KEY;
+  const form = byId("connect-form");
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy) return;
+    credential = byId("api-key").value.trim().replace(/^Bearer\s+/i, "");
+    if (!credential) return;
+    void run(async () => {
+      if (location.hash === "#policy-versions") {
+        await api("/spaces?limit=1");
+        byId("space-status").textContent = "Connected";
+        byId("policy-refresh").click();
+      } else {
+        await connect();
+      }
+      byId("api-key").value = "";
+      form.hidden = true;
+      document.querySelector(".connection").open = false;
+    });
+  });
   byId("chart-warning").hidden = Boolean(window.Chart);
   initializeLayers();
   for (const [i, tab] of tabs.entries()) {
@@ -2521,11 +2547,10 @@ function start() {
     byId("policy-versions").open = true;
     // Opening the policy view must never create an unrelated, unbounded space.
     for (const tab of tabs) tab.addEventListener("click", () => {
-      if (!ready) void run(connect);
+      if (credential && !ready) void run(connect);
     });
-  } else {
-    void run(connect);
   }
+  render();
 }
 
 window.expertDemo = {cases: CASES, get state() { return state; }};
@@ -2632,7 +2657,7 @@ document.addEventListener("DOMContentLoaded", start, {once: true});
   }
 
   document.getElementById("policy-versions").addEventListener("toggle", e => {
-    if (e.target.open) run(reload);
+    if (e.target.open && credential) run(reload);
   });
   el("refresh").onclick = () => run(reload);
   el("day").onchange = select;

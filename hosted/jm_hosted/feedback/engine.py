@@ -186,10 +186,12 @@ class FeedbackEngine:
     def pending_events(self, tenant_id: str, space_id: UUID) -> list[FeedbackEvent]:
         return [stored.event for stored in self._events.get((tenant_id, space_id), []) if not stored.applied]
 
-    def history(self, tenant_id: str, space_id: UUID, limit: int) -> list[dict[str, Any]]:
+    def history(self, tenant_id: str, space_id: UUID, limit: int, offset: int = 0) -> list[dict[str, Any]]:
+        rows = self._events.get((tenant_id, space_id), [])
+        end = max(0, len(rows) - offset)
         fields = {"event_id", "receipt_id", "feedback_type", "preferred_action", "rejected_action", "created_at"}
         return [{**item.event.model_dump(include=fields), **self.impact(item.event.context), "applied": item.applied}
-                for item in reversed(self._events.get((tenant_id, space_id), [])[-limit:])]
+                for item in reversed(rows[max(0, end - limit):end])]
 
     def apply_persisted_event(self, event: FeedbackEvent, context: ReceiptContext, scorer: Any,
                               *, config: FeedbackConfig | None = None) -> bool:

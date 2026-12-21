@@ -24,11 +24,7 @@ def test_health_version(db_client: TestClient) -> None:
     with closing(TestClient(create_app())) as unstarted:
         unavailable = unstarted.get("/health")
         assert unavailable.status_code == 503
-<<<<<<< Updated upstream
         assert unavailable.json() == {"status": "unavailable", "stage": "configuration", "version": "3.3.0"}
-=======
-        assert unavailable.json() == {"status": "unavailable", "version": "3.3.0", "stage": "configuration"}
->>>>>>> Stashed changes
 
 
 def test_mounted_health_version(db_client: TestClient) -> None:

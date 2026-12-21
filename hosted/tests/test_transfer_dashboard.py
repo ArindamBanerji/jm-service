@@ -183,6 +183,26 @@ def test_incoming_and_outgoing_history(desk):
     assert desk.history(desk.target)["items"][0]["id"] == r["transfer_id"]
 
 
+@pytest.mark.parametrize("backend", ["desk", "db_desk"])
+def test_history_pages_both_directions(request, backend):
+    d = request.getfixturevalue(backend)
+    first = d.apply().json()["transfer_id"]
+    second = d.apply(overwrite=True).json()["transfer_id"]
+    for sid, field, key, timestamp in (
+        (d.donor, "transfers", "transfer_id", "transferred_at"),
+        (d.target, "items", "id", "created_at"),
+    ):
+        for offset, expected in enumerate((second, first)):
+            response = d.call("GET", f"/{sid}/transfer/history?limit=1&offset={offset}")
+            assert response.status_code == 200
+            data = response.json()
+            item, = data[field]
+            assert item[key] == expected and item[timestamp].endswith("Z")
+            assert data["next_offset"] == (1 if offset == 0 else None)
+            if field == "items":
+                assert data["count"] == 2
+
+
 def test_multiple_targets_newest_first(desk):
     desk.apply()
     second = desk.create("West")

@@ -296,13 +296,14 @@ def test_tenant_boundary(data):
         assert data.client.get(data.base + "/cohorts" + suffix, headers=headers).status_code == 404
 
 
-def test_index_and_volume(data):
-    for agent in AGENTS:
-        data.seed(agent, 8, 2)
+@pytest.mark.parametrize("agent_count", [100, 200])
+def test_index_and_volume(data, agent_count):
+    for i in range(agent_count):
+        data.seed(str(UUID(int=i + 1)), 8, 2)
     started = perf_counter()
     rows = data.listing()
     assert perf_counter() - started < 2
-    assert len(rows) == 100 and sum(r["decision_count"] for r in rows) == 1000
+    assert len(rows) == agent_count and sum(r["decision_count"] for r in rows) == agent_count * 10
     query = history_query(data.tid, UUID(data.sid), data.now, None, AGENTS[0], None, False, False, 30)
     sql = str(query.compile(data.engine, compile_kwargs={"literal_binds": True}))
     with data.engine.connect() as conn:

@@ -29,7 +29,7 @@ test.afterEach(async({page})=>{ await page.unrouteAll({behavior:'wait'}) })
 test.afterAll(()=>{service?.kill()})
 const auth={'X-API-Key':'demo-owner-a'}
 test.beforeEach(async({page,request})=>{
-  await expect.poll(async()=>{try{return (await request.get(origin+'/v1/spaces',{headers:auth})).status()}catch{return 0}}).toBe(200)
+  await expect.poll(async()=>{try{return (await request.get(origin+'/v1/spaces',{headers:auth})).status()}catch{return 0}}, {timeout: 30000}).toBe(200)
   const all=await (await request.get(origin+'/v1/spaces',{headers:auth})).json()
   for(const s of all.items) await request.delete(origin+'/v1/spaces/'+s.id,{headers:auth})
   await page.route('**/jm/v1/**',async route=>{

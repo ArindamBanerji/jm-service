@@ -4,14 +4,15 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted import policy
+from jm_hosted.timing import normalize_timestamp, parse_timestamp
 from jm_hosted._typing import Request
 from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import decisions, graduation_ledger, observations, spaces
@@ -173,40 +174,59 @@ async def preview(space_id: UUID, target: UUID, request: Request, tenant: str = 
             estimated_shadow_decisions=await shadow_estimate(session, request, tenant, space_id))
 
 
-async def received(session: AsyncSession | None, request: Request, tenant: str, space_id: UUID) -> list[dict[str, Any]]:
-    """Preserve incoming history and revert IDs on the existing history URL."""
+def transfer_timestamp(value: datetime | str) -> str:
+    """Serialize SQLite UTC columns and historical in-memory ISO timestamps consistently."""
+    if isinstance(value, str):
+        instant = parse_timestamp(value, assume_utc=True)
+    else:
+        instant = normalize_timestamp(value if value.tzinfo else value.replace(tzinfo=timezone.utc))
+    return instant.isoformat().replace("+00:00", "Z")
+
+
+async def received(session: AsyncSession | None, request: Request, tenant: str, space_id: UUID,
+                   limit: int, offset: int) -> tuple[list[dict[str, Any]], int]:
+    """Page incoming transfers, preserving lifetime count and IDs used for reverts."""
     if session is None:
         history = getattr(request.app.state, "transfer_history", {}).get((tenant, space_id), [])
-        return [{k: v for k, v in item.items() if k not in {"pre_state", "package"}} for item in reversed(history)]
-    columns = [c for c in transfer_history.c if c.name not in {"pre_state", "package"}]
-    rows = (await session.execute(select(*columns).where(transfer_history.c.tenant_id == tenant,
-        transfer_history.c.recipient_space_id == str(space_id)).order_by(transfer_history.c.created_at.desc(),
-        transfer_history.c.id.desc()))).mappings()
-    items = [dict(row) for row in rows]
+        count = len(history)
+        end = max(0, count - offset)
+        items = [{k: v for k, v in row.items() if k not in {"pre_state", "package"}}
+                 for row in reversed(history[max(0, end-limit):end])]
+    else:
+        c = transfer_history.c
+        scope = (c.tenant_id == tenant, c.recipient_space_id == str(space_id))
+        count = int(await session.scalar(select(func.count()).select_from(transfer_history).where(*scope)) or 0)
+        columns = [col for col in c if col.name not in {"pre_state", "package"}]
+        rows = await session.execute(select(*columns).where(*scope).order_by(
+            c.created_at.desc(), c.id.desc()).offset(offset).limit(limit))
+        items = [dict(row) for row in rows.mappings()]
     for item in items:
         for key in ("created_at", "reverted_at"):
-            if item[key] is not None:
-                item[key] = item[key].isoformat()
-    return items
+            if item.get(key) is not None:
+                item[key] = transfer_timestamp(item[key])
+    return items, count
 
 
 @router.get("/spaces/{space_id}/transfer/history")
-async def history(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+async def history(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
+                  limit: Annotated[int, Query(ge=1, le=200)] = 50,
+                  offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
+    """Page incoming and outgoing transfers, newest first, with current recipient gates."""
     async with snapshot(request) as session:
         if await lookup(session, request, tenant, space_id) is None:
             raise HTTPException(404, "Space not found")
-        incoming = await received(session, request, tenant, space_id)
+        incoming, count = await received(session, request, tenant, space_id, limit, offset)
         if session is None:
             rows = sorted((r for r in request.app.state.transfer_log
                            if r["tenant_id"] == tenant and r["source_space_id"] == str(space_id)),
-                          key=lambda r: (r["transferred_at"], r["id"]), reverse=True)
+                          key=lambda r: (r["transferred_at"], r["id"]), reverse=True)[offset:offset+limit+1]
         else:
             rows = list((await session.execute(select(transfer_log).where(transfer_log.c.tenant_id == tenant,
                 transfer_log.c.source_space_id == str(space_id)).order_by(
-                transfer_log.c.transferred_at.desc(), transfer_log.c.id.desc()))).mappings())
+                transfer_log.c.transferred_at.desc(), transfer_log.c.id.desc()).offset(offset).limit(limit+1))).mappings())
         targets: dict[UUID, tuple[str, dict[str, str] | None]] = {}
         transfers = []
-        for row in rows:
+        for row in rows[:limit]:
             tid = UUID(str(row["target_space_id"]))
             if tid not in targets:
                 space = await lookup(session, request, tenant, tid)
@@ -218,7 +238,8 @@ async def history(space_id: UUID, request: Request, tenant: str = Depends(tenant
             name, states = targets[tid]
             stamp: datetime = row["transferred_at"]
             transfers.append(dict(transfer_id=row["id"], target_space_id=tid, target_space_name=name,
-                transferred_at=stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc),
+                transferred_at=transfer_timestamp(stamp),
                 centroid_count=row["centroid_count"], category_count=row["category_count"],
                 factor_coverage=row["factor_coverage"], target_current_gate=states))
-        return dict(tenant_id=tenant, space_id=str(space_id), items=incoming, count=len(incoming), transfers=transfers)
+        return dict(tenant_id=tenant, space_id=str(space_id), items=incoming, count=count, transfers=transfers,
+                    next_offset=offset + limit if len(rows) > limit or count > offset + limit else None)

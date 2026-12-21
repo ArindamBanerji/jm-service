@@ -166,7 +166,7 @@ class MockJM:
                                           "verdict": verdict, "resolved_action": body["executed_action"]})
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def browser() -> Iterator[Browser]:
     with sync_playwright() as playwright:
         instance = playwright.chromium.launch()
@@ -206,9 +206,17 @@ def page(browser: Browser, jm: MockJM, chart_bundle: bytes) -> Iterator[Page]:
                 route.abort()
         tab.route("**/*", intercept)
         tab.goto(HTML.as_uri())
+        enter_key(tab)
         expect(tab.get_by_role("button", name="Score", exact=True)).to_be_enabled()
         yield tab
         assert not errors, errors
+
+
+def enter_key(page: Page) -> None:
+    field = page.get_by_label("Demo API key")
+    expect(field).to_have_value("")
+    field.fill("jm_sk_local-browser-fixture")
+    page.get_by_role("button", name="Connect", exact=True).click()
 
 
 def panel(page: Page) -> Locator:
@@ -308,10 +316,10 @@ def test_dark_mode(page: Page) -> None:
     expect(page.locator("body")).to_have_css("background-color", "rgb(246, 247, 251)")
 
 
-def test_prefilled_key_authorizes_space(page: Page) -> None:
-    key = page.locator("#api-key").input_value()
-    assert key.startswith("jm_sk_") and len(key) > 20
-    assert page.evaluate("document.querySelector('#api-key').value === DEMO_KEY")
+def test_credential_cleared_after_connect(page: Page) -> None:
+    expect(page.locator("#api-key")).to_have_value("")
+    assert "jm_sk_local-browser-fixture" not in page.content()
+    assert "jm_sk_local-browser-fixture" not in page.evaluate("JSON.stringify(sessionStorage)")
 
 
 def test_radar_has_six_labeled_factors(page: Page) -> None:
@@ -339,6 +347,8 @@ def test_tab_switch_and_reload_restore_case(page: Page) -> None:
     switch(page, 1)
     expect(panel(page).locator(".persona")).to_have_text("Dr. James Okafor — ER Physician, 15 Years")
     page.reload()
+    assert page.evaluate("expertDemo.state.scores.length") == 0
+    enter_key(page)
     expect(page.get_by_role("tab", name=TABS[1])).to_have_attribute("aria-selected", "true")
     switch(page, 0)
     expect(panel(page).locator(".case-id")).to_have_text("INS-008")
@@ -363,6 +373,7 @@ def test_proof_table_and_reset(page: Page, jm: MockJM) -> None:
 def test_named_space_reused(page: Page, jm: MockJM) -> None:
     original = jm.space
     page.reload()
+    enter_key(page)
     expect(panel(page).get_by_role("button", name="Score", exact=True)).to_be_enabled()
     assert page.evaluate("config.name") == NAME and jm.space == original
     assert jm.events.count(("POST", "/spaces")) == 1
@@ -378,7 +389,7 @@ def test_errors_and_retry_controls(page: Page, jm: MockJM) -> None:
     expect(page.get_by_role("alert")).to_contain_text("API error")
     retry.click()
     expect(page.get_by_role("alert")).to_contain_text("Cannot reach JM API")
-    expect(page.get_by_role("alert")).to_contain_text(page.locator("#api-key").input_value())
+    expect(page.get_by_role("alert")).not_to_contain_text("jm_sk_local-browser-fixture")
     retry.click()
     expect(panel(page).locator("[data-op=confirm]")).to_be_enabled()
     expect(page.get_by_role("alert")).to_be_hidden()
@@ -413,6 +424,7 @@ def test_f2_override_case_8_and_recover_lost_response(page: Page, jm: MockJM) ->
     panel(page).locator("[data-op=override]").click()
     expect(page.get_by_role("alert")).to_contain_text("Cannot reach JM API")
     page.reload()
+    enter_key(page)
     expect(panel(page).locator("[data-op=confirm]")).to_be_disabled()
     verify(page)
     expect(panel(page).locator(".note")).to_contain_text("Expert correction: 3.2x learning signal")

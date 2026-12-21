@@ -57,6 +57,8 @@ def demo(chromium, api):
             if dark:
                 page.emulate_media(color_scheme="dark")
             page.goto(PAGE + "#policy-versions")
+            page.get_by_label("Demo API key").fill("local-policy-fixture")
+            page.get_by_role("button", name="Connect", exact=True).click()
             if seed:
                 expect(page.locator(".policy-range")).to_have_count(2)
             else:
