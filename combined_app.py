@@ -3,21 +3,25 @@
 import json
 import logging
 import os
-import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 from time import perf_counter
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
+from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import Headers
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
-from jm_hosted.middleware.auth import authenticate
+from jm_hosted.auth import authenticate
 from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
@@ -29,7 +33,7 @@ from jm_service import app as dlj_app
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def combined_lifespan(_: FastAPI):
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(jm_app.router.lifespan_context(jm_app))
         await stack.enter_async_context(dlj_app.router.lifespan_context(dlj_app))
@@ -52,6 +56,15 @@ async def lifespan(_: FastAPI):
 class JMCORS(CORSMiddleware):
     """Apply the JM browser origin allowlist only to JM routes."""
 
+    def preflight_response(self, request_headers: Headers) -> Response:
+        response = super().preflight_response(request_headers)
+        if response.status_code < 400:
+            return response
+        headers = {k: v for k, v in response.headers.items() if k not in {"content-length", "content-type"}}
+        return JSONResponse({"stage": "cors", "error": "preflight_denied",
+                             "detail": bytes(response.body).decode("ascii")},
+                            status_code=response.status_code, headers=headers)
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["path"].startswith("/jm/"):
             await super().__call__(scope, receive, send)
@@ -66,20 +79,23 @@ class CombinedApp(FastAPI):
                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"])
 
 
-app = CombinedApp(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = CombinedApp(lifespan=combined_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 # Included JM endpoints share the state managed by the hosted lifespan.
 app.state = jm_app.state
 
 
-@app.exception_handler(ScoreLimitExceeded)
-async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:
-    return JSONResponse(status_code=429, content=exc.body)
+@app.exception_handler(StarletteHTTPException)
+async def combined_http_error(request: Request, exc: StarletteHTTPException) -> Response:
+    if request.url.path.startswith("/jm/"):
+        return await route_error(request, exc)
+    return await http_exception_handler(request, exc)
 
 
-@app.exception_handler(RequestValidationError)
-async def safe_jm_validation(_: Request, exc: RequestValidationError) -> JSONResponse:
-    import sys; print(f"[VAL-ERR] {exc.errors()}", file=sys.stderr, flush=True)
-    return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
+app.exception_handler(DBAPIError)(database_error)
+app.exception_handler(PoolTimeout)(database_error)
+app.exception_handler(RateLimited)(route_limit_response)
+app.exception_handler(ScoreLimitExceeded)(score_limit_response)
+app.exception_handler(RequestValidationError)(validation_response)
 
 
 @app.middleware("http")
@@ -87,20 +103,7 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
     if not request.url.path.startswith("/jm/"):
         return await call_next(request)
     started = perf_counter()
-    store = app.state.store
-    if store is None and not app.state.in_memory:
-        return health.configuration_response(request)
-    if request.url.path == "/jm/register":
-        limited = register.enforce_rate_limit(request)
-        if limited is not None:
-            return limited
-    if store is not None:
-        # Starlette forwards the body cache on this middleware's Request.
-        trace("HANDLING before=authenticate")
-        denial = await authenticate(request, store, route_prefix="/jm")
-        trace("HANDLING after=authenticate")
-    else:
-        denial = None
+    denial = await authenticate(request, route_prefix="/jm")
     if denial is None:
         trace("HANDLING before=call_next")
         response = await call_next(request)
@@ -120,7 +123,6 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         logging.getLogger("jm_hosted.telemetry").info(
             json.dumps({"event": "request_complete", **fields}), extra=fields,
         )
-    print("AUTH_COMPLETE", file=sys.stderr, flush=True)
     return response
 
 
@@ -149,11 +151,11 @@ async def dlj_access_logging(request: Request, call_next: Any) -> Any:
 async def jm_request_logging(request: Request, call_next: Any) -> Any:
     if not request.url.path.startswith("/jm/"):
         return await call_next(request)
-    trace(f"JM_LOG entry {request.method} {request.url.path}")
+    trace(f"JM_LOG entry {request.method}")
     try:
         return await request_log_middleware(request, call_next)
     finally:
-        trace(f"JM_LOG exit {request.method} {request.url.path}")
+        trace(f"JM_LOG exit {request.method}")
 
 
 from jm_hosted.conservation.integration import routes as v3_routes

@@ -1,9 +1,37 @@
 """Flushed diagnostic markers for Railway request tracing."""
+import logging
 import os
 import sys
 from contextlib import contextmanager
 from collections.abc import Iterator
 from time import perf_counter
+from threading import Lock
+
+class LogBudget(logging.Filter):
+    """Bound emitted records per process without waiting in request handlers."""
+
+    def __init__(self, per_second: int):
+        super().__init__()
+        self.limit = per_second
+        self.lock = Lock()
+        self.second = -1
+        self.used = 0
+
+    def admit(self) -> bool:
+        with self.lock:
+            second = int(perf_counter())
+            if self.second != second:
+                self.second, self.used = second, 0
+            if self.used >= self.limit:
+                return False
+            self.used += 1
+            return True
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return self.admit()
+
+
+_debug_budget = LogBudget(20)
 
 
 def enabled() -> bool:
@@ -11,7 +39,7 @@ def enabled() -> bool:
 
 
 def trace(message: str) -> None:
-    if enabled():
+    if enabled() and _debug_budget.admit():
         print(message, file=sys.stderr, flush=True)
 
 

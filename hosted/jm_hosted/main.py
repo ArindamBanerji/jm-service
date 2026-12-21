@@ -11,18 +11,23 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
 import os
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import health, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
-from jm_hosted.middleware.auth import authenticate
-from jm_hosted.middleware.fence import check as check_erasure_fence
+from jm_hosted.auth import authenticate
+from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.scoring.epochs import EpochRegistry
 
+from jm_hosted.score_trace import LogBudget
+
 telemetry_log = logging.getLogger("jm_hosted.telemetry")
+telemetry_log.addFilter(LogBudget(100))
 telemetry_log.setLevel(logging.INFO)
 if not telemetry_log.hasHandlers():
     telemetry_log.addHandler(logging.StreamHandler())
@@ -186,6 +191,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
         openapi_url="/jm/openapi.json",
     )
     app.state.settings = initial_settings
+    app.state.credential_bindings = BindingCache()
     app.state.in_memory = in_memory
     app.state.store = store
     app.state.spaces = {}
@@ -233,30 +239,17 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.registration_attempts = {}
     app.state.registration_lock = RLock()
     app.state.request_log = RequestLogBuffer(maxlen=500)
-    @app.exception_handler(ScoreLimitExceeded)
-    async def score_limit(_: Request, exc: ScoreLimitExceeded) -> JSONResponse:  # type: ignore[type-arg]
-        return JSONResponse(status_code=429, content=exc.body)
-    @app.exception_handler(RequestValidationError)
-    async def safe_validation(_: Request, exc: RequestValidationError) -> JSONResponse:  # type: ignore[type-arg]
-        return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
+    app.exception_handler(StarletteHTTPException)(route_error)
+    app.exception_handler(DBAPIError)(database_error)
+    app.exception_handler(PoolTimeout)(database_error)
+    app.exception_handler(RateLimited)(route_limit_response)
+    app.exception_handler(ScoreLimitExceeded)(score_limit_response)
+    app.exception_handler(RequestValidationError)(validation_response)
     @app.middleware("http")
     async def database_auth(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
-        if app.state.store is None and not in_memory:
-            return health.configuration_response(request)
-        if request.url.path == "/register":
-            limited = register.enforce_rate_limit(request)
-            if limited is not None:
-                return limited
-        if app.state.store is not None:
-            denial = await authenticate(request, app.state.store)
-            if denial is not None:
-                return denial
-        elif in_memory:
-            fixtures = {"demo-owner-a": "tenant-a", "demo-owner-b": "tenant-b"}
-            request.state.tenant_id = fixtures.get(request.headers.get("x-api-key", ""))
-            fenced = await check_erasure_fence(request)
-            if fenced is not None:
-                return fenced
+        denial = await authenticate(request)
+        if denial is not None:
+            return denial
         return await call_next(request)
     @app.middleware("http")
     async def request_telemetry(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]

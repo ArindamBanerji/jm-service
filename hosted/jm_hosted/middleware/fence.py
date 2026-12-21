@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-import sys
+from jm_hosted.middleware.body import BodyReader
 from uuid import UUID
 from jm_hosted._typing import Request
 from fastapi.responses import JSONResponse
@@ -12,19 +12,18 @@ from jm_hosted.score_trace import trace
 
 async def _body_entity(request: Request) -> UUID | None:
     trace("FENCE before=body")
-    body = await request.body()
+    body = await BodyReader.read(request)
     trace(f"FENCE after=body bytes={len(body)}")
     try:
         value = json.loads(body)
         if isinstance(value, dict) and isinstance(value.get("entity_id"), str):
             return UUID(value["entity_id"])
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         pass
     return None
 
 
 async def check(request: Request) -> JSONResponse | None:
-    print(f"FENCE_CHECK path={request.url.path}", file=sys.stderr, flush=True)
     result = await _check(request)
     trace(f"FENCE return={result.status_code if result is not None else None}")
     return result
@@ -42,7 +41,7 @@ async def _check(request: Request) -> JSONResponse | None:
         if path.endswith("/score") or path.endswith("/verify"):
             entity = await _body_entity(request)
             if entity is not None and (tenant, entity) in getattr(request.app.state, "retired_entity_keys", set()):
-                return JSONResponse({"detail": "Entity is fenced for erasure"}, status_code=410)
+                return JSONResponse({"stage": "fence", "error": "erasure_fence", "detail": "Entity is fenced for erasure"}, status_code=410)
             return None
         if "/entities/" in path:
             try:
@@ -50,7 +49,7 @@ async def _check(request: Request) -> JSONResponse | None:
             except ValueError:
                 return None
             if (tenant, entity) in getattr(request.app.state, "retired_entity_keys", set()):
-                return JSONResponse({"detail": "Entity is fenced for erasure"}, status_code=410)
+                return JSONResponse({"stage": "fence", "error": "erasure_fence", "detail": "Entity is fenced for erasure"}, status_code=410)
         return None
     if tenant is None:
         return None
@@ -74,7 +73,7 @@ async def _check(request: Request) -> JSONResponse | None:
         try:
             space_id = str(UUID(space_id))
         except ValueError:
-            return JSONResponse({"detail": "Invalid space ID"}, status_code=422)
+            return JSONResponse({"stage": "fence", "error": "invalid_space_id", "detail": "Invalid space ID"}, status_code=422)
     trace("FENCE before=session")
     async with store.sessions() as session:
         # entity_erasure_barriers is provisioned by Alembic; never run DDL in
@@ -92,5 +91,5 @@ async def _check(request: Request) -> JSONResponse | None:
             hit = None
     trace("FENCE after=session")
     if hit:
-        return JSONResponse({"detail": "Entity is fenced for erasure"}, status_code=410)
+        return JSONResponse({"stage": "fence", "error": "erasure_fence", "detail": "Entity is fenced for erasure"}, status_code=410)
     return None

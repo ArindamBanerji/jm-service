@@ -567,7 +567,10 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 id=str(uuid4()), entity_id=str(payload.entity_id), receipt_id=receipt, event_type="scored",
                 event_data={"receipt_id": receipt, "category": payload.category},
                 source="api", created_at=now))
-        plan = await initialize_month(session, tenant, now, plan=snapshot.plan, scored=1)
+        plan = await initialize_month(
+            session, tenant, now, plan=snapshot.plan, scored=1,
+            decision_limit_exempt=getattr(request.state, "rate_limit_exempt", False),
+        )
         await session.execute(update(billing_accounts).where(
             billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
             billing_accounts.c.effective_at <= now,

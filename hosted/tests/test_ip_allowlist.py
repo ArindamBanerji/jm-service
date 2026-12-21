@@ -33,13 +33,16 @@ def test_ip_allowlist_allows_matching(ip_client) -> None:
     assert db_client.get("/v1/spaces", headers=owner).status_code == 200
 
 
-def test_ip_allowlist_blocks_non_matching(ip_client) -> None:
+def test_ip_allowlist_blocks_non_matching(ip_client, caplog) -> None:
     db_client = ip_client
     tid, owner = tenant(db_client)
     assert _set(db_client, tid, owner, ["203.0.113.0/24"]).status_code == 200
     response = db_client.get("/v1/spaces", headers=owner)
     assert response.status_code == 403
-    assert response.json() == {"detail": "Request IP not in tenant allowlist"}
+    assert response.json() == {"detail": "Request IP not in tenant allowlist", "error": "ip_not_allowed", "stage": "auth"}
+    event, = [r for r in caplog.records if getattr(r, "event", "") == "client_ip_denied"]
+    assert (event.tenant_id, event.client_ip, event.allowed_cidrs) == (tid, "127.0.0.1", ["203.0.113.0/24"])
+    assert owner["Authorization"] not in event.getMessage()
 
 
 def test_ip_allowlist_empty_allows_all(ip_client) -> None:
