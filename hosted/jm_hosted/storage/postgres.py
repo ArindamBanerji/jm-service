@@ -415,7 +415,7 @@ class PostgresStore:
     async def list_spaces(self, tenant_id: str, *, limit: int = 101,
                           after: UUID | None = None, as_of: date | None = None) -> list[Mapping[str, Any]]:
         query = select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy,
-                       spaces.c.effective_from, spaces.c.effective_until).where(
+                       spaces.c.created_at, spaces.c.effective_from, spaces.c.effective_until).where(
             spaces.c.tenant_id == tenant_id, spaces.c.deleted_at.is_(None))
         if as_of is not None:
             from jm_hosted.policy import date_filter

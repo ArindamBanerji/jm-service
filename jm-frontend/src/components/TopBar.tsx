@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
 import { Icon } from './Icon'
 import { readPreference, writePreference } from './shared/ApiProvider'
-import { useAlerts, type Space } from '../workspace'
+import type { Space } from '../workspace'
+import { useSpaceAlerts } from '../pages/data'
 
 type Props = { spaces: Space[] | null; openMenu: () => void }
 
@@ -45,7 +46,8 @@ function Breadcrumbs({ spaces }: Pick<Props, 'spaces'>) {
 
 export function TopBar({ spaces, openMenu }: Props) {
   const { theme, next, toggle } = useTheme()
-  const alerts = useAlerts(spaces)
+  const notices = useSpaceAlerts(spaces ?? [])
+  const alerts = notices.available ? notices.alerts : null
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const bell = useRef<HTMLButtonElement>(null)
@@ -74,7 +76,7 @@ export function TopBar({ spaces, openMenu }: Props) {
         </button>
         {open && <section className="alert-menu" aria-label="Recent alerts"><h2>Recent alerts</h2>
           {alerts.length === 0 ? <p>No active alerts</p> : <ul>{alerts.slice(0, 10).map((a, i) =>
-            <li key={i}><Link to={'/spaces/' + encodeURIComponent(a.space.id)} onClick={() => setOpen(false)}>
+            <li key={i}><Link to={'/spaces/' + encodeURIComponent(a.space.id) + '#cohorts'} onClick={() => setOpen(false)}>
               <strong>{a.alert_type.replaceAll('_', ' ')}</strong>
               <span>{a.space.config.name} · {a.category || a.agent_id}</span>
             </Link></li>)}</ul>}

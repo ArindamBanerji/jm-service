@@ -74,6 +74,7 @@ def test_implicit_accept_uses_weak_weight() -> None:
                                              tenant_id=row.tenant_id, space_id=row.space_id,
                                              gate_status="OPEN")
     assert result["feedback_type"] == "implicit_accept"
+    assert engine.stats(row.tenant_id, row.space_id).implicit_accepted == 1
     assert scorer.calls[0]["eta_pref"] == pytest.approx(0.0015)
 
 

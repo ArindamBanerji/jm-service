@@ -37,5 +37,6 @@ class FeedbackStats(Wire):
     total_events: int = Field(default=0, ge=0)
     explicit_count: int = Field(default=0, ge=0)
     implicit_count: int = Field(default=0, ge=0)
+    implicit_accepted: int = Field(default=0, ge=0)
     preference_updates_applied: int = Field(default=0, ge=0)
     last_feedback_at: datetime | None = None

@@ -11,7 +11,7 @@ import asyncio
 import hashlib
 import json
 
-from jm_hosted.timing import precedes_receipt
+from jm_hosted.timing import server_now, precedes_receipt
 from jm_hosted.score_trace import enabled as debug_enabled, trace
 from time import perf_counter
 from datetime import date, datetime, timezone
@@ -326,7 +326,7 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
     async with store.space_write(tenant) as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
         old = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.evidence_policy, spaces.c.revision,
-            spaces.c.effective_from, spaces.c.effective_until)
+            spaces.c.created_at, spaces.c.effective_from, spaces.c.effective_until)
             .where(spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None), spaces.c.name == payload.name))).mappings().first()
         if old is not None:
             if (policy.space_from_row(dict(old)).config.model_dump(mode="json") != payload.model_dump(mode="json")
@@ -334,11 +334,11 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
                 await policy.check_db(session, tenant, UUID(space_id), payload)
                 raise HTTPException(409, "Conflicting space configuration")
             request.state.replay = True
-            return Space(id=UUID(old["id"]), config=payload, revision=old["revision"],
-                         evidence_policy=old["evidence_policy"])
+            return policy.space_from_row(dict(old))
         await policy.check_db(session, tenant, UUID(space_id), payload)
         await store.check_space_quota(session, tenant)
-        await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, first_gate_open_decisions=0,
+        created_at = server_now()
+        await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, created_at=created_at, first_gate_open_decisions=0,
             evidence_policy=payload.evidence_policy,
             effective_from=payload.effective_from, effective_until=payload.effective_until,
             config=payload.model_dump(mode="json", exclude={"effective_from", "effective_until"}), shape=list(scorer.mu.shape),
@@ -347,7 +347,7 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
             checkpoint_mac=mac(initial, tenant, space_id, request.app.state.settings.zdr_master_key.encode())))
         await session.execute(update(conservation_policy).where(conservation_policy.c.tenant_id == tenant)
             .values(seq=conservation_policy.c.seq + 1))
-    return Space(id=UUID(space_id), config=payload, revision=0,
+    return Space(id=UUID(space_id), created_at=created_at, config=payload, revision=0,
                  evidence_policy=payload.evidence_policy)
 
 

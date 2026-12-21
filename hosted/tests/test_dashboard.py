@@ -18,7 +18,11 @@ def _space(client: TestClient) -> UUID:
         "actions": ["approve", "escalate"], "factors": ["risk"], "oracle_policy": "oracle",
     })
     assert response.status_code == 201, response.text
-    return UUID(response.json()["id"])
+    space = response.json()
+    assert datetime.fromisoformat(space["created_at"]).tzinfo is not None
+    listing = client.get("/v1/spaces", headers=HEADERS).json()["items"]
+    assert next(row for row in listing if row["id"] == space["id"])["created_at"] == space["created_at"]
+    return UUID(space["id"])
 
 
 def _seed(app: object, space_id: UUID, count: int = 5) -> None:

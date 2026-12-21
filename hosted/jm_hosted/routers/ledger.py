@@ -33,6 +33,7 @@ class Cursor(BaseModel):
     upper: Annotated[int, Field(gt=0, le=2**63 - 1)]
     end: SortKey
     last: SortKey
+    newest_first: bool = False
 
 
 def _encode(raw: bytes) -> bytes:
@@ -80,7 +81,7 @@ def _utc(value: datetime) -> datetime:
 
 @router.get("/spaces/{space_id}/ledger", response_model=LedgerPage)
 async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
-                 limit: int = Query(50, ge=1, le=100), cursor: str | None = None) -> JSONResponse:
+                 limit: int = Query(50, ge=1, le=100), cursor: str | None = None, newest_first: bool = False) -> JSONResponse:
     require_role(request, {"owner"})
     store = request.app.state.store
     if store is None:
@@ -110,9 +111,11 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
 
         window = select(ledger_events).where(scope, events.seq <= upper, tuple_(*order) <= end)
         if position is not None:
-            window = window.where(tuple_(*order) > position.last)
+            if position.newest_first != newest_first:
+                raise HTTPException(400, "Cursor order mismatch")
+            window = window.where(tuple_(*order) < position.last if newest_first else tuple_(*order) > position.last)
         # Limit the index range before joining the potentially large JSON payloads.
-        page = window.order_by(*order).limit(limit + 1).subquery()
+        page = window.order_by(*(c.desc() if newest_first else c for c in order)).limit(limit + 1).subquery()
         rows = (await session.execute(select(page.c.at, page.c.event_id, page.c.kind, page.c.receipt_id,
             decisions.c.reference_id, decisions.c.reference_tags,
             case((page.c.observation_id.is_(None), decisions.c.factors)).label("factors"),
@@ -121,7 +124,7 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
             .select_from(page.join(decisions, decisions.c.receipt_id == page.c.receipt_id)
                          .outerjoin(observations, observations.c.id == page.c.observation_id))
             .where(decisions.c.space_id == str(space_id), decisions.c.tenant_id == tenant)
-            .order_by(page.c.at, page.c.event_id, page.c.kind))).all()
+            .order_by(*(c.desc() if newest_first else c for c in (page.c.at, page.c.event_id, page.c.kind))))).all()
 
     items = []
     for row in rows[:limit]:
@@ -138,5 +141,5 @@ async def ledger(space_id: UUID, request: Request, tenant: str = Depends(tenant_
     if len(rows) > limit:
         last = rows[limit - 1]
         next_cursor = _cursor(Cursor(tenant=tenant, space=space_id, upper=upper, end=end,
-                                     last=(_utc(last.at), last.event_id, last.kind)), key)
+                                     last=(_utc(last.at), last.event_id, last.kind), newest_first=newest_first), key)
     return JSONResponse({"items": items, "next_cursor": next_cursor})

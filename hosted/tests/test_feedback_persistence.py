@@ -59,12 +59,19 @@ def _submit(client: TestClient, space_id: str, headers: dict[str, str], score: d
 
 def test_apply_three_corrections_survives_restart(db_client: TestClient, migrated_url: str) -> None:
     space_id, headers, tenant_id, score = _open_space(db_client)
+    summary = db_client.get(f"/v1/spaces/{space_id}/dashboard?summary_only=true", headers=headers)
+    assert summary.json() == {"total_decisions": 20, "verified": 20, "accuracy": 1.0, "trend_7d": None}
     for _ in range(3):
         score = db_score(db_client, headers, space_id, .5)
         _verify(db_client, space_id, headers, score)
         assert _submit(db_client, space_id, headers, score).json()["applied"] is True
     with TestClient(create_app()) as restarted:
         stats = restarted.get(f"/v1/spaces/{space_id}/feedback/stats", headers=headers)
+        history = restarted.get(f"/v1/spaces/{space_id}/feedback/history", headers=headers).json()["items"]
+    assert len(history) == 3
+    for event in history:
+        assert 0 <= event["score_before"] <= 1 and 0 <= event["score_after"] <= 1
+        assert "context" not in event
     assert stats.status_code == 200 and stats.json()["preference_updates_applied"] == 3
 
 

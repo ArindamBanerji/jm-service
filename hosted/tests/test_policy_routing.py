@@ -254,6 +254,8 @@ def test_migration_preserves_live_policy_dates(api, migrated_url):
     create(api, "policy", CUT)
     with pytest.raises(RuntimeError, match="policy dates"):
         command.downgrade(Config("alembic.ini"), "037_decision_chains")
+    # SQLite commits earlier revisions before the guarded policy downgrade stops.
+    command.upgrade(Config("alembic.ini"), "head")
     assert route(api, CUT).json()["config"]["effective_from"] == CUT
 
 def test_multiple_dated_matches_are_ambiguous(api, migrated_url):

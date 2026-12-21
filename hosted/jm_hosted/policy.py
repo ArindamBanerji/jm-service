@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import date, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -84,13 +84,16 @@ async def check_db(session: AsyncSession, tenant: str, attempt: UUID, config: Po
 def space_from_row(row: Mapping[str, Any]) -> Space:
     # Keep scorer configuration independent of the policy calendar.
     config = dict(row["config"]) | {key: row[key] for key in PolicyDates.model_fields}
-    return Space(id=row["id"], config=SpaceCreate.model_validate(config),
+    stamp = row.get("created_at")
+    if stamp is not None and stamp.tzinfo is None:  # SQLite returns UTC without its offset.
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return Space(id=row["id"], created_at=stamp, config=SpaceCreate.model_validate(config),
                  revision=row["revision"], evidence_policy=row["evidence_policy"])
 
 
 async def resolve_db(session: AsyncSession, tenant: str, day: date) -> Space:
     query = select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy,
-                   spaces.c.effective_from, spaces.c.effective_until).where(
+                   spaces.c.created_at, spaces.c.effective_from, spaces.c.effective_until).where(
         spaces.c.tenant_id == tenant, spaces.c.deleted_at.is_(None), date_filter(day))
     return choose(space_from_row(dict(row)) for row in (await session.execute(query)).mappings())
 
@@ -108,7 +111,7 @@ async def change_dates(store: PostgresStore, tenant: str, space_id: UUID, patch:
     async with store.space_write(tenant, exclusive=True) as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
         row = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.revision, spaces.c.evidence_policy,
-                          spaces.c.effective_from, spaces.c.effective_until)
+                          spaces.c.created_at, spaces.c.effective_from, spaces.c.effective_until)
                .where(spaces.c.tenant_id == tenant, spaces.c.id == str(space_id),
                       spaces.c.deleted_at.is_(None)).with_for_update())).mappings().first()
         if row is None:
@@ -117,4 +120,4 @@ async def change_dates(store: PostgresStore, tenant: str, space_id: UUID, patch:
         await check_db(session, tenant, space_id, config)
         await session.execute(update(spaces).where(spaces.c.id == str(space_id)).values(
             effective_from=config.effective_from, effective_until=config.effective_until))
-        return Space(id=space_id, config=config, revision=row["revision"], evidence_policy=row["evidence_policy"])
+        return space_from_row(dict(row)).model_copy(update={"config": config})

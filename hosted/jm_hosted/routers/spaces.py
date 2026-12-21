@@ -12,6 +12,7 @@ from pydantic import StrictBool
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.tiers import enforce_space_limit
 from jm_hosted.db.models import decisions, graduation_ledger, spaces as space_table
+from jm_hosted.timing import server_now
 from jm_hosted import policy
 from jm_hosted.routers.gate import get_gate
 from jm_hosted.models import PolicyDates, RoutedSpace, Space, SpaceCreate, SpacePage, Wire
@@ -61,7 +62,7 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
                 raise HTTPException(409, "Space name already has another configuration")
         policy.check_memory(new_id, payload, (item for (owner, _), item in store.items() if owner == tenant))
         enforce_space_limit("free", sum(owner == tenant for owner, _ in store))
-        space = Space(id=new_id, config=payload, revision=0,
+        space = Space(id=new_id, created_at=server_now(), config=payload, revision=0,
                       evidence_policy=payload.evidence_policy)
         store[tenant, space.id] = space
         return space

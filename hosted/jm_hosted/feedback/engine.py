@@ -153,6 +153,7 @@ class FeedbackEngine:
         last = max((item.event.created_at for item in events if item.event.created_at is not None), default=None)
         return FeedbackStats(total_events=len(events), explicit_count=explicit,
                              implicit_count=implicit, preference_updates_applied=applied,
+                             implicit_accepted=sum(item.event.feedback_type == "implicit_accept" for item in events),
                              last_feedback_at=last)
 
     def event(self, tenant_id: str, space_id: UUID, event_id: UUID) -> FeedbackEvent | None:
@@ -166,7 +167,7 @@ class FeedbackEngine:
 
     def history(self, tenant_id: str, space_id: UUID, limit: int) -> list[dict[str, Any]]:
         fields = {"event_id", "receipt_id", "feedback_type", "preferred_action", "rejected_action", "created_at"}
-        return [{**item.event.model_dump(include=fields), "applied": item.applied}
+        return [{**item.event.model_dump(include=fields), **self.impact(item.event.context), "applied": item.applied}
                 for item in reversed(self._events.get((tenant_id, space_id), [])[-limit:])]
 
     def apply_persisted_event(self, event: FeedbackEvent, context: ReceiptContext, scorer: Any,
@@ -200,22 +201,35 @@ class FeedbackEngine:
         return {"event_id": event.event_id, "applied": applied or stored.applied,
                 "gate_status": gate_status, "feedback_type": feedback_type}
 
+    @staticmethod
+    def impact(context: dict[str, Any] | None) -> dict[str, float]:
+        return {key: context[key] for key in ("score_before", "score_after") if context and key in context}
+
     def _apply(self, stored: _StoredEvent, scorer: Any) -> bool:
         if stored.event.rejected_action is None:
             return False
         if scorer is None:
             return False
+        factors = np.asarray(stored.context.factors, dtype=np.float64)
+        winner = stored.context.actions.index(stored.event.preferred_action)
+        measure = stored.event.feedback_type == "explicit_correction" and callable(getattr(scorer, "score", None))
+        before = float(scorer.score(factors, category_index=stored.context.category_index).probabilities[winner]) if measure else None
         weight = float(stored.event.weight)
         method = getattr(scorer, "update_preference", None)
         if callable(method):
-            result = method(np.asarray(stored.context.factors, dtype=np.float64),
+            result = method(factors,
                             category_index=stored.context.category_index,
-                            winner_action_index=stored.context.actions.index(stored.event.preferred_action),
+                            winner_action_index=winner,
                             loser_action_index=stored.context.actions.index(stored.event.rejected_action),
                             margin=1.0 if stored.event.feedback_type == "explicit_correction" else 0.0,
                             eta_pref=0.005 * weight)
-            return not bool(result.get("skipped", False)) if isinstance(result, Mapping) else True
-        return self._fallback_profile_update(scorer, stored, weight)
+            applied = not isinstance(result, Mapping) or not result.get("skipped", False)
+        else:
+            applied = self._fallback_profile_update(scorer, stored, weight)
+        if applied and before is not None and stored.event.context is not None:
+            after = scorer.score(factors, category_index=stored.context.category_index).probabilities[winner]
+            stored.event.context.update(score_before=before, score_after=float(after))
+        return applied
 
     @staticmethod
     def _fallback_profile_update(scorer: Any, stored: _StoredEvent, weight: float) -> bool:

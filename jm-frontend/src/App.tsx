@@ -1,4 +1,8 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { DashboardPage } from './pages/DashboardPage'
+import { SpaceDetailPage } from './pages/SpaceDetailPage'
+import { DataScope } from './pages/data'
+import './styles/workspace.css'
 import { SettingsPage } from './pages/SettingsPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import './styles/admin.css'
@@ -17,14 +21,12 @@ function Placeholder({ title, issue, icon, variant }: PlaceholderProps) {
   </section>
 }
 
-function DashboardPage() { return <Placeholder title="Dashboard" issue={1} icon="dashboard" variant="chart" /> }
 function SpaceListPage() { return <Placeholder title="Spaces" issue={2} icon="spaces" variant="table" /> }
-function SpaceDetailPage() { return <Placeholder title="Space details" issue={2} icon="spaces" variant="card" /> }
 function ExpertPanelPage() { return <Placeholder title="Expert Panel" issue={3} icon="expert" variant="text" /> }
 
 function WorkspaceRoutes() {
   const { apiKey } = useApi()
-  return <Routes><Route element={<Shell key={apiKey} />}>
+  return <Routes><Route element={<DataScope key={apiKey}><Shell /></DataScope>}>
     <Route index element={<DashboardPage />} />
     <Route path="spaces" element={<SpaceListPage />} />
     <Route path="spaces/:id" element={<SpaceDetailPage />} />

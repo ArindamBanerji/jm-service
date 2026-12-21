@@ -54,6 +54,7 @@ class SpaceCreate(PolicyDates):
     evidence_policy: EvidencePolicy = "reported"
 class Space(Wire):
     id: UUID
+    created_at: UtcTimestamp | None = None
     config: SpaceCreate
     revision: int
     evidence_policy: EvidencePolicy = "reported"

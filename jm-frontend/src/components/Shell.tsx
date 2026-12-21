@@ -11,7 +11,14 @@ import { useWorkspace } from '../workspace'
 
 function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>, 'spaces' | 'usage'> & { close?: () => void }) {
   const { pathname } = useLocation()
-  const [expanded, setExpanded] = useState(pathname.startsWith('/spaces/'))
+  const [expanded, setExpanded] = useState(() => pathname.startsWith('/spaces/') && !matchMedia('(width = 768px)').matches)
+  useEffect(() => {
+    const rail = matchMedia('(width = 768px)')
+    const closeFlyout = () => { if (rail.matches) setExpanded(false) }
+    closeFlyout()
+    rail.addEventListener('change', closeFlyout)
+    return () => rail.removeEventListener('change', closeFlyout)
+  }, [pathname])
   function item(to: string, icon: IconName, title: string) {
     return <NavLink to={to} end={to === '/'} title={title} aria-label={title} onClick={close} className="nav-link">
       <Icon name={icon} /><span className="nav-label">{title}</span>
@@ -56,7 +63,7 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
 
 export function Shell() {
   const { apiKey, setApiKey } = useApi()
-  const { spaces, setSpaces, usage, error, retry } = useWorkspace()
+  const { spaces, setSpaces, usage, usageError, error, retry } = useWorkspace()
   const { pathname, state } = useLocation()
   const createdSpace = pathname === '/' && spaces?.find(s => s.id === state?.createdSpaceId)
   const drawer = useRef<HTMLDialogElement>(null)
@@ -70,14 +77,14 @@ export function Shell() {
   useEffect(() => { drawer.current?.close() }, [pathname])
   let content: ReactNode
   if (!apiKey) content = <KeyPrompt />
-  else if (error) content = <section className="message" role="alert"><h1>Couldn’t load spaces</h1>
+  else if (error) content = <section className="message" role="alert"><h1>Cannot reach JM API</h1>
     <p>{error instanceof ApiError && error.status === 401 ? 'Check your tenant API key.' : 'Try connecting to your workspace again.'}</p>
     <button className="action" onClick={retry}>Retry</button>
     <button className="text-btn" onClick={() => setApiKey('')}>Change API key</button>
   </section>
   else if (!spaces) content = <div className="message" role="status" aria-label="Loading workspace"><LoadingSkeleton variant="card" /></div>
-  else if (!spaces.length && pathname !== '/onboarding') content = <Navigate to="/onboarding" replace />
-  else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}><Outlet /></AdminSpaces.Provider>
+  else if (!spaces.length && pathname !== '/' && pathname !== '/onboarding') content = <Navigate to="/onboarding" replace />
+  else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}><Outlet context={{ spaces, usage, usageError, retry }} /></AdminSpaces.Provider>
 
   return <div className="frame">
     <a className="skip" href="#main">Skip to content</a>

@@ -65,6 +65,11 @@ def test_signed_cursor_scope_and_entitlement_on_every_page(
         score(db_client, owner, sid)
     body = db_client.get(url, headers=owner, params={"limit": 1}).json()
     assert body["items"][0]["factors"] == [0.5]
+    descending = db_client.get(url, headers=owner, params={"limit": 1, "newest_first": True}).json()
+    assert descending["items"][0]["event_id"] != body["items"][0]["event_id"]
+    last = db_client.get(url, headers=owner, params={"cursor": descending["next_cursor"], "newest_first": True}).json()
+    assert last["items"] == body["items"] and last["next_cursor"] is None
+    assert db_client.get(url, headers=owner, params={"cursor": descending["next_cursor"]}).status_code == 400
     cursor = body["next_cursor"]
     other_sid = db_client.post("/v1/spaces", headers=owner, json=sample_space_config).json()["id"]
     other_tid, other_owner = tenant(db_client)

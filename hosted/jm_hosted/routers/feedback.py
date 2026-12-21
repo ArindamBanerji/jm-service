@@ -275,11 +275,12 @@ async def feedback_stats(space_id: UUID, request: Request,
         raise HTTPException(404, "Space not found")
     events = feedback_events.c
     async with request.app.state.store.sessions() as session:
-        total, explicit, applied, last = (await session.execute(select(
+        total, explicit, accepted, applied, last = (await session.execute(select(
             func.count(), func.count(case((events.feedback_type == "explicit_correction", 1))),
+            func.count(case((events.feedback_type == "implicit_accept", 1))),
             func.count(case((events.applied.is_(True), 1))), func.max(events.created_at)
         ).where(events.tenant_id == tenant, events.space_id == str(space_id)))).one()
-    return FeedbackStats(total_events=total, explicit_count=explicit, implicit_count=total - explicit,
+    return FeedbackStats(total_events=total, explicit_count=explicit, implicit_count=total - explicit, implicit_accepted=accepted,
                          preference_updates_applied=applied, last_feedback_at=last)
 
 
@@ -296,10 +297,18 @@ async def feedback_history(space_id: UUID, request: Request, tenant: str = Depen
     c = feedback_events.c
     async with store.sessions() as session:
         rows = (await session.execute(select(c.id.label("event_id"), c.receipt_id, c.feedback_type,
-            c.preferred_action, c.rejected_action, c.created_at, c.applied).where(
+            c.preferred_action, c.rejected_action, c.created_at, c.applied, c.context).where(
             c.tenant_id == tenant, c.space_id == str(space_id)).order_by(
             c.created_at.desc(), c.id.desc()).limit(limit))).mappings()
-        return {"items": [dict(row) for row in rows]}
+        items = []
+        for row in rows:
+            item = dict(row)
+            sealed = item.pop("context")
+            if item["applied"] and item["feedback_type"] == "explicit_correction":
+                context = open_sealed(sealed, tenant, f"feedback.context:{item['event_id']}")
+                item.update(FeedbackEngine.impact(context))
+            items.append(item)
+        return {"items": items}
 
 
 @router.put("/spaces/{space_id}/feedback/config", response_model=FeedbackConfig)
@@ -414,7 +423,7 @@ async def _apply_db_feedback(request: Any, tenant: str, space_id: UUID) -> int:
             revision += 1
             state = capture(scorer, revision)
             state["key_version"] = settings.zdr_key_version
-            updated_context = {**context, "feedback_applied_at": datetime.now(timezone.utc).isoformat(),  # TIMING-SAFE: server-owned UTC timestamp
+            updated_context = {**context, **FeedbackEngine.impact(event.context), "feedback_applied_at": datetime.now(timezone.utc).isoformat(),  # TIMING-SAFE: server-owned UTC timestamp
                                "feedback_applied_revision": revision}
             await session.execute(update(feedback_events).where(
                 feedback_events.c.id == str(row["id"]), feedback_events.c.applied.is_(False)).values(

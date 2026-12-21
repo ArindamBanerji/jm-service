@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const home = 'Dashboard — coming in JM-UI-1'
+const home = 'Dashboard'
 const spaces = [{ id: 'test-id', config: { name: 'Service operations' } }]
 type Fixture = { empty?: boolean; missingAlerts?: boolean; invalid?: boolean; paged?: boolean }
 
@@ -67,7 +67,7 @@ test('paginated spaces expand and navigate by name', async ({ page }) => {
   await page.getByRole('button', { name: 'Expand spaces' }).click()
   await expect(nav(page).getByText('Intake')).toBeVisible()
   await nav(page).getByRole('link', { name: 'Service operations' }).click()
-  await expect(heading(page, 'Space details — coming in JM-UI-2')).toBeVisible()
+  await expect(heading(page, 'Service operations')).toBeVisible()
 })
 
 test('deep link, named breadcrumbs, and parent navigation', async ({ page }) => {
@@ -78,7 +78,7 @@ test('deep link, named breadcrumbs, and parent navigation', async ({ page }) => 
   await expect(crumbs.locator('li')).toHaveText(['Dashboard', 'Service operations', 'Expert'])
   await crumbs.getByRole('link', { name: 'Service operations' }).click()
   await page.reload()
-  await expect(heading(page, 'Space details — coming in JM-UI-2')).toBeVisible()
+  await expect(heading(page, 'Service operations')).toBeVisible()
   await crumbs.getByRole('link', { name: 'Dashboard' }).click()
   await expect(heading(page, home)).toBeVisible()
 })
@@ -136,7 +136,7 @@ test('cohort alerts open and link to their space', async ({ page }) => {
   await visit(page)
   await page.getByRole('button', { name: 'Notifications, 1 active alerts' }).click()
   await page.getByRole('region', { name: 'Recent alerts' }).getByRole('link').click()
-  await expect(heading(page, 'Space details — coming in JM-UI-2')).toBeVisible()
+  await expect(heading(page, 'Service operations')).toBeVisible()
 })
 
 test('an unavailable cohort endpoint hides the bell', async ({ page }) => {

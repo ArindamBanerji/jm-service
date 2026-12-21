@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from jm_hosted._typing import Request
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import insert, select, update
+from sqlalchemy import and_, case, func, insert, select, update
 
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.connectors import CONNECTOR_REGISTRY
@@ -146,7 +146,7 @@ async def _db_context(request: Request, tenant: str, space_id: UUID | None) -> t
     for row in decision_rows:
         factors = receipt_factors(row.get("factors"), tenant, str(row["receipt_id"])) or []
         converted.append(Decision(tenant=tenant, space_id=UUID(str(row["space_id"])), receipt_id=UUID(str(row["receipt_id"])),
-                                 reference_id=str(row["reference_id"]), scored_at=row["scored_at"], category=str(row["category"]),
+                                 reference_id=str(row["reference_id"]), scored_at=row["scored_at"].replace(tzinfo=timezone.utc) if row["scored_at"].tzinfo is None else row["scored_at"], category=str(row["category"]),
                                  factors=tuple(float(value) for value in factors), recommended_action=str(row["action"]),
                                  cold_action=str(row["cold_action"]), confidence=float((row.get("score_response") or {}).get("confidence", 0.0)),
                                  entity_id=UUID(str(row["entity_id"])) if row.get("entity_id") else None,
@@ -178,7 +178,7 @@ def _timeline(request: Request, tenant: str, space: Any, rows: list[Decision], f
                        "verified": verdict is not None, "correct": verdict == "CONFIRM" if verdict is not None else None,
                        "verdict": verdict, "running_accuracy": accuracy,
                        "running_accuracy_pct": round(accuracy * 100, 2) if accuracy is not None else None,
-                       "theta_min": gate.theta, "gate_status": gate.status})
+                       "signal": gate.signal, "theta_min": gate.theta, "gate_status": gate.status})
     return points
 
 
@@ -194,8 +194,47 @@ def _recent(rows: list[Decision], finals: Mapping[UUID, str], limit: int) -> lis
     return output
 
 
+async def _summary(request: Request, tenant: str, space_id: UUID) -> dict[str, Any]:
+    """Card metrics without receipt payloads or a second computation of the gate."""
+    cut = _now() - timedelta(days=7)
+    start = cut - timedelta(days=7)
+    store = request.app.state.store
+    if store is None:
+        _memory_space(request, tenant, space_id)
+        rows = _memory_decisions(request, tenant, space_id)
+        finals = _finals(request)
+        total = len(rows)
+        confirmed, verified = _category_accuracy(rows, finals)
+        recent = _accuracy(*_category_accuracy((d for d in rows if d.scored_at >= cut), finals))
+        previous = _accuracy(*_category_accuracy((d for d in rows if start <= d.scored_at < cut), finals))
+    else:
+        verdict = observations.c.verdict
+        correct = case((verdict == "CONFIRM", 1.0), (verdict == "OVERRIDE", 0.0))
+        at = decisions.c.scored_at
+        # The one_final_label index gives each receipt at most one matching observation.
+        source = spaces.outerjoin(decisions, and_(spaces.c.id == decisions.c.space_id,
+                                  spaces.c.tenant_id == decisions.c.tenant_id)).outerjoin(
+            observations, and_(decisions.c.receipt_id == observations.c.receipt_id, verdict != "NO_LABEL"))
+        query = select(func.count(decisions.c.receipt_id), func.count(verdict),
+                       func.count(case((verdict == "CONFIRM", 1))),
+                       func.avg(case((at >= cut, correct))),
+                       func.avg(case((and_(at >= start, at < cut), correct)))).select_from(source).where(
+            spaces.c.tenant_id == tenant, spaces.c.id == str(space_id), spaces.c.deleted_at.is_(None)
+        ).group_by(spaces.c.id)
+        async with store.sessions() as session:
+            row = (await session.execute(query)).one_or_none()
+        if row is None:
+            raise HTTPException(404, "Space not found")
+        total, verified, confirmed, recent, previous = row
+    return {"total_decisions": total, "verified": verified, "accuracy": _accuracy(confirmed, verified),
+            "trend_7d": float(recent) - float(previous) if recent is not None and previous is not None else None}
+
+
 @router.get("/overview")
-async def overview(request: Request, tenant: str = Depends(tenant_id), space_id: UUID | None = None) -> dict[str, Any]:
+async def overview(request: Request, tenant: str = Depends(tenant_id), space_id: UUID | None = None,
+                   summary_only: bool = False) -> dict[str, Any]:
+    if summary_only and space_id is not None:
+        return await _summary(request, tenant, space_id)
     space, rows, finals = await _context(request, tenant, space_id)
     categories = await _category_rows(request, tenant, space, rows, finals)
     confirmed, verified = _category_accuracy(rows, finals)
