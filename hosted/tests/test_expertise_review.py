@@ -259,7 +259,9 @@ def test_graduation_suppresses_late_review(pilot: Pilot) -> None:
     d, b = pilot.d, body(issue(pilot))
     for _ in range(5):
         d.final(d.score())
-    assert not hints(d) and verify(d, b).status_code == 409
+    reply = verify(d, b)
+    assert not hints(d) and reply.status_code == 200
+    assert reply.json()["verdict"] == "NO_LABEL" and not reply.json()["learned"]
 
 
 def test_stale_hint_hidden_after_remap(pilot: Pilot) -> None:

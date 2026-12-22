@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -13,10 +13,10 @@ from jm_hosted._typing import Request
 from jm_hosted.auth import tenant_id
 from jm_hosted.expertise import issuer
 from jm_hosted.conservation import partitions
-from jm_hosted.db.models import expertise_hints, expertise_reviews, expertise_scans
+from jm_hosted.db.models import expertise_hints, expertise_reviews
 from jm_hosted.models import Ranked, Verification, VerifyIn, Wire
 from jm_hosted.routers.entities import _cursor, _next_cursor
-from jm_hosted.routers.expertise_scan import configured_bundle
+from jm_hosted.storage.expertise_visibility import content, stored_visibility
 from jm_hosted.routers.transfer import gates
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.scoring.evidence import resolve_evidence
@@ -58,64 +58,6 @@ class Hints(Wire):
     next_cursor: str | None
 
 
-def content(tx: Intake, row: dict[str, Any]) -> dict[str, Any]:
-    return open_sealed(row["payload"], tx.tenant, "expertise.hint:" + row["id"])
-
-
-async def visible(tx: Intake, row: dict[str, Any], data: dict[str, Any]) -> int | None:
-    expiry = row["expires_at"]
-    if (
-        expiry if expiry.tzinfo else expiry.replace(tzinfo=timezone.utc)
-    ) <= server_now():
-        return None
-    candidate, provenance = data["candidate"], data["provenance"]
-    # Earlier S4 receipts predate issuance timestamps and calibration digests.
-    # Only their retained preview can attest the original calibration.
-    if "issued_at" not in data:
-        scan = await tx.first(expertise_scans, id=data["response"]["scan_id"])
-        if not scan or scan["status"] != "ready" or not scan["payload"]:
-            return None
-        source = open_sealed(scan["payload"], tx.tenant, "expertise.scan:" + scan["id"])
-        provenance["calibration_digest"] = source["calibration_digest"]
-        issued = expiry - timedelta(days=tx.policy.retention_days)
-        data["issued_at"] = (
-            issued if issued.tzinfo else issued.replace(tzinfo=timezone.utc)
-        ).isoformat()
-    bundle = configured_bundle(tx)
-    if (
-        provenance["policy_version"] != tx.policy.revision
-        or provenance["scorer_revision"] != tx.space.revision
-        or bundle is None
-        or not bundle.matches(
-            tx.tenant,
-            tx.space,
-            data["response"]["source_kind"],
-            provenance["input_kind"],
-            provenance["extractor_version"],
-        )
-        or provenance["calibration_version"] != bundle.version
-        or provenance.get("calibration_digest") != digest(bundle.model_dump())
-    ):
-        return None
-    eid = UUID(row["entity_id"])
-    eligibility = await tx.evidence(eid)
-    if not eligibility or not eligibility.is_cold:
-        return None
-    try:
-        snapshot = await tx.snapshot_key(
-            eid, candidate["category"], candidate["factors"]
-        )
-    except HTTPException as error:
-        if error.status_code not in (404, 409, 422):
-            raise
-        return None
-    return (
-        eligibility.qualifying_count
-        if snapshot and snapshot[0] == candidate["snapshot"]
-        else None
-    )
-
-
 def outcome(tx: Intake, row: dict[str, Any]) -> Verification:
     saved = open_sealed(row["payload"], tx.tenant, "expertise.review:" + row["id"])
     return Verification.model_validate(saved["response"])
@@ -135,7 +77,8 @@ async def verify_hint(
         if not row:
             raise HTTPException(404, "Receipt not found")
         data = content(tx, row)
-        if await visible(tx, row, data) is None:
+        visibility = await stored_visibility(tx, row, data, server_now())
+        if visibility is None or visibility.status not in ("visible", "graduated"):
             raise HTTPException(409, "Hint is no longer active")
         score, candidate = data["response"]["score"], data["candidate"]
         if tx.session is not None:
@@ -149,6 +92,8 @@ async def verify_hint(
                 enabled=request.app.state.settings.jm_v3_agents,
                 verify=True,
             )
+        if score["category"] not in tx.space.config.categories:
+            raise HTTPException(409, "Hint category is no longer active")
         if payload.executed_action not in tx.space.config.actions:
             raise HTTPException(422, "Unknown action")
         if payload.factors is not None and payload.factors != candidate["factors"]:
@@ -160,7 +105,9 @@ async def verify_hint(
             reference_id=rid,
             scored_at=issued_at(data),
             category=score["category"],
-            factors=tuple(candidate["factors"][f] for f in tx.space.config.factors),
+            factors=tuple(candidate["factors"][f] for f in tx.space.config.factors)
+            if visibility.status == "visible"
+            else (),
             recommended_action=score["action"],
             cold_action=score["action"],
             confidence=score["confidence"],
@@ -181,6 +128,20 @@ async def verify_hint(
             )
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
+        if visibility.status == "graduated":
+            gate = await gates(tx.session, request, tenant, tx.space)
+            return Verification(
+                receipt_id=payload.receipt_id,
+                evidence_id=payload.evidence_id,
+                verdict="NO_LABEL",
+                resolved_action=None,
+                learned=False,
+                gate=next(
+                    c for c in gate.categories if c.category == decision.category
+                ),
+                revision=tx.space.revision,
+                evidence_source=basis,
+            )
         fingerprint = digest(
             [
                 payload.model_dump(mode="json", exclude={"signed_evidence"}),
@@ -300,9 +261,10 @@ async def hints(
         threshold = tx.policy.graduation_threshold
         for row in rows[:limit]:
             data = content(tx, row)
-            n = await visible(tx, row, data)
-            if n is None:
+            visibility = await stored_visibility(tx, row, data, server_now())
+            if visibility is None or visibility.status != "visible":
                 continue
+            n = visibility.qualifying_count
             final = finals.get(row["id"])
             review = outcome(tx, final) if final else None
             score, prov, c = (

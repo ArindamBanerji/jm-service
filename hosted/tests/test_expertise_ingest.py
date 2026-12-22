@@ -183,6 +183,7 @@ def test_retry_after_restart_charges_once(pilot: Pilot) -> None:
         with TestClient(create_app()) as restarted:
             app: Any = restarted.app
             app.state.entity_feature_tenants.add(d.tenant)
+            app.state.settings.jm_expertise_calibrations[pilot.calibration] = pilot.bundle
             replay = restarted.post(
                 d.base + "/expertise/ingest",
                 json=pair,

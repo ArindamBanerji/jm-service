@@ -10,7 +10,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import ValidationError
 
 
 from jm_hosted._typing import Request
@@ -28,6 +27,10 @@ from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.scoring import expertise_extraction as extraction
 from jm_hosted.scoring.expertise_geometry import Calibration, geometry_version, probe
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
+from jm_hosted.storage.expertise_visibility import (
+    check_hint_visibility,
+    configured_bundle,
+)
 from jm_hosted.timing import server_now
 
 router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
@@ -46,9 +49,12 @@ class Candidate(Wire):
     distance: float | None
     radius: float | None
     reason: str
+    actionable: bool
 
 
 class ScanPage(Wire):
+    """Counts describe eligibility at scan time. Each returned item reflects current actionability."""
+
     scan_id: UUID
     expires_at: datetime
     policy_version: int
@@ -75,16 +81,6 @@ def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(fields) != len(pairs):
         raise ValueError("Repeated source field")
     return fields
-
-
-def configured_bundle(tx: Intake) -> extraction.Bundle | None:
-    raw = tx.request.app.state.settings.jm_expertise_calibrations.get(
-        str(tx.policy.calibration_id)
-    )
-    try:
-        return extraction.Bundle.model_validate(raw) if raw else None
-    except ValidationError:
-        raise HTTPException(503, "Invalid calibration configuration") from None
 
 
 def approved(tx: Intake, source: extraction.ScanInput) -> extraction.Bundle | None:
@@ -286,28 +282,49 @@ async def report(
     )
 
 
-def page(
-    request: Request,
-    tenant: str,
-    sid: UUID,
+async def page(
+    tx: Intake,
     data: dict[str, Any],
     limit: int,
     cursor: str | None,
 ) -> dict[str, Any]:
+    request, tenant, sid = tx.request, tx.tenant, tx.space.id
     scope = f"expertise-scan/{sid}/{data['scan_id']}"
     offset = int(_cursor(request, cursor, tenant, scope) or 0)
     items = data["items"][offset : offset + limit]
     more = offset + len(items) < len(data["items"])
+    public = []
+    for item in items:
+        view = {
+            k: v
+            for k, v in item.items()
+            if k not in {"snapshot", "ranked", "dependencies"}
+        }
+        view["actionable"] = False
+        if item["reason"] == "eligible":
+            visibility = await check_hint_visibility(
+                tx,
+                sid,
+                UUID(item["entity_id"]),
+                data["calibration_version"],
+                candidate=item,
+                provenance=data,
+                source_kind=data["source_kind"],
+            )
+            view["actionable"] = visibility.status == "visible"
+            if not view["actionable"]:
+                view.update(
+                    reason=visibility.status,
+                    eligibility=None,
+                    distance=None,
+                    radius=None,
+                )
+                if visibility.status == "graduated":
+                    view["eligibility"] = "established"
+        public.append(view)
     return {
         **{k: v for k, v in data.items() if k != "calibration_digest"},
-        "items": [
-            {
-                k: v
-                for k, v in i.items()
-                if k not in {"snapshot", "ranked", "dependencies"}
-            }
-            for i in items
-        ],
+        "items": public,
         "next_cursor": _next_cursor(request, tenant, scope, str(offset + len(items)))
         if more
         else None,
@@ -354,7 +371,7 @@ async def scan(
         if saved:
             if saved["digest"] != fingerprint:
                 raise HTTPException(409, "Conflicting scan replay")
-            return page(request, tenant, space_id, unpack(tx, saved), 100, None)
+            return await page(tx, unpack(tx, saved), 100, None)
         now = server_now()
         if await tx.count(scans, day=now.date()) >= 20:
             raise RateLimited(
@@ -415,13 +432,13 @@ async def scan(
                 },
                 existing=True,
             )
+            return await page(tx, data, 100, None)
     except HTTPException:
         async with transaction(request, tenant, space_id) as tx:
             failed = await tx.first(scans, id=row["id"])
             if failed and failed["status"] == "pending":
                 await tx.put(scans, {**failed, "status": "failed"}, existing=True)
         raise
-    return page(request, tenant, space_id, data, 100, None)
 
 
 @router.get("/scans/{scan_id}", response_model=ScanPage)
@@ -438,4 +455,4 @@ async def preview(
         row = await tx.first(scans, id=str(scan_id))
         if not row:
             raise HTTPException(404, "Scan not found")
-        return page(request, tenant, space_id, unpack(tx, row), limit, cursor)
+        return await page(tx, unpack(tx, row), limit, cursor)

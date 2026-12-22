@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -21,10 +21,15 @@ from jm_hosted.db.models import (
 )
 from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.models import Ranked, Score, Wire
-from jm_hosted.routers.expertise_scan import configured_bundle, unpack
-from jm_hosted.safety.entity_keys import open_sealed, seal
+from jm_hosted.routers.expertise_scan import unpack
+from jm_hosted.safety.entity_keys import seal
 
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
+from jm_hosted.storage.expertise_visibility import (
+    check_hint_visibility,
+    content,
+    stored_visibility,
+)
 from jm_hosted.timing import server_now
 
 router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
@@ -48,14 +53,24 @@ class Selection(Wire):
     candidate_id: UUID
 
 
-def restored(tx: Intake, hint: dict[str, Any], now: datetime) -> dict[str, Any]:
-    expires = hint["expires_at"]
-    if not expires.tzinfo:
-        expires = expires.replace(tzinfo=timezone.utc)
-    if expires <= now:
+async def restored(tx: Intake, hint: dict[str, Any], now: datetime) -> dict[str, Any]:
+    data = content(tx, hint)
+    visibility = await stored_visibility(tx, hint, data, now)
+    if visibility is None:
         raise HTTPException(410, "Hint expired")
-    data = open_sealed(hint["payload"], tx.tenant, "expertise.hint:" + hint["id"])
-    return dict(data["response"])
+    receipt = dict(data["response"])
+    if visibility.status != "visible":
+        raise HTTPException(
+            409,
+            {
+                "receipt_id": hint["id"],
+                "historical": True,
+                "actionable": False,
+                "reason": visibility.status,
+                "historical_recommendation": receipt["score"]["action"],
+            },
+        )
+    return receipt
 
 
 async def bind(tx: Intake, key: UUID, fingerprint: str, rid: str) -> None:
@@ -106,7 +121,7 @@ async def ingest(
             hint = await tx.first(expertise_hints, id=replay["receipt_id"])
             if not hint:
                 raise HTTPException(410, "Hint unavailable")
-            return restored(tx, hint, now)
+            return await restored(tx, hint, now)
         scan = await tx.first(expertise_scans, id=str(body.scan_id))
         if not scan:
             raise HTTPException(404, "Scan not found")
@@ -121,7 +136,7 @@ async def ingest(
         )
         if not item:
             raise HTTPException(404, "Candidate not found")
-        if item["reason"] != "eligible":
+        if not item["entity_id"] or not item["category"] or not item["factors"]:
             raise HTTPException(422, {"reason": item["reason"]})
         eid = UUID(item["entity_id"])
         category = item["category"]
@@ -136,41 +151,32 @@ async def ingest(
         )
         content = digest([preview["source_kind"], item["factors"]])
         prior = await tx.first(expertise_hints, source_identity=identity)
+        original = None
         if prior:
             if prior["content_digest"] != content:
+                if item["reason"] != "eligible":
+                    raise HTTPException(422, {"reason": item["reason"]})
                 raise HTTPException(
                     409, "Source content changed; submit a new source version"
                 )
-            original = restored(tx, prior, now)
-            await bind(tx, idempotency_key, fingerprint, prior["id"])
-            return original
+            original = await restored(tx, prior, now)
 
-        bundle = configured_bundle(tx)
-        if (
-            preview["policy_version"] != tx.policy.revision
-            or preview["scorer_revision"] != tx.space.revision
-            or not bundle
-            or digest(bundle.model_dump()) != preview["calibration_digest"]
-            or not bundle.matches(
-                tenant,
-                tx.space,
-                preview["source_kind"],
-                preview["input_kind"],
-                preview["extractor_version"],
-            )
-        ):
-            raise HTTPException(409, "Configuration changed; rescan source")
-        evidence = await tx.evidence(eid)
-        if not evidence or not evidence.is_cold:
-            raise HTTPException(409, "Entity is no longer eligible; rescan source")
-        try:
-            snapshot = await tx.snapshot_key(eid, category, item["factors"])
-        except HTTPException as error:
-            if error.status_code != 422:
-                raise
-            snapshot = None
-        if not snapshot or snapshot[0] != item["snapshot"]:
-            raise HTTPException(409, "Entity snapshot changed; rescan source")
+        if item["reason"] != "eligible":
+            raise HTTPException(422, {"reason": item["reason"]})
+        visibility = await check_hint_visibility(
+            tx,
+            space_id,
+            eid,
+            preview["calibration_version"],
+            candidate=item,
+            provenance=preview,
+            source_kind=preview["source_kind"],
+        )
+        if visibility.status != "visible":
+            raise HTTPException(409, {"actionable": False, "reason": visibility.status})
+        if original is not None:
+            await bind(tx, idempotency_key, fingerprint, original["receipt_id"])
+            return original
 
         await capacity(tx, str(eid), now)
         # Canonical receipts are UUIDv4. Reserve a disjoint version for advisory receipts.
@@ -198,7 +204,7 @@ async def ingest(
             review_state="pending",
             score=score.model_dump(mode="json"),
             graduation_threshold=tx.policy.graduation_threshold,
-            verified_primary=evidence.qualifying_count,
+            verified_primary=visibility.qualifying_count,
         )
         provenance = {
             k: preview[k]
@@ -214,7 +220,12 @@ async def ingest(
             )
         }
         payload = seal(
-            dict(response=response, provenance=provenance, candidate=item, issued_at=now.isoformat()),
+            dict(
+                response=response,
+                provenance=provenance,
+                candidate=item,
+                issued_at=now.isoformat(),
+            ),
             tenant,
             "expertise.hint:" + str(rid),
         )
@@ -244,7 +255,7 @@ async def ingest(
                 payload=payload,
             ),
         )
-        for peer in snapshot[1]:
+        for peer in visibility.dependencies:
             await tx.put(
                 expertise_dependencies,
                 dict(id=str(uuid4()), receipt_id=str(rid), entity_id=peer),
