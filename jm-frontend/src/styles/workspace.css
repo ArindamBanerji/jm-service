@@ -42,10 +42,11 @@ main:has(.product) { align-items: start; padding: clamp(14px, 2.6vw, 42px); }
 .quiet { font-size: 13px; }
 .read-error { display: flex; gap: 10px; align-items: center; color: var(--danger); position: relative; z-index: 1; }
 .back { width: fit-content; font-size: 14px; }
-.space-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+.space-tabs { display: flex; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
 .space-tabs a { flex: none; text-decoration: none; text-transform: capitalize; color: var(--fg-muted); padding: 10px 14px; border-bottom: 3px solid transparent; }
 .space-tabs [aria-current] { color: var(--accent-ink); font-weight: 650; border-color: var(--accent); }
-.scroll-table { overflow-x: auto; max-width: 100%; }
+.scroll-table { min-width: 0; overflow-x: auto; max-width: 100%; }
+.scroll-table table { min-width: 700px; }
 .product table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
 .product th, .product td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .product thead th { color: var(--fg-muted); font-weight: 550; background: var(--bg); }
@@ -73,3 +74,7 @@ main:has(.product) { align-items: start; padding: clamp(14px, 2.6vw, 42px); }
 .workspace-modal label { margin: 14px 0; }
 .workspace-modal input[type=checkbox] { justify-self: start; }
 .product :is(p,small)[role=status]:empty { display: none; }
+@media (max-width: 767px) {
+  .space-tabs { flex-wrap: nowrap; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .space-tabs::-webkit-scrollbar { display: none; }
+}

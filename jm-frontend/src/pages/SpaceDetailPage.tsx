@@ -313,6 +313,18 @@ function useReadsForHistory(ids: string[]) {
 }
 function Cohorts({ id }: { id: string }) {
   const r = useRead<{ alerts: CohortAlert[] }>(spacePath(id) + '/cohorts/alerts')
+  const { spaces } = useTenant()
+  const categories = spaces.find((s) => s.id === id)?.config.categories ?? []
+  function readableSource(value: string) {
+    if (categories.includes(value)) return value
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)) {
+      const tail = Number(value.split('-').at(-1))
+      return Number.isFinite(tail) ? `Category ${tail}` : 'Unresolved category'
+    }
+    const numeric = value.match(/(?:category|cat)?[-_ ]?(\d+)$/i)
+    if (numeric) return categories[Number(numeric[1])] ?? `Category ${Number(numeric[1]) + 1}`
+    return value
+  }
   return (
     <Panel title="Cohort alerts">
       {r.error && <Failure retry={r.retry} />}
@@ -321,7 +333,7 @@ function Cohorts({ id }: { id: string }) {
       <ul className="rows">
         {r.data?.alerts.map((a, i) => (
           <li key={i}>
-            <strong>{a.agent_id}</strong>
+            <strong>{readableSource(a.category || a.agent_id)}</strong>
             <span>{a.alert_type.replaceAll('_', ' ')}</span>
             <span>{alertDelta(a.alert_type, a.delta)}</span>
             <time>{stamp(a.detected_at)}</time>

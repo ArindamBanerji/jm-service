@@ -2095,6 +2095,29 @@ async function connect() {
   ready = true;
   byId("space-status").textContent = space.id;
   await refreshGate();
+  await seedExpertPrior();
+  await refreshGate();
+}
+
+// Warm the expert panel with a small, varied prior so a fresh demo is
+// immediately informative instead of showing nine identical 11% priors.
+async function seedExpertPrior() {
+  if (state.scores.length >= 20 || !state.spaceId) return;
+  const seedCases = [];
+  const seenCategories = new Set();
+  for (const c of CASES) {
+    if (!seenCategories.has(c.category)) {
+      seedCases.push(c);
+      seenCategories.add(c.category);
+    }
+  }
+  seedCases.push(...CASES.filter(c => !seedCases.includes(c)).slice(0, 20 - seedCases.length));
+  for (const c of seedCases) {
+    if (!scoreFor(c)) await scoreCase(c);
+  }
+  for (const c of seedCases.slice(0, 3)) {
+    if (!verificationFor(c)) await verifyCase(c, c.correct_action);
+  }
 }
 
 function hideError() {

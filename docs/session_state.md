@@ -5765,3 +5765,12 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Modified runtime files: brain_engine, brain_scans, config, db/migrate, db/models, routers/expertise_scan, routers/extractors, routers/health, routers/spaces, scoring/adapter_admission, storage/erasure, storage/expertise_intake, storage/expertise_retention, storage/extractor_registry and storage/postgres. Updated the transfer dashboard tests and this session log.
 - Created migration 051, test_v37_sweep.py, test_v37_recovery_paths.py, test_v37_endpoint_coverage.py, the sweep report, coverage and screenshot inventories, and jm-frontend/artifacts/v37-sweep/.
 - Full report: `C:\Users\baner\CopyFolder\IoT_thoughts\python-projects\kaggle_experiments\claude_projects\jm-service\docs\v37_sweep_report.md`. [Design, findings and release decision](v37_sweep_report.md) · [Measured coverage](v37_coverage.md) · [Screenshot inventory](v37_screenshot_inventory.md).
+
+## JM-V3.7-SCREENSHOT-FIXES: warm-start, credential masking and mobile readability
+
+- Date: 2026-12-22. Fixed the expert demo initialization to seed a varied prior across categories (20 scored cases and 3 verified cases) before the panel renders, so fresh confidence is no longer a uniform 11% prior.
+- Replaced the brain demo setup key display with the non-secret `jm_sk_demo_xxxxxxxxxxxxxxxx` placeholder, cleared entered credentials after a successful connection, and kept the bearer key in memory only.
+- Cohort alerts now resolve category/UUID sources to readable category labels (including synthetic UUIDs), while receipt IDs remain intentionally truncated with copy support.
+- Added explicit mobile constraints: decision tables have a 700px readable minimum inside an overflow scroller; space tabs are nowrap, horizontally scrollable, and scrollbar-hidden below 768px.
+- Regenerated `jm-frontend/artifacts/v37-sweep/` screenshots for expert demo (6), setup (1), cohorts (6), decisions (2), and feedback/receipts (2). Visual inspection confirmed the warm-start recommendation, masked setup placeholder, readable cohort content, and horizontally scrollable 375px decisions table.
+- Verification: `npx tsc --noEmit`, `npm run build`, targeted SpaceDetail/ExpertPanel Playwright (37 passed), full frontend Playwright (119 passed), and `git diff --check` passed. No Python files changed, so mypy was not applicable.

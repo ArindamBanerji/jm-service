@@ -270,7 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="card">
       <h3>Connect to JM</h3>
       <div class="inline-form" style="margin-bottom:12px">
-        <input type="password" autocomplete="off" aria-label="JM API key" id="api-key" placeholder="API key (jm_sk_...)" value="" style="flex:1">
+        <input type="password" autocomplete="off" aria-label="JM API key" id="api-key" placeholder="jm_sk_demo_xxxxxxxxxxxxxxxx" value="" style="flex:1">
         <button class="btn btn-primary" onclick="connect()">Connect</button>
       </div>
       <p style="font-size:0.8rem;color:var(--muted)">
@@ -770,6 +770,9 @@ async function connect() {
     document.getElementById("status-version").textContent = "v" + (r.data?.version || "?");
     // Create or find space
     await ensureSpace();
+    // Never echo credentials into the page. Keep only the in-memory bearer token.
+    document.getElementById("api-key").value = "";
+    document.getElementById("api-key").placeholder = "jm_sk_demo_xxxxxxxxxxxxxxxx";
     document.dispatchEvent(new Event("cohort-connected"));
   } else {
     document.getElementById("status-dot").className = "status-dot dot-red";
