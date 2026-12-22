@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from jm_hosted.brain_scans import execute_scan
 from jm_hosted.db.models import brain_jobs as jobs, expertise_scans as scans
@@ -28,6 +29,7 @@ class BrainEngine:
     def __init__(self, app: FastAPI, queue: BrainQueue) -> None:
         self.app = app
         self.queue = queue
+        self.last_heartbeat: datetime | None = None
         self.signal = asyncio.Event()
         self.draining = asyncio.Event()
         self.stopped = asyncio.Event()
@@ -49,6 +51,18 @@ class BrainEngine:
                 break
             task = asyncio.create_task(self._execute(job))
             self.tasks[job["lease_token"]] = job, task
+
+    async def run_inline(self, job: Job) -> None:
+        task = asyncio.create_task(self._execute(job))
+        try:
+            while not task.done():
+                done, _ = await asyncio.wait({task}, timeout=self.heartbeat_interval)
+                if not done and not await self.queue.heartbeat(job, self.stale_threshold):
+                    break
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
     async def _execute(self, job: Job) -> None:
         try:
@@ -77,7 +91,12 @@ class BrainEngine:
                 and error.status_code < 500
             )
             try:
-                await self.queue.fail(job, self.stale_threshold, terminal=terminal)
+                reason = "handler_failed"
+                if isinstance(error, HTTPException):
+                    reason = {403: "authorization_changed", 404: "source_unavailable",
+                              409: "context_changed", 410: "source_unavailable",
+                              503: "extractor_unavailable"}.get(error.status_code, reason)
+                await self.queue.fail(job, self.stale_threshold, terminal=terminal, reason=reason)
             except Exception:
                 log.warning("Brain job acknowledgement unavailable; lease recovery pending")
         finally:
@@ -89,6 +108,24 @@ class BrainEngine:
             if not await self.queue.heartbeat(job, self.stale_threshold):
                 task.cancel()
         await self.queue.recover(self.stale_threshold)
+        self.last_heartbeat = server_now()
+
+    async def status(self) -> dict[str, Any]:
+        """Aggregate lease counts across replicas and report this scheduler's heartbeat."""
+        stale_before = server_now() - timedelta(seconds=self.stale_threshold)
+        query = select(
+            func.count().filter(jobs.c.status == "running"),
+            func.count().filter(jobs.c.status == "pending"),
+            func.count().filter(jobs.c.status == "running", jobs.c.heartbeat_at <= stale_before),
+        ).where(jobs.c.status.in_(("pending", "running")))
+        async with self.queue.store.sessions() as session:
+            running, queued, stale = (await session.execute(query)).one()
+        return {
+            "running_jobs": running,
+            "queue_depth": queued,
+            "stale_count": stale,
+            "last_heartbeat": self.last_heartbeat.strftime("%Y-%m-%dT%H:%M:%S.%fZ") if self.last_heartbeat else None,
+        }
 
     async def _schedule(self) -> None:
         now = server_now()

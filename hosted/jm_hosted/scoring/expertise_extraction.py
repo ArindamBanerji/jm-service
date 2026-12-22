@@ -15,7 +15,7 @@ from jm_hosted.models import Wire, Unit, Space
 from jm_hosted.scoring.expertise_geometry import geometry_version
 
 SourceKind = Literal["meeting", "case_note", "email"]
-Adapter = Literal["deterministic-v1", "provider-v1", "deterministic", "structured_row", "transcript_turn"]
+Adapter = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]
 
 
 class Binding(Wire):
@@ -82,8 +82,15 @@ class Bundle(Wire):
     radius: dict[str, Annotated[float, Field(ge=0, allow_inf_nan=False)]]
     confidence: dict[Literal["ratio", "percent", "mixed"], Unit]
     aliases: dict[str, list[str]] = Field(default_factory=dict)
+    registration_id: UUID | None = None
+    registration_revision: int | None = None
     provider_region: str | None = None
     provider_retention_days: Literal[0] | None = None
+
+    def calibration_record(self) -> dict[str, Any]:
+        # Keep fingerprints already sealed by deterministic and provider-v1 scans.
+        omit = {key for key in ("registration_id", "registration_revision") if getattr(self, key) is None}
+        return self.model_dump(mode="json", exclude=omit)
 
     def compatible(self, tenant: str, space: Space, source: ScanInput) -> bool:
         return self.matches(
@@ -120,6 +127,8 @@ class UnitInput:
     binding: Binding
     fields: tuple[FieldValue, ...]
     reason: str | None
+    confidence_cap: float = 1.0
+    uniform_values: bool = False
 
 
 class Provider(Protocol):

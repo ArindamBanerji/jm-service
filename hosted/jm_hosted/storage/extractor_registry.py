@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from dataclasses import dataclass, field
 from time import monotonic
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-import httpx
 from pydantic import Field, SecretStr
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -26,14 +24,13 @@ from jm_hosted.safety.extractor_credentials import (
     decrypt,
     encrypt,
 )
-from jm_hosted.safety.extractor_destination import probe_destination
+from jm_hosted.scoring.external_adapters import Plugin, LLMExtractor, WebhookExtractor
 from jm_hosted.scoring.extractor_adapters import (
     BUILTINS,
     ExtractorHealth,
     ExtractorInfo,
     ExtractorProtocol,
     Format,
-    NumericAdapter,
 )
 from jm_hosted.storage.expertise_intake import Intake
 from jm_hosted.timing import server_now
@@ -53,36 +50,13 @@ class Registration(Wire):
     retention_days: Literal[0]
     timeout_seconds: int = Field(5, ge=1, le=60)
     expected_revision: int = Field(0, ge=0)
+    model: str | None = Field(None, pattern=r"^[a-zA-Z0-9_./:-]{1,128}$")
 
 
 class Provision(Wire):
     credential_ref: UUID
     expected_revision: int = Field(ge=1)
     value: SecretStr = Field(min_length=1, max_length=8192)
-
-
-@dataclass
-class Plugin(NumericAdapter):
-    destination: str = ""
-    token: str | None = field(default=None, repr=False)
-    timeout_seconds: int = 5
-    registration_id: str = ""
-
-    async def health(self) -> ExtractorHealth:
-        start = monotonic()
-        if self.token is None:
-            return ExtractorHealth(ok=False, error="Credential unavailable")
-        try:
-            ok = await probe_destination(
-                self.destination, self.token, self.timeout_seconds
-            )
-        except (ValueError, OSError, TimeoutError, httpx.HTTPError, httpx.InvalidURL):
-            ok = False
-        return ExtractorHealth(
-            ok=ok,
-            latency_ms=round((monotonic() - start) * 1000, 2),
-            error=None if ok else "Destination unavailable",
-        )
 
 
 def info(row: dict[str, Any]) -> ExtractorInfo:
@@ -93,6 +67,7 @@ def info(row: dict[str, Any]) -> ExtractorInfo:
         kind=cfg["kind"],
         formats=cfg["formats"],
         revision=row["revision"],
+        registration_id=row["id"],
     )
 
 
@@ -150,7 +125,8 @@ class ExtractorRegistry:
                 token = decrypt(binding, secret["encrypted_value"])
             except CredentialUnavailable:
                 pass  # Redacted unhealthy state; deterministic adapters remain available.
-        return Plugin(
+        adapter_type = LLMExtractor if cfg["kind"] == "llm" else WebhookExtractor
+        return adapter_type(
             info(row),
             region=cfg["region"],
             retention_days=cfg["retention_days"],
@@ -158,6 +134,8 @@ class ExtractorRegistry:
             destination=binding.destination,
             timeout_seconds=cfg["timeout_seconds"],
             registration_id=row["id"],
+            model=cfg.get("model"),
+            source_refs=tuple(cfg["source_refs"]),
         )
 
     async def list_available(self, tenant_id: str) -> list[ExtractorInfo]:
@@ -184,6 +162,8 @@ class ExtractorRegistry:
             tx.policy.source_refs
         ):
             raise HTTPException(403, "External extraction consent required")
+        if config.kind == "llm" and (not config.model or "structured" in config.formats):
+            raise HTTPException(422, "LLM registration requires a model and transcript or text formats")
         old = await tx.first(registrations, name=config.name)
         if config.expected_revision != (old["revision"] if old else 0):
             raise HTTPException(409, "Registration revision changed")

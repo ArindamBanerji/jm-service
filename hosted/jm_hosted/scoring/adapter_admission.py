@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException
 
 from jm_hosted.scoring import expertise_extraction as extraction
+from jm_hosted.scoring.external_adapters import Plugin
 from jm_hosted.scoring.extractor_adapters import ExtractorProtocol
 from jm_hosted.scoring.expertise_geometry import Calibration, geometry_version, probe
 from jm_hosted.storage.expertise_intake import Intake, digest
@@ -45,12 +46,20 @@ class ValidationPipeline:
                     inputs[i] = extraction.UnitInput(
                         unit.binding, (), unit.reason or reason
                     )
+        if isinstance(adapter, Plugin):
+            adapter.factors = tuple(factors)
+            adapter.source = [
+                (unit.text if isinstance(unit, extraction.Turn) else
+                 [{"name": f.name, "value": f.value, "unit": f.unit} for f in supported.fields])
+                for unit, supported in zip(units, inputs, strict=True)
+            ]
+            timeout = adapter.timeout_seconds * (2 if adapter.info.kind == "llm" else 1)
         rows = tuple(unit.fields for unit in inputs)
         try:
             result = await asyncio.wait_for(adapter.extract(rows), timeout)
             if len(result) != len(rows):
                 raise ValueError
-            checked = []
+            checked: list[extraction.UnitInput] = []
             for unit, fields in zip(inputs, result, strict=True):
                 if (
                     not isinstance(fields, tuple)
@@ -58,7 +67,10 @@ class ValidationPipeline:
                     or any(f not in unit.fields for f in fields)
                 ):
                     raise ValueError
-                checked.append(extraction.UnitInput(unit.binding, fields, unit.reason))
+                index = len(checked)
+                cap = adapter.confidence[index] if isinstance(adapter, Plugin) and adapter.confidence else 1.0
+                uniform = isinstance(adapter, Plugin) and bool(adapter.uniform) and adapter.uniform[index]
+                checked.append(extraction.UnitInput(unit.binding, fields, unit.reason, cap, uniform))
             return checked
         except Exception:
             raise HTTPException(
@@ -89,7 +101,7 @@ class ValidationPipeline:
             if not eid or cat not in cfg.categories:
                 detail = "ambiguous_entity"
 
-            confidence = calibrated.get(feature, 0.0) if not detail else 0.0
+            confidence = min(unit.confidence_cap, calibrated.get(feature, 0.0)) if not detail else 0.0
             items.append(
                 dict(
                     candidate_id=str(uuid4()),
@@ -97,6 +109,7 @@ class ValidationPipeline:
                     entity_id=str(eid) if eid else None,
                     category=cat if cat in cfg.categories else None,
                     confidence=confidence,
+                    uniform_values=unit.uniform_values,
                     field_reason=detail,
                     factors=factors,
                     distance=None,
@@ -171,7 +184,7 @@ class ValidationPipeline:
             source_version=source.source_version,
             input_kind=source.input.kind,
             calibration_version=bundle.version if bundle else None,
-            calibration_digest=digest(bundle.model_dump()) if bundle else None,
+            calibration_digest=digest(bundle.calibration_record()) if bundle else None,
             segments_total=len(items),
             eligible_segments=counts["eligible"],
             eligible_entities=len(

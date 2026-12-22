@@ -60,4 +60,13 @@ async def deep_health(request: Request) -> JSONResponse:
     except Exception as exc:
         logging.getLogger("jm_hosted.health").error("Scoring self-test failed (%s)", type(exc).__name__)
         return JSONResponse({"status": "unavailable", "stage": "scorer", "error": "scoring_probe_failed"}, status_code=503)
+    if request.app.state.settings.brain_engine_enabled:
+        engine = getattr(request.app.state, "brain_engine", None)
+        if engine is not None:
+            try:
+                metrics = await engine.status()
+                return JSONResponse({"status": "ok", "timings": timings, "brain_engine": metrics})
+            except (OSError, SQLAlchemyError):
+                pass
+        return JSONResponse({"status": "unavailable", "stage": "brain_engine"}, status_code=503)
     return JSONResponse({"status": "ok", "timings": timings})

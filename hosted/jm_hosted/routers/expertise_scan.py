@@ -25,7 +25,9 @@ from jm_hosted import expertise as ex
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.scoring import expertise_extraction as extraction
 from jm_hosted.scoring.adapter_admission import ValidationPipeline
-from jm_hosted.scoring.extractor_adapters import scan_adapter
+from jm_hosted.scoring.extractor_adapters import BUILTINS, ExtractorProtocol, scan_adapter
+from jm_hosted.scoring.external_adapters import Plugin
+from jm_hosted.storage.extractor_registry import ExtractorRegistry
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
 from jm_hosted.storage.expertise_visibility import (
     check_hint_visibility,
@@ -43,6 +45,7 @@ class Candidate(Wire):
     entity_id: UUID | None
     category: str | None
     confidence: Unit
+    uniform_values: bool = False
     eligibility: str | None
     field_reason: str | None
     factors: dict[str, Unit]
@@ -81,6 +84,17 @@ class ScanPage(Wire):
     next_cursor: str | None
 
 
+class CompletedScan(ScanPage):
+    status: Literal["done"]
+
+
+class FailedScan(Wire):
+    scan_id: UUID
+    status: Literal["failed"]
+    reason: Literal["lease_expired", "extraction_failed", "authorization_changed",
+                    "context_changed", "source_unavailable", "extractor_unavailable"]
+
+
 def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     fields = dict(pairs)
     if len(fields) != len(pairs):
@@ -95,13 +109,28 @@ def approved(tx: Intake, source: extraction.ScanInput) -> extraction.Bundle | No
     bundle = configured_bundle(tx)
     if bundle and not bundle.compatible(tx.tenant, tx.space, source):
         bundle = None
-    if source.extractor == "provider-v1" and (
+    if source.extractor not in {*BUILTINS, "deterministic-v1"} and (
         not policy.external_extraction or bundle is None
     ):
         raise HTTPException(
             403, "External extraction requires consent and approved calibration"
         )
     return bundle
+
+
+async def resolve_adapter(tx: Intake, source: extraction.ScanInput,
+                          bundle: extraction.Bundle | None) -> ExtractorProtocol:
+    if source.extractor in {*BUILTINS, "deterministic-v1", "provider-v1"}:
+        return scan_adapter(source.extractor, getattr(tx.request.app.state, "expertise_provider", None))
+    adapter = await ExtractorRegistry(tx).get(source.extractor, tx.tenant)
+    if (not isinstance(adapter, Plugin) or not adapter.token or bundle is None
+            or str(source.source_ref) not in adapter.source_refs
+            or str(bundle.registration_id) != adapter.registration_id
+            or bundle.registration_revision != adapter.info.revision
+            or not adapter.supports(source.input.kind)
+            or adapter.region != bundle.provider_region or bundle.provider_retention_days != 0):
+        raise HTTPException(403, "Extractor binding is not approved")
+    return adapter
 
 
 def unpack(tx: Intake, row: dict[str, Any]) -> dict[str, Any]:
@@ -171,10 +200,11 @@ async def page(
 async def prepare_preview(
     request: Request, tenant: str, space_id: UUID, source: extraction.ScanInput,
     units: list[extraction.Row | extraction.Turn], factors: list[str], revision: int,
-    bundle: extraction.Bundle | None, row: dict[str, Any],
+    bundle: extraction.Bundle | None, row: dict[str, Any], adapter: ExtractorProtocol | None = None,
 ) -> dict[str, Any]:
     """Run the same extraction and detached admission for inline and leased scans."""
-    adapter = scan_adapter(source.extractor, getattr(request.app.state, "expertise_provider", None))
+    if adapter is None:
+        adapter = scan_adapter(source.extractor, getattr(request.app.state, "expertise_provider", None))
     inputs = await ValidationPipeline.extract(
         adapter, source,
         units,
@@ -234,6 +264,9 @@ async def scan(
     if request.app.state.settings.brain_engine_enabled:
         from jm_hosted.brain_scans import submit_scan
         return await submit_scan(request, tenant, space_id, source, idempotency_key)
+    if source.extractor not in {*BUILTINS, "deterministic-v1", "provider-v1"}:
+        from jm_hosted.brain_scans import inline_registered_scan
+        return await inline_registered_scan(request, tenant, space_id, source, idempotency_key)
     fingerprint = digest(source.model_dump(mode="json"))
     async with transaction(request, tenant, space_id) as tx:
         bundle = approved(tx, source)
@@ -313,3 +346,26 @@ async def preview(
                 return JSONResponse({"scan_id": str(scan_id), "status": status}, status_code=202,
                                     headers={"Retry-After": "2"})
         return await page(tx, unpack(tx, row), limit, cursor)
+
+@router.get("/scans/{scan_id}/status", response_model=QueuedScan | CompletedScan | FailedScan)
+async def scan_status(space_id: UUID, scan_id: UUID, request: Request,
+                      tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    """Poll a tenant-scoped scan without exposing internal jobs or provider errors."""
+    async with transaction(request, tenant, space_id) as tx:
+        row = await tx.first(scans, id=str(scan_id))
+        if not row:
+            raise HTTPException(404, "Scan not found")
+        if row["expires_at"].replace(tzinfo=timezone.utc) <= server_now() or row["status"] == "expired":
+            raise HTTPException(410, "Scan preview expired")
+        if row["status"] == "ready":
+            result = await page(tx, unpack(tx, row), 100, None)
+            return {"status": "done", **result}
+        job = await tx.first(brain_jobs, id=str(scan_id))
+        if row["status"] == "failed":
+            reason = job["error"] if job else None
+            if reason not in {"lease_expired", "authorization_changed", "context_changed",
+                              "source_unavailable", "extractor_unavailable"}:
+                reason = "extraction_failed"
+            return {"scan_id": str(scan_id), "status": "failed", "reason": reason}
+        status = "queued" if job and job["status"] == "pending" else "running"
+        return {"scan_id": str(scan_id), "status": status}

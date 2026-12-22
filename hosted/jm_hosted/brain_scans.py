@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 
 from jm_hosted._typing import Request
 from jm_hosted.billing.metering import usage_snapshot
@@ -20,10 +20,10 @@ from jm_hosted.db.models import (
     expertise_scans as scans,
 )
 from jm_hosted.middleware.errors import RateLimited
-from jm_hosted.routers.expertise_scan import approved, page, prepare_preview, unpack
+from jm_hosted.routers.expertise_scan import approved, page, prepare_preview, resolve_adapter, unpack
 from jm_hosted.safety.entity_keys import open_sealed, seal
 from jm_hosted.scoring.expertise_extraction import Bundle, ScanInput, split_units
-from jm_hosted.scoring.extractor_adapters import scan_adapter
+from jm_hosted.scoring.external_adapters import Plugin
 from jm_hosted.storage.brain_queue import BrainQueue, Job, reserve_budget
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
 from jm_hosted.timing import server_now
@@ -35,7 +35,7 @@ def context_hash(tx: Intake, bundle: Bundle | None) -> str:
             tx.policy.revision,
             tx.space.revision,
             tx.space.config.model_dump(mode="json"),
-            bundle.model_dump(mode="json") if bundle else None,
+            bundle.calibration_record() if bundle else None,
         ]
     )
 
@@ -51,7 +51,7 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
     now = server_now()
     scope = tx.scope
     bundle = approved(tx, source)
-    adapter = scan_adapter(source.extractor, getattr(tx.request.app.state, "expertise_provider", None))
+    adapter = await resolve_adapter(tx, source, bundle)
     content = source.model_dump(mode="json")
     content_hash = source_hash(content, tx.space.id, source.extractor)
     input_digest = digest([content["input"], source.source_kind])
@@ -79,7 +79,7 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
         if (
             row["source_hash"] == content_hash
             and row["context_hash"] == context
-            and row["status"] != "failed"
+            and (row["status"] != "failed" or row["payload"].get("dispatched_calls", 0) > 0)
         ):
             scan_id = str(row["id"])
             break
@@ -93,7 +93,7 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
             raise HTTPException(402, "Account past due")
         period = now.date().replace(day=1)
         tier = tx.request.app.state.settings.brain_scan_tiers.get(tx.tenant, policy.plan)
-        await reserve_budget(session, tx.tenant, period, tier)
+        await reserve_budget(session, tx.tenant, period, tier, units=2 if adapter.info.kind == "llm" else 1)
         scan_id = str(uuid4())
         expiry = now + timedelta(minutes=15)
         await tx.put(
@@ -166,6 +166,33 @@ async def submit_scan(
         await asyncio.sleep(0.25)
 
 
+async def inline_registered_scan(request: Request, tenant: str, sid: UUID, source: ScanInput,
+                                 key: UUID) -> dict[str, Any]:
+    """Drive only this request's durable lease when background workers are disabled."""
+    from jm_hosted.brain_engine import BrainEngine
+
+    if request.app.state.store is None:
+        raise HTTPException(503, "Registered extraction requires durable budgets")
+    queue = BrainQueue(request.app.state.store)
+    engine = BrainEngine(request.app, queue)
+    async with transaction(request, tenant, sid, billing=True) as tx:
+        scan_id = await reserve_scan(tx, source, key)
+        row = await tx.first(scans, id=scan_id)
+        if row and row["status"] != "pending":
+            return await page(tx, unpack(tx, row), 100, None)
+    await queue.recover(engine.stale_threshold)
+    job = await queue.claim(engine.max_concurrent, engine.max_concurrent_per_tenant, only_id=scan_id)
+    if job:
+        await engine.run_inline(job)
+    async with transaction(request, tenant, sid) as tx:
+        row = await tx.first(scans, id=scan_id)
+        if not row:
+            raise HTTPException(410, "Scan unavailable")
+        if row["status"] == "pending":
+            raise HTTPException(503, "Scan capacity busy; retry with the same key", headers={"Retry-After": "2"})
+        return await page(tx, unpack(tx, row), 100, None)
+
+
 async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds: float) -> None:
     tenant, sid, scan_id = str(job["tenant_id"]), UUID(str(job["space_id"])), str(job["id"])
     async with queue.store.sessions() as session:
@@ -202,9 +229,33 @@ async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds:
             or not await tx.session.scalar(select(jobs.c.id).where(queue.owned(job, stale_seconds)))
         ):
             raise HTTPException(409, "Scan no longer authorized")
+        adapter = await resolve_adapter(tx, source, bundle)
         revision, factors = tx.policy.revision, tx.space.config.factors
+    dispatched = 0
+
+    async def authorize_dispatch() -> None:
+        nonlocal dispatched
+        async with transaction(request, tenant, sid) as current:
+            active_bundle = approved(current, source)
+            if (not current.session or context_hash(current, active_bundle) != job["context_hash"]
+                    or not await current.session.scalar(select(jobs.c.id).where(queue.owned(job, stale_seconds)))
+                    or not await current.first(sources, id=scan_id)
+                    or job["expires_at"].replace(tzinfo=timezone.utc) <= server_now()):
+                raise HTTPException(409, "Scan is no longer authorized")
+            await resolve_adapter(current, source, active_bundle)
+            dispatched += 1
+            reserved = 2 if job["adapter"] == "llm" else 1
+            if dispatched > reserved or not await current.session.scalar(
+                update(jobs).where(queue.owned(job, stale_seconds))
+                .values(payload={**job["payload"], "dispatched_calls": dispatched})
+                .returning(jobs.c.id)
+            ):
+                raise HTTPException(409, "Dispatch reservation unavailable")
+
+    if isinstance(adapter, Plugin):
+        adapter.authorize_dispatch = authorize_dispatch
     data = await prepare_preview(
-        request, tenant, sid, source, split_units(source), factors, revision, bundle, row
+        request, tenant, sid, source, split_units(source), factors, revision, bundle, row, adapter
     )
     async with transaction(request, tenant, sid) as tx:
         current = await tx.first(scans, id=scan_id)
@@ -216,6 +267,9 @@ async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds:
             or context_hash(tx, approved(tx, source)) != job["context_hash"]
         ):
             raise HTTPException(409, "Scan is no longer publishable")
+        await resolve_adapter(tx, source, approved(tx, source))
+        if not await tx.first(sources, id=scan_id):
+            raise HTTPException(410, "Source unavailable")
         if await queue.finish(tx.session, job, stale_seconds):
             await tx.put(
                 scans,

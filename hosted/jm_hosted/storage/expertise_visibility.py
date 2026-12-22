@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from jm_hosted.db.models import expertise_scans
+from jm_hosted.db.models import expertise_scans, extractor_registrations
 from jm_hosted.safety.entity_keys import open_sealed
 from jm_hosted.scoring import expertise_extraction as extraction
 from jm_hosted.storage.expertise_intake import Intake, digest
@@ -68,7 +68,7 @@ async def check_hint_visibility(
     if (
         bundle is None
         or scan_calibration_version != bundle.version
-        or provenance.get("calibration_digest") != digest(bundle.model_dump())
+        or provenance.get("calibration_digest") != digest(bundle.calibration_record())
         or provenance["policy_version"] != store.policy.revision
         or not bundle.matches(
             store.tenant,
@@ -79,6 +79,10 @@ async def check_hint_visibility(
         )
     ):
         return HintVisibility("calibration_stale")
+    if bundle.registration_id is not None:
+        registration = await store.first(extractor_registrations, id=str(bundle.registration_id), enabled=True)
+        if not registration or registration["revision"] != bundle.registration_revision:
+            return HintVisibility("calibration_stale")
     try:
         snapshot = await store.snapshot_key(
             entity_id, candidate["category"], candidate["factors"]

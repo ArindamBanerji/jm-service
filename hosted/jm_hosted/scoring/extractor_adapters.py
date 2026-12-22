@@ -21,6 +21,7 @@ class ExtractorInfo(Wire):
     kind: Kind
     formats: tuple[Format, ...]
     revision: int = 0
+    registration_id: str | None = None
 
 
 class ExtractorHealth(Wire):

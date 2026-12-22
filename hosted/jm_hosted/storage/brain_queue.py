@@ -35,18 +35,18 @@ def upsert(session: AsyncSession) -> Any:
     return pg_insert if session.get_bind().dialect.name == "postgresql" else sqlite_insert
 
 
-async def reserve_budget(session: AsyncSession, tenant: str, period: date, tier: str) -> None:
+async def reserve_budget(session: AsyncSession, tenant: str, period: date, tier: str, *, units: int = 1) -> None:
     from jm_hosted.middleware.errors import RateLimited
     from jm_hosted.billing.tiers import next_month
 
     limit = SCAN_LIMITS.get(tier, 0)
-    if limit:
-        stmt = upsert(session)(budgets).values(tenant_id=tenant, period=period, used=1)
+    if 0 < units <= limit:
+        stmt = upsert(session)(budgets).values(tenant_id=tenant, period=period, used=units)
         used = await session.scalar(
             stmt.on_conflict_do_update(
                 index_elements=["tenant_id", "period"],
-                set_={"used": budgets.c.used + 1},
-                where=budgets.c.used < limit,
+                set_={"used": budgets.c.used + units},
+                where=budgets.c.used + units <= limit,
             ).returning(budgets.c.used)
         )
         if used is not None:
@@ -64,10 +64,15 @@ async def reserve_budget(session: AsyncSession, tenant: str, period: date, tier:
 
 async def release(session: AsyncSession, job: Mapping[str, Any]) -> None:
     if job["period"] is not None:
+        # Only refund calls which never crossed the dispatch barrier. Delivery after
+        # that point may be ambiguous even if the worker timed out or restarted.
+        payload = await session.scalar(select(jobs.c.payload).filter_by(id=job["id"]).with_for_update())
+        attempted = int((payload or {}).get("dispatched_calls", 0))
+        units = 2 if job["adapter"] == "llm" else 1
         await session.execute(
             update(budgets)
             .filter_by(tenant_id=job["tenant_id"], period=job["period"])
-            .values(used=budgets.c.used - 1)
+            .values(used=budgets.c.used - (units - attempted))
         )
 
 
@@ -160,7 +165,7 @@ class BrainQueue:
         saved = await session.scalar(stmt)
         return str(saved or (await session.execute(select(jobs.c.id).filter_by(dedup_key=key))).scalar_one())
 
-    async def claim(self, maximum: int, per_tenant: int) -> Job | None:
+    async def claim(self, maximum: int, per_tenant: int, *, only_id: str | None = None) -> Job | None:
         async with self.write() as session:
             # Serialize the capacity decision across processes, never the handler.
             if session.get_bind().dialect.name == "postgresql":
@@ -176,6 +181,8 @@ class BrainQueue:
                 jobs.c.run_at <= server_now(),
                 scoped.scalar_subquery() < per_tenant,
             )
+            if only_id is not None:
+                query = query.where(jobs.c.id == only_id)
             for adapter, limit in ADAPTER_LIMITS.items():
                 query = query.where(
                     or_(
@@ -266,13 +273,14 @@ class BrainQueue:
                 )
             )
 
-    async def fail(self, job: Job, stale_seconds: float, *, terminal: bool = False) -> None:
+    async def fail(self, job: Job, stale_seconds: float, *, terminal: bool = False,
+                   reason: str = "handler_failed") -> None:
         async with self.write() as session:
             current = await session.scalar(
                 select(jobs.c.id).where(self.owned(job, stale_seconds)).with_for_update()
             )
             if current:
-                await self.failure(session, job, "handler_failed", terminal=terminal)
+                await self.failure(session, job, reason, terminal=terminal)
 
     async def recover(self, stale_seconds: float) -> None:
         async with self.write() as session:

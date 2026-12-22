@@ -213,6 +213,16 @@ Stored in the expertise policy (from S1):
 - Documented as known risk: expert review is the final defense. The extraction pipeline is advisory, not autonomous
 - Source document is never included in system prompts — always in user messages, clearly delimited
 
+### Registered adapter pilot contract (R6–R8)
+
+After provisioning a credential, bind the calibration bundle to the registration name, returned `registration_id`, and current `registration_revision`. Include the approved region, zero retention, supported formats and enrolled source. Credential rotation or a model or destination change requires approval of the new revision. An LLM registration includes a model identifier and a Chat Completions endpoint supporting strict JSON Schema responses.
+
+Clients may send `Prefer: respond-async` and poll `GET /v1/spaces/{space_id}/expertise/scans/{scan_id}/status`. A completed result contains the normal preview items and counts. An expired preview returns 410. With background processing disabled, registered scans use a durable request-scoped lease and the same budgets. Deterministic scans retain their existing synchronous path.
+
+A webhook receives an ordered source array, factor names, extractor version and zero-based locator convention. Return one candidate per source unit in order, for example `{"candidates":[{"locator":0,"fields":[{"name":"risk","value":30,"unit":"percent"}]}]}`. Empty fields mean abstention. Text and transcript entries contain the enrolled text. JM omits envelope subject and speaker metadata. The LLM confidence request contains only validated field names, supported numeric values, units and the factor schema. A lower confidence can veto a candidate. Equal normalized values across multiple factors set `uniform_values` on the preview. Every hint still requires human review.
+
+Before enabling a real registration, hold out owner-labeled examples by source, with separate cases for mixed units, plausible unsupported numbers, ambiguous aliases, far vectors, established subjects and changed consent. Record false admissions and eligible coverage by source format and calibration revision. Require zero admissions of unsupported values, out-of-radius vectors or established subjects on the held-out controls. Record sample sizes and confidence intervals with the pilot results. A change to the extractor, model, schema or destination requires a fresh acceptance run.
+
 ### Validation Contract (shared by all extractors)
 
 Every candidate from every extractor passes through:
