@@ -5783,3 +5783,12 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Added authenticated entity-memory detail/list views. The existing persistent `/spaces/{space_id}/entities` contract is preserved and now includes an `entities` stats field; detail is available at `/spaces/{space_id}/entities/{entity_id}`. Mounted in both standalone and combined apps.
 - Added 11 focused store/API tests covering accumulation, shrinkage, global mean, sorting, validation, unknown entities, score response fields, endpoint auth/scope, and empty spaces.
 - Verification: Entity Memory tests 11 passed; score tests 12 passed; entity scoring tests 9 passed; migration tests 14 passed with one pre-existing optional skip; targeted mypy passed for changed Python modules; `git diff --check` passed. Alembic CLI head inspection is blocked by the repository's existing `migrations` import-path configuration, while runtime HEAD is explicitly `052_entity_memory`.
+
+## JM-V3.7-GUARDS: Security and eligibility coverage
+
+- Date: 2026-12-22. Status: PASS on v3.7 sweep commit `62beb81`.
+- Added 47 test functions collecting 58 cases (24 security and 34 eligibility). Per-test call-phase branch traces prove 109/109 listed exits across 48 modules. Reviewed the assertions and checked every inventory row against its test.
+- Hosted: 1,858 passed, zero failed, one delegated skip in 53m 08s on the isolated release checkout with `--fast --timeout=120`. All 80 TB-1 cases passed. The five delegated root withdrawal-recovery cases passed independently.
+- Default-mode qualification was interrupted during the existing PostgreSQL privacy stress test. The interrupted case and a TB-1 setup error passed on fresh local fixtures. A shared-checkout rerun overlapped unrelated migration work. The isolated full run and branch measurements are the release evidence.
+- Verification: both new files passed mypy. New tests exercise memory and SQLite. The PostgreSQL catalog refusal uses a controlled catalog response. No production code or migration was added by this change.
+- Created `hosted/tests/test_security_coverage.py`, `hosted/tests/test_eligibility_coverage.py` and [the branch-to-test report](v37_guard_coverage.md). Updated this session log.
