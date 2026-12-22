@@ -55,7 +55,7 @@ def purge_subject_memory(state: Any, tenant: str, sid: str, eid: str) -> None:
     for key, row in scoped:
         if key[0] == expertise_scans.name:
             if touches_subject(row, eid):
-                row.update(status="expired", payload=None, request_key=None, digest="")
+                row.update(status="expired", replay_binding=None, payload=None, request_key=None, digest="")
         elif (
             (key[0] == expertise_hints.name and row["id"] in erased)
             or (
@@ -93,7 +93,7 @@ async def purge_subject(session: AsyncSession, tenant: str, sid: str, eid: str) 
     await session.execute(
         update(expertise_scans)
         .where(expertise_scans.c.id.in_(affected))
-        .values(status="expired", payload=None, request_key=None, digest="")
+        .values(status="expired", replay_binding=None, payload=None, request_key=None, digest="")
     )
 
 
@@ -118,7 +118,7 @@ async def retract_sources(state: Any, session: AsyncSession | None, tenant: str,
                if kind == expertise_hints.name and revoked_source(r, sources, scan=False)}
         for key, row in scoped:
             if key[0] == expertise_scans.name and revoked_source(row, sources, scan=True):
-                row.update(status="expired", payload=None, request_key=None, digest="")
+                row.update(status="expired", replay_binding=None, payload=None, request_key=None, digest="")
             elif ((key[0] == expertise_hints.name and row["id"] in ids)
                   or (key[0] in {t.name for t in children} and row["receipt_id"] in ids)):
                 del state.expertise_records[key]
@@ -129,7 +129,7 @@ async def retract_sources(state: Any, session: AsyncSession | None, tenant: str,
         if table is expertise_scans:
             await discard_scans(session, tenant, sid, list(ids))
             await session.execute(update(table).where(table.c.id.in_(ids)).values(
-                status="expired", payload=None, request_key=None, digest=""))
+                status="expired", replay_binding=None, payload=None, request_key=None, digest=""))
         else:
             for child in children:
                 await session.execute(delete(child).where(child.c.receipt_id.in_(ids)))
@@ -161,7 +161,7 @@ async def sweep(state: Any) -> None:
                 if row["day"] < now.date():
                     del state.expertise_records[key]
                 else:
-                    row.update(status="expired", payload=None)
+                    row.update(status="expired", replay_binding=None, payload=None)
         return
     async with state.store.sessions.begin() as session:
         if state.settings.brain_engine_enabled:
@@ -181,7 +181,7 @@ async def sweep(state: Any) -> None:
         await session.execute(
             update(expertise_scans)
             .where(expired, expertise_scans.c.status != "expired")
-            .values(payload=None, status="expired")
+            .values(payload=None, replay_binding=None, status="expired")
         )
         await session.execute(
             delete(expertise_scans).where(expired, expertise_scans.c.day < now.date())

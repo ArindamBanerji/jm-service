@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from datetime import date
 from time import monotonic
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from pydantic import Field, SecretStr
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from jm_hosted.db.models import (
+    expertise_capacity,
+    expertise_scans,
     extractor_credentials as credentials,
     extractor_registrations as registrations,
 )
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.models import Wire
 from jm_hosted.routers.expertise_policy import access
 from jm_hosted.safety.extractor_credentials import (
@@ -251,6 +255,51 @@ class ExtractorRegistry:
             for cred in tx.memory_rows(credentials, {"registration_id": row["id"]}):
                 del tx.request.app.state.expertise_records[credentials.name, cred["id"]]
             del tx.request.app.state.expertise_records[registrations.name, row["id"]]
+
+
+async def check_external_capacity(
+    tx: Intake, adapter: Plugin, units: int,
+) -> tuple[date, str, dict[str, Any] | None]:
+    """Check outstanding call capacity, including the separate LLM confidence call."""
+    now = server_now()
+    day = now.date()
+    bucket = "ext:" + UUID(adapter.registration_id).hex
+    settings = tx.request.app.state.settings
+    total_bucket = "external-total"
+    if tx.session is None:
+        total = sum(
+            row["used"] for (table, _), row in tx.request.app.state.expertise_records.items()
+            if table == expertise_capacity.name and row["tenant_id"] == tx.tenant
+            and row["day"] == day and row["bucket"] == total_bucket
+        )
+    else:
+        total = await tx.session.scalar(
+            select(func.sum(expertise_capacity.c.used)).filter_by(tenant_id=tx.tenant, day=day)
+            .where(expertise_capacity.c.bucket == total_bucket)
+        ) or 0
+    row = await tx.first(expertise_capacity, day=day, bucket=bucket)
+    used = row["used"] if row else 0
+    if (total + units > settings.jm_extractor_tenant_daily_calls
+            or used + units > settings.jm_extractor_registration_daily_calls):
+        raise RateLimited("Daily external extractor capacity reached",
+                          86400 - (now.hour * 3600 + now.minute * 60 + now.second))
+    return day, bucket, row
+
+
+async def reserve_external_call(tx: Intake, adapter: Plugin, scan: dict[str, Any] | None = None) -> None:
+    """Charge one actual external attempt atomically, including an uncached readiness probe."""
+    day, bucket, row = await check_external_capacity(tx, adapter, 1)
+    total_bucket = "external-total"
+    aggregate = await tx.first(expertise_capacity, day=day, bucket=total_bucket)
+    for counter, name in ((row, bucket), (aggregate, total_bucket)):
+        await tx.put(
+            expertise_capacity,
+            dict(id=counter["id"] if counter else str(uuid4()), day=day,
+                 bucket=name, used=counter["used"] + 1 if counter else 1),
+            existing=counter is not None,
+        )
+    if scan and (binding := scan.get("replay_binding")) and not binding.get("dispatched"):
+        await tx.put(expertise_scans, {**scan, "replay_binding": {**binding, "dispatched": True}}, existing=True)
 
 
 async def cached_health(

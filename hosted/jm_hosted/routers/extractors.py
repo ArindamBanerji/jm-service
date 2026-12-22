@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from jm_hosted.auth import tenant_id
 from jm_hosted.safety.extractor_destination import resolve
+from jm_hosted.scoring.external_adapters import Plugin
 from jm_hosted.scoring.extractor_adapters import ExtractorHealth, ExtractorInfo
 from jm_hosted.storage.expertise_intake import transaction
 from jm_hosted.storage.extractor_registry import (
@@ -17,6 +18,7 @@ from jm_hosted.storage.extractor_registry import (
     Provision,
     Registration,
     cached_health,
+    reserve_external_call,
 )
 
 router = APIRouter(prefix="/spaces/{space_id}/extractors", tags=["Expertise"])
@@ -85,6 +87,15 @@ async def health(
         adapter = await ExtractorRegistry(tx).get(name, tenant)
         if adapter is None:
             raise HTTPException(404, "Extractor not found")
+    if isinstance(adapter, Plugin) and adapter.token is not None:
+        async def authorize_probe() -> None:
+            async with transaction(request, tenant, space_id, billing=True) as current:
+                live = await ExtractorRegistry(current).get(name, tenant)
+                if not isinstance(live, Plugin) or not live.token or live.info != adapter.info:
+                    raise HTTPException(409, "Extractor binding changed")
+                await reserve_external_call(current, live)
+
+        adapter.authorize_dispatch = authorize_probe
     state = request.app.state
     if not hasattr(state, "extractor_health_cache"):
         state.extractor_health_cache = OrderedDict()

@@ -8,6 +8,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import timezone
 from typing import Any
 from uuid import UUID
 
@@ -17,7 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted import expertise as ex
 from jm_hosted._typing import Request
-from jm_hosted.db.models import api_keys, spaces, tenants
+from jm_hosted.db.models import api_keys, expertise_scans as scans, spaces, tenants
+from jm_hosted.scoring.expertise_extraction import Bundle, ScanInput
+from jm_hosted.timing import server_now
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.entities.relationships import lock_graph, memory_edges, endpoints
 from jm_hosted.models import Space
 from jm_hosted.routers.expertise_policy import access
@@ -70,18 +74,61 @@ class Intake:
         row = result.mappings().first()
         return dict(row) if row is not None else None
 
-    async def live_scan(self, fingerprint: str) -> dict[str, Any] | None:
-        """Find a live equivalent external request without reading the worker queue."""
-        from jm_hosted.db.models import expertise_scans as scans
-        from jm_hosted.timing import server_now
+    def scan_context(self, bundle: Bundle | None) -> str:
+        return digest([self.policy.revision, self.space.revision, self.space.config.model_dump(mode="json"),
+                       bundle.calibration_record() if bundle else None])
 
+    def plugin_binding(self, source: ScanInput, bundle: Bundle | None) -> dict[str, Any]:
+        return {
+            "version": digest([source.source_ref, source.source_version]),
+            "content": digest([source.input.model_dump(mode="json"), source.source_kind]),
+            "context": self.scan_context(bundle),
+            "aliases": [],
+        }
+
+    async def plugin_replay(self, fingerprint: str, binding: dict[str, Any], key: UUID) -> dict[str, Any] | None:
+        """Resolve a live registration request under the space lock in either rollout mode."""
         now = server_now()
         if self.session is None:
-            return next((row for row in self.memory_rows(scans, {"digest": fingerprint})
-                         if row["expires_at"] > now), None)
-        query = select(scans).filter_by(**self.scope, digest=fingerprint).where(scans.c.expires_at > now)
-        row = (await self.session.execute(query.order_by(scans.c.expires_at.desc()).limit(1))).mappings().first()
-        return dict(row) if row is not None else None
+            live = [row for row in self.memory_rows(scans, {})
+                    if row["expires_at"].replace(tzinfo=timezone.utc) > now]
+        else:
+            # At most two UTC days of the existing 20-per-day scan allowance.
+            query = select(scans.c.id, scans.c.status, scans.c.digest, scans.c.replay_binding, scans.c.expires_at).filter_by(
+                **self.scope
+            ).where(scans.c.expires_at > now)
+            live = [dict(row) for row in (await self.session.execute(query)).mappings()]
+        match = None
+        for row in live:
+            if row["status"] == "expired":
+                continue
+            prior = row.get("replay_binding")
+            if not prior:
+                # Compatibility with leased sources reserved before the migration.
+                if row["digest"] == fingerprint:
+                    match = row
+                continue
+            if str(key) in prior["aliases"]:
+                if row["digest"] != fingerprint:
+                    raise HTTPException(409, "Conflicting scan replay")
+                return await self.first(scans, id=row["id"])
+            if prior["version"] != binding["version"]:
+                continue
+            if prior["content"] != binding["content"]:
+                raise HTTPException(409, "Source content changed; submit a new source version")
+            if (row["digest"] == fingerprint and prior["context"] == binding["context"]
+                    and (row["status"] != "failed" or prior.get("dispatched"))):
+                match = row
+        if match is None:
+            return None
+        match = await self.first(scans, id=match["id"])
+        if match and (prior := match.get("replay_binding")):
+            if len(prior["aliases"]) >= 100:
+                raise RateLimited("Scan replay key capacity reached", max(1, int(
+                    (match["expires_at"].replace(tzinfo=timezone.utc) - now).total_seconds()) + 1))
+            match["replay_binding"] = {**prior, "aliases": [*prior["aliases"], str(key)]}
+            await self.put(scans, match, existing=True)
+        return match
 
     async def count(self, table: Table, **filters: Any) -> int:
         if self.session is None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -25,10 +26,17 @@ class BrainEngine:
     max_concurrent_per_tenant = 1
     heartbeat_interval = 10.0
     stale_threshold = 60.0
+    schedule_interval = 60.0
 
     def __init__(self, app: FastAPI, queue: BrainQueue) -> None:
         self.app = app
         self.queue = queue
+        settings = getattr(app.state, "settings", None)
+        if settings is not None:
+            self.max_concurrent = settings.brain_max_concurrent
+            self.max_concurrent_per_tenant = min(settings.brain_max_concurrent_per_tenant, self.max_concurrent)
+        self.last_schedule: datetime | None = None
+        self.last_poll: datetime | None = None
         self.last_heartbeat: datetime | None = None
         self.signal = asyncio.Event()
         self.draining = asyncio.Event()
@@ -51,6 +59,7 @@ class BrainEngine:
                 break
             task = asyncio.create_task(self._execute(job))
             self.tasks[job["lease_token"]] = job, task
+        self.last_poll = server_now()
 
     async def _execute(self, job: Job) -> None:
         try:
@@ -69,7 +78,7 @@ class BrainEngine:
                             update(scans)
                             .filter_by(tenant_id=job["tenant_id"])
                             .where(scans.c.expires_at <= server_now(), scans.c.status != "expired")
-                            .values(payload=None, status="expired")
+                            .values(payload=None, replay_binding=None, status="expired")
                         )
         except Exception as error:
             # A remote call with unknown delivery cannot safely be repeated.
@@ -83,7 +92,7 @@ class BrainEngine:
                 if isinstance(error, HTTPException):
                     reason = {403: "authorization_changed", 404: "source_unavailable",
                               409: "context_changed", 410: "source_unavailable",
-                              503: "extractor_unavailable"}.get(error.status_code, reason)
+                              429: "capacity_exhausted", 503: "extractor_unavailable"}.get(error.status_code, reason)
                 await self.queue.fail(job, self.stale_threshold, terminal=terminal, reason=reason)
             except Exception:
                 log.warning("Brain job acknowledgement unavailable; lease recovery pending")
@@ -100,7 +109,9 @@ class BrainEngine:
 
     async def status(self) -> dict[str, Any]:
         """Aggregate lease counts across replicas and report this scheduler's heartbeat."""
-        stale_before = server_now() - timedelta(seconds=self.stale_threshold)
+        now = server_now()
+        stale_before = now - timedelta(seconds=self.stale_threshold)
+        schedule_before = now - timedelta(seconds=self.schedule_interval + self.stale_threshold)
         query = select(
             func.count().filter(jobs.c.status == "running"),
             func.count().filter(jobs.c.status == "pending"),
@@ -109,6 +120,12 @@ class BrainEngine:
         async with self.queue.store.sessions() as session:
             running, queued, stale = (await session.execute(query)).one()
         return {
+            "healthy": bool(self.loops and all(not loop.done() for loop in self.loops)
+                            and self.last_poll and self.last_poll > stale_before
+                            and self.last_heartbeat and self.last_heartbeat > stale_before
+                            and self.last_schedule and self.last_schedule > schedule_before),
+            "last_schedule": self.last_schedule.strftime("%Y-%m-%dT%H:%M:%S.%fZ") if self.last_schedule else None,
+            "last_poll": self.last_poll.strftime("%Y-%m-%dT%H:%M:%S.%fZ") if self.last_poll else None,
             "running_jobs": running,
             "queue_depth": queued,
             "stale_count": stale,
@@ -137,6 +154,8 @@ class BrainEngine:
         for tenant in archival:
             await self.enqueue(tenant, "archive_old_jobs", dedup_key=now.strftime("%Y%m%d%H%M"), priority=9)
 
+        self.last_schedule = server_now()
+
     async def _loop(
         self,
         action: Callable[[], Awaitable[None]],
@@ -150,12 +169,14 @@ class BrainEngine:
         while not stop.is_set():
             try:
                 if polling:
+                    # Local wakeups reduce latency. Polling also discovers work inserted by other replicas;
+                    # LISTEN/NOTIFY is an optional optimization, never required for delivery.
                     self.signal.clear()
                 await action()
                 delay = interval
             except Exception:
                 log.warning("BrainEngine %s unavailable; retrying", action.__name__)
-                delay = min(max(interval, delay * 2), 60)
+                delay = random.uniform(interval, min(max(interval, delay * 3), 60))
             try:
                 await asyncio.wait_for((self.signal if polling else stop).wait(), delay)
             except TimeoutError:
@@ -164,6 +185,7 @@ class BrainEngine:
     async def start(self) -> None:
         if self.loops:
             return
+        self.last_poll = self.last_heartbeat = self.last_schedule = None
         self.draining.clear()
         self.stopped.clear()
         try:
@@ -172,7 +194,7 @@ class BrainEngine:
             log.warning("Initial BrainEngine recovery deferred")
         self.loops = [
             asyncio.create_task(self._loop(self._poll, self.poll_interval, polling=True)),
-            asyncio.create_task(self._loop(self._schedule, 60)),
+            asyncio.create_task(self._loop(self._schedule, self.schedule_interval)),
             asyncio.create_task(self._loop(self._heartbeat, self.heartbeat_interval, heartbeats=True)),
         ]
 

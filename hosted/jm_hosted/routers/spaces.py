@@ -387,6 +387,8 @@ async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(t
             request.app.state.expertise_policies.pop((tenant, space_id), None)
             for key, row in list(request.app.state.expertise_records.items()):
                 if row["tenant_id"] == tenant and row["space_id"] == str(space_id):
+                    if key[0] == "expertise_capacity" and row["bucket"] == "external-total":
+                        continue
                     del request.app.state.expertise_records[key]
             if deleted:
                 for key, chain in list(request.app.state.decision_chains.items()):

@@ -1,5 +1,6 @@
 """Exercise donor planning against real score, verify, apply, and gate endpoints."""
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
@@ -183,8 +184,17 @@ def test_incoming_and_outgoing_history(desk):
     assert desk.history(desk.target)["items"][0]["id"] == r["transfer_id"]
 
 
+@pytest.fixture
+def distinct_transfer_times(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Equal timestamps legitimately sort by transfer ID. These cases assert chronology.
+    clock = Mock(wraps=datetime)
+    first = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    clock.now.side_effect = [first, first + timedelta(seconds=1)]
+    monkeypatch.setattr("jm_hosted.scoring.transfer.datetime", clock)
+
+
 @pytest.mark.parametrize("backend", ["desk", "db_desk"])
-def test_history_pages_both_directions(request, backend):
+def test_history_pages_both_directions(request, backend, distinct_transfer_times):
     d = request.getfixturevalue(backend)
     first = d.apply().json()["transfer_id"]
     second = d.apply(overwrite=True).json()["transfer_id"]
@@ -203,7 +213,7 @@ def test_history_pages_both_directions(request, backend):
                 assert data["count"] == 2
 
 
-def test_multiple_targets_newest_first(desk):
+def test_multiple_targets_newest_first(desk, distinct_transfer_times):
     desk.apply()
     second = desk.create("West")
     new = desk.apply(second).json()

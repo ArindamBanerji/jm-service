@@ -65,7 +65,10 @@ async def deep_health(request: Request) -> JSONResponse:
         if engine is not None:
             try:
                 metrics = await engine.status()
-                return JSONResponse({"status": "ok", "timings": timings, "brain_engine": metrics})
+                if metrics["healthy"]:
+                    return JSONResponse({"status": "ok", "timings": timings, "brain_engine": metrics})
+                return JSONResponse({"status": "unavailable", "stage": "brain_engine",
+                                     "brain_engine": metrics}, status_code=503)
             except (OSError, SQLAlchemyError):
                 pass
         return JSONResponse({"status": "unavailable", "stage": "brain_engine"}, status_code=503)

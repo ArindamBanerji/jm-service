@@ -27,7 +27,7 @@ from jm_hosted.scoring import expertise_extraction as extraction
 from jm_hosted.scoring.adapter_admission import ValidationPipeline
 from jm_hosted.scoring.extractor_adapters import BUILTINS, ExtractorProtocol, scan_adapter
 from jm_hosted.scoring.external_adapters import Plugin
-from jm_hosted.storage.extractor_registry import ExtractorRegistry
+from jm_hosted.storage.extractor_registry import ExtractorRegistry, check_external_capacity, reserve_external_call
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
 from jm_hosted.storage.expertise_visibility import (
     check_hint_visibility,
@@ -92,7 +92,7 @@ class FailedScan(Wire):
     scan_id: UUID
     status: Literal["failed"]
     reason: Literal["lease_expired", "extraction_failed", "authorization_changed",
-                    "context_changed", "source_unavailable", "extractor_unavailable"]
+                    "context_changed", "source_unavailable", "extractor_unavailable", "capacity_exhausted"]
 
 
 def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -269,17 +269,20 @@ async def scan(
         bundle = approved(tx, source)
         adapter = await resolve_adapter(tx, source, bundle)
         saved = await tx.first(scans, request_key=str(idempotency_key))
-        if not saved and isinstance(adapter, Plugin):
-            saved = await tx.live_scan(fingerprint)
+        binding = tx.plugin_binding(source, bundle) if isinstance(adapter, Plugin) else None
+        if not saved and binding:
+            saved = await tx.plugin_replay(fingerprint, binding, idempotency_key)
         if saved:
             if saved["digest"] != fingerprint:
                 raise HTTPException(409, "Conflicting scan replay")
-            if (saved["status"] == "pending" and saved["payload"]
+            if (saved["status"] == "pending" and (saved["payload"] or binding)
                     and saved["expires_at"].replace(tzinfo=timezone.utc) > server_now()):
                 return JSONResponse({"scan_id": saved["id"], "status": "queued"}, status_code=202,
                                     headers={"Location": request.url.path.rsplit("/", 1)[0] + "/scans/" + saved["id"],
                                              "Retry-After": "2"})
             return await page(tx, unpack(tx, saved), 100, None)
+        if isinstance(adapter, Plugin):
+            await check_external_capacity(tx, adapter, 2 if adapter.info.kind == "llm" else 1)
         now = server_now()
         if await tx.count(scans, day=now.date()) >= 20:
             raise RateLimited(
@@ -294,18 +297,20 @@ async def scan(
             expires_at=now + timedelta(minutes=15),
             status="pending",
             payload=None,
+            replay_binding=binding,
         )
         await tx.put(scans, row)
         revision = tx.policy.revision
         factors = tx.space.config.factors
     if isinstance(adapter, Plugin):
         async def authorize_dispatch() -> None:
-            async with transaction(request, tenant, space_id) as current:
+            async with transaction(request, tenant, space_id, billing=True) as current:
                 pending = await current.first(scans, id=row["id"])
                 if (not pending or pending["status"] != "pending" or row["expires_at"] <= server_now()
                         or current.policy.revision != revision or approved(current, source) != bundle):
                     raise HTTPException(409, "Scan is no longer authorized")
                 await resolve_adapter(current, source, bundle)
+                await reserve_external_call(current, adapter, pending)
 
         adapter.authorize_dispatch = authorize_dispatch
     try:
@@ -326,7 +331,7 @@ async def scan(
             await tx.put(
                 scans,
                 {
-                    **row,
+                    **pending,
                     "status": "ready",
                     "payload": seal(data, tenant, "expertise.scan:" + row["id"]),
                 },
@@ -389,7 +394,7 @@ async def scan_status(space_id: UUID, scan_id: UUID, request: Request,
         if row["status"] == "failed":
             reason = job["error"] if job else None
             if reason not in {"lease_expired", "authorization_changed", "context_changed",
-                              "source_unavailable", "extractor_unavailable"}:
+                              "source_unavailable", "extractor_unavailable", "capacity_exhausted"}:
                 reason = "extraction_failed"
             return {"scan_id": str(scan_id), "status": "failed", "reason": reason}
         status = "queued" if job and job["status"] == "pending" else "running"

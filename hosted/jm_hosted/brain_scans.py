@@ -22,22 +22,12 @@ from jm_hosted.db.models import (
 from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.routers.expertise_scan import approved, page, prepare_preview, resolve_adapter, unpack
 from jm_hosted.safety.entity_keys import open_sealed, seal
-from jm_hosted.scoring.expertise_extraction import Bundle, ScanInput, split_units
+from jm_hosted.scoring.expertise_extraction import ScanInput, split_units
 from jm_hosted.scoring.external_adapters import Plugin
+from jm_hosted.storage.extractor_registry import check_external_capacity, reserve_external_call
 from jm_hosted.storage.brain_queue import BrainQueue, Job, reserve_budget
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
 from jm_hosted.timing import server_now
-
-
-def context_hash(tx: Intake, bundle: Bundle | None) -> str:
-    return digest(
-        [
-            tx.policy.revision,
-            tx.space.revision,
-            tx.space.config.model_dump(mode="json"),
-            bundle.calibration_record() if bundle else None,
-        ]
-    )
 
 
 def source_hash(content: dict[str, Any], sid: UUID, extractor: str) -> str:
@@ -55,11 +45,14 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
     content = source.model_dump(mode="json")
     content_hash = source_hash(content, tx.space.id, source.extractor)
     input_digest = digest([content["input"], source.source_kind])
-    context = context_hash(tx, bundle)
+    context = tx.scan_context(bundle)
     fingerprint = digest(content)
     # The space write lock serializes reservations and aliases for this scope.
     alias = await session.scalar(select(keys.c.scan_id).filter_by(**scope, request_key=str(key)))
     previous = await tx.first(scans, **({"id": alias} if alias else {"request_key": str(key)}))
+    binding = tx.plugin_binding(source, bundle) if isinstance(adapter, Plugin) else None
+    if previous is None and binding:
+        previous = await tx.plugin_replay(fingerprint, binding, key)
     if previous:
         if previous["digest"] != fingerprint:
             raise HTTPException(409, "Conflicting scan replay")
@@ -84,6 +77,8 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
             scan_id = str(row["id"])
             break
     if not scan_id:
+        if isinstance(adapter, Plugin):
+            await check_external_capacity(tx, adapter, 2 if adapter.info.kind == "llm" else 1)
         if await tx.count(scans, day=now.date()) >= 20:
             raise RateLimited(
                 "Daily scan capacity reached", 86400 - (now.hour * 3600 + now.minute * 60 + now.second)
@@ -102,6 +97,7 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
                 id=scan_id,
                 request_key=str(key),
                 digest=fingerprint,
+                replay_binding=binding,
                 day=now.date(),
                 status="pending",
                 expires_at=expiry,
@@ -196,7 +192,7 @@ async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds:
             not row
             or row["status"] != "pending"
             or not tx.session
-            or job["context_hash"] != context_hash(tx, bundle)
+            or job["context_hash"] != tx.scan_context(bundle)
             or not await tx.session.scalar(select(jobs.c.id).where(queue.owned(job, stale_seconds)))
         ):
             raise HTTPException(409, "Scan no longer authorized")
@@ -206,14 +202,20 @@ async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds:
 
     async def authorize_dispatch() -> None:
         nonlocal dispatched
-        async with transaction(request, tenant, sid) as current:
+        async with transaction(request, tenant, sid, billing=True) as current:
             active_bundle = approved(current, source)
-            if (not current.session or context_hash(current, active_bundle) != job["context_hash"]
+            preview = await current.first(scans, id=scan_id)
+            if (not preview or preview["status"] != "pending" or not preview["payload"]
+                    or preview["expires_at"].replace(tzinfo=timezone.utc) <= server_now()
+                    or not current.session or current.scan_context(active_bundle) != job["context_hash"]
                     or not await current.session.scalar(select(jobs.c.id).where(queue.owned(job, stale_seconds)))
                     or not await current.first(sources, id=scan_id)
                     or job["expires_at"].replace(tzinfo=timezone.utc) <= server_now()):
                 raise HTTPException(409, "Scan is no longer authorized")
-            await resolve_adapter(current, source, active_bundle)
+            live_adapter = await resolve_adapter(current, source, active_bundle)
+            if not isinstance(live_adapter, Plugin):
+                raise HTTPException(409, "Extractor binding changed")
+            await reserve_external_call(current, live_adapter, preview)
             dispatched += 1
             reserved = 2 if job["adapter"] == "llm" else 1
             if dispatched > reserved or not await current.session.scalar(
@@ -235,7 +237,7 @@ async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds:
             or current["status"] != "pending"
             or not tx.session
             or current["expires_at"].replace(tzinfo=timezone.utc) <= server_now()
-            or context_hash(tx, approved(tx, source)) != job["context_hash"]
+            or tx.scan_context(approved(tx, source)) != job["context_hash"]
         ):
             raise HTTPException(409, "Scan is no longer publishable")
         await resolve_adapter(tx, source, approved(tx, source))

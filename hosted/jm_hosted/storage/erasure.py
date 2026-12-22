@@ -107,6 +107,7 @@ class ErasureJournal:
         journal = async_url(normalized_url)
         validate_journal_url(journal, product)
         self.engine = create_async_engine(journal, hide_parameters=True,
+                                          pool_pre_ping=journal.get_backend_name() == "postgresql",
                                           connect_args=connect_args,
                                           **(pool_options("journal") if journal.get_backend_name() == "postgresql" else {}))
 

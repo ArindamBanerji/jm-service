@@ -35,12 +35,16 @@ class Settings(BaseSettings):
     jm_v3_agents: bool = False
     jm_v3_propagation: bool = False
     jm_v3_act_spaces: set[str] = Field(default_factory=set)
-    jm_rate_limit_exempt_keys: Annotated[set[str], NoDecode] = Field(default_factory=set)
+    jm_rate_limit_exempt_keys: Annotated[set[str], NoDecode] = Field(default_factory=set, repr=False)
     jm_v3_propagation_fields: dict[str, dict[str, set[str]]] = Field(default_factory=dict)
     jm_cohort_drop_pp: float = Field(default=10, gt=0, le=100)
     jm_cohort_stale_days: int = Field(default=7, ge=1, le=3650)
     jm_cohort_baseline_days: int = Field(default=30, ge=1, le=365)
+    jm_extractor_tenant_daily_calls: int = Field(default=1000, ge=0)
+    jm_extractor_registration_daily_calls: int = Field(default=100, ge=0)
     brain_engine_enabled: bool = False
+    brain_max_concurrent: int = Field(default=3, ge=1, le=32)
+    brain_max_concurrent_per_tenant: int = Field(default=1, ge=1, le=32)
     brain_scan_tiers: dict[str, Literal["free", "starter", "pro"]] = Field(default_factory=dict)
     dream_enabled: bool = True
     dream_poll_seconds: int = Field(default=15, ge=1, le=60)

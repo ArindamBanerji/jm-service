@@ -81,6 +81,7 @@ expertise_scans = Table("expertise_scans", metadata,
     Column("request_key", uuid_type), Column("digest", String(64), nullable=False),
     Column("day", Date, nullable=False), Column("expires_at", timestamp, nullable=False),
     Column("status", String(12), nullable=False), Column("payload", json_type),
+    Column("replay_binding", json_type),
     ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], ondelete="CASCADE"),
     UniqueConstraint("tenant_id", "space_id", "request_key"))
 Index("expertise_scan_day", expertise_scans.c.space_id, expertise_scans.c.day)
@@ -110,19 +111,24 @@ brain_jobs = Table("brain_jobs", metadata,
 Index("brain_jobs_pending", brain_jobs.c.run_at, brain_jobs.c.priority,
       postgresql_where=brain_jobs.c.status == "pending", sqlite_where=brain_jobs.c.status == "pending")
 Index("brain_jobs_active", brain_jobs.c.status, brain_jobs.c.tenant_id, brain_jobs.c.adapter)
+Index("uq_brain_job_scope", brain_jobs.c.tenant_id, brain_jobs.c.space_id, brain_jobs.c.id, unique=True)
 Index("brain_jobs_source", brain_jobs.c.tenant_id, brain_jobs.c.space_id, brain_jobs.c.source_ref,
       brain_jobs.c.source_version)
 
 brain_sources = Table("brain_sources", metadata,
     Column("id", uuid_type, ForeignKey("brain_jobs.id", ondelete="CASCADE"), primary_key=True),
     Column("tenant_id", uuid_type, nullable=False), Column("space_id", uuid_type, nullable=False),
-    Column("envelope", json_type, nullable=False), Column("expires_at", timestamp, nullable=False))
+    Column("envelope", json_type, nullable=False), Column("expires_at", timestamp, nullable=False),
+    ForeignKeyConstraint(["tenant_id", "space_id", "id"], ["brain_jobs.tenant_id", "brain_jobs.space_id", "brain_jobs.id"],
+                         name="fk_brain_source_job_scope", ondelete="CASCADE"))
 Index("brain_sources_expiry", brain_sources.c.expires_at)
 
 brain_scan_keys = Table("brain_scan_keys", metadata,
     Column("tenant_id", uuid_type, primary_key=True), Column("space_id", uuid_type, primary_key=True),
     Column("request_key", uuid_type, primary_key=True),
-    Column("scan_id", uuid_type, ForeignKey("brain_jobs.id", ondelete="CASCADE"), nullable=False))
+    Column("scan_id", uuid_type, ForeignKey("brain_jobs.id", ondelete="CASCADE"), nullable=False),
+    ForeignKeyConstraint(["tenant_id", "space_id", "scan_id"], ["brain_jobs.tenant_id", "brain_jobs.space_id", "brain_jobs.id"],
+                         name="fk_brain_key_job_scope", ondelete="CASCADE"))
 
 brain_scan_budget = Table("brain_scan_budget", metadata,
     Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True),

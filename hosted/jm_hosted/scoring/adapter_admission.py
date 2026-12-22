@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 
+from jm_hosted.middleware.errors import RateLimited
 from jm_hosted.scoring import expertise_extraction as extraction
 from jm_hosted.scoring.external_adapters import Plugin
 from jm_hosted.scoring.extractor_adapters import ExtractorProtocol
@@ -72,6 +73,8 @@ class ValidationPipeline:
                 uniform = isinstance(adapter, Plugin) and bool(adapter.uniform) and adapter.uniform[index]
                 checked.append(extraction.UnitInput(unit.binding, fields, unit.reason, cap, uniform))
             return checked
+        except RateLimited:
+            raise
         except Exception:
             raise HTTPException(
                 503, "Extraction unavailable", headers={"Retry-After": "15"}

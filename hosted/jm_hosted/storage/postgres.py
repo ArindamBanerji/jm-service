@@ -63,7 +63,7 @@ class PostgresStore:
             if dialect == "postgresql" and role == "api":
                 connect_args.setdefault("server_settings", {})["lock_timeout"] = "5s"
             connect_args.update(ssl_connect_args)
-            engine = create_async_engine(database_url, hide_parameters=True,
+            engine = create_async_engine(database_url, hide_parameters=True, pool_pre_ping=dialect == "postgresql",
                                          connect_args=connect_args, **limits)
             if engine.dialect.name == "sqlite":
                 @sa_event.listens_for(engine.sync_engine, "connect")
@@ -399,8 +399,11 @@ class PostgresStore:
             await discard_scans(session, tenant_id, space_id)
             from jm_hosted.db.models import expertise_scans, expertise_capacity, expertise_replays, expertise_hints, expertise_dependencies, expertise_reviews
             from jm_hosted.db.models import extractor_credentials, extractor_registrations
-            for table in (extractor_credentials, extractor_registrations, expertise_reviews, expertise_replays, expertise_dependencies, expertise_hints, expertise_capacity, expertise_scans):
+            for table in (extractor_credentials, extractor_registrations, expertise_reviews, expertise_replays, expertise_dependencies, expertise_hints, expertise_scans):
                 await session.execute(delete(table).where(table.c.tenant_id == tenant_id, table.c.space_id == space_id))
+            # Retain anonymous daily spend until the UTC retention sweep.
+            await session.execute(delete(expertise_capacity).filter_by(tenant_id=tenant_id, space_id=space_id)
+                                  .where(expertise_capacity.c.bucket != "external-total"))
             await session.execute(delete(decision_chains).where(decision_chains.c.tenant_id == tenant_id,
                 or_(decision_chains.c.source_space_id == space_id, decision_chains.c.target_space_id == space_id)))
             await session.execute(update(spaces).where(spaces.c.id == space_id)
