@@ -167,6 +167,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             app.state.settings = loaded
             loaded.validate_startup()
             app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
+            app.state.store.sessions.configure(info={"brain_engine_enabled": loaded.brain_engine_enabled})
             await feedback.replay_queued_feedback(app)
         from asyncio import create_task, CancelledError
         from contextlib import suppress

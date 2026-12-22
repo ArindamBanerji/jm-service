@@ -164,7 +164,8 @@ async def sweep(state: Any) -> None:
                     row.update(status="expired", payload=None)
         return
     async with state.store.sessions.begin() as session:
-        await expire_sources(session, now)
+        if state.settings.brain_engine_enabled:
+            await expire_sources(session, now)
         stale = expertise_hints.c.expires_at <= now
         for table in (expertise_reviews, expertise_replays, expertise_dependencies):
             await session.execute(

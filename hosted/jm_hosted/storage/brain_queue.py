@@ -78,6 +78,8 @@ async def release(session: AsyncSession, job: Mapping[str, Any]) -> None:
 
 async def discard_scans(session: AsyncSession, tenant: str, space: str, ids: list[str] | None = None) -> None:
     """Called inside the space deletion, subject erasure or source-revocation transaction."""
+    if not session.info.get("brain_engine_enabled"):
+        return
     scoped = select(jobs).filter_by(tenant_id=tenant, space_id=space)
     if ids is not None:
         scoped = scoped.where(jobs.c.id.in_(ids))
@@ -259,7 +261,7 @@ class BrainQueue:
             await release(session, job)
             await session.execute(delete(sources).filter_by(id=job["id"]))
             await session.execute(
-                update(scans).filter_by(id=job["id"], status="pending").values(status="failed")
+                update(scans).filter_by(id=job["id"], status="pending").values(status="failed", payload=None)
             )
         else:
             await session.execute(
@@ -323,7 +325,6 @@ class BrainQueue:
 
 
 async def expire_sources(session: AsyncSession, now: datetime) -> None:
-    # Retention runs even if operators turn off new job admission.
     rows = (
         await session.execute(
             select(jobs)

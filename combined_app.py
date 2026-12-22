@@ -80,7 +80,7 @@ class CombinedApp(FastAPI):
     def build_middleware_stack(self) -> ASGIApp:
         return JMCORS(super().build_middleware_stack(), allow_origins=self.state.settings.cors_origins,
                       allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
-                      allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"])
+                      allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key", "Prefer"])
 
 
 app = CombinedApp(title=jm_app.title, version=jm_app.version, lifespan=combined_lifespan,

@@ -52,18 +52,6 @@ class BrainEngine:
             task = asyncio.create_task(self._execute(job))
             self.tasks[job["lease_token"]] = job, task
 
-    async def run_inline(self, job: Job) -> None:
-        task = asyncio.create_task(self._execute(job))
-        try:
-            while not task.done():
-                done, _ = await asyncio.wait({task}, timeout=self.heartbeat_interval)
-                if not done and not await self.queue.heartbeat(job, self.stale_threshold):
-                    break
-        finally:
-            if not task.done():
-                task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-
     async def _execute(self, job: Job) -> None:
         try:
             if job["job_type"] == "scan":

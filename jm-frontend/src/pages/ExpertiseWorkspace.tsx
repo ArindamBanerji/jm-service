@@ -391,6 +391,7 @@ function HintList({
           <p>
             Action distances · {h.ranked.map((r) => r.action + ' ' + r.distance.toFixed(3)).join(' / ')}
           </p>
+          {mode === 'pending' && <p>Advisory weight {h.advisory_weight.toFixed(2)}</p>}
           <p>
             Source version {h.source_version} · Segment {h.locator + 1}
           </p>

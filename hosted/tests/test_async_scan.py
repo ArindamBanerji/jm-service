@@ -76,7 +76,8 @@ def test_async_scan_enqueues_job(queued_pilot: Pilot) -> None:
     p = queued_pilot
     sid = enqueue(p)
     assert status(p, sid).json() == {"status": "queued", "scan_id": sid}
-    assert p.stored()[0]["payload"] is None
+    envelope = p.stored()[0]["payload"]
+    assert envelope["ct"] and p.d.eid not in str(envelope)
 
 
 def test_worker_runs_extractor_and_validates(queued_pilot: Pilot) -> None:

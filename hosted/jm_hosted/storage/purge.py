@@ -89,6 +89,10 @@ async def erase(session: AsyncSession, journal: ErasureJournal, tenant_id: str) 
             counts["agent_partitions"] = partitions_removed
     # Reverse FK order keeps ownership joins available until the children are gone.
     for table in reversed(metadata.sorted_tables):
+        # Their tenant/job foreign keys cascade on tenant deletion even on rollback.
+        if (not session.info.get("brain_engine_enabled") and table.name in
+                {"brain_jobs", "brain_sources", "brain_scan_keys", "brain_jobs_archive", "brain_scan_budget"}):
+            continue
         if table is not billing_events and table is not billing_batches:
             predicate = table.c.tenant_id == tenant_id if "tenant_id" in table.c else indirect[table]
             removed = await session.execute(delete(table).where(predicate))

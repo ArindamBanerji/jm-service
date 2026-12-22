@@ -198,9 +198,12 @@ async def snapshot(store: PostgresStore) -> dict[str, set[tuple]]:
                 for table in metadata.sorted_tables}
 
 
+@pytest.mark.parametrize("engine_enabled", [False, True], ids=["paused", "enabled"])
 def test_erases_only_requested_tenant_and_replays_backup(
     migrated_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+    engine_enabled: bool,
 ) -> None:
+    monkeypatch.setenv("BRAIN_ENGINE_ENABLED", str(engine_enabled).lower())
     caplog.set_level(logging.INFO, logger="jm_hosted.storage.postgres")
     monkeypatch.setenv("JM_PURGE_JOURNAL_URL", "sqlite:///" + (tmp_path / "journal.db").as_posix())
     assert purge.main(["init-journal"]) == 0
@@ -227,6 +230,11 @@ def test_erases_only_requested_tenant_and_replays_backup(
     assert purge.main(["request", target]) == 0
     counts = [record.__dict__["deleted_counts"] for record in caplog.records if "deleted_counts" in record.__dict__]
     expected_counts = {name: len(keys) for name, keys in expected.items()}
+    if not engine_enabled:
+        # The paused application cannot count rows removed by FK cascades.
+        # The snapshots below still verify every queue table after deletion and replay.
+        for table in (brain_jobs, brain_jobs_archive, brain_sources, brain_scan_budget, brain_scan_keys):
+            del expected_counts[table.name]
     expected_counts["billing_events"] -= 1  # the unbound event is shared and survives
     expected_counts["entity_erasure_barriers"] = 0  # Migration 035 table, unseeded by populate().
     assert counts == [expected_counts]

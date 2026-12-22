@@ -18,9 +18,9 @@ from jm_hosted.main import create_app
 def test_router_operation_parity():
     routes = [r for r in iter_route_contexts(combined_app.app.routes)
               if isinstance(r.original_route, APIRoute)]
-    counts = Counter((method, r.path_format) for r in routes for method in r.methods)
+    counts = Counter((method, r.path_format) for r in routes for method in (r.methods or ()))
     assert all(n == 1 for n in counts.values()), counts.most_common(5)
-    mounted = {(r.endpoint, method, r.path) for r in routes for method in r.methods}
+    mounted = {(r.endpoint, method, r.path) for r in routes for method in (r.methods or ())}
     for mod in iter_modules(routers.__path__):
         module = import_module(f"{routers.__name__}.{mod.name}")
         prefix = {"dashboard": "/jm/v1/dashboard", "mcp": "/jm/v1/mcp", "health": "/jm",
@@ -107,6 +107,9 @@ def test_database_auth_and_cors(monkeypatch):
     preflight = {**origin, "Access-Control-Request-Method": "GET",
                  "Access-Control-Request-Headers": "authorization"}
     assert client.options("/jm/v1/mcp/tools", headers=preflight).status_code == 200
+    scan_preflight = {**origin, "Access-Control-Request-Method": "POST",
+                      "Access-Control-Request-Headers": "authorization,content-type,idempotency-key,prefer"}
+    assert client.options("/jm/v1/spaces/example/expertise/scan", headers=scan_preflight).status_code == 200
     assert "access-control-allow-origin" not in client.options("/v1/health", headers=preflight).headers
 
 

@@ -70,6 +70,19 @@ class Intake:
         row = result.mappings().first()
         return dict(row) if row is not None else None
 
+    async def live_scan(self, fingerprint: str) -> dict[str, Any] | None:
+        """Find a live equivalent external request without reading the worker queue."""
+        from jm_hosted.db.models import expertise_scans as scans
+        from jm_hosted.timing import server_now
+
+        now = server_now()
+        if self.session is None:
+            return next((row for row in self.memory_rows(scans, {"digest": fingerprint})
+                         if row["expires_at"] > now), None)
+        query = select(scans).filter_by(**self.scope, digest=fingerprint).where(scans.c.expires_at > now)
+        row = (await self.session.execute(query.order_by(scans.c.expires_at.desc()).limit(1))).mappings().first()
+        return dict(row) if row is not None else None
+
     async def count(self, table: Table, **filters: Any) -> int:
         if self.session is None:
             return len(self.memory_rows(table, filters))

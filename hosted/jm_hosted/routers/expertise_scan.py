@@ -264,16 +264,21 @@ async def scan(
     if request.app.state.settings.brain_engine_enabled:
         from jm_hosted.brain_scans import submit_scan
         return await submit_scan(request, tenant, space_id, source, idempotency_key)
-    if source.extractor not in {*BUILTINS, "deterministic-v1", "provider-v1"}:
-        from jm_hosted.brain_scans import inline_registered_scan
-        return await inline_registered_scan(request, tenant, space_id, source, idempotency_key)
     fingerprint = digest(source.model_dump(mode="json"))
     async with transaction(request, tenant, space_id) as tx:
         bundle = approved(tx, source)
+        adapter = await resolve_adapter(tx, source, bundle)
         saved = await tx.first(scans, request_key=str(idempotency_key))
+        if not saved and isinstance(adapter, Plugin):
+            saved = await tx.live_scan(fingerprint)
         if saved:
             if saved["digest"] != fingerprint:
                 raise HTTPException(409, "Conflicting scan replay")
+            if (saved["status"] == "pending" and saved["payload"]
+                    and saved["expires_at"].replace(tzinfo=timezone.utc) > server_now()):
+                return JSONResponse({"scan_id": saved["id"], "status": "queued"}, status_code=202,
+                                    headers={"Location": request.url.path.rsplit("/", 1)[0] + "/scans/" + saved["id"],
+                                             "Retry-After": "2"})
             return await page(tx, unpack(tx, saved), 100, None)
         now = server_now()
         if await tx.count(scans, day=now.date()) >= 20:
@@ -293,8 +298,18 @@ async def scan(
         await tx.put(scans, row)
         revision = tx.policy.revision
         factors = tx.space.config.factors
+    if isinstance(adapter, Plugin):
+        async def authorize_dispatch() -> None:
+            async with transaction(request, tenant, space_id) as current:
+                pending = await current.first(scans, id=row["id"])
+                if (not pending or pending["status"] != "pending" or row["expires_at"] <= server_now()
+                        or current.policy.revision != revision or approved(current, source) != bundle):
+                    raise HTTPException(409, "Scan is no longer authorized")
+                await resolve_adapter(current, source, bundle)
+
+        adapter.authorize_dispatch = authorize_dispatch
     try:
-        data = await prepare_preview(request, tenant, space_id, source, units, factors, revision, bundle, row)
+        data = await prepare_preview(request, tenant, space_id, source, units, factors, revision, bundle, row, adapter)
         async with transaction(request, tenant, space_id) as tx:
             pending = await tx.first(scans, id=row["id"])
             if (
@@ -305,6 +320,7 @@ async def scan(
                 raise HTTPException(410, "Scan preview expired")
             if revision != tx.policy.revision or approved(tx, source) != bundle:
                 raise HTTPException(409, "Scan configuration changed")
+            await resolve_adapter(tx, source, bundle)
             if tx.space.revision != data["scorer_revision"]:
                 raise HTTPException(409, "Scorer changed during scan")
             await tx.put(
@@ -340,6 +356,11 @@ async def preview(
         if not row:
             raise HTTPException(404, "Scan not found")
         if row["status"] == "pending" and row["expires_at"].replace(tzinfo=timezone.utc) > server_now():
+            if not request.app.state.settings.brain_engine_enabled:
+                if not row["payload"]:
+                    raise HTTPException(409, "Scan already in progress")
+                return JSONResponse({"scan_id": str(scan_id), "status": "queued"}, status_code=202,
+                                    headers={"Retry-After": "2"})
             job = await tx.first(brain_jobs, id=str(scan_id))
             if job and job["status"] in ("pending", "running"):
                 status = "running" if job["status"] == "running" else "queued"
@@ -360,6 +381,10 @@ async def scan_status(space_id: UUID, scan_id: UUID, request: Request,
         if row["status"] == "ready":
             result = await page(tx, unpack(tx, row), 100, None)
             return {"status": "done", **result}
+        if not request.app.state.settings.brain_engine_enabled:
+            if row["status"] == "failed":
+                return {"scan_id": str(scan_id), "status": "failed", "reason": "extraction_failed"}
+            return {"scan_id": str(scan_id), "status": "queued" if row["payload"] else "running"}
         job = await tx.first(brain_jobs, id=str(scan_id))
         if row["status"] == "failed":
             reason = job["error"] if job else None

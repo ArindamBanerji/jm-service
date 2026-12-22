@@ -10,9 +10,9 @@ type Seed = Record<
   'origin' | 'sid' | 'key' | 'scan' | 'cold' | 'control' | 'receipt' | 'primary' | 'action',
   string
 >
-const test = base.extend<{ pilot: Seed }>({
-  pilot: async ({}, use) => {
-    const child = spawn('python', ['-u', 'experiments/je-demo/tests/expertise_host.py'], {
+type QueuedSeed = {origin:string; sid:string; key:string; source:Record<string,unknown>}
+async function host<T>(script:string, use:(seed:T)=>Promise<void>) {
+    const child = spawn('python', ['-u', script], {
       cwd: path.resolve('..'),
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
@@ -24,7 +24,7 @@ const test = base.extend<{ pilot: Seed }>({
       diagnostics = (diagnostics + String(d)).slice(-1500)
     })
     try {
-      let seed: Seed | undefined
+      let seed: T | undefined
       for await (const line of lines) {
         if (line.startsWith('{"origin":')) {
           seed = JSON.parse(line)
@@ -38,7 +38,10 @@ const test = base.extend<{ pilot: Seed }>({
       if (child.exitCode === null && child.stdin.writable) child.stdin.end()
       await exited
     }
-  },
+}
+const test = base.extend<{pilot:Seed; queuedPilot:QueuedSeed}>({
+  pilot: async ({},use)=>host<Seed>('experiments/je-demo/tests/expertise_host.py',use),
+  queuedPilot: async ({},use)=>host<QueuedSeed>('hosted/tests/expertise_browser_host.py',use),
 })
 test.setTimeout(120_000)
 async function open(page: Page, p: Seed, theme = 'light') {
@@ -172,4 +175,104 @@ test('capture the expert workspace', async ({ page, pilot }) => {
         quality: 85,
       })
     }
+})
+
+
+test('test_pw_expertise_panel_shows_hint_provenance', async ({page, pilot}) => {
+  await open(page, pilot)
+  const hint = queue(page).getByRole('article')
+  await expect(hint).toHaveCount(1)
+  await expect(hint).toContainText('Advisory — from Case note')
+  await expect(hint).toContainText('Extraction confidence 0.92')
+  await expect(hint).toContainText('Advisory weight 0.20')
+  const primary = page.getByRole('article', {name:'control-case'}).locator('.recommendation')
+  await expect(primary).toBeVisible()
+  await expect(primary).toContainText('Primary recommendation')
+  expect(await primary.evaluate(el => !!(el.compareDocumentPosition(document.querySelector('.hint-receipt')!) &
+    Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy()
+})
+
+test('test_pw_graduated_entity_hides_hints', async ({page,pilot}) => {
+  await open(page,pilot)
+  const base = pilot.origin+'/jm/v1/spaces/'+pilot.sid
+  const headers = {'X-API-Key':pilot.key}
+  const before = await page.request.get(base+'/expertise/hints',{headers})
+  expect((await before.json()).items.map((h:{receipt_id:string})=>h.receipt_id)).toContain(pilot.receipt)
+  const outcome = await page.request.post(base+'/verify',{headers,data:{receipt_id:pilot.primary,
+    executed_action:pilot.action, evidence_id:'graduating-outcome', observed_at:new Date().toISOString()}})
+  expect(outcome.ok()).toBeTruthy()
+  const eligibility = await page.request.get(base+'/expertise/eligibility/'+pilot.cold,{headers})
+  expect((await eligibility.json()).graduated).toBe(true)
+  const historical = await page.request.get(base+'/expertise/scans/'+pilot.scan,{headers})
+  const first = (await historical.json()).items[0]
+  expect(first.actionable).toBe(false)
+  const replay = await page.request.post(base+'/expertise/ingest',{
+    headers:{...headers,'Idempotency-Key':crypto.randomUUID()},
+    data:{scan_id:pilot.scan,candidate_id:first.candidate_id},
+  })
+  expect(replay.status()).toBe(409)
+  expect((await replay.json()).detail).toMatchObject({reason:'graduated',actionable:false,receipt_id:pilot.receipt})
+  await page.getByRole('button',{name:'Refresh expertise'}).click()
+  await expect(queue(page)).toContainText('No pending hints.')
+  await expect(queue(page).getByRole('article')).toHaveCount(0)
+  await expect(page.getByRole('article',{name:'control-case'})).toBeVisible()
+})
+
+async function demo(page:Page, p:{origin:string}) {
+  await page.route(p.origin+'/du34/brain.html',async route=>{
+    const html=await route.fetch()
+    await route.fulfill({response:html,body:(await html.text()).replace('<head>',
+      '<head><meta name="jm-api-base" content="'+p.origin+'/jm/v1">')})
+  })
+  await page.goto(p.origin+'/du34/brain.html')
+}
+
+test('test_pw_scan_status_polling', async ({page,queuedPilot:pilot})=>{
+  await demo(page,pilot)
+  await page.getByLabel('JM API key').fill(pilot.key)
+  await page.getByRole('button',{name:'Connect',exact:true}).click()
+  await expect(page.locator('#space-card')).toBeVisible()
+  await page.getByRole('button',{name:'Expertise Scavenging',exact:true}).click()
+  await page.getByText('Scan an enrolled source',{exact:true}).click()
+  const api=pilot.origin+'/jm/v1/spaces/'+pilot.sid+'/expertise'
+  const statuses:string[]=[]
+  page.on('response',async response=>{
+    if(response.ok() && (response.url()===api+'/scan' || (response.url().startsWith(api+'/scans/') && response.url().endsWith('/status'))))
+      statuses.push((await response.json()).status)
+  })
+  await page.getByLabel('Scan request (JSON)').fill(JSON.stringify(pilot.source))
+  await page.getByRole('button',{name:'Submit live scan'}).click()
+  for(const status of ['queued','running','done']) await expect(page.locator('#xs-progress')).toContainText('Scan '+status)
+  await expect(page.getByRole('list',{name:'Scan candidates'})).toContainText('Segment 1 · eligible')
+  const transitions = statuses.filter((status, i) => i === 0 || status !== statuses[i - 1])
+  expect(transitions).toEqual(['queued', 'running', 'done'])
+  // Simulate loss of connectivity on a new request, then retry the same envelope.
+  // The retry reads the durable result under the original key.
+  const form=page.getByLabel('Scan request (JSON)')
+  await form.fill(JSON.stringify({...pilot.source,source_version:2}))
+  const pollRoute=api+'/scans/*/status'
+  await page.route(pollRoute, route=>route.fulfill({status:503,json:{detail:'Temporarily unavailable'}}))
+  await page.getByRole('button',{name:'Submit live scan'}).click()
+  await expect(page.locator('#xs-progress')).toHaveText('Unable to read scan status (503).')
+  await expect(page.getByRole('list',{name:'Scan candidates'}).locator('li')).toHaveCount(0)
+  await page.unroute(pollRoute)
+  await page.getByRole('button',{name:'Submit live scan'}).click()
+  await expect(page.locator('#xs-progress')).toContainText('Scan done.')
+
+})
+
+test('test_pw_demo_expertise_tab_walkthrough',async ({page,pilot})=>{
+  await demo(page,pilot)
+  await page.getByRole('button',{name:'Expertise Scavenging',exact:true}).click()
+  const stage=page.locator('#xs-stage')
+  for(const [action, result] of [
+    ['Run dry scan','Zero ingested'], ['Select eligible candidate','Pending human review'],
+    ['Defer review','Review deferred'], ['Resume review','Pending human review'],
+    ['Review case disposition','CD-004'], ['Record observed outcome','Learned: false'],
+    ['Verify fifth primary outcome','Established — advisory no longer active'],
+  ]) {
+    await page.getByRole('button',{name:action,exact:true}).click()
+    await expect(stage).toContainText(result)
+    await expect(page.locator('#xs-control')).toHaveText('Standard review')
+  }
 })

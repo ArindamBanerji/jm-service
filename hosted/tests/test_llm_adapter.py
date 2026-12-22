@@ -6,8 +6,8 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, select
-from jm_hosted.db.models import brain_scan_budget
+from sqlalchemy import create_engine, func, select
+from jm_hosted.db.models import brain_scan_budget, expertise_scans
 
 from jm_hosted.scoring.external_adapters import LLMExtractor
 from jm_hosted.scoring.extractor_adapters import ExtractorInfo, Rows
@@ -214,4 +214,12 @@ def test_inline_registered_llm_replays_once(
     calls = completions(monkeypatch)
     first, second = pilot.scan(body), pilot.scan(body)
     assert first["items"][0]["actionable"] and first == second
-    assert len(calls) == used(pilot) == 2
+    assert len(calls) == 2
+    assert pilot.d.url
+    engine = create_engine(pilot.d.url)
+    try:
+        with engine.connect() as conn:
+            assert conn.scalar(select(func.count()).select_from(expertise_scans).filter_by(tenant_id=pilot.d.tenant)) == 1
+            assert conn.scalar(select(brain_scan_budget.c.used).filter_by(tenant_id=pilot.d.tenant)) is None
+    finally:
+        engine.dispose()

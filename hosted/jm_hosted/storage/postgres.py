@@ -83,7 +83,9 @@ class PostgresStore:
                 finally:
                     cursor.close()
         self.engine = engine
-        self.sessions: async_sessionmaker[AsyncSession] = _SessionFactory(engine, expire_on_commit=False)
+        self.sessions: async_sessionmaker[AsyncSession] = _SessionFactory(
+            engine, expire_on_commit=False, info={"brain_engine_enabled": (settings or Settings()).brain_engine_enabled}
+        )
         journal_url = settings.jm_purge_journal_url if settings else os.environ.get("JM_PURGE_JOURNAL_URL")
         self.journal = ErasureJournal(journal_url, engine.url) if journal_url else None
 

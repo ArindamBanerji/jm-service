@@ -105,7 +105,8 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
                 day=now.date(),
                 status="pending",
                 expires_at=expiry,
-                payload=None,
+                payload=seal({"source": content, "owner": str(tx.request.state.key_id)},
+                             tx.tenant, "brain.source:" + scan_id),
             ),
         )
         await BrainQueue.insert_job(
@@ -126,12 +127,9 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
             expires_at=expiry,
             period=period,
         )
-        envelope = seal(
-            {"source": content, "owner": str(tx.request.state.key_id)}, tx.tenant, "brain.source:" + scan_id
-        )
-        await session.execute(
-            insert(sources).values(id=scan_id, **scope, expires_at=expiry, envelope=envelope)
-        )
+        # The preview owns the envelope so ordinary expiry and erasure can purge
+        # it while the queue is paused. The worker also requires its source marker.
+        await session.execute(insert(sources).values(id=scan_id, **scope, expires_at=expiry, envelope={}))
     await session.execute(insert(keys).values(**scope, request_key=str(key), scan_id=scan_id))
     return scan_id
 
@@ -166,40 +164,13 @@ async def submit_scan(
         await asyncio.sleep(0.25)
 
 
-async def inline_registered_scan(request: Request, tenant: str, sid: UUID, source: ScanInput,
-                                 key: UUID) -> dict[str, Any]:
-    """Drive only this request's durable lease when background workers are disabled."""
-    from jm_hosted.brain_engine import BrainEngine
-
-    if request.app.state.store is None:
-        raise HTTPException(503, "Registered extraction requires durable budgets")
-    queue = BrainQueue(request.app.state.store)
-    engine = BrainEngine(request.app, queue)
-    async with transaction(request, tenant, sid, billing=True) as tx:
-        scan_id = await reserve_scan(tx, source, key)
-        row = await tx.first(scans, id=scan_id)
-        if row and row["status"] != "pending":
-            return await page(tx, unpack(tx, row), 100, None)
-    await queue.recover(engine.stale_threshold)
-    job = await queue.claim(engine.max_concurrent, engine.max_concurrent_per_tenant, only_id=scan_id)
-    if job:
-        await engine.run_inline(job)
-    async with transaction(request, tenant, sid) as tx:
-        row = await tx.first(scans, id=scan_id)
-        if not row:
-            raise HTTPException(410, "Scan unavailable")
-        if row["status"] == "pending":
-            raise HTTPException(503, "Scan capacity busy; retry with the same key", headers={"Retry-After": "2"})
-        return await page(tx, unpack(tx, row), 100, None)
-
-
 async def execute_scan(app: FastAPI, queue: BrainQueue, job: Job, stale_seconds: float) -> None:
     tenant, sid, scan_id = str(job["tenant_id"]), UUID(str(job["space_id"])), str(job["id"])
     async with queue.store.sessions() as session:
         encrypted = await session.scalar(
-            select(sources.c.envelope)
-            .filter_by(tenant_id=tenant, space_id=str(sid), id=scan_id)
-            .where(sources.c.expires_at > server_now())
+            select(scans.c.payload).join(sources, sources.c.id == scans.c.id)
+            .where(scans.c.tenant_id == tenant, scans.c.space_id == str(sid), scans.c.id == scan_id,
+                   scans.c.status == "pending", sources.c.expires_at > server_now())
         )
     if not encrypted:
         raise HTTPException(410, "Source expired")

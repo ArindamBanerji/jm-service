@@ -262,7 +262,9 @@ def test_source_reference_not_inline(postgres_pilot: Pilot) -> None:
     with db.connect() as c:
         payload = c.execute(select(jobs.c.payload).filter_by(id=jid)).scalar_one()
         assert set(payload) == {"source_hash", "scan_id"} and payload["scan_id"] == jid
-        ciphertext = c.execute(select(brain_sources.c.envelope).filter_by(id=jid)).scalar_one()
+        from jm_hosted.db.models import expertise_scans
+        assert c.execute(select(brain_sources.c.envelope).filter_by(id=jid)).scalar_one() == {}
+        ciphertext = c.execute(select(expertise_scans.c.payload).filter_by(id=jid)).scalar_one()
         assert p.d.eid not in json.dumps(ciphertext) and ciphertext["ct"]
     portal.call(engine.start)
     preview = p.scan()

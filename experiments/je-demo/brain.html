@@ -622,7 +622,13 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="btn-row" id="xs-controls"></div>
     </div>
     <article class="card"><h3>Live workspace</h3><p id="xs-live" role="status">Connect an enabled pilot space in Setup to inspect its current review queue.</p>
-      <button type="button" class="btn" id="xs-refresh">Refresh live queue</button></article>
+      <button type="button" class="btn" id="xs-refresh">Refresh live queue</button>
+      <details><summary>Scan an enrolled source</summary>
+        <label for="xs-source">Scan request (JSON)</label>
+        <textarea id="xs-source" rows="4"></textarea>
+        <button type="button" class="btn" id="xs-submit">Submit live scan</button>
+        <p id="xs-progress" role="status"></p><ul id="xs-candidates" aria-label="Scan candidates"></ul>
+      </details></article>
     <article class="card"><h3>Frozen experiment · HARD-DILUTION</h3>
       <p>R² in the reported dilution experiment. Both series start at 0.718 with zero irrelevant meetings.</p>
       <svg viewBox="0 0 400 110" role="img" aria-label="Frozen R squared series over 0, 1, 5, 10 and 20 irrelevant meetings" style="width:100%;max-width:580px">
@@ -801,6 +807,7 @@ async function ensureSpace() {
 }
 
 function showSpace(sp) {
+  document.dispatchEvent(new CustomEvent("jm-demo-space",{detail:sp.id}));
   document.getElementById("space-card").style.display = "block";
   document.getElementById("space-info").innerHTML = `
     <div class="metric-grid">
@@ -2361,6 +2368,59 @@ calendar();resetCase();clearRoute();
     else if(step===3) action("Verify fifth primary outcome",()=>{step=4});
     if(step>0) action("Restart walkthrough",()=>{step=0;stale=false;deferred=false;evidenceOpen=false});
   }
+  const progress=root.querySelector("#xs-progress"), candidates=root.querySelector("#xs-candidates");
+  const submit=root.querySelector("#xs-submit"), sourceInput=root.querySelector("#xs-source");
+  let requestKey=null, generation=0;
+  function resetScan(){
+    generation++; requestKey=null; submit.disabled=false; sourceInput.disabled=false;
+    progress.textContent=""; candidates.replaceChildren();
+  }
+  document.addEventListener("jm-demo-key",()=>{resetScan();sourceInput.value=""});
+  let displaySpace=spaceId;
+  document.addEventListener("jm-demo-space",event=>{
+    if(event.detail!==displaySpace){displaySpace=event.detail;resetScan();sourceInput.value=""}
+  });
+  sourceInput.addEventListener("input",resetScan);
+  submit.addEventListener("click",async()=>{
+    if(!API_KEY || !spaceId){progress.textContent="Connect an enabled pilot space in Setup.";return}
+    const key=API_KEY, space=spaceId, run=++generation;
+    const current=()=>run===generation && key===API_KEY && space===spaceId;
+    const base=BASE+"/spaces/"+encodeURIComponent(space)+"/expertise";
+    submit.disabled=true;sourceInput.disabled=true;candidates.replaceChildren();
+    try {
+      const raw=sourceInput.value;
+      if(new Blob([raw]).size>256*1024)throw Error("Source exceeds the 256 KiB limit.");
+      try{JSON.parse(raw)}catch{throw Error("Enter a valid JSON scan request.")}
+      requestKey ||= crypto.randomUUID();
+      const headers={Authorization:"Bearer "+key};
+      let reply=await fetch(base+"/scan",{method:"POST",headers:{...headers,"Content-Type":"application/json",
+        Prefer:"respond-async","Idempotency-Key":requestKey},body:raw,redirect:"error",signal:AbortSignal.timeout(35000)});
+      if(reply.status===410){requestKey=null;throw Error("Preview expired. Submit a new scan.")}
+      if(!reply.ok)throw Error("Scan submission failed ("+reply.status+").");
+      let data=await reply.json();
+      const scanId=data.scan_id, deadline=Date.now()+15*60*1000;
+      while(current() && (data.status==="queued" || data.status==="running")){
+        progress.textContent="Scan "+data.status+".";
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        if(!current())return;
+        if(Date.now()>deadline)throw Error("Preview expired. Submit a new scan.");
+        reply=await fetch(base+"/scans/"+encodeURIComponent(scanId)+"/status",{headers,redirect:"error",signal:AbortSignal.timeout(10000)});
+        if(reply.status===410){requestKey=null;throw Error("Preview expired. Submit a new scan.")}
+        if(!reply.ok)throw Error("Unable to read scan status ("+reply.status+").");
+        data=await reply.json();
+      }
+      if(!current())return;
+      if(data.status==="failed")throw Error("Scan failed: "+data.reason);
+      if(!Array.isArray(data.items))throw Error("Preview unavailable.");
+      progress.textContent="Scan done. "+data.items.length+" candidates.";
+      for(const item of data.items){
+        const li=document.createElement("li");
+        li.textContent="Segment "+(item.locator+1)+" · "+item.reason;
+        candidates.append(li);
+      }
+    }catch(e){if(current())progress.textContent=e.message}
+    finally{if(current()){submit.disabled=false;sourceInput.disabled=false}}
+  });
   root.querySelector("#xs-refresh").addEventListener("click",async event=>{
     const label=root.querySelector("#xs-live"), button=event.currentTarget;
     if(!API_KEY || !spaceId){label.textContent="Connect an enabled pilot space in Setup.";return}
