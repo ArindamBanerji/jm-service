@@ -23,7 +23,7 @@ from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
-from jm_hosted.routers import expertise_review
+from jm_hosted.routers import expertise_review, extractors
 from jm_hosted.auth import authenticate
 from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
@@ -183,6 +183,7 @@ app.include_router(expertise_demand.router, prefix="/jm/v1")
 app.include_router(expertise_scan.router, prefix="/jm/v1")
 app.include_router(expertise_ingest.router, prefix="/jm/v1")
 app.include_router(expertise_review.router, prefix="/jm/v1")
+app.include_router(extractors.router, prefix="/jm/v1")
 app.include_router(brain.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(entity_importance.router, prefix="/jm/v1")

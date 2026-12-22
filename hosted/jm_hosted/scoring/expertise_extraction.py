@@ -15,7 +15,7 @@ from jm_hosted.models import Wire, Unit, Space
 from jm_hosted.scoring.expertise_geometry import geometry_version
 
 SourceKind = Literal["meeting", "case_note", "email"]
-Adapter = Literal["deterministic-v1", "provider-v1"]
+Adapter = Literal["deterministic-v1", "provider-v1", "deterministic", "structured_row", "transcript_turn"]
 
 
 class Binding(Wire):

@@ -29,6 +29,7 @@ from jm_hosted.db.models import (chain_propagation_log, decision_chains, graduat
 from jm_hosted.db.models import (
     expertise_capacity, expertise_dependencies, expertise_hints, expertise_replays, expertise_scans, expertise_reviews,
 )
+from jm_hosted.db.models import extractor_credentials, extractor_registrations
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 from jm_hosted.scoring.transfer import transfer_history, transfer_log
@@ -52,6 +53,13 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             id=target_entity, tenant_id=tenant_id, entity_type="project", display_name="target",
             metadata={}, created_at=now, updated_at=now))
         scope = {"tenant_id": tenant_id, "space_id": sid}
+        registration = str(uuid4())
+        await session.execute(insert(extractor_registrations).values(
+            **scope, id=registration, name="fixture", config_json={}, approved_spaces=[sid],
+            revision=1, enabled=True, created_at=now, updated_at=now))
+        await session.execute(insert(extractor_credentials).values(
+            **scope, id=str(uuid4()), registration_id=registration, credential_ref=str(uuid4()),
+            destination_bound="https://fixture.example", encrypted_value=b"sealed fixture", rotation_at=now))
         hint_id = str(uuid4())
         await session.execute(insert(expertise_scans).values(
             **scope, id=str(uuid4()), request_key=str(uuid4()), digest="a" * 64,

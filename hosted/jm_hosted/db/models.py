@@ -580,3 +580,23 @@ chain_propagation_log = Table("chain_propagation_log", metadata,
     UniqueConstraint("original_chain_id", "source_receipt_id", name="uq_chain_receipt"))
 Index("ix_chain_history", chain_propagation_log.c.tenant_id, chain_propagation_log.c.source_space_id,
       chain_propagation_log.c.propagated_at)
+
+extractor_registrations = Table("extractor_registrations", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False), Column("space_id", uuid_type, nullable=False),
+    Column("name", String(64), nullable=False), Column("config_json", json_type, nullable=False),
+    Column("approved_spaces", json_type, nullable=False), Column("revision", Integer, nullable=False),
+    Column("enabled", Boolean, nullable=False), Column("created_at", timestamp, nullable=False),
+    Column("updated_at", timestamp, nullable=False),
+    ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], ondelete="CASCADE"),
+    UniqueConstraint("tenant_id", "name"), UniqueConstraint("tenant_id", "space_id", "id"))
+extractor_credentials = Table("extractor_credentials", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False), Column("space_id", uuid_type, nullable=False),
+    Column("registration_id", uuid_type, nullable=False, unique=True),
+    Column("credential_ref", uuid_type, nullable=False), Column("destination_bound", Text, nullable=False),
+    Column("encrypted_value", LargeBinary), Column("rotation_at", timestamp, nullable=False),
+    Column("revoked_at", timestamp),
+    ForeignKeyConstraint(["tenant_id", "space_id", "registration_id"],
+        ["extractor_registrations.tenant_id", "extractor_registrations.space_id", "extractor_registrations.id"],
+        ondelete="CASCADE"))
