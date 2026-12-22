@@ -24,6 +24,8 @@ from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
 from jm_hosted.storage.postgres import PostgresStore
+from jm_hosted.entity_memory import EntityMemoryStore
+from jm_hosted.routers import entity_memory as entity_memory_router
 from jm_hosted.scoring.epochs import EpochRegistry
 
 from jm_hosted.score_trace import LogBudget
@@ -167,6 +169,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             app.state.settings = loaded
             loaded.validate_startup()
             app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
+            app.state.entity_memory.store = app.state.store
             app.state.store.sessions.configure(info={"brain_engine_enabled": loaded.brain_engine_enabled})
             await feedback.replay_queued_feedback(app)
         from asyncio import create_task, CancelledError
@@ -215,6 +218,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.in_memory = in_memory
     app.state.store = store
     app.state.spaces = {}
+    app.state.entity_memory = EntityMemoryStore(app.state.spaces)
     app.state.expertise_policies = {}
     app.state.expertise_records = {}
     app.state.counterfactual_rate_windows = {}
@@ -320,6 +324,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(extractors.router, prefix="/v1")
     app.include_router(brain.router, prefix="/v1")
     app.include_router(entities.router, prefix="/v1")
+    app.include_router(entity_memory_router.router, prefix="/v1")
     app.include_router(entity_importance.router, prefix="/v1")
     app.include_router(features.router, prefix="/v1")
     app.include_router(mcp.router, prefix="/v1/mcp")

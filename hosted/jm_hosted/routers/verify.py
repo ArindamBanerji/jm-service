@@ -113,6 +113,8 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         if verdict != "NO_LABEL":
             request.app.state.finals[payload.receipt_id] = verdict
             record_verification(request, tenant, space_id, decision, verdict, payload.executed_action)
+        if verdict != "NO_LABEL" and decision.entity_memory_id is not None and payload.outcome_quality is not None:
+            await request.app.state.entity_memory.update(space_id, decision.entity_memory_id, payload.outcome_quality)
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)

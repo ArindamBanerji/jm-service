@@ -37,6 +37,7 @@ class Decision:
     cold_action: str
     confidence: float
     entity_id: UUID | None = None
+    entity_memory_id: str | None = None
     snapshot_factors: tuple[float, ...] | None = None
     agent_id: UUID | None = None
     epoch: int = 0

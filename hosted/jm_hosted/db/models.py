@@ -198,6 +198,7 @@ decisions = Table("decisions", metadata,
     Column("reference_id", String(64), nullable=False), Column("reference_tags", text_array, nullable=False),
     Column("category", Text, nullable=False), Column("factors", json_type),
     Column("entity_id", uuid_type),
+    Column("entity_memory_id", Text),
     Column("agent_id", uuid_type),
     Column("partition_agent_id", uuid_type),
     Column("entity_snapshot", json_type),
@@ -223,6 +224,15 @@ Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
 
 Index("decisions_expertise_subject", decisions.c.tenant_id, decisions.c.space_id, decisions.c.entity_id)
+
+entity_memory = Table("entity_memory", metadata,
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("entity_id", Text, nullable=False),
+    Column("count", Integer, nullable=False, server_default="0"),
+    Column("sum_quality", Float, nullable=False, server_default="0.0"),
+    Column("sum_quality_sq", Float, nullable=False, server_default="0.0"),
+    Column("last_updated", timestamp, nullable=False, server_default=func.now()),
+    PrimaryKeyConstraint("space_id", "entity_id"))
 
 entities = Table("entities", metadata,
     Column("id", uuid_type, primary_key=True),

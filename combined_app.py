@@ -32,6 +32,7 @@ from jm_hosted.routers import (
     chains, diagnostics, transfer, cohorts, uncertainty, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
     connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual,
 )
+from jm_hosted.routers import entity_memory as entity_memory_router
 from jm_service import app as dlj_app
 
 
@@ -187,6 +188,7 @@ app.include_router(expertise_review.router, prefix="/jm/v1")
 app.include_router(extractors.router, prefix="/jm/v1")
 app.include_router(brain.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
+app.include_router(entity_memory_router.router, prefix="/jm/v1")
 app.include_router(entity_importance.router, prefix="/jm/v1")
 app.include_router(features.router, prefix="/jm/v1")
 app.include_router(mcp.router, prefix="/jm/v1/mcp")

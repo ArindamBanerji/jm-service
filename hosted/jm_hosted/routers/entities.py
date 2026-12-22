@@ -317,7 +317,9 @@ async def list_entities(request: Request, tenant: str = Depends(tenant_id), enti
         async with request.app.state.store.sessions() as session:
             rows = list((await session.execute(query.order_by(entities.c.id).limit(size + 1))).mappings())
     page = rows[:size]; token = _next_cursor(request, tenant, scope, page[-1]["id"]) if len(rows) > size else None
-    return EntityListResponse(items=[_entity_response(request, tenant, row) for row in page], next_cursor=token)
+    memory_rows = await request.app.state.entity_memory.list_entities(space_id, limit, 0) if space_id else []
+    return EntityListResponse(items=[_entity_response(request, tenant, row) for row in page], next_cursor=token,
+                              entities=[row.as_dict() for row in memory_rows])
 
 
 @router.get("/entities/{entity_id}", response_model=EntityResponse)

@@ -27,7 +27,15 @@ from jm_hosted.storage import flows
 from jm_hosted.routers.entities import _append_memory_event, _memory_entity
 from jm_hosted.storage.entity_snapshot import build_snapshot, linked_specs
 from jm_hosted.entities.relationships import memory_edges, endpoints
+from jm_hosted.entity_memory import EntityMemoryStore
 router = APIRouter()
+
+
+def _persistent_uuid(value: UUID | str | None) -> UUID | None:
+    if value is None: return None
+    if isinstance(value, UUID): return value
+    try: return UUID(value)
+    except (ValueError, AttributeError): return None
 
 @router.post("/spaces/{space_id}/score", response_model=Score, status_code=201)
 async def score(space_id: UUID, payload: ExplicitScoreIn, request: Request, idempotency_key: IdempotencyKey, tenant: str = Depends(tenant_id)) -> Score | JSONResponse:
@@ -64,10 +72,10 @@ async def issue_score(space_id: UUID, payload: ScoreIn, request: Request, idempo
     with request.app.state.write_lock:
         if as_of is not None and memory_policy(request, tenant, as_of).id != space_id:
             raise HTTPException(409, "Policy changed during scoring")
-        return _score_memory(space_id, payload, request, tenant, idempotency_key)
+        return await _score_memory(space_id, payload, request, tenant, idempotency_key)
 
 
-def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: str, idempotency_key: UUID) -> Score:
+async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: str, idempotency_key: UUID) -> Score:
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")
@@ -75,25 +83,27 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         request, tenant, space_id, payload.reference.reference_id, space.config)
     supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
     snapshot = None
-    if payload.entity_id is not None:
+    persistent_entity_id = _persistent_uuid(payload.entity_id)
+    memory_entity_id = None if persistent_entity_id is not None else (payload.entity_id if isinstance(payload.entity_id, str) else None)
+    if persistent_entity_id is not None:
         if tenant in request.app.state.zdr_tenants:
             raise HTTPException(403, "Persistent entities are unavailable for this tenant")
-        entity = _memory_entity(request, tenant, payload.entity_id)
+        entity = _memory_entity(request, tenant, persistent_entity_id)
         if entity is None:
             raise HTTPException(404, "Entity not found")
         map_row = request.app.state.entity_maps.get((tenant, space_id))
         peers = {}
         for name, spec in linked_specs(map_row["definition"] if map_row else None, entity["entity_type"], payload.category).items():
             _, end = endpoints(spec["direction"])
-            edges = memory_edges(request.app.state.entity_links.values(), tenant, str(payload.entity_id),
+            edges = memory_edges(request.app.state.entity_links.values(), tenant, str(persistent_entity_id),
                                  spec["relationship"], spec["direction"], spec["limit"] + 1)
             peers[name] = [(e, _memory_entity(request, tenant, e[end])) for e in edges]
-        snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=payload.entity_id, peers=peers,
+        snapshot = build_snapshot(tenant=tenant, space_id=space_id, entity_id=persistent_entity_id, peers=peers,
                                   category=payload.category, config=space.config, row=entity,
                                   provided_factors=supplied,
                                   map_definition=map_row.get("definition") if map_row else None,
                                   map_revision=map_row.get("revision") if map_row else None)
-    active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if payload.entity_id is not None else None
+    active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if persistent_entity_id is not None else None
     if payload.category not in space.config.categories:
         raise HTTPException(422, "Unknown category")
     if snapshot is not None:
@@ -122,6 +132,17 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         category_index = space.config.categories.index(payload.category)
         ranked = score_factors(scorer, factors, category_index)
         cold = score_factors(build_scorer(space.config), factors, category_index)[0].action
+        entity_offset = 0.0
+        entity_stats = None
+        if memory_entity_id is not None:
+            entity_memory: EntityMemoryStore = request.app.state.entity_memory
+            entity_offset = await entity_memory.get_offset(space_id, memory_entity_id)
+            stats = await entity_memory.get_stats(space_id, memory_entity_id)
+            if stats is not None:
+                entity_stats = {"count": stats.count, "mean": stats.mean}
+            if entity_offset:
+                adjusted = max(0.0, min(1.0, ranked[0].probability + entity_offset))
+                ranked[0] = ranked[0].model_copy(update={"probability": adjusted})
         scoped = [d for d in memory_gate_decisions(request.app.state, tenant, space_id) if d.category == payload.category]
         prior_gate = category_gate(payload.category, scoped, request.app.state.finals,
                                    forced_closed=(tenant, space_id, payload.category) in request.app.state.regime_closed or
@@ -131,8 +152,10 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
         tier = autonomy(prior_gate, confirmed, request.app.state.admin_act_enabled.get((tenant, space_id), False))
         receipt_id = uuid4()
         result = Score(propagated_factors=incoming, receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
-                       category=payload.category, tier=tier, revision=space.revision)
-        timeline_key = (tenant, payload.entity_id) if payload.entity_id is not None else None
+                       category=payload.category, tier=tier, revision=space.revision,
+                       entity_offset=entity_offset, entity_count=int(entity_stats["count"]) if entity_stats else 0,
+                       entity_stats=entity_stats)
+        timeline_key = (tenant, persistent_entity_id) if persistent_entity_id is not None else None
         previous_events = list(request.app.state.entity_timeline.get(timeline_key, [])) if timeline_key else None
         previous_usage = request.app.state.usage_counts.get(tenant)
         try:
@@ -145,7 +168,8 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
                 reference_id=payload.reference.reference_id, scored_at=datetime.now(timezone.utc),  # TIMING-SAFE: server-owned UTC timestamp
                 category=payload.category, factors=tuple(float(x) for x in factors),
                 recommended_action=result.action, cold_action=cold, confidence=result.confidence,
-                entity_id=payload.entity_id,
+                entity_id=persistent_entity_id,
+                entity_memory_id=memory_entity_id,
                 snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
                 agent_id=payload.agent_id, tenant_zdr=tenant in request.app.state.zdr_tenants,
                 brain_epoch=brain_epoch.epoch if brain_epoch else 0,
@@ -155,8 +179,8 @@ def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tenant: st
             if snapshot is not None:
                 request.app.state.scores[key]["entity_snapshot"] = snapshot.as_payload()
             request.app.state.usage_counts[tenant] = (previous_usage or 0) + 1
-            if payload.entity_id is not None:
-                _append_memory_event(request, tenant, payload.entity_id, "scored",
+            if persistent_entity_id is not None:
+                _append_memory_event(request, tenant, persistent_entity_id, "scored",
                                      {"receipt_id": str(receipt_id), "category": payload.category}, "api")
         except Exception:
             request.app.state.decisions.pop(receipt_id, None)

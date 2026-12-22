@@ -39,6 +39,7 @@ from jm_hosted.db.models import (billing_accounts, decisions, deliveries, gradua
                                 entities, entity_epochs, entity_hooks, entity_maps, entity_timeline, observations, spaces, tenants, webhook_configs)
 from jm_hosted.db.models import json_type, timestamp, uuid_type
 from jm_hosted.models import ScorerUpdate, ScorerUpdateResult, GateView, RoutedSpace, Reference, Score, ScoreIn, Space, SpaceCreate, SpacePage, Verification, VerifyIn
+from jm_hosted.entity_memory import EntityMemoryStore
 from jm_hosted.safety.audit import append as audit_append
 from jm_hosted.safety.zdr import compute_commitment, verify_commitment
 from jm_hosted.scoring.checkpoint import capture, mac, restore
@@ -61,6 +62,13 @@ from jm_hosted.regime.integration import record_verification
 
 # Checkpoint ABI used by restore. Persisted rows already use this identifier.
 ENGINE_VERSION = "gae-0.8.0"
+
+
+def _persistent_uuid(value: UUID | str | None) -> UUID | None:
+    if value is None: return None
+    if isinstance(value, UUID): return value
+    try: return UUID(value)
+    except (ValueError, AttributeError): return None
 
 def engine_version(scorer_type: str) -> str:
     # Legacy profile checkpoints retain their original format identifier.
@@ -270,6 +278,7 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
                           recommended_action=row["action"], cold_action=row["cold_action"],
                           confidence=row["score_response"]["confidence"],
                           entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None,
+                          entity_memory_id=row.get("entity_memory_id"),
                           snapshot_factors=factors if snapshot is not None else None,
                           agent_id=UUID(row["agent_id"]) if row.get("agent_id") else None,
                           epoch=int(row.get("epoch") or 0))
@@ -499,6 +508,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         active_epoch_number = int(active["epoch"]) if active is not None else None
         now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
         config = SpaceCreate.model_validate(row["config"])
+        persistent_entity_id = _persistent_uuid(payload.entity_id)
+        memory_entity_id = None if persistent_entity_id is not None else (payload.entity_id if isinstance(payload.entity_id, str) else None)
         if payload.category not in config.categories:
             raise HTTPException(422, "Unknown category")
         claimed = str(payload.agent_id) if payload.agent_id else None
@@ -511,7 +522,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
         entity_snapshot = None
         cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
-        if payload.entity_id is not None:
+        if persistent_entity_id is not None:
             from jm_hosted.entities.relationships import lock_graph
             await lock_graph(session, tenant, writing=False)
             if bool(tenant_row["zdr"]):
@@ -520,12 +531,12 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 # The cache key omits the business reference. A chain overlay belongs
                 # only to this receipt, even when the host reuses an entity across cases.
                 entity_snapshot = await load_db_snapshot(session, tenant=tenant, space_id=space_id,
-                    entity_id=payload.entity_id, category=payload.category, config=config, provided_factors=supplied)
+                    entity_id=persistent_entity_id, category=payload.category, config=config, provided_factors=supplied)
                 values = dict(zip(config.factors, entity_snapshot.factor_vector, strict=True))
                 entity_snapshot = replace(entity_snapshot, factor_vector=tuple(vector(config, {**values, **incoming})))
             else:
                 entity_snapshot, cache_context = await _cached_entity_snapshot(
-                    session, request, tenant, space_id, payload.entity_id, payload.category, config, payload.factors)
+                    session, request, tenant, space_id, persistent_entity_id, payload.category, config, payload.factors)
             factors = np.asarray(entity_snapshot.factor_vector, dtype=np.float64)
         else:
             if supplied is None:
@@ -596,9 +607,20 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 agent_tier = "SHADOW"
             tier = min((tier,agent_tier),key=("SHADOW","PROPOSE","ACT").index)
         receipt = str(uuid4())
+        entity_offset = 0.0
+        entity_stats = None
+        if memory_entity_id is not None:
+            memory: EntityMemoryStore = request.app.state.entity_memory
+            entity_offset = await memory.get_offset(space_id, memory_entity_id)
+            stats = await memory.get_stats(space_id, memory_entity_id)
+            if stats is not None:
+                entity_stats = {"count": stats.count, "mean": stats.mean}
+            if entity_offset:
+                ranked[0] = ranked[0].model_copy(update={"probability": max(0.0, min(1.0, ranked[0].probability + entity_offset))})
         result = Score(propagated_factors=incoming, receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
                        confidence=ranked[0].probability, category=payload.category, tier=tier,
-                       revision=part["scorer_revision"] if part else row["revision"])
+                       revision=part["scorer_revision"] if part else row["revision"], entity_offset=entity_offset,
+                       entity_count=int(entity_stats["count"]) if entity_stats else 0, entity_stats=entity_stats)
         # Verification takes the space row before the tenant audit lock. A
         # score can itself open the gate by evicting old evidence, so use the
         # same lock order only while the first opening is still unrecorded.
@@ -652,7 +674,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
             reference_id=payload.reference.reference_id, reference_tags=payload.reference.reference_tags,
             category=payload.category, factors=stored_factors, tenant_zdr=zdr,
-            entity_id=str(payload.entity_id) if payload.entity_id is not None else None,
+            entity_id=str(persistent_entity_id) if persistent_entity_id is not None else None,
+            entity_memory_id=memory_entity_id,
             agent_id=str(payload.agent_id) if payload.agent_id is not None else None,
             partition_agent_id=claimed if actor else None,
             entity_snapshot=seal_snapshot(entity_snapshot, tenant) if entity_snapshot is not None else None,
@@ -682,9 +705,9 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if entity_snapshot:
             await integration.record_lineage(session, tenant, str(space_id), receipt,
                 {str(entity_snapshot.entity_id), *(source for _, source, _ in entity_snapshot.dependencies)})
-        if payload.entity_id is not None:
+        if persistent_entity_id is not None:
             await session.execute(insert(entity_timeline).values(
-                id=str(uuid4()), entity_id=str(payload.entity_id), receipt_id=receipt, event_type="scored",
+                id=str(uuid4()), entity_id=str(persistent_entity_id), receipt_id=receipt, event_type="scored",
                 event_data={"receipt_id": receipt, "category": payload.category},
                 source="api", created_at=now))
         plan = await initialize_month(
@@ -866,6 +889,9 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                            spaces.c.id == str(space_id))
                                       .values(revision=revision, tensor=tensor(scorer).flatten(order="C").tolist(),
                                               scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
+        if verdict != "NO_LABEL" and row["entity_memory_id"] is not None and payload.outcome_quality is not None:
+            await request.app.state.entity_memory.update_in_session(
+                session, space_id, row["entity_memory_id"], payload.outcome_quality)
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)

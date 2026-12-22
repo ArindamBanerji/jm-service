@@ -57,6 +57,7 @@ class EntityResponse(ImmutableWire):
 class EntityListResponse(ImmutableWire):
     items: list[EntityResponse]
     next_cursor: str | None = None
+    entities: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class TimelineEvent(ImmutableWire):

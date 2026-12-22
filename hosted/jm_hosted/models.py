@@ -89,7 +89,9 @@ class ScoreIn(Wire):
     reference: Reference
     category: Name
     factors: dict[Name, Unit] | None = None
-    entity_id: UUID | None = None
+    # UUID values continue to address persistent entity records; arbitrary
+    # strings are accepted for additive Entity Memory target encoding.
+    entity_id: UUID | str | None = None
     agent_id: UUID | None = None
 class ExplicitScoreIn(ScoreIn):
     # Explicit selection takes precedence even when a caller supplies a date.
@@ -115,6 +117,9 @@ class Score(Wire):
     revision: int
     feedback_url: str | None = None
     propagated_factors: dict[str, Unit] = Field(default_factory=dict)
+    entity_offset: float = 0.0
+    entity_count: int = 0
+    entity_stats: dict[str, float | int] | None = None
 class RoutedScore(Score):
     routed_space_id: UUID
     routed_space_name: str

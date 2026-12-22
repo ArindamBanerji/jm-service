@@ -5774,3 +5774,12 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Added explicit mobile constraints: decision tables have a 700px readable minimum inside an overflow scroller; space tabs are nowrap, horizontally scrollable, and scrollbar-hidden below 768px.
 - Regenerated `jm-frontend/artifacts/v37-sweep/` screenshots for expert demo (6), setup (1), cohorts (6), decisions (2), and feedback/receipts (2). Visual inspection confirmed the warm-start recommendation, masked setup placeholder, readable cohort content, and horizontally scrollable 375px decisions table.
 - Verification: `npx tsc --noEmit`, `npm run build`, targeted SpaceDetail/ExpertPanel Playwright (37 passed), full frontend Playwright (119 passed), and `git diff --check` passed. No Python files changed, so mypy was not applicable.
+
+## JM-EM-1 — Entity Memory Core
+
+- Date: 2026-12-22. Added shrinkage-based per-entity quality memory with `{count, sum_quality, sum_quality_sq}`, default κ=5, no temporal decay, and the additive offset formula `(n/(n+κ)) * (entity_mean - global_mean)`.
+- Added migration `052_entity_memory` (single head after `051_scan_scope`) with cascade-safe `entity_memory` storage and a receipt `entity_memory_id` binding so verification always updates the entity recorded at score time.
+- Wired score responses with `entity_offset`, `entity_count`, and `entity_stats`; arbitrary text entity IDs use Entity Memory while UUID IDs retain the existing persistent-entity snapshot path. Verified quality updates are atomic with database observations through the caller transaction.
+- Added authenticated entity-memory detail/list views. The existing persistent `/spaces/{space_id}/entities` contract is preserved and now includes an `entities` stats field; detail is available at `/spaces/{space_id}/entities/{entity_id}`. Mounted in both standalone and combined apps.
+- Added 11 focused store/API tests covering accumulation, shrinkage, global mean, sorting, validation, unknown entities, score response fields, endpoint auth/scope, and empty spaces.
+- Verification: Entity Memory tests 11 passed; score tests 12 passed; entity scoring tests 9 passed; migration tests 14 passed with one pre-existing optional skip; targeted mypy passed for changed Python modules; `git diff --check` passed. Alembic CLI head inspection is blocked by the repository's existing `migrations` import-path configuration, while runtime HEAD is explicitly `052_entity_memory`.
