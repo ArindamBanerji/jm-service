@@ -1,6 +1,6 @@
 """Hosted API settings captured once for the application."""
 from functools import cached_property
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     jm_cohort_drop_pp: float = Field(default=10, gt=0, le=100)
     jm_cohort_stale_days: int = Field(default=7, ge=1, le=3650)
     jm_cohort_baseline_days: int = Field(default=30, ge=1, le=365)
+    brain_engine_enabled: bool = False
+    brain_scan_tiers: dict[str, Literal["free", "starter", "pro"]] = Field(default_factory=dict)
     dream_enabled: bool = True
     dream_poll_seconds: int = Field(default=15, ge=1, le=60)
     dream_lease_seconds: int = Field(default=45, ge=15, le=300)

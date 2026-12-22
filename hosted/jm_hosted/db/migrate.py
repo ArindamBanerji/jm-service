@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from jm_hosted.storage.erasure import event_bindings
 
-HEAD = "048_extractor_registry"
+HEAD = "049_brain_jobs"
 
 
 def upgrade_019() -> None:

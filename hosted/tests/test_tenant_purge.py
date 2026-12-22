@@ -30,6 +30,7 @@ from jm_hosted.db.models import (
     expertise_capacity, expertise_dependencies, expertise_hints, expertise_replays, expertise_scans, expertise_reviews,
 )
 from jm_hosted.db.models import extractor_credentials, extractor_registrations
+from jm_hosted.db.models import brain_jobs, brain_jobs_archive, brain_sources, brain_scan_budget, brain_scan_keys
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
 from jm_hosted.scoring.transfer import transfer_history, transfer_log
@@ -60,6 +61,15 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
         await session.execute(insert(extractor_credentials).values(
             **scope, id=str(uuid4()), registration_id=registration, credential_ref=str(uuid4()),
             destination_bound="https://fixture.example", encrypted_value=b"sealed fixture", rotation_at=now))
+        job_id = str(uuid4())
+        await session.execute(insert(brain_jobs).values(**scope, id=job_id, job_type="scan", priority=3,
+            payload={"scan_id": job_id, "source_hash": "a" * 64}, status="pending", attempts=0,
+            max_attempts=3, created_at=now, run_at=now))
+        await session.execute(insert(brain_sources).values(**scope, id=job_id, envelope={}, expires_at=now))
+        await session.execute(insert(brain_scan_keys).values(**scope, request_key=str(uuid4()), scan_id=job_id))
+        await session.execute(insert(brain_scan_budget).values(tenant_id=tenant_id, period=now.date().replace(day=1), used=1))
+        await session.execute(insert(brain_jobs_archive).values(**scope, id=str(uuid4()), job_type="scan",
+            status="done", attempts=1, completed_at=now))
         hint_id = str(uuid4())
         await session.execute(insert(expertise_scans).values(
             **scope, id=str(uuid4()), request_key=str(uuid4()), digest="a" * 64,

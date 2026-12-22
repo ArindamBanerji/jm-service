@@ -171,11 +171,21 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
         from asyncio import create_task, CancelledError
         from contextlib import suppress
         from jm_hosted.storage.expertise_retention import maintain
+        from jm_hosted.brain_engine import BrainEngine
+        from jm_hosted.storage.brain_queue import BrainQueue
+        engine = None
+        if app.state.settings.brain_engine_enabled and app.state.store is not None:
+            engine = BrainEngine(app, BrainQueue(app.state.store))
+            await engine.start()
+        app.state.brain_engine = engine
         retention = create_task(maintain(app.state))
         app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", "")
         try:
             yield
         finally:
+            if engine is not None:
+                await engine.stop()
+            app.state.brain_engine = None
             retention.cancel()
             with suppress(CancelledError):
                 await retention

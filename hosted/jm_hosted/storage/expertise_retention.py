@@ -16,6 +16,7 @@ from jm_hosted.db.models import (
     expertise_capacity,
 )
 from jm_hosted.timing import server_now
+from jm_hosted.storage.brain_queue import discard_scans, expire_sources
 
 
 def touches_subject(scan: dict[str, Any], subject: str) -> bool:
@@ -88,6 +89,7 @@ async def purge_subject(session: AsyncSession, tenant: str, sid: str, eid: str) 
         await session.execute(select(expertise_scans).filter_by(**scope))
     ).mappings()
     affected = [r["id"] for r in previews if touches_subject(dict(r), eid)]
+    await discard_scans(session, tenant, sid, affected)
     await session.execute(
         update(expertise_scans)
         .where(expertise_scans.c.id.in_(affected))
@@ -125,6 +127,7 @@ async def retract_sources(state: Any, session: AsyncSession | None, tenant: str,
         rows = (await session.execute(select(table).filter_by(**scope))).mappings()
         ids = {r["id"] for r in rows if revoked_source(dict(r), sources, scan=table is expertise_scans)}
         if table is expertise_scans:
+            await discard_scans(session, tenant, sid, list(ids))
             await session.execute(update(table).where(table.c.id.in_(ids)).values(
                 status="expired", payload=None, request_key=None, digest=""))
         else:
@@ -161,6 +164,7 @@ async def sweep(state: Any) -> None:
                     row.update(status="expired", payload=None)
         return
     async with state.store.sessions.begin() as session:
+        await expire_sources(session, now)
         stale = expertise_hints.c.expires_at <= now
         for table in (expertise_reviews, expertise_replays, expertise_dependencies):
             await session.execute(

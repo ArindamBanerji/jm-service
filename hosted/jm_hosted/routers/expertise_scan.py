@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
+from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 
 from jm_hosted._typing import Request
 from jm_hosted.auth import tenant_id
 from jm_hosted.contracts import IdempotencyKey
-from jm_hosted.db.models import expertise_scans as scans
+from jm_hosted.db.models import brain_jobs, expertise_scans as scans
 from jm_hosted.middleware.body import BodyReader
 from jm_hosted.models import Wire, Unit
 from jm_hosted.middleware.errors import RateLimited
@@ -49,6 +50,11 @@ class Candidate(Wire):
     radius: float | None
     reason: str
     actionable: bool
+
+
+class QueuedScan(Wire):
+    scan_id: UUID
+    status: Literal["queued", "running"]
 
 
 class ScanPage(Wire):
@@ -162,6 +168,35 @@ async def page(
     }
 
 
+async def prepare_preview(
+    request: Request, tenant: str, space_id: UUID, source: extraction.ScanInput,
+    units: list[extraction.Row | extraction.Turn], factors: list[str], revision: int,
+    bundle: extraction.Bundle | None, row: dict[str, Any],
+) -> dict[str, Any]:
+    """Run the same extraction and detached admission for inline and leased scans."""
+    adapter = scan_adapter(source.extractor, getattr(request.app.state, "expertise_provider", None))
+    inputs = await ValidationPipeline.extract(
+        adapter, source,
+        units,
+        factors,
+        bundle,
+        PROVIDER_SECONDS,
+    )
+    async with snapshot(request) as session:
+        space = await lookup(session, request, tenant, space_id)
+        current = (
+            ex.memory_policy(request, tenant, space_id)
+            if session is None
+            else await ex.read_policy(session, tenant, space_id)
+        )
+        if space is None or current.revision != revision:
+            raise HTTPException(409, "Scan configuration changed")
+        reader = Intake(request, tenant, space, current, session)
+        if approved(reader, source) != bundle:
+            raise HTTPException(409, "Scan configuration changed")
+        return await ValidationPipeline.admit(reader, source, inputs, bundle, row)
+
+
 # The schema has its own resource ID so its local $defs resolve inside OpenAPI.
 INPUT_SCHEMA = {
     "$id": "urn:jm:expertise:scan:v1",
@@ -172,6 +207,7 @@ INPUT_SCHEMA = {
 @router.post(
     "/scan",
     response_model=ScanPage,
+    responses={202: {"model": QueuedScan}},
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -184,7 +220,7 @@ async def scan(
     request: Request,
     idempotency_key: IdempotencyKey,
     tenant: str = Depends(tenant_id),
-) -> dict[str, Any]:
+) -> dict[str, Any] | JSONResponse:
     """Reserve a bounded attempt before dispatch, then publish normalized evidence only."""
     access(request, tenant)
     raw = await BodyReader.read(request, limit=extraction.MAX_BYTES)
@@ -195,6 +231,9 @@ async def scan(
     except (ValueError, RecursionError):
         raise HTTPException(422, "Invalid expertise source fields") from None
     units = extraction.split_units(source)
+    if request.app.state.settings.brain_engine_enabled:
+        from jm_hosted.brain_scans import submit_scan
+        return await submit_scan(request, tenant, space_id, source, idempotency_key)
     fingerprint = digest(source.model_dump(mode="json"))
     async with transaction(request, tenant, space_id) as tx:
         bundle = approved(tx, source)
@@ -222,27 +261,7 @@ async def scan(
         revision = tx.policy.revision
         factors = tx.space.config.factors
     try:
-        adapter = scan_adapter(source.extractor, getattr(request.app.state, "expertise_provider", None))
-        inputs = await ValidationPipeline.extract(
-            adapter, source,
-            units,
-            factors,
-            bundle,
-            PROVIDER_SECONDS,
-        )
-        async with snapshot(request) as session:
-            space = await lookup(session, request, tenant, space_id)
-            current = (
-                ex.memory_policy(request, tenant, space_id)
-                if session is None
-                else await ex.read_policy(session, tenant, space_id)
-            )
-            if space is None or current.revision != revision:
-                raise HTTPException(409, "Scan configuration changed")
-            reader = Intake(request, tenant, space, current, session)
-            if approved(reader, source) != bundle:
-                raise HTTPException(409, "Scan configuration changed")
-            data = await ValidationPipeline.admit(reader, source, inputs, bundle, row)
+        data = await prepare_preview(request, tenant, space_id, source, units, factors, revision, bundle, row)
         async with transaction(request, tenant, space_id) as tx:
             pending = await tx.first(scans, id=row["id"])
             if (
@@ -273,7 +292,7 @@ async def scan(
         raise
 
 
-@router.get("/scans/{scan_id}", response_model=ScanPage)
+@router.get("/scans/{scan_id}", response_model=ScanPage, responses={202: {"model": QueuedScan}})
 async def preview(
     space_id: UUID,
     scan_id: UUID,
@@ -281,10 +300,16 @@ async def preview(
     tenant: str = Depends(tenant_id),
     limit: int = Query(50, ge=1, le=100),
     cursor: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | JSONResponse:
     """Read a page of a live, tenant-scoped preview."""
     async with transaction(request, tenant, space_id) as tx:
         row = await tx.first(scans, id=str(scan_id))
         if not row:
             raise HTTPException(404, "Scan not found")
+        if row["status"] == "pending" and row["expires_at"].replace(tzinfo=timezone.utc) > server_now():
+            job = await tx.first(brain_jobs, id=str(scan_id))
+            if job and job["status"] in ("pending", "running"):
+                status = "running" if job["status"] == "running" else "queued"
+                return JSONResponse({"scan_id": str(scan_id), "status": status}, status_code=202,
+                                    headers={"Retry-After": "2"})
         return await page(tx, unpack(tx, row), limit, cursor)

@@ -393,6 +393,8 @@ class PostgresStore:
             if row is None:
                 return False
             await append(session, tenant_id, "SPACE_DELETE", object_id=space_id)
+            from jm_hosted.storage.brain_queue import discard_scans
+            await discard_scans(session, tenant_id, space_id)
             from jm_hosted.db.models import expertise_scans, expertise_capacity, expertise_replays, expertise_hints, expertise_dependencies, expertise_reviews
             from jm_hosted.db.models import extractor_credentials, extractor_registrations
             for table in (extractor_credentials, extractor_registrations, expertise_reviews, expertise_replays, expertise_dependencies, expertise_hints, expertise_capacity, expertise_scans):

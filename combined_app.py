@@ -38,6 +38,7 @@ from jm_service import app as dlj_app
 @asynccontextmanager
 async def combined_lifespan(_: FastAPI):
     async with AsyncExitStack() as stack:
+        # Shared state and lifespan also own the single BrainEngine for /jm/v1 scans.
         await stack.enter_async_context(jm_app.router.lifespan_context(jm_app))
         await stack.enter_async_context(dlj_app.router.lifespan_context(dlj_app))
         pg_handler = None
