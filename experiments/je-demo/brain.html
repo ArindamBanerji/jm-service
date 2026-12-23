@@ -260,10 +260,34 @@ document.addEventListener("DOMContentLoaded", () => {
     <button class="tab" data-tab="log">API Log</button>
     <button class="tab" data-tab="scenarios">Scenarios</button>
     <button class="tab" data-tab="comparison">Compare</button>
+    <button class="tab" data-tab="entity-memory">Entity Memory</button>
     <button class="tab" data-tab="expertise-scavenging">Expertise Scavenging</button>
   </div>
   <button class="tab-scroll" id="tab-scroll-right" type="button" aria-label="Scroll tabs right" hidden>›</button>
   </div>
+
+  <section class="panel" id="panel-entity-memory">
+    <div class="card"><h3>Entity Memory</h3>
+      <p>Seeded supplier inspections · 50 historical and 50 recent outcomes per supplier.</p>
+      <table><thead><tr><th>Supplier</th><th>Historical mean</th><th>Recent mean</th><th>Review</th></tr></thead>
+        <tbody id="entity-memory-demo"></tbody></table>
+      <details><summary>Inspect the North Mill alert</summary>
+        <p>North Mill supplied consistently high-quality parts until its last 50 inspections. Review the change before confirming a reset. Its lifetime evidence continues to count until then.</p></details>
+    </div>
+  </section>
+  <script>
+  (() => {
+    const table = document.getElementById('entity-memory-demo');
+    const samples = (mean) => Array.from({length:50}, (_,i) => mean + (i%2 ? .04 : -.04));
+    for (const [name, old, recent] of [['North Mill',.92,.48],['East Forge',.80,.80]]) {
+      const average = values => values.reduce((sum,x) => sum+x,0)/values.length;
+      const before = average(samples(old)), after = average(samples(recent));
+      const row = table.insertRow();
+      for (const value of [name,before.toFixed(2),after.toFixed(2),Math.abs(after-before) > .08 ? 'Quality shift' : 'Stable'])
+        row.insertCell().textContent = value;
+    }
+  })();
+  </script>
 
   <!-- SETUP -->
   <div class="panel active" id="panel-setup">

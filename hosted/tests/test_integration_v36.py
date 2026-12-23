@@ -8,7 +8,11 @@ import pytest
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from jm_hosted.scoring.uncertainty import uncertainty_score
+from tests.ops_helpers import account, set_plan
 from tests.p3_helpers import tenant
+
+
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
 
 
 class Workspace:
@@ -250,6 +254,7 @@ def test_feedback_history_pages_preserve_order_and_utc(request, backend):
 
 def test_release_feature_access_by_role(db_client):
     tid, owner = tenant(db_client)
+    set_plan(db_client, tid, "pro")
     work = Workspace(db_client, owner)
     sid = work.space("permissions", effective_from="2026-01-01")
     base = f"/v1/spaces/{sid}"
@@ -285,7 +290,7 @@ def test_release_feature_access_by_role(db_client):
 
 
 def test_policy_route_recovers_after_pool_timeout(db_client, monkeypatch):
-    _, headers = tenant(db_client)
+    _, headers = account(db_client, "pro")
     w = Workspace(db_client, headers)
     sid = w.space("route-recovery", effective_from="2026-01-01")
     path = "/v1/spaces/route?as_of=2026-12-31"
@@ -330,7 +335,7 @@ def test_all_hosted_route_methods_in_railway_app(client, monkeypatch):
     ["chain", "cohorts", "transfer/readiness", "verify/queue", "scorer/diagnostics"],
 )
 def test_storage_read_recovers_after_pool_timeout(db_client, monkeypatch, endpoint):
-    _, headers = tenant(db_client)
+    _, headers = account(db_client, "pro")
     w = Workspace(db_client, headers)
     sid = w.space("recovery")
     with monkeypatch.context() as fault:

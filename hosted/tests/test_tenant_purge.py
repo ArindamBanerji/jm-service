@@ -22,7 +22,7 @@ from jm_hosted.db.models import (billing_accounts, billing_batches, billing_even
     checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
     entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks, entity_memory,
     entity_dream_rules, entity_dream_schedules, entity_dream_runs, entity_dream_items, entity_dream_tenant_slots,
-    event_binding_index, metadata, meter_outbox,
+    event_binding_index, gold_decisions, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
 from jm_hosted.db.models import (chain_propagation_log, decision_chains, graduation_ledger,
                                   judgment_capital_configs, spaces)
@@ -56,6 +56,9 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             id=target_entity, tenant_id=tenant_id, entity_type="project", display_name="target",
             metadata={}, created_at=now, updated_at=now))
         scope = {"tenant_id": tenant_id, "space_id": sid}
+        await session.execute(insert(gold_decisions).values(
+            **scope, receipt_id=str(uuid4()), reference_id="shared-gold", category="routine",
+            label="do", factors=[1], embedding=bytes(768 * 4), scored_at=now))
         registration = str(uuid4())
         await session.execute(insert(extractor_registrations).values(
             **scope, id=registration, name="fixture", config_json={}, approved_spaces=[sid],

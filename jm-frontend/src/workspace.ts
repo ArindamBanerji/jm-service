@@ -6,7 +6,13 @@ export type Space = { id: string; created_at?: string; config: {
   effective_from?: string | null; effective_until?: string | null
 } }
 type SpacePage = { items: Space[]; next_cursor: string | null }
-export type Usage = { plan?: string; tenant_id: string; tenant_name?: string; scored: number; quota: number | null }
+type Allowance = { tier?: string; decisions_this_month?: number; decisions_limit?: number | null; usage_pct?: number }
+export type Usage = Allowance & { plan?: string; tenant_id: string; tenant_name?: string; scored: number; quota: number | null }
+export function normalizeUsage<T extends Allowance & { plan?: string; scored: number; quota: number | null }>(value: T): T {
+  return { ...value, plan: value.tier ?? value.plan, scored: value.decisions_this_month ?? value.scored,
+    quota: value.decisions_limit === undefined ? value.quota : value.decisions_limit }
+}
+
 export type CohortAlert = { delta: number; agent_id: string; alert_type: string; category: string | null; detected_at: string }
 export type Notice = CohortAlert & { space: Space }
 
@@ -25,7 +31,7 @@ export function useWorkspace() {
     setError(null)
     setUsageError(false)
     request<Usage>('usage', { signal }).then(data => {
-      if (!signal.aborted) setUsage(data)
+      if (!signal.aborted) setUsage(normalizeUsage(data))
     }).catch(() => { if (!signal.aborted) setUsageError(true) })
     async function load() {
       const all: Space[] = []

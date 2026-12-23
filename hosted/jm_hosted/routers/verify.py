@@ -12,6 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted import expertise
 from jm_hosted.timing import precedes_receipt
 from jm_hosted._typing import Request
+from dataclasses import asdict
+from jm_hosted.entity_step_change import EntityStepChangeDetector
 
 from jm_hosted.scoring.transfer import memory_gate_decisions, observe_memory_opening
 from jm_hosted.auth import tenant_id, require_role
@@ -114,15 +116,19 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         if verdict != "NO_LABEL":
             request.app.state.finals[payload.receipt_id] = verdict
             record_verification(request, tenant, space_id, decision, verdict, payload.executed_action)
+        entity_alert = None
         if verdict != "NO_LABEL" and decision.entity_memory_id is not None and payload.outcome_quality is not None:
-            await request.app.state.entity_memory.update(space_id, decision.entity_memory_id, payload.outcome_quality)
+            entity_stats = await request.app.state.entity_memory.update(space_id, decision.entity_memory_id, payload.outcome_quality)
+            shift = EntityStepChangeDetector().evaluate(entity_stats.entity_id, entity_stats.qualities)
+            if shift.shifted:
+                entity_alert = asdict(shift)
         if verdict != "NO_LABEL":
             detector = request.app.state.drift_detectors.setdefault((tenant, space_id), DriftDetector())
             quality = payload.outcome_quality
             if quality is None:
                 quality = 1.0 if verdict == "CONFIRM" else 0.0
             detector.update(quality, decision.category, decision.entity_memory_id)
-        response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
+        response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id, entity_alert=entity_alert,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         await decision_chaining.propagate(request, None, tenant, space.config, decision, payload, response)

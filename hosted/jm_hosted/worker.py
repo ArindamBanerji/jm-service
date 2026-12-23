@@ -138,7 +138,7 @@ async def _schedule_dream_runs(store: PostgresStore, *, now: datetime) -> int:
             plan = await current_plan(session, str(schedule["tenant_id"]), now)
             rule = (await session.execute(select(entity_dream_rules).where(
                 entity_dream_rules.c.id == schedule["rule_id"], entity_dream_rules.c.status == "active"))).mappings().first()
-            if plan not in {"pro", "scale"} or rule is None:
+            if plan not in {"pro", "scale", "enterprise"} or rule is None:
                 # A downgrade disables future claims. Existing manual runs remain durable.
                 await session.execute(update(entity_dream_schedules).where(
                     entity_dream_schedules.c.id == schedule["id"]).values(enabled=False, next_run_at=None,

@@ -55,6 +55,8 @@ def _memory(request: Request) -> dict[str, Any]:
 
 
 async def _plan(request: Request, tenant: str) -> str:
+    if getattr(request.state, "rate_limit_exempt", False):
+        return "enterprise"
     if request.app.state.store is None:
         return str(getattr(request.app.state, "dream_plan", "free"))
     async with request.app.state.store.sessions() as session:
@@ -171,7 +173,7 @@ async def set_schedule(space_id: UUID, payload: DreamScheduleCreate, request: Re
                        tenant: str = Depends(tenant_id)) -> DreamSchedule:
     require_role(request, {"owner"})
     plan = await _plan(request, tenant)
-    if plan not in {"pro", "scale"} and payload.enabled:
+    if plan not in {"pro", "scale", "enterprise"} and payload.enabled:
         raise HTTPException(403, "Dream schedules require Pro or Scale")
     now = _now()
     if request.app.state.store is None:
@@ -216,7 +218,7 @@ async def toggle_schedule(space_id: UUID, schedule_id: UUID, request: Request,
                           enabled: bool = Query(...), tenant: str = Depends(tenant_id)) -> DreamSchedule:
     require_role(request, {"owner"})
     plan = await _plan(request, tenant)
-    if enabled and plan not in {"pro", "scale"}:
+    if enabled and plan not in {"pro", "scale", "enterprise"}:
         raise HTTPException(403, "Dream schedules require Pro or Scale")
     now = _now()
     if request.app.state.store is None:

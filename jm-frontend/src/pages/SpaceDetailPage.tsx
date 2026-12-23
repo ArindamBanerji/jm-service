@@ -343,6 +343,8 @@ function Cohorts({ id }: { id: string }) {
     </Panel>
   )
 }
+import { EntityMemoryPanel } from './EntityMemoryPanel'
+
 export function SpaceDetailPage() {
   const { id = '' } = useParams(),
     { hash } = useLocation(),
@@ -358,6 +360,7 @@ export function SpaceDetailPage() {
     'feedback',
     ...(linked || hash === '#chains' ? ['chains'] : []),
     'transfers',
+    'entities',
     ...(alerts.data || hash === '#cohorts' ? ['cohorts'] : []),
   ]
   const tab = tabs.includes(hash.slice(1)) ? hash.slice(1) : 'overview'
@@ -393,6 +396,8 @@ export function SpaceDetailPage() {
           <Decisions space={space} />
         ) : tab === 'feedback' ? (
           <Feedback space={space} />
+        ) : tab === 'entities' ? (
+          <EntityMemoryPanel id={id} />
         ) : tab === 'chains' ? (
           <>
             {chains.failed && <Failure retry={chains.retry} />}

@@ -21,6 +21,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
+from jm_hosted.routers import data_export
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -29,10 +30,11 @@ from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
-    chains, diagnostics, transfer, cohorts, uncertainty, drift, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
+    chains, diagnostics, modality, transfer, cohorts, uncertainty, drift, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
     connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual,
 )
 from jm_hosted.routers import entity_memory as entity_memory_router
+from jm_hosted.routers import labels
 from jm_service import app as dlj_app
 
 
@@ -176,6 +178,7 @@ app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
 app.include_router(diagnostics.router, prefix="/jm/v1")
+app.include_router(modality.router, prefix="/jm/v1")
 app.include_router(chains.router, prefix="/jm/v1")
 app.include_router(transfer.router, prefix="/jm/v1")
 app.include_router(cohorts.router, prefix="/jm/v1")
@@ -190,6 +193,7 @@ app.include_router(extractors.router, prefix="/jm/v1")
 app.include_router(brain.router, prefix="/jm/v1")
 app.include_router(entities.router, prefix="/jm/v1")
 app.include_router(entity_memory_router.router, prefix="/jm/v1")
+app.include_router(labels.router, prefix="/jm/v1")
 app.include_router(entity_importance.router, prefix="/jm/v1")
 app.include_router(features.router, prefix="/jm/v1")
 app.include_router(mcp.router, prefix="/jm/v1/mcp")
@@ -212,6 +216,7 @@ app.include_router(admin.router, prefix="/jm/v1")
 app.include_router(auth.router, prefix="/jm/v1")
 app.include_router(billing.router, prefix="/jm/v1")
 app.include_router(usage.router, prefix="/jm/v1")
+app.include_router(data_export.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
 app.include_router(webhooks.router, prefix="/jm/v1")
@@ -219,6 +224,10 @@ app.include_router(dashboard.router, prefix="/jm/v1/dashboard")
 dashboard_dist = os.path.join(os.path.dirname(__file__), "hosted", "jm_hosted", "dashboard", "dist")
 if os.path.isdir(dashboard_dist):
     app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
+
+docs_dist = Path(__file__).resolve().parent / "jm-frontend" / "dist" / "docs"
+if docs_dist.is_dir():
+    app.mount("/docs", StaticFiles(directory=docs_dist, html=True), name="jm-developer-docs")
 
 brain_dist = Path(__file__).resolve().parent / "jm-frontend" / "dist"
 if (brain_dist / "assets").is_dir():

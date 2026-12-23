@@ -891,6 +891,7 @@ async def paired_verify(
         )
         state = SimpleNamespace(
             settings=settings,
+            drift_detectors={},
             evidence={(graph.tenant, receipt, evidence.evidence_id): evidence},
             regime_detector=RegimeDetector(),
             qualification_engine=QualificationEngine(),

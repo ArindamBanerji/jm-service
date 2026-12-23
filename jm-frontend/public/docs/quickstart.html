@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JM Quickstart | Enterprise Brain</title><link rel="stylesheet" href="/docs/docs.css"></head><body><header><div class="mast"><a class="brand" href="/brain/">Enterprise Brain</a><a class="back" href="/docs/api">API reference →</a></div></header><main><p class="back">Developer documentation</p><h1>From zero to a working JM integration</h1><p class="lede">The shortest path from an API key to a decision that improves after a verified outcome. Examples use the combined deployment prefix <code>/jm</code>. On a standalone JM service, remove <code>/jm</code> from the path.</p><div class="links"><a href="/docs/api">API reference</a><a href="/docs/langchain">LangChain</a><a href="/brain/">Product UI</a></div>
+<section><h2>1. Install</h2><pre>pip install graph-attention-engine[hosted]</pre></section>
+<section><h2>2. Register</h2><p>Registration returns a one-time owner key. Store it in your secret manager.</p><div class="grid"><div class="card"><h3>curl</h3><pre>curl -X POST https://your-jm-host.example/jm/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@company.com"}'</pre></div><div class="card"><h3>Python</h3><pre>import requests
+r = requests.post(
+    "https://your-jm-host.example/jm/register",
+    json={"email": "you@company.com"},
+)
+credentials = r.json()</pre></div></div><pre>{"api_key":"jm_sk_…","tenant_id":"…","tier":"free","decisions_per_month":10000,"spaces":1}</pre></section>
+<section><h2>3. Create a space</h2><p>A space defines the categories, actions and factors JM uses for one decision workflow. The API requires an <code>oracle_policy</code>.</p><div class="grid"><div class="card"><h3>curl</h3><pre>curl -X POST https://your-jm-host.example/jm/v1/spaces \
+  -H 'Authorization: Bearer jm_sk_…' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name":"Claims review",
+    "categories":["approve","inspect","desk_review"],
+    "actions":["approve","inspect","desk_review"],
+    "factors":["estimate_band","roof_type","assembly_count","storm_severity","claim_history","region_risk"],
+    "oracle_policy":"fixture"
+  }'</pre></div><div class="card"><h3>Python</h3><pre>headers = {"Authorization": "Bearer " + credentials["api_key"]}
+space = requests.post(
+    "https://your-jm-host.example/jm/v1/spaces",
+    headers=headers,
+    json={"name":"Claims review",
+      "categories":["approve","inspect","desk_review"],
+      "actions":["approve","inspect","desk_review"],
+      "factors":["estimate_band","roof_type","assembly_count","storm_severity","claim_history","region_risk"],
+      "oracle_policy":"fixture"},
+).json()</pre></div></div></section>
+<section><h2>4. Score a decision</h2><p>Send a reference, category and normalized factor values. The response includes ranked actions, uncertainty and any entity-memory offset.</p><div class="grid"><div class="card"><h3>curl</h3><pre>curl -X POST https://your-jm-host.example/jm/v1/spaces/SPACE_ID/score \
+  -H 'Authorization: Bearer jm_sk_…' -H 'Content-Type: application/json' \
+  -d '{"reference":{"reference_id":"claim-001"},"category":"approve","factors":{"estimate_band":0.4,"roof_type":0.8,"assembly_count":0.2,"storm_severity":0.7,"claim_history":0.1,"region_risk":0.3}}'</pre></div><div class="card"><h3>Python</h3><pre>score = requests.post(
+  f"https://your-jm-host.example/jm/v1/spaces/{space['id']}/score",
+  headers=headers,
+  json={"reference":{"reference_id":"claim-001"},"category":"approve","factors":{"estimate_band":.4,"roof_type":.8,"assembly_count":.2,"storm_severity":.7,"claim_history":.1,"region_risk":.3}},
+).json()</pre></div></div><pre>{"receipt_id":"…","action":"inspect","ranked":[{"action":"inspect","probability":0.62,"distance":0.18}],"uncertainty_score":0.18,"entity_offset":0.0,"tier":"SHADOW"}</pre></section>
+<section><h2>5. Verify an outcome</h2><p>Verification is the learning boundary. It binds trusted evidence to the receipt, produces a <code>CONFIRM</code> or <code>OVERRIDE</code> verdict, and may update the scorer.</p><pre>curl -X POST https://your-jm-host.example/jm/v1/spaces/SPACE_ID/verify \
+  -H 'Authorization: Bearer jm_sk_…' -H 'Content-Type: application/json' \
+  -d '{"receipt_id":"RECEIPT_ID","evidence_id":"case-system-001","executed_action":"inspect","observed_at":"2026-12-22T18:00:00Z"}'</pre><p>Use the evidence fields required by the configured oracle policy. The response includes <code>verdict</code>, <code>learned</code>, gate state and propagation results.</p></section>
+<section><h2>6. See the learning</h2><div class="grid"><div class="card"><h3>Conservation gate</h3><pre>GET /jm/v1/spaces/{id}/gate</pre><p>Shows per-category issued, verified, signal, threshold and <code>OPEN</code>/<code>CLOSED</code> status.</p></div><div class="card"><h3>Accuracy and drift</h3><pre>GET /jm/v1/spaces/{id}/drift
+GET /jm/v1/spaces/{id}/drift/history</pre><p>Returns the current detector view and historical windows.</p></div><div class="card"><h3>Entity memory</h3><pre>GET /jm/v1/spaces/{id}/entity-memory
+GET /jm/v1/spaces/{id}/entities</pre><p>Inspect learned entity state and the entities scoped to a space.</p></div></div></section>
+<section><h2>7. Next steps</h2><p>Browse the <a href="/docs/api">API reference</a>, open the <a href="/brain/">product UI</a>, or review <a href="/brain/#pricing">pricing</a>.</p><p>For LangChain, install the hosted extra and add a callback:</p><pre>from graph_attention_engine.hosted import JMCallback
+callback = JMCallback(base_url="https://your-jm-host.example/jm", api_key="jm_sk_…", space_id="SPACE_ID")
+chain.invoke(input, config={"callbacks": [callback]})</pre><p>See the complete <a href="/docs/langchain">LangChain integration guide</a>.</p></section></main></body></html>

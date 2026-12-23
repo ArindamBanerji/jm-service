@@ -39,8 +39,7 @@ def test_clear_dates_removes_route_but_keeps_explicit_scoring(api):
     assert score(api, CUT, f"{BASE}/{sid}/score").status_code == 201
 
 
-def test_memory_and_database_agree(client, headers, monkeypatch):
-    monkeypatch.setattr("jm_hosted.routers.spaces.enforce_space_limit", lambda *_: None)
+def test_memory_and_database_agree(client, headers, paid_memory_tenants):
     app = client, headers
     create(app, "one")
     create(app, "two")

@@ -12,6 +12,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jm_hosted.billing.feature_gate import access_plan, gate
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import entity_config, entity_links, entity_maps, entity_timeline, entities, spaces
 from jm_hosted.entities.contracts import (
@@ -317,7 +318,12 @@ async def list_entities(request: Request, tenant: str = Depends(tenant_id), enti
         async with request.app.state.store.sessions() as session:
             rows = list((await session.execute(query.order_by(entities.c.id).limit(size + 1))).mappings())
     page = rows[:size]; token = _next_cursor(request, tenant, scope, page[-1]["id"]) if len(rows) > size else None
-    memory_rows = await request.app.state.entity_memory.list_entities(space_id, limit, 0) if space_id else []
+    if space_id is not None:
+        from jm_hosted.routers.entity_memory import _space_exists
+        await _space_exists(request, tenant, space_id)
+    memory_rows = []
+    if space_id is not None and gate.check(access_plan(request), "entity_memory"):
+        memory_rows = await request.app.state.entity_memory.list_entities(space_id, limit, 0)
     return EntityListResponse(items=[_entity_response(request, tenant, row) for row in page], next_cursor=token,
                               entities=[row.as_dict() for row in memory_rows])
 

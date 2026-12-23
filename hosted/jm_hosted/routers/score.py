@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from typing import cast
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import access_plan, billing_scope, gate
 from fastapi.responses import JSONResponse
 from jm_hosted.scoring.graduation import GraduationLedger
 from jm_hosted.scoring.transfer import memory_gate_decisions, observe_memory_opening
@@ -45,6 +46,7 @@ async def score(space_id: UUID, payload: ExplicitScoreIn, request: Request, idem
 @router.post("/score", response_model=RoutedScore, status_code=201)
 async def routed_score(payload: RoutedScoreIn, request: Request, idempotency_key: IdempotencyKey,
                        tenant: str = Depends(tenant_id)) -> RoutedScore | JSONResponse:
+    gate.require(access_plan(request), "policy_routing")
     require_role(request, {"owner", "scorer"})
     space = await resolve_policy(request, tenant, payload.as_of)
     body = ScoreIn.model_validate(payload.model_dump(exclude={"as_of"}))
@@ -56,6 +58,8 @@ async def routed_score(payload: RoutedScoreIn, request: Request, idempotency_key
 
 async def issue_score(space_id: UUID, payload: ScoreIn, request: Request, idempotency_key: UUID,
                  tenant: str, *, as_of: date | None = None) -> Score | JSONResponse:
+    if isinstance(payload.entity_id, str) and _persistent_uuid(payload.entity_id) is None:
+        gate.require(access_plan(request), "entity_memory")
     trace("score step=router_entry")
     if request.app.state.store is not None:
         require_role(request, {"owner", "scorer"})
@@ -67,8 +71,7 @@ async def issue_score(space_id: UUID, payload: ScoreIn, request: Request, idempo
                 result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             return result
         except ScoreLimitExceeded as exc:
-            prefix = request.url.path.partition("/v1/")[0]
-            return JSONResponse(status_code=429, headers={"Retry-After": str(exc.retry_after)}, content={**exc.body, "upgrade_url": prefix + str(exc.body["upgrade_url"])})
+            return JSONResponse(status_code=429, headers={"Retry-After": str(exc.retry_after)}, content=exc.body)
     with request.app.state.write_lock:
         if as_of is not None and memory_policy(request, tenant, as_of).id != space_id:
             raise HTTPException(409, "Policy changed during scoring")
@@ -79,7 +82,7 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
     space = request.app.state.spaces.get((tenant, space_id))
     if space is None:
         raise HTTPException(404, "Space not found")
-    incoming = {} if tenant in request.app.state.zdr_tenants else decision_chaining.memory_inputs(
+    incoming = {} if tenant in request.app.state.zdr_tenants or not gate.check(access_plan(request), "chaining") else decision_chaining.memory_inputs(
         request, tenant, space_id, payload.reference.reference_id, space.config)
     supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
     snapshot = None
@@ -128,6 +131,21 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return cast(Score, saved["response"])
+        from jm_hosted.billing.tiers import tier as billing_tier
+        now = datetime.now(timezone.utc)
+        period_key = (tenant, now.date().replace(day=1))
+        plan = access_plan(request)
+        limit = billing_tier(plan, billing_scope(request, tenant)).decision_limit
+        used = request.app.state.monthly_scores.get(period_key, 0)
+        if limit is not None and used >= limit:
+            raise ScoreLimitExceeded(tenant, plan, limit, now, used)
+        cap = gate.entity_limit(plan)
+        if memory_entity_id is not None and cap is not None:
+            known = {d.entity_memory_id for d in request.app.state.decisions.values()
+                     if d.tenant == tenant and d.space_id == space_id and d.entity_memory_id is not None}
+            if memory_entity_id not in known and len(known) >= cap:
+                raise HTTPException(403, {"error": "entity_limit_reached", "required_tier": "pro",
+                                          "upgrade_url": "/jm/brain/#pricing"})
         scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
         category_index = space.config.categories.index(payload.category)
         ranked = score_factors(scorer, factors, category_index)
@@ -195,6 +213,7 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                 else:
                     request.app.state.entity_timeline.pop(timeline_key, None)
             raise
+        request.app.state.monthly_scores[period_key] = used + 1
         if prior_gate.verified:
             scoped.append(request.app.state.decisions[receipt_id])
             post_issue = category_gate(payload.category, scoped, request.app.state.finals,

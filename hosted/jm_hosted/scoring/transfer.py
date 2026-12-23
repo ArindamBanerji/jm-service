@@ -85,8 +85,14 @@ def memory_gate_decisions(state: Any, tenant: str, space_id: UUID) -> list[Decis
     reset = state.scorer_resets.get((tenant, space_id))
     if reset is not None and (boundary is None or reset > boundary):
         boundary = reset
-    return [row for row in state.decisions.values() if row.tenant == tenant and row.space_id == space_id
-            and (boundary is None or row.scored_at > boundary)]
+    scoped = [row for row in state.decisions.values() if row.tenant == tenant and row.space_id == space_id
+              and (boundary is None or row.scored_at > boundary)]
+    gold = getattr(state, "gold_decisions", {}).get((tenant, space_id), {})
+    if gold:
+        current = state.entity_epochs.active(tenant, space_id)
+        scoped.extend(row for row in gold.values() if (current is None or row.epoch == current.epoch)
+                      and (boundary is None or row.scored_at > boundary))
+    return scoped
 
 
 @dataclass(frozen=True)

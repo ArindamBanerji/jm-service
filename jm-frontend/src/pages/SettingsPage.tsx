@@ -4,7 +4,9 @@ import { ApiError, useApi } from '../components/shared/ApiProvider'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { CopyButton, CurrentKey, IntegrationGuides, post, useAdminSpaces } from './adminShared'
 
-type Usage = { plan: string; key_role?: string; scored: number; quota: number | null; space_limit?: number; daily?: {day:string; count:number}[] }
+import { normalizeUsage } from '../workspace'
+
+type Usage = { tenant_id?: string; plan: string; key_role?: string; scored: number; quota: number | null; space_limit?: number; daily?: {day:string; count:number}[] }
 type Overview = { total_decisions:number; gate_status:'OPEN'|'CLOSED' }
 type Hook = {id:string; url:string; events:string[]; active:boolean; signing_secret?:string}
 const message = (e: unknown) => e instanceof Error ? e.message : 'Request failed'
@@ -98,7 +100,7 @@ export function SettingsPage() {
   const [busy,setBusy] = useState(false)
   useEffect(()=>{
     const ac = new AbortController()
-    request<Usage>('usage?details=true',{signal:ac.signal}).then(setUsage).catch(()=>{if(!ac.signal.aborted)setUsageError(true)})
+    request<Usage>('usage?details=true',{signal:ac.signal}).then(value => setUsage(normalizeUsage(value))).catch(()=>{if(!ac.signal.aborted)setUsageError(true)})
     // A read-only probe distinguishes an absent route from a POST-only route.
     request('auth/rotate',{signal:ac.signal}).then(()=>setRotate(true)).catch(e=>{if(e instanceof ApiError && e.status === 405)setRotate(true)})
     return ()=>ac.abort()
@@ -143,7 +145,15 @@ export function SettingsPage() {
         {daily?.length ? <figure><figcaption>Daily decisions · last 30 days (UTC)</figcaption>
           <svg role="img" aria-label={'Daily decisions, peak '+peak} viewBox="0 0 300 62" preserveAspectRatio="none"><line x1="0" x2="300" y1="60" y2="60" stroke="var(--border)"/>{daily.map((d,i)=><rect key={d.day} x={i*10+1} width="7" y={60-56*d.count/Math.max(1,peak)} height={56*d.count/Math.max(1,peak)} fill="currentColor"><title>{d.day+' · '+d.count}</title></rect>)}</svg>
           <div className="adm-axis"><small>{daily[0].day}</small><small>{daily[daily.length-1].day}</small></div></figure> : <p>Daily usage unavailable</p>}</> : <p>{usageError?'Usage unavailable':'Loading usage…'}</p>}
-      <a href="/jm/pricing" target="_blank" rel="noopener noreferrer">Upgrade ↗</a>
+      <a href="#pricing">Upgrade</a>
+      {owner && usage?.tenant_id && usage.plan !== 'free' && <button className="quiet" onClick={async () => {
+        try {
+          const result = await request<{portal_url?: string; url?: string}>('tenants/' + usage.tenant_id + '/portal', {method: 'POST'})
+          const url = result.portal_url || result.url
+          if (url && new URL(url).protocol === 'https:') window.location.assign(url)
+          else setError('Billing portal unavailable')
+        } catch (e) { setError(message(e)) }
+      }}>Manage or downgrade subscription</button>}
     </section></div>
     <section className="adm-card"><div className="adm-heading"><h2>Spaces</h2><small>{spaces.length} / {usage?.space_limit ?? '—'} spaces {usage?.space_limit != null && spaces.length > usage.space_limit && (
       <span className="pill warning" tabIndex={0} title="Contact support to increase your space limit.">(over limit)</span>

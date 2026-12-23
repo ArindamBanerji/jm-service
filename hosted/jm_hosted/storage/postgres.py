@@ -364,7 +364,7 @@ class PostgresStore:
         from jm_hosted.billing.metering import current_plan
         from jm_hosted.billing.tiers import enforce_space_limit
         plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
-        enforce_space_limit(plan, await self.active_space_count(session, tenant_id))
+        enforce_space_limit(plan, await self.active_space_count(session, tenant_id), tenant_id)
 
     async def create_space(self, tenant_id: str, values: Mapping[str, Any]) -> None:
         from jm_hosted import policy

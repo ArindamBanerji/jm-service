@@ -12,6 +12,9 @@ from jm_hosted.scoring.transfer_analytics import TrajectoryEvent, compute_shadow
 from tests.p3_helpers import tenant
 
 
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
+
+
 class Desk:
     def __init__(self, client, headers):
         self.client, self.headers = client, headers
@@ -71,8 +74,7 @@ class Desk:
 
 
 @pytest.fixture
-def desk(client, headers, monkeypatch):
-    monkeypatch.setattr("jm_hosted.routers.spaces.enforce_space_limit", lambda *_: None)
+def desk(client, headers, paid_memory_tenants):
     return Desk(client, headers)
 
 

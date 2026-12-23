@@ -6,6 +6,13 @@ from typing import Any
 import json
 import os
 import logging
+from typing import Literal
+from uuid import UUID
+from fastapi import Depends
+from pydantic import BaseModel
+from jm_hosted.auth import require_role, tenant_id
+from jm_hosted.billing.feature_gate import canonical
+from jm_hosted.routers import admin
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from jm_hosted._typing import Request
 from jm_hosted.middleware.body import BodyReader
@@ -72,3 +79,31 @@ async def events(request: Request, tasks: BackgroundTasks) -> dict[str, bool]:
         tasks.add_task(process_event_safely, store, event["event_id"],
                        getattr(request.app.state, "paddle_gateway", None))
     return {"ok": True}
+
+
+class CheckoutRequest(BaseModel):
+    tier: Literal["starter", "pro"]
+
+
+@router.post("/billing/checkout")
+async def upgrade_checkout(payload: CheckoutRequest, request: Request,
+                           tenant: str = Depends(tenant_id)) -> dict[str, str | None]:
+    """Open a tenant-bound checkout; signed provider events activate paid access."""
+    require_role(request, {"owner"})
+    if canonical(getattr(request.state, "plan", "free")) == payload.tier:
+        return {"checkout_url": None, "message": "Already on this plan"}
+    if not os.environ.get("PADDLE_" + payload.tier.upper() + "_PRICE_ID"):
+        return {"checkout_url": None, "message": "Contact sales"}
+    if request.app.state.store is None:
+        raise HTTPException(503, "Billing storage unavailable")
+    tid = UUID(tenant)
+    from sqlalchemy import select
+    from jm_hosted.db.models import billing_accounts
+    async with request.app.state.store.sessions() as session:
+        subscribed = await session.scalar(select(billing_accounts.c.paddle_subscription_id).filter_by(tenant_id=tenant))
+    if subscribed:
+        portal = await admin.portal(tid, request)
+        return {"checkout_url": portal["portal_url"]}
+    await admin.change_plan(tid, admin.PlanChange(plan=payload.tier), request)
+    result = await admin.issue_checkout(tid, request, expected_plan=payload.tier)
+    return {"checkout_url": result["checkout_url"]}

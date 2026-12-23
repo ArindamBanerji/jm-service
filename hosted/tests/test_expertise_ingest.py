@@ -22,6 +22,7 @@ from jm_hosted.db.models import (
 )
 from jm_hosted.main import create_app
 from jm_hosted.routers import expertise_ingest, expertise_scan
+from tests.ops_helpers import set_plan
 from tests.p3_helpers import tenant
 from tests.test_expertise_policy import Desk, expertise_desk as expertise_desk
 from tests.test_expertise_scan import Pilot, configure_pilot, expertise_pilot as expertise_pilot
@@ -90,6 +91,7 @@ def test_wrong_tenant_preview_is_hidden(pilot: Pilot) -> None:
         other, headers = tenant(d.client)
     else:
         other, headers = "tenant-b", {"X-API-Key": "demo-owner-b"}
+    set_plan(d.client, other, "pro")
     d.state.entity_feature_tenants.add(other)
     assert post(d, p, headers=headers).status_code == 404
     assert used(d) == 0
@@ -314,6 +316,7 @@ def test_postgres_concurrent_last_space_slot(request: pytest.FixtureRequest) -> 
     try:
         with TestClient(isolated_app(url, PostgresStore(url, engine=engine))) as client:
             tid, headers = tenant(client)
+            set_plan(client, tid, "pro")
             state: Any = client.app
             state.state.entity_feature_tenants.add(tid)
             space = client.post(

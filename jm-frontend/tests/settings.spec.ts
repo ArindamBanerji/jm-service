@@ -9,7 +9,7 @@ async function settings(page:Page, support=true) {
     const req=route.request(), u=new URL(req.url()), path=u.pathname.split('/jm/v1/')[1]
     if(req.headers()['x-api-key']!==key)return route.fulfill({status:401,json:{}})
     if(path==='spaces')return route.fulfill({json:{items:spaces,next_cursor:null}})
-    if(path==='usage')return route.fulfill({json:{tenant_id:'Operations',plan:'pro',key_role:'owner',space_limit:5,quota:50000,scored:1840,
+    if(path==='usage')return route.fulfill({json:{tenant_id:'Operations',plan:'pro',key_role:'owner',space_limit:25,quota:500000,scored:1840,
       daily:Array.from({length:30},(_,i)=>({day:'2026-11-'+String(i+1).padStart(2,'0'),count:28+(i*17)%80}))}})
     if(path.endsWith('/overview'))return route.fulfill({json:{total_decisions:1220,gate_status:'OPEN'}})
     if(path.endsWith('/cohorts/alerts'))return route.fulfill({json:{alerts:[]}})
@@ -45,7 +45,7 @@ test('meter, thirty observed days and plan',async({page})=>{
   await expect(page.locator('figure svg rect')).toHaveCount(30)
 })
 test('space quota, dates, decisions and gates',async({page})=>{
-  await settings(page);await expect(page.getByText('2 / 5 spaces')).toBeVisible()
+  await settings(page);await expect(page.getByText('2 / 25 spaces')).toBeVisible()
   await expect(page.getByLabel('Gate OPEN')).toHaveCount(2);await expect(page.getByText(/2026-01-01/)).toBeVisible()
 })
 test('unsupported webhooks are hidden',async({page})=>{
@@ -74,7 +74,7 @@ test('delete requires confirmation and refreshes the list',async({page})=>{
   await page.getByRole('button',{name:'Delete space'}).first().click()
   await page.getByRole('dialog').getByRole('button',{name:'Confirm'}).click()
   await expect(page.locator('main').getByRole('link',{name:'Claims review'})).toHaveCount(0)
-  await expect(page.getByText('1 / 5 spaces')).toBeVisible()
+  await expect(page.getByText('1 / 25 spaces')).toBeVisible()
 })
 test('add and test a webhook',async({page})=>{
   await settings(page);await add(page);await page.getByRole('button',{name:'Test webhook'}).click()
@@ -84,10 +84,11 @@ test('delete webhook removes the subscription',async({page})=>{
   await settings(page);await add(page);await page.getByRole('button',{name:'Delete webhook'}).click()
   await expect(page.getByText('No active webhooks')).toBeVisible()
 })
-test('upgrade opens pricing in a new tab',async({page,context})=>{
-  await context.route('**/jm/pricing',r=>r.fulfill({body:'Pricing'}));await settings(page)
-  const next=context.waitForEvent('page')
-  await page.getByRole('link',{name:'Upgrade'}).click();await expect(await next).toHaveURL(/\/jm\/pricing$/)
+test('upgrade opens plan comparison',async({page})=>{
+  await settings(page)
+  await page.getByRole('link',{name:'Upgrade'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Compare plans')
+  await expect(page.getByRole('button',{name:'Choose pro'})).toBeVisible()
 })
 test('return to dashboard',async({page})=>{
   await settings(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Dashboard'}).click()

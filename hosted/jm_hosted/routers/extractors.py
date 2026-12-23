@@ -7,6 +7,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.safety.extractor_destination import resolve
 from jm_hosted.scoring.external_adapters import Plugin
@@ -21,7 +22,7 @@ from jm_hosted.storage.extractor_registry import (
     reserve_external_call,
 )
 
-router = APIRouter(prefix="/spaces/{space_id}/extractors", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/extractors", tags=["Expertise"])
 
 
 @router.post("", status_code=201)

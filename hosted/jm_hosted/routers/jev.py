@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from sqlalchemy import and_, case, func, select
 
+from jm_hosted.billing.feature_gate import access_plan
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import decisions, observations, spaces
 from jm_hosted.models import Jev
@@ -60,7 +61,7 @@ async def get_jev(space_id: UUID, request: Request,
     if request.app.state.store is not None:
         require_role(request, {"owner"})
         # The paid plan retains read-only JEV access while payment is past due.
-        if request.state.plan == "free":
+        if access_plan(request) == "free":
             raise HTTPException(403, "Full analytics requires an eligible plan")
     return await _jev(request, tenant, space_id)
 

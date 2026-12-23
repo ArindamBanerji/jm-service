@@ -82,7 +82,7 @@ def test_free_space_cap_and_upgrade(db_client, monkeypatch) -> None:
     score(db_client, headers, created.json()["id"])
 
 
-@pytest.mark.parametrize("plan,cap", [("free", 10_000), ("pro", 50_000), ("scale", 250_000)])
+@pytest.mark.parametrize("plan,cap", [("free", 10_000), ("pro", 500_000), ("scale", 500_000)])
 def test_tier_last_score_replay_and_rejected_score_rollback(db_client, monkeypatch, plan, cap) -> None:
     from jm_hosted.db.models import decisions
     tid, headers = tenant(db_client)
@@ -104,7 +104,8 @@ def test_tier_last_score_replay_and_rejected_score_rollback(db_client, monkeypat
     retry = int(blocked.headers["Retry-After"])
     assert 0 < retry <= 31 * 86400
     assert blocked.json() == {"stage": "quota", "exempt": False, "retry_after": retry, "error": "decision_limit_reached", "plan": plan,
-                              "limit": cap, "upgrade_url": f"/v1/tenants/{tid}/upgrade"}
+                              "limit": cap, "upgrade_url": "/jm/brain/#pricing", "decisions_used": cap,
+                              "decisions_limit": cap, "resets_at": next_month(datetime.now(timezone.utc).date()).isoformat() + "T00:00:00Z"}
     assert db_client.get("/v1/usage", headers=headers).json()["scored"] == cap
     async def receipts():
         async with db_client.app.state.store.sessions() as session:
@@ -124,7 +125,7 @@ def test_checkout_requires_approved_plan(db_client) -> None:
     assert db_client.post(f"/v1/tenants/{tid}/checkout", headers=headers).status_code == 409
 
 
-@pytest.mark.parametrize("plan,limit", [("free", 1), ("pro", 5), ("scale", 25)])
+@pytest.mark.parametrize("plan,limit", [("free", 1), ("pro", 25), ("scale", 25)])
 def test_tier_space_creation_boundary(db_client, monkeypatch, plan, limit) -> None:
     from jm_hosted.db.models import spaces
     tid, headers = tenant(db_client)
@@ -144,7 +145,7 @@ def test_tier_space_creation_boundary(db_client, monkeypatch, plan, limit) -> No
     assert asyncio.run(count()) == limit
 
 
-@pytest.mark.parametrize("plan,cap,spaces", [("free", 10_000, 1), ("pro", 50_000, 5), ("scale", 250_000, 25)])
+@pytest.mark.parametrize("plan,cap,spaces", [("free", 10_000, 1), ("pro", 500_000, 25), ("scale", 500_000, 25)])
 def test_admin_usage_exposes_flat_entitlements(db_client, monkeypatch, plan, cap, spaces) -> None:
     tid, headers = tenant(db_client)
     if plan != "free":
@@ -216,8 +217,8 @@ def _activate(client, monkeypatch, tid: str, headers: dict[str, str], gateway: F
 
 
 @pytest.mark.parametrize("name,price,cap,spaces", [
-    ("free", 0, 10_000, 1), ("pro", 1900, 50_000, 5),
-    ("scale", 4900, 250_000, 25),
+    ("free", 0, 10_000, 1), ("pro", 1900, 500_000, 25),
+    ("scale", 4900, 500_000, 25),
 ])
 def test_tier_policy(name, price, cap, spaces) -> None:
     chosen = tier(name)
@@ -403,7 +404,7 @@ def test_subscription_updates_space_entitlement_before_first_monthly_score(db_cl
     db_client.portal.call(move_period)
     _activate(db_client, monkeypatch, tid, owner, FakePaddle(), "pro")
     usage_url = f"/v1/tenants/{tid}/usage"
-    assert db_client.get(usage_url, headers=owner).json()["max_spaces"] == 5
+    assert db_client.get(usage_url, headers=owner).json()["max_spaces"] == 25
     score(db_client, owner, first)
     event = {"event_id": str(uuid4()), "event_type": "subscription.updated",
              "occurred_at": (datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat(),

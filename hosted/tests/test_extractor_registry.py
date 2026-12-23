@@ -18,6 +18,7 @@ from jm_hosted.safety.extractor_credentials import (
     CredentialUnavailable,
     decrypt,
 )
+from tests.ops_helpers import set_plan
 from tests.p3_helpers import tenant
 from tests.test_expertise_policy import Desk, expertise_desk as expertise_desk
 from tests.test_expertise_scan import Pilot, expertise_pilot as expertise_pilot
@@ -196,6 +197,7 @@ def test_credential_bound_to_tenant(registry: Registry) -> None:
     other, headers = (
         tenant(d.client) if d.url else ("tenant-b", {"X-API-Key": "demo-owner-b"})
     )
+    set_plan(d.client, other, "pro")
     d.state.entity_feature_tenants.add(other)
     assert (
         d.client.get(registry.url + "/remote/health", headers=headers).status_code

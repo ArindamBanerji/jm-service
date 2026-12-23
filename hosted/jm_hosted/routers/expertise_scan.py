@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.contracts import IdempotencyKey
 from jm_hosted.db.models import brain_jobs, expertise_scans as scans
@@ -35,7 +36,7 @@ from jm_hosted.storage.expertise_visibility import (
 )
 from jm_hosted.timing import server_now
 
-router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 PROVIDER_SECONDS = 3.0
 
 
@@ -265,7 +266,7 @@ async def scan(
         from jm_hosted.brain_scans import submit_scan
         return await submit_scan(request, tenant, space_id, source, idempotency_key)
     fingerprint = digest(source.model_dump(mode="json"))
-    async with transaction(request, tenant, space_id) as tx:
+    async with transaction(request, tenant, space_id, billing=True) as tx:
         bundle = approved(tx, source)
         adapter = await resolve_adapter(tx, source, bundle)
         saved = await tx.first(scans, request_key=str(idempotency_key))

@@ -14,8 +14,8 @@ def test_personal_review_is_durable_and_isolated(db_client):
         assert r.status_code == 200, r.text
         return r.json()
 
-    assert read("/feedback/pending?limit=1")["has_more"]
-    row, = read("/feedback/pending?limit=1&offset=1")["items"]
+    assert read("/feedback/pending?sort=newest&limit=1")["has_more"]
+    row, = read("/feedback/pending?sort=newest&limit=1&offset=1")["items"]
     assert row["receipt_id"] == first["receipt_id"] and row["factors"] == {"age": .35}
     assert row["confidence"] == max(a["probability"] for a in first["ranked"])
     payload = dict(receipt_id=first["receipt_id"], correct_action="wait" if first["action"] == "do" else "do",
@@ -32,14 +32,14 @@ def test_personal_review_is_durable_and_isolated(db_client):
     assert item["reason"] == payload["reason"] and item["reference_id"] == row["reference_id"]
     assert item["original_action"] == first["action"]
     assert read("/feedback/stats?mine=true")["expert"] == dict(submitted=1, changed=0, categories_influenced=0, shifts={})
-    assert [r["receipt_id"] for r in read("/feedback/pending")["items"]] == [second["receipt_id"]]
+    assert [r["receipt_id"] for r in read("/feedback/pending?sort=newest")["items"]] == [second["receipt_id"]]
     verifier = db_client.post(f"/v1/tenants/{tid}/keys",headers=headers,json={"role":"verifier"}).json()
     other = {"Authorization": "Bearer " + verifier["api_key"]}
     assert read("/feedback/history?mine=true", other)["items"] == []
     assert read("/feedback/stats?mine=true", other)["expert"]["submitted"] == 0
     assert db_client.post(base + "/verify", headers=headers, json=dict(receipt_id=second["receipt_id"],
         observed_at=datetime.now(timezone.utc).isoformat(), evidence_id="expert-agree", executed_action=second["action"])).status_code == 200
-    assert read("/feedback/pending")["items"] == []
+    assert read("/feedback/pending?sort=newest")["items"] == []
     assert read("/gate")["categories"][0]["verified"] == 1
 
 
@@ -59,12 +59,12 @@ def test_development_expert_queue(client, headers):
     sid = space(client, headers)
     receipt = score(client, headers, sid)
     base = f"/v1/spaces/{sid}/feedback"
-    row, = client.get(base + "/pending", headers=headers).json()["items"]
+    row, = client.get(base + "/pending?sort=newest", headers=headers).json()["items"]
     assert row["receipt_id"] == receipt["receipt_id"]
     response = client.post(base, headers=headers, json=dict(receipt_id=row["receipt_id"],
         correct_action="wait" if row["action"] == "do" else "do", queue_review=True, reason="Manual review"))
     assert response.status_code == 200 and not response.json()["applied"]
-    assert client.get(base + "/pending", headers=headers).json()["items"] == []
+    assert client.get(base + "/pending?sort=newest", headers=headers).json()["items"] == []
     assert client.get(base + "/history?mine=true", headers=headers).json()["items"][0]["reason"] == "Manual review"
     assert client.get(base + "/stats?mine=true", headers=headers).json()["expert"]["submitted"] == 1
 

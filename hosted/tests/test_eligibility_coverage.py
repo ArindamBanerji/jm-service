@@ -335,9 +335,11 @@ async def test_score_rechecks_tenant_actor_and_zdr_entity(db_client: TestClient,
 @pytest.mark.asyncio
 async def test_inflight_chain_change_cancels_score(db_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     from jm_hosted.db.models import decisions
-    tid, owner = tenant(db_client)
+    from tests.ops_helpers import account
+    tid, owner = account(db_client, "starter")
     sid = UUID(space(db_client, owner))
     req = request_for(db_client, tid)
+    req.state.plan = "starter"
     monkeypatch.setattr(flows.decision_chaining, "db_inputs", AsyncMock(side_effect=[{"age": 0.2}, {"age": 0.8}]))
     with refused(409, "Chain snapshot changed during scoring"):
         await flows.score(req.app.state.store, tid, sid, sample(), uuid4(), req)

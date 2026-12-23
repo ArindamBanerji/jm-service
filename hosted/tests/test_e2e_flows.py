@@ -27,6 +27,7 @@ async def _tenant_from_header(request: Request) -> str:
     value = request.headers.get("x-e2e-tenant")
     if not value:
         raise RuntimeError("missing x-e2e-tenant")
+    request.state.plan = "pro"
     return value
 
 
@@ -40,7 +41,7 @@ async def api(api_environment: None) -> AsyncIterator[tuple[httpx.AsyncClient, F
     from jm_hosted.routers import spaces
 
     original_limit = spaces.enforce_space_limit
-    spaces.enforce_space_limit = lambda _plan, _count: None
+    spaces.enforce_space_limit = lambda *_: None
     headers = {"X-E2E-Tenant": tenant, "X-API-Key": "e2e-owner"}
     try:
         async with httpx.AsyncClient(

@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from time import perf_counter
 import json
 import logging
+import tempfile
 from fastapi import FastAPI, Request
 from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
@@ -16,15 +17,18 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
+from jm_hosted.routers import data_export
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
-from jm_hosted.routers import health, chains, diagnostics, transfer, cohorts, uncertainty, drift, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
+from jm_hosted.routers import health, chains, diagnostics, modality, transfer, cohorts, uncertainty, drift, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.entity_memory import EntityMemoryStore
+from jm_hosted.embeddings import EmbeddingStore
+from jm_hosted.routers import labels
 from jm_hosted.routers import entity_memory as entity_memory_router
 from jm_hosted.scoring.epochs import EpochRegistry
 
@@ -230,6 +234,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.scores = {}
     app.state.scorers = {}
     app.state.decisions = {}
+    app.state.gold_decisions = {}
+    app.state.embedding_store = EmbeddingStore(os.getenv("JM_EMBEDDING_CACHE_DIR",
+        os.path.join(tempfile.gettempdir(), "jm_embeddings")))
     app.state.brain_records = {}
     app.state.observations = {}
     app.state.drift_detectors = {}
@@ -272,6 +279,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_feature_tenants = set()
     app.state.zdr_tenants = set()
     app.state.usage_counts = {}
+    app.state.monthly_scores = {}
+    app.state.monthly_scans = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()
     app.state.registration_attempts = {}
@@ -318,6 +327,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
     app.include_router(diagnostics.router, prefix="/v1")
+    app.include_router(modality.router, prefix="/v1")
     app.include_router(chains.router, prefix="/v1")
     app.include_router(transfer.router, prefix="/v1")
     app.include_router(cohorts.router, prefix="/v1")
@@ -332,6 +342,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(brain.router, prefix="/v1")
     app.include_router(entities.router, prefix="/v1")
     app.include_router(entity_memory_router.router, prefix="/v1")
+    app.include_router(labels.router, prefix="/v1")
     app.include_router(entity_importance.router, prefix="/v1")
     app.include_router(features.router, prefix="/v1")
     app.include_router(mcp.router, prefix="/v1/mcp")
@@ -353,6 +364,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(auth.router, prefix="/v1")
     app.include_router(billing.router, prefix="/v1")
     app.include_router(usage.router, prefix="/v1")
+    app.include_router(data_export.router, prefix="/v1")
     app.include_router(jev.router, prefix="/v1")
     app.include_router(ledger.router, prefix="/v1")
     app.include_router(webhooks.router, prefix="/v1")
@@ -363,6 +375,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     dashboard_dist = os.path.join(os.path.dirname(__file__), "dashboard", "dist")
     if os.path.isdir(dashboard_dist):
         app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
+    docs_dist = os.path.join(os.path.dirname(__file__), "..", "..", "jm-frontend", "dist", "docs")
+    if os.path.isdir(docs_dist):
+        app.mount("/docs", StaticFiles(directory=docs_dist, html=True), name="jm-developer-docs")
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema:

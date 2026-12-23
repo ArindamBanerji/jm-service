@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from jm_hosted.entity_step_change import HISTORY_LIMIT
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import select, update
+from sqlalchemy.sql.dml import Insert
 from jm_hosted.db.models import entity_memory
 
 
@@ -22,6 +24,7 @@ class EntityStats:
     std: float
     offset: float
     last_updated: datetime | None = None
+    qualities: list[float] = field(default_factory=list, repr=False)
 
     def as_dict(self) -> dict[str, Any]:
         return {"entity_id": self.entity_id, "count": self.count, "mean": self.mean,
@@ -58,7 +61,7 @@ class EntityMemoryStore:
         mean = total / count if count else 0.0
         variance = max(0.0, total_sq / count - mean * mean) if count else 0.0
         return EntityStats(str(row["entity_id"]), count, total, total_sq, mean, math.sqrt(variance), offset,
-                           row.get("last_updated"))
+                           row.get("last_updated"), list(row.get("qualities", [])))
 
     async def update(self, space_id: UUID | str, entity_id: str, quality: float) -> EntityStats:
         quality = _finite_quality(quality)
@@ -69,48 +72,74 @@ class EntityMemoryStore:
             async with self._lock:
                 row = self._memory.setdefault((sid, eid), {"entity_id": eid, "count": 0,
                     "sum_quality": 0.0, "sum_quality_sq": 0.0, "last_updated": None})
-                row["count"] += 1; row["sum_quality"] += quality; row["sum_quality_sq"] += quality * quality
-                row["last_updated"] = datetime.now(timezone.utc)
+                self._accumulate(row, quality)
                 return self._stats(row, await self._offset_memory(sid, eid))
         async with self.store.sessions.begin() as session:
-            row = (await session.execute(select(entity_memory).where(entity_memory.c.space_id == sid,
-                entity_memory.c.entity_id == eid).with_for_update())).mappings().first()
-            now = datetime.now(timezone.utc)
-            if row is None:
-                await session.execute(insert(entity_memory).values(space_id=sid, entity_id=eid, count=1,
-                    sum_quality=quality, sum_quality_sq=quality * quality, last_updated=now))
-            else:
-                await session.execute(update(entity_memory).where(entity_memory.c.space_id == sid,
-                    entity_memory.c.entity_id == eid).values(count=int(row["count"]) + 1,
-                    sum_quality=float(row["sum_quality"]) + quality,
-                    sum_quality_sq=float(row["sum_quality_sq"]) + quality * quality, last_updated=now))
-            fresh = (await session.execute(select(entity_memory).where(entity_memory.c.space_id == sid,
-                entity_memory.c.entity_id == eid))).mappings().one()
-            global_mean = await self._global_mean_session(session, sid)
-            n = int(fresh["count"]); mean = float(fresh["sum_quality"]) / n
-            return self._stats(dict(fresh), (n / (n + self.kappa)) * (mean - global_mean))
+            return await self.update_in_session(session, sid, eid, quality)
 
     async def update_in_session(self, session: Any, space_id: UUID | str, entity_id: str,
                                 quality: float) -> EntityStats:
-        """Update inside a caller-owned transaction for score/verify atomicity."""
+        """Lock the same entity row for verification and reset."""
         if self.store is None or isinstance(self.store, dict):
             return await self.update(space_id, entity_id, quality)
-        quality = _finite_quality(quality); sid, eid = self._sid(space_id), str(entity_id)
-        row = (await session.execute(select(entity_memory).where(entity_memory.c.space_id == sid,
-            entity_memory.c.entity_id == eid).with_for_update())).mappings().first()
-        now = datetime.now(timezone.utc)
-        if row is None:
-            await session.execute(insert(entity_memory).values(space_id=sid, entity_id=eid, count=1,
-                sum_quality=quality, sum_quality_sq=quality * quality, last_updated=now))
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+        quality = _finite_quality(quality)
+        sid = str(space_id)
+        table = entity_memory
+        statement: Insert
+        columns = ["space_id", "entity_id"]
+        if session.get_bind().dialect.name == "postgresql":
+            statement = pg_insert(table).on_conflict_do_nothing(index_elements=columns)
         else:
-            await session.execute(update(entity_memory).where(entity_memory.c.space_id == sid,
-                entity_memory.c.entity_id == eid).values(count=int(row["count"]) + 1,
-                sum_quality=float(row["sum_quality"]) + quality,
-                sum_quality_sq=float(row["sum_quality_sq"]) + quality * quality, last_updated=now))
-        fresh = (await session.execute(select(entity_memory).where(entity_memory.c.space_id == sid,
-            entity_memory.c.entity_id == eid))).mappings().one()
-        global_mean = await self._global_mean_session(session, sid); n = int(fresh["count"])
-        return self._stats(dict(fresh), (n / (n + self.kappa)) * (float(fresh["sum_quality"]) / n - global_mean))
+            statement = sqlite_insert(table).on_conflict_do_nothing(index_elements=columns)
+        await session.execute(statement.values(space_id=sid, entity_id=entity_id))
+        key = (table.c.space_id == sid, table.c.entity_id == entity_id)
+        row = dict((await session.execute(select(table).where(*key).with_for_update())).mappings().one())
+        values = self._accumulate(row, quality)
+        await session.execute(update(table).where(*key).values(**values))
+        return self._relative(row, await self._global_mean_session(session, sid))
+
+    @staticmethod
+    def _accumulate(row: dict[str, Any], quality: float) -> dict[str, Any]:
+        values = dict(count=row["count"] + 1, sum_quality=row["sum_quality"] + quality,
+                      sum_quality_sq=row["sum_quality_sq"] + quality ** 2,
+                      qualities=(row.get("qualities", []) + [quality])[-HISTORY_LIMIT:],
+                      last_updated=datetime.now(timezone.utc))
+        row.update(values)
+        return values
+
+    def _relative(self, row: dict[str, Any], global_mean: float) -> EntityStats:
+        n = int(row["count"])
+        offset = (row["sum_quality"] / n - global_mean) * n / (n + self.kappa) if n else 0.0
+        return self._stats(row, offset)
+
+    async def reset(self, space_id: UUID | str, entity_id: str, actor: str) -> bool:
+        sid = str(space_id)
+        def reset_values(row: dict[str, Any]) -> dict[str, Any]:
+            now = datetime.now(timezone.utc)
+            audit = {"entity_id": entity_id, "reset_at": now.isoformat(), "reset_by": actor,
+                     "old_stats": {k: row[k] for k in ("count", "sum_quality", "sum_quality_sq")}}
+            return dict(count=0, sum_quality=0.0, sum_quality_sq=0.0, qualities=[],
+                        resets=[*row.get("resets", []), audit], last_updated=now)
+        if self.store is None or isinstance(self.store, dict):
+            async with self._lock:
+                row = self._memory.get((sid, entity_id))
+                if row is None:
+                    return False
+                row.update(reset_values(row))
+                return True
+        key = (entity_memory.c.space_id == sid, entity_memory.c.entity_id == entity_id)
+        async with self.store.sessions.begin() as session:
+            # SQLite ignores FOR UPDATE. Take its write lock before reading the audit snapshot.
+            if session.get_bind().dialect.name == "sqlite":
+                await session.execute(update(entity_memory).where(*key).values(count=entity_memory.c.count))
+            saved = (await session.execute(select(entity_memory).where(*key).with_for_update())).mappings().first()
+            if saved is None:
+                return False
+            await session.execute(update(entity_memory).where(*key).values(**reset_values(dict(saved))))
+            return True
 
     async def _global_mean_session(self, session: Any, sid: str) -> float:
         rows = (await session.execute(select(entity_memory.c.count, entity_memory.c.sum_quality)
@@ -150,27 +179,29 @@ class EntityMemoryStore:
                 entity_memory.c.entity_id == eid))).mappings().first()
             if row is None: return None
             global_mean = await self._global_mean_session(session, sid)
-            n = int(row["count"]); mean = float(row["sum_quality"]) / n
-            return self._stats(dict(row), (n / (n + self.kappa)) * (mean - global_mean))
+            return self._relative(dict(row), global_mean)
 
     async def get_offset(self, space_id: UUID | str, entity_id: str) -> float:
         stats = await self.get_stats(space_id, entity_id)
         return stats.offset if stats else 0.0
 
-    async def list_entities(self, space_id: UUID | str, limit: int = 50, offset: int = 0) -> list[EntityStats]:
-        if limit < 1 or limit > 500 or offset < 0: raise ValueError("invalid pagination")
+    async def list_entities(self, space_id: UUID | str, limit: int | None = 50, offset: int = 0) -> list[EntityStats]:
+        if (limit is not None and not 1 <= limit <= 500) or offset < 0:
+            raise ValueError("invalid pagination")
         sid = self._sid(space_id)
         if self.store is None or isinstance(self.store, dict):
             async with self._lock:
                 rows = sorted((r for (space, _), r in self._memory.items() if space == sid),
                     key=lambda r: (-int(r["count"]), str(r["entity_id"])))
-                return [self._stats(r, await self._offset_memory(sid, str(r["entity_id"]))) for r in rows[offset:offset + limit]]
+                total = sum(r["count"] for r in rows)
+                mean = sum(r["sum_quality"] for r in rows) / total if total else 0.0
+                page = rows[offset:offset + limit] if limit is not None else rows[offset:]
+                return [self._relative(r, mean) for r in page]
         async with self.store.sessions() as session:
             rows = (await session.execute(select(entity_memory).where(entity_memory.c.space_id == sid)
                 .order_by(entity_memory.c.count.desc(), entity_memory.c.entity_id).offset(offset).limit(limit))).mappings().all()
             global_mean = await self._global_mean_session(session, sid)
             result = []
             for row in rows:
-                n = int(row["count"]); mean = float(row["sum_quality"]) / n
-                result.append(self._stats(dict(row), (n / (n + self.kappa)) * (mean - global_mean)))
+                result.append(self._relative(dict(row), global_mean))
             return result

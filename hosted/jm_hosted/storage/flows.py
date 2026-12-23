@@ -25,6 +25,8 @@ from jm_hosted.storage import decision_chaining
 import numpy as np
 from fastapi import HTTPException
 from jm_hosted._typing import Request
+from dataclasses import asdict
+from jm_hosted.entity_step_change import EntityStepChangeDetector
 from sqlalchemy import String, column, func, insert, null, select, table, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
@@ -48,9 +50,10 @@ from jm_hosted.scoring.transfer import db_evidence_boundary, observe_db_opening
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
 from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
-from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, tensor, vector
+from jm_hosted.scoring.scorer_wrapper import build_scorer, score_category, score_factors, tensor, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.purge import lock_lifecycle
+from jm_hosted.billing.feature_gate import access_plan, gate as feature_gate
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
 from jm_hosted.storage.entity_snapshot import (
@@ -189,33 +192,49 @@ async def _gate_window(session: AsyncSession, tenant: str, space_id: UUID,
                        category: str, epoch: int | None = None, *, partition: str | None = None, isolated: bool = False
                        ) -> tuple[list[Issuance], dict[UUID, str], dict[UUID, Any]]:
     """Resolve the 100 latest category receipts and their finals at one statement snapshot."""
+    from sqlalchemy import literal
+    from jm_hosted.db.models import gold_decisions
+
     c = decisions.c
+    g = gold_decisions.c
+    gold_scope = [g.tenant_id == tenant, g.space_id == str(space_id), g.category == category]
     issued_scope = [c.tenant_id == tenant, c.space_id == str(space_id), c.category == category]
     if not isolated:
         boundary = await db_evidence_boundary(session, tenant, space_id)
         if boundary is not None:
             issued_scope.append(c.scored_at > boundary)
+            gold_scope.append(g.scored_at > boundary)
     if isolated:
         reset = await session.scalar(select(spaces.c.scorer_reset_at).filter_by(tenant_id=tenant, id=str(space_id)))
         if reset is not None:
             issued_scope.append(c.scored_at > reset)
+            gold_scope.append(g.scored_at > reset)
         issued_scope.append(c.partition_agent_id == partition)
     if epoch is not None:
         issued_scope.append(c.epoch == epoch)
-    window = select(c.receipt_id, c.scored_at).where(*issued_scope).order_by(
-        c.scored_at.desc(), c.receipt_id.desc()).limit(100).cte("issued")
+        gold_scope.append(g.epoch == epoch)
+    regular = select(c.receipt_id, c.scored_at, literal(False).label("is_gold")).where(*issued_scope)
+    if not isolated or partition is None:
+        population = regular.union_all(select(g.receipt_id, g.scored_at, g.is_gold).where(*gold_scope)).subquery()
+    else:
+        population = regular.subquery()
+    window = select(population).order_by(
+        population.c.scored_at.desc(), population.c.receipt_id.desc()).limit(100).cte("issued")
     o = observations.c
     final = select(o.receipt_id, o.verdict, o.evidence_source).where(
         o.verdict != "NO_LABEL", o.receipt_id.in_(select(window.c.receipt_id))).subquery()
-    rows = await session.execute(select(window.c.receipt_id, window.c.scored_at, final.c.verdict,
+    rows = await session.execute(select(window.c.receipt_id, window.c.scored_at, window.c.is_gold, final.c.verdict,
         final.c.evidence_source).select_from(window.outerjoin(final, final.c.receipt_id == window.c.receipt_id)))
     issued = []
     verdicts = {}
     sources = {}
-    for receipt, stamp, verdict, source in rows:
+    for receipt, stamp, is_gold, verdict, source in rows:
         key = UUID(receipt)
         issued.append(Issuance(key, category, stamp))
-        if verdict is not None:
+        if is_gold:
+            verdicts[key] = "CONFIRM"
+            sources[key] = "reported"
+        elif verdict is not None:
             verdicts[key] = verdict
             sources[key] = source
     return issued, verdicts, sources
@@ -262,9 +281,9 @@ def _score_pair(row: Any, config: SpaceCreate, tenant: str, secret: bytes,
                 factors: Any, category_index: int) -> tuple[Any, str]:
     """Compute both rankings off the event loop from an isolated scorer."""
     scorer = build_scorer(config)
-    cold_action = score_factors(scorer, factors, category_index)[0].action
+    cold_action = score_category(scorer, factors, category_index, config)[0].action
     _restore_scorer(scorer, row, tenant, secret)
-    return score_factors(scorer, factors, category_index), cold_action
+    return score_category(scorer, factors, category_index, config), cold_action
 
 
 def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
@@ -354,7 +373,8 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
             request.state.replay = True
             return policy.space_from_row(dict(old))
         await policy.check_db(session, tenant, UUID(space_id), payload)
-        await store.check_space_quota(session, tenant)
+        if not getattr(request.state, "rate_limit_exempt", False):
+            await store.check_space_quota(session, tenant)
         created_at = server_now()
         await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, created_at=created_at, first_gate_open_decisions=0,
             evidence_policy=payload.evidence_policy, scorer_type=payload.scorer_type,
@@ -517,7 +537,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             claimed,payload.category,enabled=settings.jm_v3_agents)
         if actor and tenant_row["zdr"]:
             raise HTTPException(403,"Agent partitions unavailable for ZDR")
-        incoming = {} if tenant_row["zdr"] or actor else await decision_chaining.db_inputs(
+        incoming = {} if tenant_row["zdr"] or actor or not feature_gate.check(access_plan(request), "chaining") else await decision_chaining.db_inputs(
             session, tenant, space_id, payload.reference.reference_id, config)
         supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
         entity_snapshot = None
@@ -572,7 +592,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             part,prior,live = await partitions.partition(session,config,actor,active,
                 entity_snapshot.map_revision if entity_snapshot else None,settings,create=True)
             axis = config.categories.index(payload.category)
-            ranked,cold = score_factors(live,factors,axis),score_factors(prior,factors,axis)[0].action
+            ranked,cold = score_category(live,factors,axis,config),score_category(prior,factors,axis,config)[0].action
         else:
             # Do not hold the lifecycle advisory lock while GAE constructs and
             # restores the scorer.  On PostgreSQL this used to keep a shared
@@ -661,6 +681,21 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if entity_snapshot is not None and cache_context is not None:
             await _revalidate_entity_snapshot(session, entity_snapshot, cache_context, tenant, space_id)
         snapshot = await usage_snapshot(session, tenant, now)
+        effective_plan = "enterprise" if getattr(request.state, "rate_limit_exempt", False) else snapshot.plan
+        if as_of is not None:
+            feature_gate.require(effective_plan, "policy_routing")
+        if memory_entity_id is not None:
+            feature_gate.require(effective_plan, "entity_memory")
+            cap = feature_gate.entity_limit(effective_plan)
+            if cap is not None:
+                scoped_ids = select(decisions.c.entity_memory_id).where(
+                    decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+                    decisions.c.entity_memory_id.is_not(None)).distinct().subquery()
+                total, exists = (await session.execute(select(func.count(), func.count().filter(
+                    scoped_ids.c.entity_memory_id == memory_entity_id)).select_from(scoped_ids))).one()
+                if not exists and total >= cap:
+                    raise HTTPException(403, {"error": "entity_limit_reached", "required_tier": "pro",
+                                              "upgrade_url": "/jm/brain/#pricing"})
         if snapshot.account_status == "past_due":
             raise HTTPException(402, "Account past due")
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"
@@ -891,15 +926,19 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                                                            spaces.c.id == str(space_id))
                                       .values(revision=revision, tensor=tensor(scorer).flatten(order="C").tolist(),
                                               scorer_runtime=state, checkpoint_mac=mac(state, tenant, str(space_id), _secret(settings, version))))
+        entity_alert = None
         if verdict != "NO_LABEL" and row["entity_memory_id"] is not None and payload.outcome_quality is not None:
-            await request.app.state.entity_memory.update_in_session(
+            entity_stats = await request.app.state.entity_memory.update_in_session(
                 session, space_id, row["entity_memory_id"], payload.outcome_quality)
+            shift = EntityStepChangeDetector().evaluate(entity_stats.entity_id, entity_stats.qualities)
+            if shift.shifted:
+                entity_alert = asdict(shift)
         if verdict != "NO_LABEL":
             quality = payload.outcome_quality
             if quality is None:
                 quality = 1.0 if verdict == "CONFIRM" else 0.0
             drift_record = (quality, decision.category, row["entity_memory_id"])
-        response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
+        response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id, entity_alert=entity_alert,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)
         observation_id = str(uuid4())

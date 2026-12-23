@@ -105,8 +105,12 @@ def test_budget_released_on_extraction_failure(queued_pilot: Pilot) -> None:
 
 def test_free_tier_zero_scans(queued_pilot: Pilot) -> None:
     p = queued_pilot
+    from tests.ops_helpers import set_plan
     del p.d.state.settings.brain_scan_tiers[p.d.tenant]
-    assert submit(p, p.body()).status_code == 429
+    set_plan(p.d.client, p.d.tenant, "free")
+    denied = submit(p, p.body())
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["error"] == "tier_required"
     assert not p.stored()
 
 

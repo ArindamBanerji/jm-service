@@ -6,6 +6,9 @@ import pytest
 from jm_hosted.entity_memory import EntityMemoryStore
 
 
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
+
+
 @pytest.mark.parametrize("quality", [0.0, 0.25, 0.75, 1.0])
 def test_update_accumulates(quality):
     async def run():

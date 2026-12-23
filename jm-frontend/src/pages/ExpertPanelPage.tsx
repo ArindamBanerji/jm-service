@@ -39,6 +39,7 @@ type Receipt = {
   tier: 'SHADOW' | 'PROPOSE' | 'ACT'
   category: string
   confidence: number
+  entity_shifted?: boolean
   uncertainty_score?: number | null
   factors: Record<string, number>
 }
@@ -182,6 +183,7 @@ function ReceiptCard({
         <time dateTime={row.timestamp}>{stamp(row.timestamp)}</time>
       </header>
       <h3>{row.reference_id}</h3>
+      {row.entity_shifted && <span className="pill danger">Entity quality shift</span>}
       <div className="recommendation">
         <span>Primary recommendation</span><strong>{row.action}</strong>
         <TierBadge tier={row.tier} />

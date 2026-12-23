@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import ceil
+from jm_hosted.billing.feature_gate import PRICING
 from jm_hosted.billing.tiers import next_month
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -18,12 +19,13 @@ from jm_hosted.models import PlanName
 
 
 class ScoreLimitExceeded(Exception):
-    def __init__(self, tenant_id: str, plan: str, limit: int, now: datetime) -> None:
+    def __init__(self, tenant_id: str, plan: str, limit: int, now: datetime, used: int | None = None) -> None:
         reset = datetime.combine(next_month(now.date()), datetime.min.time(), tzinfo=timezone.utc)
         self.retry_after = max(1, ceil((reset - now).total_seconds()))
         self.body = {"error": "decision_limit_reached", "plan": plan,
                      "limit": limit, "stage": "quota", "exempt": False, "retry_after": self.retry_after,
-                     "upgrade_url": f"/v1/tenants/{tenant_id}/upgrade"}
+                     "upgrade_url": PRICING, "decisions_used": limit if used is None else used,
+                     "decisions_limit": limit, "resets_at": reset.strftime("%Y-%m-%dT%H:%M:%SZ")}
         super().__init__("Monthly decision limit exceeded")
 
 
@@ -92,7 +94,7 @@ async def initialize_month(session: AsyncSession, tenant_id: str, now: datetime,
     from jm_hosted.billing.tiers import tier
     if plan is None:
         plan = await current_plan(session, tenant_id, now)
-    limit = tier(plan).decision_limit
+    limit = tier(plan, tenant_id).decision_limit
     statement: Any = (pg_insert(monthly_usage) if session.get_bind().dialect.name == "postgresql"
                       else sqlite_insert(monthly_usage))
     statement = statement.values(tenant_id=tenant_id, month=now.date().replace(day=1), plan=plan,
@@ -101,10 +103,12 @@ async def initialize_month(session: AsyncSession, tenant_id: str, now: datetime,
         index_elements=["tenant_id", "month"], set_={
             "plan": plan, "unit_usd": 0, "scored": monthly_usage.c.scored + scored,
             "verified": monthly_usage.c.verified + verified
-        }, where=(monthly_usage.c.scored < limit) if scored and not decision_limit_exempt else None
+        }, where=(monthly_usage.c.scored < limit) if scored and limit is not None and not decision_limit_exempt else None
     ).returning(monthly_usage.c.tenant_id))
     if changed is None:
-        raise ScoreLimitExceeded(tenant_id, plan, limit, now)
+        assert limit is not None
+        used = await session.scalar(select(monthly_usage.c.scored).filter_by(tenant_id=tenant_id, month=now.date().replace(day=1)))
+        raise ScoreLimitExceeded(tenant_id, plan, limit, now, used)
     return plan
 
 
@@ -115,4 +119,5 @@ async def at_limit(session: AsyncSession, tenant_id: str, plan: str,
     month = (now or datetime.now(timezone.utc)).date().replace(day=1)  # TIMING-SAFE: server-owned UTC timestamp
     used = (await session.execute(select(monthly_usage.c.scored).where(
         monthly_usage.c.tenant_id == tenant_id, monthly_usage.c.month == month))).scalar_one_or_none()
-    return int(used or 0) >= tier(plan).decision_limit
+    limit = tier(plan, tenant_id).decision_limit
+    return limit is not None and int(used or 0) >= limit

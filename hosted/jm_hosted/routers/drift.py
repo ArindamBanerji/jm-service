@@ -6,10 +6,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.drift import DriftDetector
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(gated("drift"))])
 
 
 async def _ensure_space(request: Request, tenant: str, space_id: UUID) -> None:

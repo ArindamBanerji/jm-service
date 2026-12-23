@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import JSON, Float, Numeric, case, cast, column, func, select
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import access_plan, gate
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import decisions, observations
 from jm_hosted.feedback import reviews
@@ -59,6 +60,7 @@ class QueueEntry(Wire):
 
 
 class ReviewEntry(QueueEntry):
+    entity_memory_id: str | None = None
     tier: str
     confidence: float
 
@@ -136,6 +138,8 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
                          category: str | None = None, minimum: float | None = None,
                          offset: int = 0, expert_panel: bool = False,
                          sort: QueueSort = "uncertainty", include_act: bool = False) -> list[ReviewEntry]:
+    if sort == "uncertainty" or minimum is not None:
+        gate.require(access_plan(request), "uncertainty_queue")
     cfg = await _config(request, tenant, sid, category)
     state = request.app.state
     if state.store is None:
@@ -151,6 +155,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
             if sort == "uncertainty":
                 candidates.sort(key=lambda row: row[2] if row[2] is not None else -1, reverse=True)
             return [ReviewEntry(receipt_id=s.receipt_id, reference_id=d.reference_id, category=s.category,
+                                entity_memory_id=d.entity_memory_id,
                                 recommended_action=s.action, uncertainty_score=value,
                                 scored_at=d.scored_at, tier=s.tier, confidence=s.confidence,
                                 factors={} if d.tenant_zdr else dict(zip(cfg["factors"], d.factors)))
@@ -159,7 +164,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
     async with state.store.sessions() as session:
         value = d.score_response["uncertainty_score"].as_float().label("uncertainty")
         final = select(o.id).where(o.receipt_id == d.receipt_id, o.verdict != "NO_LABEL").exists()
-        query = select(d.receipt_id, d.reference_id, d.category, d.action, d.scored_at, d.factors,
+        query = select(d.receipt_id, d.reference_id, d.category, d.action, d.scored_at, d.factors, d.entity_memory_id,
                        d.score_response["tier"].as_string().label("tier"),
                        d.score_response["confidence"].as_float().label("confidence"), value).where(
             d.tenant_id == tenant, d.space_id == str(sid), ~final)
@@ -178,6 +183,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
         order = (d.scored_at.asc(), d.receipt_id.asc()) if sort == "oldest" else (d.scored_at.desc(), d.receipt_id.desc())
         rows = await session.execute(query.order_by(*order).offset(offset).limit(limit))
         return [ReviewEntry(receipt_id=row.receipt_id, reference_id=row.reference_id, category=row.category,
+                            entity_memory_id=row.entity_memory_id,
                             recommended_action=row.action, uncertainty_score=row.uncertainty,
                             scored_at=reviews.utc(row.scored_at), tier=row.tier, confidence=row.confidence,
                             factors=dict(zip(cfg["factors"], receipt_factors(row.factors, tenant, str(row.receipt_id)) or [])))

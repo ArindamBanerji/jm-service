@@ -67,6 +67,25 @@ def score_factors(scorer: Scorer, factors_vec: NDArray[np.float64], category_ind
     order = sorted(range(len(scorer.actions)), key=lambda i: (-float(result.probabilities[i]), i))
     return [Ranked(action=scorer.actions[i], probability=float(result.probabilities[i]), distance=float(result.distances[i])) for i in order]
 
+
+def score_category(scorer: Scorer, factors_vec: NDArray[np.float64], category_index: int,
+                   config: SpaceCreate) -> list[Ranked]:
+    """Score one category with its optional GLVQ override.
+
+    The live checkpoint remains the existing space-wide tensor.  A category
+    override creates a deterministic GLVQ view from that category's current
+    action centroids, so switching does not invalidate persisted checkpoints.
+    """
+    if config.category_scorers.get(config.categories[category_index]) != "glvq" or isinstance(scorer, GLVQScorer):
+        return score_factors(scorer, factors_vec, category_index)
+    k = config.category_prototypes.get(config.categories[category_index], 3)
+    centers = np.asarray(scorer.mu[category_index], dtype=np.float64)
+    prototypes = np.repeat(centers[:, None, :], k, axis=1)
+    view = GLVQScorer(prototypes=prototypes[None, ...], n_prototypes=k,
+                      categories=[config.categories[category_index]], actions=config.actions,
+                      factors=config.factors)
+    return score_factors(view, factors_vec, 0)
+
 def admit(alpha: float, q: float, verified: int) -> bool:
     if verified < 20:
         return False

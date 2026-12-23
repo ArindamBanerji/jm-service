@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from jm_hosted.scoring.oracle import TrustedEvidence
+from tests.ops_helpers import set_plan
 from tests.p3_helpers import tenant
 
 
@@ -124,6 +125,7 @@ def expertise_desk(request: pytest.FixtureRequest) -> Desk:
         c = request.getfixturevalue("client")
         tid, headers, url = "tenant-a", {"X-API-Key": "demo-owner-a"}, None
         key = str(uuid5(NAMESPACE_URL, "jm-fixture-owner:" + tid))
+    set_plan(c, tid, "pro")
     c.app.state.entity_feature_tenants.add(tid)
     space = c.post(
         "/v1/spaces",
@@ -174,6 +176,7 @@ def test_owner_can_version_policy(desk: Desk) -> None:
 
 def test_verifier_cannot_set_primary_source(db_client: TestClient) -> None:
     tid, headers = tenant(db_client)
+    set_plan(db_client, tid, "pro")
     from tests.p3_helpers import space
 
     sid = space(db_client, headers)
@@ -343,6 +346,7 @@ def test_pilot_read_roles_and_zero_retention(db_client: TestClient) -> None:
     from tests.p3_helpers import space
 
     tid, owner = tenant(db_client)
+    set_plan(db_client, tid, "pro")
     state = cast(Any, db_client.app).state
     state.entity_feature_tenants.add(tid)
     base = "/v1/spaces/" + space(db_client, owner) + "/expertise"
@@ -361,6 +365,7 @@ def test_pilot_read_roles_and_zero_retention(db_client: TestClient) -> None:
         assert db_client.get(base + "/demand", headers=headers).status_code == expected
         assert db_client.get(base + "/policy", headers=headers).status_code == 403
     private, headers = tenant(db_client, zdr=True)
+    set_plan(db_client, private, "pro")
     state.entity_feature_tenants.add(private)
     url = "/v1/spaces/" + space(db_client, headers) + "/expertise/policy"
     assert (

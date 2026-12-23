@@ -304,7 +304,14 @@ async def pending_reviews(space_id: UUID, request: Request, tenant: str = Depend
     rows = await ranked_pending(request, tenant, space_id, offset=offset, limit=limit + 1, expert_panel=True,
                                 sort=sort or ("newest" if legacy_recent else "uncertainty"),
                                 minimum=min_uncertainty, include_act=priority != "uncertainty")
+    from jm_hosted.entity_step_change import EntityStepChangeDetector
+    detector = EntityStepChangeDetector()
+    shifted = set()
+    for eid in {r.entity_memory_id for r in rows[:limit] if r.entity_memory_id}:
+        if (await detector.check_entity(eid, space_id, request.app.state.entity_memory)).shifted:
+            shifted.add(eid)
     items = [dict(receipt_id=r.receipt_id, reference_id=r.reference_id, category=r.category,
+                  entity_shifted=r.entity_memory_id in shifted,
                   timestamp=r.scored_at, action=r.recommended_action, tier=r.tier, factors=r.factors,
                   uncertainty_score=r.uncertainty_score, confidence=r.confidence) for r in rows[:limit]]
     budget = await rolling_budget(request, tenant, space_id)

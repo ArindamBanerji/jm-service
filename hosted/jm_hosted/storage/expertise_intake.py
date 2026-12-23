@@ -8,7 +8,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import timezone
+from datetime import date, timezone
 from typing import Any
 from uuid import UUID
 
@@ -49,6 +49,8 @@ class Intake:
     policy: ex.Policy
     session: AsyncSession | None
     pending: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
+
+    scan_period: date | None = None
 
     @property
     def scope(self) -> dict[str, str]:
@@ -138,9 +140,42 @@ class Intake:
         )
         return int(await self.session.scalar(query) or 0)
 
+    async def reserve_monthly_scan(self) -> None:
+        """Charge a new preview in the same transaction as its scoped reservation."""
+        from jm_hosted.billing.feature_gate import access_plan, billing_scope, gate
+        from jm_hosted.billing.metering import initialize_month
+        from jm_hosted.db.models import monthly_usage
+        from jm_hosted.billing.tiers import next_month, tier
+        now = server_now()
+        period = now.date().replace(day=1)
+        scope = billing_scope(self.request, self.tenant)
+        plan = access_plan(self.request)
+        if self.session is not None:
+            current = await initialize_month(self.session, self.tenant, now)
+            if scope is not None:
+                plan = current
+        gate.require(plan, "scavenging")
+        cap = tier(plan, scope).scans_limit
+        if self.session is None:
+            used = self.request.app.state.monthly_scans.get((self.tenant, period), 0)
+            allowed = cap is None or used < cap
+        else:
+            charge = update(monthly_usage).filter_by(tenant_id=self.tenant, month=period)
+            if cap is not None:
+                charge = charge.where(monthly_usage.c.scans < cap)
+            allowed = await self.session.scalar(charge.values(scans=monthly_usage.c.scans + 1)
+                                                .returning(monthly_usage.c.scans)) is not None
+        if not allowed:
+            reset = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            reset += next_month(period) - period
+            raise RateLimited("Monthly expertise scan limit reached", max(1, int((reset - now).total_seconds())))
+        self.scan_period = period
+
     async def put(
         self, table: Table, row: dict[str, Any], *, existing: bool = False
     ) -> None:
+        if table is scans and not existing:
+            await self.reserve_monthly_scan()
         row = {**row, **self.scope}
         if self.session is None:
             self.pending[table.name, row["id"]] = row
@@ -296,6 +331,9 @@ async def transaction(
             intake = await context(None)
             yield intake
             state.expertise_records.update(intake.pending)
+            if intake.scan_period:
+                key = (tenant, intake.scan_period)
+                state.monthly_scans[key] = state.monthly_scans.get(key, 0) + 1
     else:
         async with state.store.space_write(tenant) as session:
             yield await context(session)

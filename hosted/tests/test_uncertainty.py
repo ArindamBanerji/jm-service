@@ -12,9 +12,13 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from jm_hosted.db.models import decisions
 from jm_hosted.scoring.uncertainty import uncertainty_score
 from tests.p2_helpers import score_case, verify_case
-from tests.p3_helpers import isolated_app, tenant
+from tests.ops_helpers import account
+from tests.p3_helpers import isolated_app
 from jm_hosted.storage.postgres import PostgresStore
 from tests.test_security import security_db  # noqa: F401
+
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
+
 
 CONFIG = dict(name="review-routing", categories=["routine", "urgent"], actions=["go", "wait"],
               factors=["age"], prior=[0., 1., 0., 1.], oracle_policy="fixture")
@@ -77,7 +81,7 @@ def test_score_contract_and_routed_score(client, headers):
 def test_queue_order_limits_filters_and_panel(request, backend, headers):
     client = request.getfixturevalue(backend)
     if backend == "db_client":
-        _, headers = tenant(client)
+        _, headers = account(client, "pro")
     sid = create(client, headers)
     values = [.5, .15, 0., .4, 1., .1, .19]
     issued = [score_case(client, sid, headers, body(v, "urgent" if i == 3 else "routine"))
@@ -104,7 +108,7 @@ def test_invalid_filters(client, headers, query):
 
 @pytest.mark.parametrize("route", ["queue", "stats"])
 def test_access_controls(db_client, route):
-    tid, headers = tenant(db_client)
+    tid, headers = account(db_client, "pro")
     sid = create(db_client, headers)
     path = f"/v1/spaces/{sid}/verify/{route}"
     assert db_client.get(path).status_code == 401
@@ -113,7 +117,7 @@ def test_access_controls(db_client, route):
         return {"Authorization": "Bearer " + key.json()["api_key"]}
     assert db_client.get(path, headers=key_for("scorer")).status_code == 403
     assert db_client.get(path, headers=key_for("verifier")).status_code == 200
-    _, other = tenant(db_client)
+    _, other = account(db_client, "pro")
     assert db_client.get(path, headers=other).status_code == 404
     assert db_client.get(f"/v1/spaces/{uuid4()}/verify/{route}", headers=headers).status_code == 404
 
@@ -145,7 +149,7 @@ def test_unlabeled_remains_pending_until_final(client, headers):
 
 
 def test_legacy_receipt_replay_act_filter_and_zdr(db_client, migrated_url):
-    _, headers = tenant(db_client, zdr=True)
+    _, headers = account(db_client, "pro", zdr=True)
     sid = create(db_client, headers)
     h = {**headers, "Idempotency-Key": str(uuid4())}
     url = f"/v1/spaces/{sid}/score"
@@ -183,7 +187,7 @@ def test_legacy_receipt_replay_act_filter_and_zdr(db_client, migrated_url):
 def test_quartile_stats_and_correction_yield(request, backend, headers):
     client = request.getfixturevalue(backend)
     if backend == "db_client":
-        _, headers = tenant(client)
+        _, headers = account(client, "pro")
     sid = create(client, headers)
     # Rank the entire population before observing any outcomes. Five of twenty are high.
     receipts = [score_case(client, sid, headers, body(.5 if i < 5 else .1)) for i in range(20)]
@@ -213,7 +217,7 @@ def test_category_workflow_and_tied_cutoff(client, headers):
 
 
 def test_concurrent_reads_and_scores(db_client):
-    _, h = tenant(db_client)
+    _, h = account(db_client, "pro")
     sid = create(db_client, h)
     with ThreadPoolExecutor(max_workers=3) as pool:
         for i in range(5):
@@ -252,7 +256,7 @@ def test_postgres_legacy_and_current_scores(security_db):
                            connect_args={"options": "-csearch_path=" + schema})
     try:
         with TestClient(isolated_app(url, store)) as client:
-            _, headers = tenant(client)
+            _, headers = account(client, "pro")
             sid = create(client, headers)
             current = score_case(client, sid, headers, body(.5))
             legacy = score_case(client, sid, headers, body(.24))
@@ -289,6 +293,7 @@ def test_both_mounts(api_environment, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     import combined_app
     hosted = create_app(in_memory=True)
+    hosted.state.fixture_plans = {"tenant-a": "starter"}
     monkeypatch.setattr(combined_app.app, "state", hosted.state)
     for app, prefix in ((hosted, "/v1"), (combined_app.app, "/jm/v1")):
         # Exercise the JM routes without starting the independent DLJ service.

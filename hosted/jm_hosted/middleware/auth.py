@@ -61,7 +61,11 @@ class BindingCache:
 
 async def authenticate_fixture(request: Request) -> Response | None:
     fixtures = {"demo-owner-a": "tenant-a", "demo-owner-b": "tenant-b"}
-    request.state.tenant_id = fixtures.get(_token(request))
+    token = _token(request)
+    request.state.tenant_id = fixtures.get(token)
+    request.state.plan = getattr(request.app.state, "fixture_plans", {}).get(request.state.tenant_id, "free")
+    request.state.rate_limit_exempt = bool(request.state.tenant_id and is_exempt(
+        token, request.app.state.settings.jm_rate_limit_exempt_keys))
     return await check_erasure_fence(request)
 
 
@@ -158,7 +162,7 @@ async def _authenticate(request: Request, store: PostgresStore, route_prefix: st
     request.state.zdr = snapshot.zdr
     request.state.plan = plan
     request.state.account_status = snapshot.account_status
-    maximum = {"free": 60, "pro": 600, "scale": 3000}.get(plan, 60)
+    maximum = {"free": 60, "starter": 600, "pro": 600, "scale": 3000, "enterprise": 3000}.get(plan, 60)
     if not rate_limit_exempt:
         try:
             with timed("rate_limit"):

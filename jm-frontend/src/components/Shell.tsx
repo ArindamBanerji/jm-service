@@ -51,6 +51,9 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       <a className="nav-link" href="/jm/docs" target="_blank" rel="noopener noreferrer" title="API Docs" aria-label="API Docs">
         <Icon name="external" /><span className="nav-label">API Docs</span>
       </a>
+      <a className="nav-link" href="/docs/quickstart" title="Developer Docs" aria-label="Developer Docs">
+        <Icon name="external" /><span className="nav-label">Developer Docs</span>
+      </a>
     </nav>
     <footer className="tenant" title={tenant + ' · Monthly decisions: ' + amount}>
       <div className="tenant-heading"><span className="tenant-icon"><Icon name="tenant" /></span>

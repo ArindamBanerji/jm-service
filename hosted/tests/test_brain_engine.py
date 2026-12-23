@@ -30,6 +30,7 @@ from jm_hosted.main import create_app
 from jm_hosted.storage.brain_queue import BrainQueue, InMemoryJobQueue, Job
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.timing import server_now
+from tests.ops_helpers import set_plan
 from tests.p3_helpers import isolated_app, tenant
 from tests.test_security import security_db as security_db
 from tests.test_expertise_policy import Desk
@@ -96,6 +97,7 @@ def postgres_pilot(security_db: tuple[str, str, str], monkeypatch: pytest.Monkey
 
 def build_pilot(client: TestClient, migrated_url: str) -> Pilot:
     tid, headers = tenant(client)
+    set_plan(client, tid, "pro")
     app: Any = client.app
     app.state.entity_feature_tenants.add(tid)
     app.state.settings.brain_scan_tiers[tid] = "pro"

@@ -9,6 +9,9 @@ from jm_hosted.drift import DriftDetector, population_stability_index
 from tests.p2_helpers import score_case, verify_case
 
 
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
+
+
 def test_update_accumulates_outcomes() -> None:
     detector = DriftDetector(window_size=3)
     detector.update(0.2, "claims", "a")

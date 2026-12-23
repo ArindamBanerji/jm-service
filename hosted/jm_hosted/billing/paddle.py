@@ -13,7 +13,7 @@ from uuid import NAMESPACE_URL, uuid5
 from paddle_billing.Client import Client
 from paddle_billing.Environment import Environment
 from paddle_billing.Options import Options
-from dakshineshwari_common.billing.paddle import PaddleConfig, all_price_ids, ingest, verify_signature
+from dakshineshwari_common.billing.paddle import PaddleConfig, ingest, verify_signature
 from dakshineshwari_common.egress import no_egress
 from fastapi import HTTPException
 from paddle_billing.Entities.Shared.CustomData import CustomData
@@ -74,7 +74,7 @@ def belongs_to_jm(event: dict[str, Any]) -> bool:
         identities.update(str(value) for value in (item.get("price_id"), item.get("product_id"),
                                                      price.get("id"), price.get("product_id"),
                                                      product.get("id")) if value)
-    known = all_price_ids(_catalog_config())
+    known = set(_price_map().values()) - {""}
     return not identities or bool(identities & known)
 
 
@@ -86,13 +86,19 @@ def _catalog_config() -> PaddleConfig:
 
 
 def _price_map() -> dict[str, str]:
-    return _catalog_config().price_map()
+    prices = _catalog_config().price_map()
+    starter = os.environ.get("PADDLE_STARTER_PRICE_ID", "").strip()
+    if starter:
+        if starter in prices.values():
+            raise ValueError("Paddle plan prices must be distinct")
+        prices["starter"] = starter
+    return prices
 
 
 def _event_plan(data: dict[str, Any]) -> str | None:
     prices = {item.get("price_id") or (item.get("price") or {}).get("id")
               for item in data.get("items") or []}
-    plans = [plan for plan, price in _price_map().items() if price in prices]
+    plans = [plan for plan, price in _price_map().items() if price and price in prices]
     return plans[0] if len(plans) == 1 else None
 
 
@@ -100,12 +106,13 @@ class PaddleGateway:
     """The only class that performs Paddle network calls; inject a fake in tests."""
     def __init__(self, config: PaddleConfig | None = None) -> None:
         self._require_egress()
+        provided_config = config is not None
         config = config or PaddleConfig(os.environ.get("PADDLE_API_KEY", ""),
-            os.environ.get("PADDLE_WEBHOOK_SECRET", ""), os.environ.get("PADDLE_ENVIRONMENT", "production"),
+            os.environ.get("PADDLE_WEBHOOK_SECRET", ""), os.environ.get("PADDLE_ENVIRONMENT") or ("sandbox" if os.getenv("PADDLE_SANDBOX", "").lower() in {"1", "true", "yes"} else "production"),
             free_price_id=os.environ.get("PADDLE_FREE_PRICE_ID", ""),
             pro_price_id=os.environ.get("PADDLE_PRO_PRICE_ID", ""),
             scale_price_id=os.environ.get("PADDLE_SCALE_PRICE_ID", ""))
-        self._prices = config.price_map()
+        self._prices = config.price_map() if provided_config else _price_map()
         key = config.api_key
         if not key:
             raise ValueError("Paddle API key unavailable")
@@ -262,7 +269,7 @@ async def process_event(store: PostgresStore, event_id: str,
         # event on this stream has already advanced the status watermark.
         if (kind.startswith("transaction.") and account["checkout_operation_id"]
                 and custom.get("checkout_operation_id") == account["checkout_operation_id"]
-                and plan is not None and plan in {"pro", "scale"}
+                and plan is not None and plan in {"starter", "pro", "scale"}
                 and data.get("customer_id") and data.get("id") and account["checkout_transaction_id"] is None):
             await session.execute(insert(checkout_intents).values(transaction_id=data["id"],
                 tenant_id=tenant_id, customer_id=data["customer_id"], price_id=paddle_price_id(plan),

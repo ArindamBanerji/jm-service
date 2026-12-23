@@ -11,7 +11,7 @@ from typing import Self
 from pydantic import model_validator, AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
-PlanName = Literal["free", "pro", "scale"]
+PlanName = Literal["free", "starter", "pro", "enterprise", "scale"]
 EvidencePolicy = Literal["reported", "attested_only"]
 EvidenceSource = Literal["reported", "attested"]
 Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
@@ -60,6 +60,18 @@ class SpaceCreate(PolicyDates):
         description="Flat category/action/factor cold prior, or category/action/prototype/factor for GLVQ.")
     oracle_policy: MachineId
     evidence_policy: EvidencePolicy = "reported"
+    # Category-specific overrides retain the space checkpoint geometry.  They
+    # are intentionally additive so existing spaces and scorer snapshots load
+    # unchanged.
+    category_scorers: dict[SpaceName, ScorerType] = Field(default_factory=dict)
+    category_prototypes: dict[SpaceName, PrototypeCount] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_category_scorers(self) -> Self:
+        unknown = set(self.category_scorers) | set(self.category_prototypes)
+        if unknown - set(self.categories):
+            raise ValueError("Category scorer override names must exist in categories")
+        return self
 
     @property
     def prototype_slots(self) -> int:
@@ -170,6 +182,7 @@ class RoutedSpace(Space):
 
 
 class Verification(Wire):
+    entity_alert: dict[str, Any] | None = None
     receipt_id: UUID
     evidence_id: Name
     verdict: Verdict
@@ -227,6 +240,19 @@ class Usage(Wire):
     scored: int
     verified: int
     quota: int | None
+    tier: str
+    decisions_this_month: int
+    decisions_limit: int | None
+    spaces_used: int
+    spaces_limit: int | None
+    entities_used: int
+    entities_limit: int | None
+    scans_this_month: int
+    scans_limit: int | None
+    billing_period_start: date
+    billing_period_end: date
+    days_remaining: int
+    usage_pct: float
     accrued_usd: str
     daily: list[DailyDecisions] | None = None
     key_role: str | None = None
