@@ -1,0 +1,102 @@
+[
+  {
+    "input_id": "ex5-01",
+    "domain": "insurance",
+    "text": "A 72-year-old has crushing chest pain, BP 180/110, prior MI, and a crowded ED."
+  },
+  {
+    "input_id": "ex5-02",
+    "domain": "insurance",
+    "text": "A 29-year-old reports a mild ankle sprain, normal vitals, no prior history, and an empty clinic."
+  },
+  {
+    "input_id": "ex5-03",
+    "domain": "insurance",
+    "text": "The note says the patient is stable but gives no vital signs or treatment history."
+  },
+  {
+    "input_id": "ex5-04",
+    "domain": "insurance",
+    "text": "Patient with fever, confusion, oxygen saturation 88%, diabetes, and two available beds."
+  },
+  {
+    "input_id": "ex5-05",
+    "domain": "insurance",
+    "text": "Follow-up visit: symptoms are improved, vitals are normal, and the prior admission was uneventful."
+  },
+  {
+    "input_id": "ex5-06",
+    "domain": "insurance",
+    "text": "Emergency note includes contradictory ages and a copied forward risk score with no source."
+  },
+  {
+    "input_id": "ex5-07",
+    "domain": "insurance",
+    "text": "A patient has new neurologic weakness, anticoagulant use, and a long wait for imaging."
+  },
+  {
+    "input_id": "ex5-08",
+    "domain": "procurement",
+    "text": "Rush order for a production restart, no approved PO, price is 45% above contract ceiling."
+  },
+  {
+    "input_id": "ex5-09",
+    "domain": "procurement",
+    "text": "Routine replenishment is on contract, supplier delivered 98% on time, and price is unchanged."
+  },
+  {
+    "input_id": "ex5-10",
+    "domain": "procurement",
+    "text": "Invoice lists a discount but omits the purchase order and delivery date."
+  },
+  {
+    "input_id": "ex5-11",
+    "domain": "procurement",
+    "text": "Supplier OTIF fell to 71% last quarter and the shipment is needed tomorrow."
+  },
+  {
+    "input_id": "ex5-12",
+    "domain": "procurement",
+    "text": "A compliant invoice matches the agreed unit price and approved quantity."
+  },
+  {
+    "input_id": "ex5-13",
+    "domain": "procurement",
+    "text": "Two documents disagree about whether the supplier has a current framework agreement."
+  },
+  {
+    "input_id": "ex5-14",
+    "domain": "trading",
+    "text": "Add 200 NVDA shares, strong data-center thesis, RSI 68, high AMD correlation, volume 45M."
+  },
+  {
+    "input_id": "ex5-15",
+    "domain": "trading",
+    "text": "Reduce a small liquid position after the thesis weakens, with a favorable reward-to-risk ratio."
+  },
+  {
+    "input_id": "ex5-16",
+    "domain": "trading",
+    "text": "The note mentions an asset and a price but gives no thesis, liquidity, or correlation information."
+  },
+  {
+    "input_id": "ex5-17",
+    "domain": "trading",
+    "text": "A high-conviction trade has poor liquidity, crowded correlation, and a two-to-one downside."
+  },
+  {
+    "input_id": "ex5-18",
+    "domain": "trading",
+    "text": "The existing thesis remains aligned, daily volume is deep, and the planned stop limits downside."
+  },
+  {
+    "input_id": "ex5-19",
+    "domain": "trading",
+    "text": "The author says 'all values should be one' without supplying a market rationale."
+  },
+  {
+    "input_id": "ex5-20",
+    "domain": "trading",
+    "text": "A portfolio change is proposed while correlation and reward-risk estimates conflict across paragraphs."
+  }
+]
