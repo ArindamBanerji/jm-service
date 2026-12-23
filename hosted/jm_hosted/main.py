@@ -19,7 +19,7 @@ from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
-from jm_hosted.routers import health, chains, diagnostics, transfer, cohorts, uncertainty, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
+from jm_hosted.routers import health, chains, diagnostics, transfer, cohorts, uncertainty, drift, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
@@ -171,6 +171,11 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             app.state.store = store or PostgresStore(loaded.database_url, settings=loaded)
             app.state.entity_memory.store = app.state.store
             app.state.store.sessions.configure(info={"brain_engine_enabled": loaded.brain_engine_enabled})
+            from jm_hosted.drift import restore_from_store
+            try:
+                await restore_from_store(app.state.store, app.state.drift_detectors)
+            except Exception:
+                logging.getLogger("jm_hosted.drift").warning("Unable to restore drift windows", exc_info=True)
             await feedback.replay_queued_feedback(app)
         from asyncio import create_task, CancelledError
         from contextlib import suppress
@@ -227,6 +232,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.decisions = {}
     app.state.brain_records = {}
     app.state.observations = {}
+    app.state.drift_detectors = {}
     app.state.webhooks = {}
     app.state.deliveries = {}
     app.state.finals = {}
@@ -316,6 +322,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(transfer.router, prefix="/v1")
     app.include_router(cohorts.router, prefix="/v1")
     app.include_router(uncertainty.router, prefix="/v1")
+    app.include_router(drift.router, prefix="/v1")
     app.include_router(expertise_policy.router, prefix="/v1")
     app.include_router(expertise_demand.router, prefix="/v1")
     app.include_router(expertise_scan.router, prefix="/v1")

@@ -27,6 +27,7 @@ from jm_hosted.storage.entity_hooks import create_memory_hook
 from jm_hosted.routers.feedback import apply_queued_feedback
 from jm_hosted.regime.integration import record_verification
 from jm_hosted.scoring.graduation import record_gate_transition
+from jm_hosted.drift import DriftDetector
 
 router = APIRouter()
 
@@ -115,6 +116,12 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             record_verification(request, tenant, space_id, decision, verdict, payload.executed_action)
         if verdict != "NO_LABEL" and decision.entity_memory_id is not None and payload.outcome_quality is not None:
             await request.app.state.entity_memory.update(space_id, decision.entity_memory_id, payload.outcome_quality)
+        if verdict != "NO_LABEL":
+            detector = request.app.state.drift_detectors.setdefault((tenant, space_id), DriftDetector())
+            quality = payload.outcome_quality
+            if quality is None:
+                quality = 1.0 if verdict == "CONFIRM" else 0.0
+            detector.update(quality, decision.category, decision.entity_memory_id)
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)

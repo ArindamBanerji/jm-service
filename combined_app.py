@@ -29,7 +29,7 @@ from jm_hosted.score_trace import trace
 from jm_hosted.middleware.request_log import request_log_middleware
 from jm_hosted.routers import (
     admin, auth, billing, compat, gate, health, jev, ledger, score,
-    chains, diagnostics, transfer, cohorts, uncertainty, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
+    chains, diagnostics, transfer, cohorts, uncertainty, drift, spaces, usage, verify, webhooks, register, entities, entity_epochs, entity_dream,
     connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual,
 )
 from jm_hosted.routers import entity_memory as entity_memory_router
@@ -180,6 +180,7 @@ app.include_router(chains.router, prefix="/jm/v1")
 app.include_router(transfer.router, prefix="/jm/v1")
 app.include_router(cohorts.router, prefix="/jm/v1")
 app.include_router(uncertainty.router, prefix="/jm/v1")
+app.include_router(drift.router, prefix="/jm/v1")
 app.include_router(expertise_policy.router, prefix="/jm/v1")
 app.include_router(expertise_demand.router, prefix="/jm/v1")
 app.include_router(expertise_scan.router, prefix="/jm/v1")

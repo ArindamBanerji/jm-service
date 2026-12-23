@@ -5784,6 +5784,13 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Added 11 focused store/API tests covering accumulation, shrinkage, global mean, sorting, validation, unknown entities, score response fields, endpoint auth/scope, and empty spaces.
 - Verification: Entity Memory tests 11 passed; score tests 12 passed; entity scoring tests 9 passed; migration tests 14 passed with one pre-existing optional skip; targeted mypy passed for changed Python modules; `git diff --check` passed. Alembic CLI head inspection is blocked by the repository's existing `migrations` import-path configuration, while runtime HEAD is explicitly `052_entity_memory`.
 
+## DLJ-DRIFT-1 — Rolling-mean drift detection
+
+- Date: 2026-12-22. Added an in-memory `DriftDetector` with a 1,000-item rolling window, prior-window baseline, 10-bin PSI with Laplace smoothing, overall/category/entity breakdowns, and top-10 entity drifters. Accuracy alerts fire on a drop beyond 5%; PSI alerts fire above 0.25. Inputs reject non-finite or out-of-range quality values.
+- Wired verification in both the in-memory and PostgreSQL flows. Confirmed outcomes map to 1.0/0.0 when no explicit quality is supplied, while explicit normalized outcome quality is used when present; the PostgreSQL detector update is applied only after the verification transaction commits. Detector state is tenant- and space-scoped and does not alter gates, factors, or learning, and durable final observations rebuild recent windows on startup.
+- Added authenticated `GET /v1/spaces/{space_id}/drift` and `/drift/history?window=N`, mounted in standalone `/v1` and combined `/jm/v1` applications. Empty spaces return a valid zeroed report.
+- Added 17 focused tests covering rolling boundaries, stable/drop/PSI alerts, category and entity handling, Laplace safety, verification integration, endpoint/history behavior, empty state, and invalid input. `python -m pytest hosted/tests/test_drift.py -q` passed 17/17; the verify and score regression modules passed 25/25. Focused mypy passed for the new detector and router with imports skipped, and Python compilation plus `git diff --check` passed.
+
 ## JM-V3.7-GUARDS: Security and eligibility coverage
 
 - Date: 2026-12-22. Status: PASS on v3.7 sweep commit `62beb81`.

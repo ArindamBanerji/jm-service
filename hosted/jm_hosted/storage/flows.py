@@ -739,6 +739,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                  request: Request, *, pending_review: bool = False) -> Verification:
     settings: Settings = request.app.state.settings
     version = settings.zdr_key_version
+    drift_record: tuple[float, str, str | None] | None = None
+    committed_response: Verification | None = None
     async with store.space_write(tenant) as session:
         from jm_hosted.entities.relationships import lock_graph
         # Take the topology fence before source-space and audit locks. Entity
@@ -892,6 +894,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if verdict != "NO_LABEL" and row["entity_memory_id"] is not None and payload.outcome_quality is not None:
             await request.app.state.entity_memory.update_in_session(
                 session, space_id, row["entity_memory_id"], payload.outcome_quality)
+        if verdict != "NO_LABEL":
+            quality = payload.outcome_quality
+            if quality is None:
+                quality = 1.0 if verdict == "CONFIRM" else 0.0
+            drift_record = (quality, decision.category, row["entity_memory_id"])
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)
@@ -981,4 +988,10 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 if len(hook_ids) < 100:
                     break
                 after = hook_ids[-1]
-        return response
+        committed_response = response
+    if drift_record is not None:
+        from jm_hosted.drift import DriftDetector
+        detector = request.app.state.drift_detectors.setdefault((tenant, space_id), DriftDetector())
+        detector.update(*drift_record)
+    assert committed_response is not None
+    return committed_response
