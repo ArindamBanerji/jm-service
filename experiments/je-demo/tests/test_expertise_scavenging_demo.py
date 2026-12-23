@@ -32,11 +32,11 @@ def chromium() -> Iterator[Browser]:
 def tab(pilot: dict[str, str], chromium: Browser) -> Iterator[Page]:
     page = chromium.new_page()
     html = (
-        (DEMO / "brain.html")
+        (DEMO / "brain_demo.html")
         .read_text(encoding="utf-8")
         .replace("<head>", '<head><meta name="jm-api-base" content="/jm/v1">', 1)
     )
-    url = pilot["origin"] + "/du34/brain.html"
+    url = pilot["origin"] + "/du34/brain_demo.html"
     page.route(url, lambda route: route.fulfill(body=html, content_type="text/html"))
     page.route("https://**/*", lambda route: route.abort())
     page.goto(url)

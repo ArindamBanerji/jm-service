@@ -8,8 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 
 from tests.test_cohorts import AGENTS, data  # noqa: F401
 
-PAGE = "http://localhost/brain.html"
-HTML = Path(__file__).resolve().parents[2] / "experiments/je-demo/brain.html"
+PAGE = "http://localhost/brain_demo.html"
+HTML = Path(__file__).resolve().parents[2] / "experiments/je-demo/brain_demo.html"
 
 
 @pytest.fixture(scope="module")

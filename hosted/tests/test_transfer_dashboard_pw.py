@@ -39,7 +39,7 @@ def ui(browser, desk):
     page.set_default_timeout(7000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    html = (Path(__file__).resolve().parents[2] / "experiments/je-demo/brain.html").read_text(encoding="utf8")
+    html = (Path(__file__).resolve().parents[2] / "experiments/je-demo/brain_demo.html").read_text(encoding="utf8")
     # Serve the original production HTML. Dispatch its authenticated HTTP calls
     # into the same FastAPI routes as production, without contacting a live tenant.
     def relay(route):
@@ -52,9 +52,9 @@ def ui(browser, desk):
 
     page.route("https://cdnjs.cloudflare.com/**", lambda route: route.abort())
     page.route("https://dlj.dakshineshwari.net/jm/**", relay)
-    page.route("https://dlj.dakshineshwari.net/demo/brain.html", lambda route: route.fulfill(body=html, content_type="text/html"))
+    page.route("https://dlj.dakshineshwari.net/demo/brain_demo.html", lambda route: route.fulfill(body=html, content_type="text/html"))
     try:
-        page.goto("https://dlj.dakshineshwari.net/demo/brain.html")
+        page.goto("https://dlj.dakshineshwari.net/demo/brain_demo.html")
         page.locator("#api-key").fill("demo-owner-a")
         page.get_by_role("button", name="Connect", exact=True).click()
         expect(page.locator("#status-text")).to_have_text("Connected")

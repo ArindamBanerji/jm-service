@@ -26,11 +26,11 @@ def open_demo(browser, workspace, **options):
     # Only the static resources and Railway origin change. All API requests
     # leave Chromium and run through JM's score, verify, graph and routing code.
     root = origin + "/static/"
-    html = (DEMO / "brain.html").read_text(encoding="utf8").replace("https://dlj.dakshineshwari.net", origin)
-    page.route(root+"brain.html", lambda route: route.fulfill(body=html, content_type="text/html"))
+    html = (DEMO / "brain_demo.html").read_text(encoding="utf8").replace("https://dlj.dakshineshwari.net", origin)
+    page.route(root+"brain_demo.html", lambda route: route.fulfill(body=html, content_type="text/html"))
     page.route("https://cdnjs.cloudflare.com/**", lambda route: route.abort())
     try:
-        page.goto(root+"brain.html")
+        page.goto(root+"brain_demo.html")
         page.locator("#api-key").fill(key)
         page.get_by_role("button", name="Connect", exact=True).click()
         expect(page.locator("#status-text")).to_have_text("Connected")

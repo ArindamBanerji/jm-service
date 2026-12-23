@@ -219,12 +219,12 @@ test('test_pw_graduated_entity_hides_hints', async ({page,pilot}) => {
 })
 
 async function demo(page:Page, p:{origin:string}) {
-  await page.route(p.origin+'/du34/brain.html',async route=>{
+  await page.route(p.origin+'/du34/brain_demo.html',async route=>{
     const html=await route.fetch()
     await route.fulfill({response:html,body:(await html.text()).replace('<head>',
       '<head><meta name="jm-api-base" content="'+p.origin+'/jm/v1">')})
   })
-  await page.goto(p.origin+'/du34/brain.html')
+  await page.goto(p.origin+'/du34/brain_demo.html')
 }
 
 test('test_pw_scan_status_polling', async ({page,queuedPilot:pilot})=>{

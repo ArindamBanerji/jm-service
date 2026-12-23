@@ -14,7 +14,7 @@ import uvicorn
 from jm_hosted.main import create_app
 from tests.test_chains import Workflow
 
-DEMO = Path(__file__).resolve().parents[2] / "experiments/je-demo/brain.html"
+DEMO = Path(__file__).resolve().parents[2] / "experiments/je-demo/brain_demo.html"
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +40,7 @@ def live(api_environment, monkeypatch):
         origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
         page = DEMO.read_text(encoding="utf8").replace("https://dlj.dakshineshwari.net", origin)
 
-        @host.get("/brain.html", response_class=HTMLResponse)
+        @host.get("/brain_demo.html", response_class=HTMLResponse)
         def demo():
             return page
 
@@ -99,7 +99,7 @@ def ui(browser, live):
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     try:
-        page.goto(origin + "/brain.html")
+        page.goto(origin + "/brain_demo.html")
         page.locator("#api-key").fill("demo-owner-a")
         page.get_by_role("button", name="Connect", exact=True).click()
         expect(page.locator("#status-text")).to_have_text("Connected")

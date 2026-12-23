@@ -18,7 +18,7 @@ def test_static_demo_assets_do_not_embed_service_credentials():
 
 
 def test_connect_with_configured_api_and_masked_credential(browser):
-    html = (Path(__file__).resolve().parents[1] / "brain.html").read_text(
+    html = (Path(__file__).resolve().parents[1] / "brain_demo.html").read_text(
         encoding="utf8"
     )
     with serve() as (origin, key):
@@ -28,11 +28,11 @@ def test_connect_with_configured_api_and_masked_credential(browser):
                 "<head>", f'<head><meta name="jm-api-base" content="{origin}/jm/v1">', 1
             )
             page.route(
-                origin + "/static/brain.html",
+                origin + "/static/brain_demo.html",
                 lambda r: r.fulfill(body=configured, content_type="text/html"),
             )
             page.route("https://**/*", lambda r: r.abort())
-            page.goto(origin + "/static/brain.html")
+            page.goto(origin + "/static/brain_demo.html")
             field = page.locator("#api-key")
             expect(field).to_have_attribute("type", "password")
             field.fill(key)

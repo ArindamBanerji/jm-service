@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ExpertPanelPage } from './pages/ExpertPanelPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { SpaceDetailPage } from './pages/SpaceDetailPage'
@@ -27,6 +27,10 @@ function SpaceListPage() { return <Placeholder title="Spaces" issue={2} icon="sp
 
 function WorkspaceRoutes() {
   const { apiKey } = useApi()
+  const { pathname, hash, search } = useLocation()
+  if (pathname === '/' && hash === '#onboarding') {
+    return <Navigate to={{ pathname: '/onboarding', search }} replace />
+  }
   return <Routes><Route element={<DataScope key={apiKey}><Shell /></DataScope>}>
     <Route index element={<DashboardPage />} />
     <Route path="spaces" element={<SpaceListPage />} />

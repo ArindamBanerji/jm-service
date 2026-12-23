@@ -265,7 +265,7 @@ def test_screenshots(page: Page, backend: Api, view: str) -> None:
 
 def test_hf_tabs_and_key_reuse(page: Page, backend: Api) -> None:
     page.route("https://cdnjs.cloudflare.com/**", lambda route: route.abort())
-    page.goto(backend.origin + "/du34/brain.html", wait_until="domcontentloaded")
+    page.goto(backend.origin + "/du34/brain_demo.html", wait_until="domcontentloaded")
     page.set_viewport_size({"width": 1440, "height": 900})
     tabs = page.locator("#tabs .tab")
     names = tabs.all_text_contents()

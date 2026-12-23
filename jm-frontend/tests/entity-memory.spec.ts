@@ -58,7 +58,7 @@ test('table changes order on count and name', async ({page}) => {
 })
 
 test('demo shows seeded entities and a shift',async({page})=>{
-  await page.goto(pathToFileURL(resolve('../experiments/je-demo/brain.html')).href)
+  await page.goto(pathToFileURL(resolve('../experiments/je-demo/brain_demo.html')).href)
   await page.getByRole('button',{name:'Entity Memory',exact:true}).click()
   const panel=page.locator('#panel-entity-memory')
   await expect(panel).toBeVisible()

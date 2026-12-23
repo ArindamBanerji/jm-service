@@ -46,7 +46,7 @@ def page(browser: Browser,api: Api) -> Iterator[Page]:
             return
         mime={".js":"text/javascript",".json":"application/json",".css":"text/css",".html":"text/html"}[file.suffix]
         content=file.read_bytes()
-        if name=="brain.html":
+        if name=="brain_demo.html":
             content=content.replace(b"https://dlj.dakshineshwari.net",api.origin.encode())
         route.fulfill(body=content,content_type=mime+";charset=utf-8")
     p.route(api.origin+"/demo/**",assets)
@@ -64,7 +64,7 @@ def page(browser: Browser,api: Api) -> Iterator[Page]:
 
 
 def enter(p: Page,api: Api,view: str) -> None:
-    p.goto(api.origin+"/demo/brain.html#"+view,wait_until="domcontentloaded")
+    p.goto(api.origin+"/demo/brain_demo.html#"+view,wait_until="domcontentloaded")
     p.locator("#panel-"+view).get_by_label("Demo tenant API key").fill(api.key)
 
 

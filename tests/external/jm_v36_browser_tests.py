@@ -73,7 +73,7 @@ async def visit(case: str) -> AsyncIterator[Visit]:
             resources.callback(clean)
         if code == "DF03":
             html = (
-                Path(__file__).resolve().parents[2] / "experiments/je-demo/brain.html"
+                Path(__file__).resolve().parents[2] / "experiments/je-demo/brain_demo.html"
             ).read_text(encoding="utf8")
             fixtures = json.JSONDecoder().raw_decode(
                 html.split("const fixture = ", 1)[1]

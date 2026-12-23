@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JM Enterprise Brain — Live Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8f9fa; --surface: #fff; --fg: #1a1a2e; --muted: #6b7280;
+  --accent: #0f766e; --accent2: #0d9488; --accent-bg: #f0fdfa;
+  --border: #e5e7eb; --danger: #dc2626; --success: #16a34a;
+  --warn: #d97706; --shadow: rgba(0,0,0,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f172a; --surface: #1e293b; --fg: #e2e8f0; --muted: #94a3b8;
+    --accent: #2dd4bf; --accent2: #14b8a6; --accent-bg: #0f302b;
+    --border: #334155; --shadow: rgba(0,0,0,0.3); }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--fg); line-height: 1.6; }
+.container { max-width: 960px; margin: 0 auto; padding: 16px; }
+header { text-align: center; padding: 24px 0 16px; }
+header h1 { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+.status-bar { display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 8px 16px; background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; font-size: 0.85rem; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-green { background: var(--success); }
+.dot-red { background: var(--danger); }
+.dot-yellow { background: var(--warn); }
+
+/* Tabs */
+.tab-shell { position: relative; display: flex; align-items: stretch; gap: 4px; margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; min-width: 0; flex: 1;
+  border-bottom: 2px solid var(--border); }
+.tab-scroll { display: none; flex: none; width: 30px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 1.1rem; cursor: pointer; }
+.tab-scroll:not([hidden]) { display: block; }
+.tab { flex: none; padding: 8px 10px; cursor: pointer; border: none; background: none;
+  color: var(--muted); font-size: 0.9rem; font-weight: 500; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.tab:hover { color: var(--fg); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px var(--shadow); }
+.card h3 { font-size: 1.1rem; margin-bottom: 12px; color: var(--accent); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.metric { text-align: center; padding: 12px; background: var(--accent-bg); border-radius: 8px; }
+.metric .value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+.metric .label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+/* Buttons */
+.btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 4px 12px; font-size: 0.8rem; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Log */
+.log { font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 0.8rem;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 12px; max-height: 300px; overflow-y: auto; white-space: pre-wrap;
+  word-break: break-all; }
+.log-ok { color: var(--success); }
+.log-err { color: var(--danger); }
+.log-info { color: var(--accent); }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+
+/* Gate bar */
+.gate-bar { height: 24px; border-radius: 4px; overflow: hidden; display: flex; margin: 8px 0; }
+.gate-fill { transition: width 0.5s; }
+.gate-open { background: var(--success); }
+.gate-closed { background: var(--danger); }
+
+/* Chart container */
+.chart-box { position: relative; height: 220px; margin: 12px 0; }
+
+input[type="text"] { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 0.9rem; width: 100%; }
+select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--fg); font-size: 0.85rem; }
+.inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+footer { text-align: center; padding: 24px 0; color: var(--muted); font-size: 0.75rem; }
+footer a { color: var(--accent); }
+.chain-grid, .chain-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+#panel-chaining { overflow-wrap:anywhere; }
+#panel-chaining label { display:block; color:var(--fg); }
+#panel-chaining input, #panel-chaining select { display:block; width:100%; min-width:0; }
+#panel-chaining select, #panel-chaining input, #panel-chaining .btn { color:var(--fg); background:var(--bg); border:1px solid var(--border); }
+#panel-chaining .btn-primary { background:var(--accent); color:var(--surface); }
+#panel-chaining button:disabled { opacity:.55; cursor:default; }
+.chain-arrow, #chain-event { color:var(--accent); margin:10px 0; font-weight:600; }
+.chain-row, .chain-diff-row { padding:10px 0; border-top:1px solid var(--border); }
+.chain-row .btn { margin-left:8px; }
+.chain-light { display:inline-block; width:.7em; height:.7em; border-radius:50%; background:var(--muted); margin-right:6px; }
+.chain-light.recent { background:var(--success); }
+#chain-status { position:sticky; bottom:0; background:var(--surface); color:var(--fg); }
+@media(max-width:600px){ .chain-grid,.chain-pair {grid-template-columns:1fr;} }
+.co-controls,.co-grid {display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0}
+.co-grid {display:grid;grid-template-columns:3fr 2fr;align-items:start}
+.co-grid>* {min-width:0}
+#panel-cohorts button,#panel-cohorts select {background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+.co-bar,.co-alert {width:100%;padding:.5rem;text-align:left;overflow-wrap:anywhere;cursor:pointer;border-radius:5px;margin:.2rem 0}
+.co-bar[aria-pressed=true] {outline:2px solid var(--accent)}
+.co-bar i,.co-window i {display:block;height:.55rem;background:var(--accent);margin-top:.25rem}
+.co-bar.good i {background:var(--success)} .co-bar.fair i {background:var(--warn)} .co-bar.low i {background:var(--danger)}
+#co-alerts {max-height:16rem;overflow:auto} #co-badge {padding:.1rem .5rem;border-radius:1rem;background:var(--accent);color:var(--surface)}
+#co-detail {margin:0 0 0 auto;max-height:100dvh;height:100dvh;width:min(440px,100%);max-width:100%;padding:1.25rem;
+ background:var(--surface);color:var(--fg);border:1px solid var(--border);overflow:auto}
+#co-detail[open] {animation:co-appear .16s ease-out} @keyframes co-appear {from {transform:translateX(15%)}}
+#co-detail::backdrop {background:#10182088} #co-detail h4 {margin-top:1rem}
+#co-close {float:right} #co-title {overflow-wrap:anywhere;clear:both} .co-window {margin:.35rem 0;font-size:.82rem}
+@media(max-width:600px) {.co-grid {grid-template-columns:1fr} #co-detail {width:100vw} #co-detail[open] {animation:none}}
+@media(prefers-reduced-motion:reduce) {#co-detail[open] {animation:none}}
+@media(max-width:650px){
+  .tab-shell { gap: 4px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .tab { flex-shrink: 0; scroll-snap-align: start; }
+}
+
+#panel-transfer-center {overflow-wrap:anywhere}
+#panel-transfer-center select {max-width:100%;display:block;min-width:0;background:var(--surface);color:var(--fg)}
+#panel-transfer-center label {display:block;margin:6px 0}
+#panel-transfer-center [hidden] {display:none}
+.tc-controls,.tc-readiness {display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.tc-controls .btn,.tc-link {background:var(--bg);color:var(--fg);border:1px solid var(--border)}
+.tc-controls {justify-content:space-between}
+.tc-readiness {margin:14px 0}
+.tc-ring {--progress:0%;flex:none;border-radius:50%;width:76px;height:76px;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--progress),var(--border) 0)}
+.tc-ring span {background:var(--surface);border-radius:50%;width:62px;height:62px;display:grid;place-items:center;font-size:.84rem;font-weight:700}
+#tc-badge {padding:3px 10px;border:1px solid var(--border);border-radius:20px;display:inline-block}
+#tc-badge.ready,.tc-open {color:var(--success)}
+.tc-closed {color:var(--warn)}
+#tc-gates,#tc-factors {padding-left:21px;margin:.6rem 0}
+#tc-preview,.tc-table {max-width:100%;overflow:auto}
+#tc-preview {max-height:34rem;padding:4px 2px}
+.tc-compare {display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr);align-items:center;margin:12px 0}
+.tc-compare article {align-self:stretch;border:1px solid var(--border);border-radius:8px;padding:14px}
+.tc-compare small {color:var(--muted)}
+.tc-path {height:2px;background:var(--border);position:relative}
+.tc-path i {position:absolute;display:block;opacity:0;background:var(--accent);height:8px;width:8px;border-radius:50%;top:-3px}
+.tc-moving i {animation:tc-flow .7s ease-out both}
+.tc-moving i:nth-child(2) {animation-delay:.12s}
+.tc-moving i:nth-child(3) {animation-delay:.24s}
+@keyframes tc-flow {0%{left:0;opacity:0}20%,80%{opacity:1}100%{left:100%;opacity:0}}
+.tc-table table {min-width:520px}
+.tc-link {cursor:pointer;border:0;text-decoration:underline;padding:2px 4px;color:var(--accent)}
+#tc-status {min-height:1.5em;color:var(--fg)}
+#tc-execute:disabled {opacity:.55}
+@media(max-width:600px){.tc-compare{grid-template-columns:minmax(0,1fr)}.tc-path{width:2px;height:28px;margin:auto}.tc-moving i{animation-name:tc-down}.tc-path i{left:-3px}#tc-preview{max-height:23rem}}
+@keyframes tc-down {0%{top:0;opacity:0}20%,80%{opacity:1}100%{top:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.tc-moving i{animation:none}}
+</style>
+<style>
+.du12 {color-scheme:light dark;min-width:0;overflow-wrap:anywhere}
+.du12 header{text-align:left;padding:8px 0 18px}
+.du12 .card>p,.du12 details p{color:var(--muted);margin:8px 0}
+.du12 .du-notice,.du12 .du-result:not(:empty){border-left:3px solid var(--accent);padding-left:10px}
+.du12 .du-head,.du12 .du-step-controls{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.du12 .du-head h3{margin:0}
+.du12 .btn{border:1px solid var(--border);color:var(--fg);background:var(--bg)}
+.du12 .btn-primary{background:var(--accent);color:var(--surface)}
+.du12 button:disabled{opacity:.5;cursor:not-allowed}
+.du-flow,.du-compare,.du-controls{display:grid;gap:10px;align-items:stretch;margin:14px 0}
+.du-flow{grid-template-columns:1fr .95fr 1fr .95fr 1fr}
+.du-flow article,.du-compare article,.du-calendar>div{padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}
+.du-flow article{display:grid;align-content:center}
+.du12 h4{font-size:1.05rem}
+.du12 small,.du-flow article span{font-size:.82rem;color:var(--muted)}
+.du-edge{position:relative;align-self:center;text-align:center;font:600 .76rem/1.3 ui-monospace,monospace;color:var(--accent);padding-bottom:15px}
+.du-edge::after{content:'→';position:absolute;inset:auto 0 -7px;font-size:1.2rem}
+.du-edge i,.du-edge i:before,.du-edge i:after{position:absolute;background:var(--accent);width:5px;height:5px;border-radius:50%}
+.du-edge i{left:5%;bottom:1px;opacity:0}.du-edge i:before,.du-edge i:after{content:'';left:-7px}.du-edge i:after{left:-14px}
+.du-edge.sent i{animation:du-hop 1s ease-out 2}
+@keyframes du-hop{0%{left:12%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:95%;opacity:0}}
+.du12 .du-highlight,.du12 .du-ok{color:var(--success);font-weight:650}
+.du12 .du-highlight{display:block;background:var(--accent-bg);padding:6px 10px;border-radius:5px}
+.du12 .du-fail{color:var(--danger)}.du12 .du-compare,.du-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.du12 label{display:block;font-size:.9rem;margin:10px 0}.du12 select,.du12 input[type=date]{background:var(--bg);color:var(--fg);border:1px solid var(--border);padding:6px;border-radius:5px;max-width:100%}
+.du12 input[type=range]{display:block;width:100%;accent-color:var(--accent)}.du12 output{float:right;font-variant-numeric:tabular-nums}
+.du-steps{padding-left:1.5rem;margin-bottom:12px}.du-steps li{border-top:1px solid var(--border);padding:12px 0}
+.du12 summary{color:var(--accent);cursor:pointer;font-weight:600}.du12 details,.du12 .du-step-controls{margin-top:7px}
+.du-scroll{overflow-x:auto;max-width:100%;margin:14px 0}.du12 table{width:100%;min-width:510px;border-collapse:collapse}
+.du12 td,.du12 th{text-align:left;padding:7px;border-bottom:1px solid var(--border);font-size:.86rem}
+.du-calendar{position:relative;display:grid;grid-template-columns:1fr 1fr;min-width:490px;padding:22px 4px 6px;gap:4px}
+.du-calendar small{display:block}.du-calendar .du-current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg),0 0 9px var(--accent);background:var(--accent-bg)}
+#du-today{position:absolute;top:18px;bottom:0;border-left:2px solid var(--warn);pointer-events:none}
+#du-today b{white-space:nowrap;width:max-content;position:absolute;bottom:100%;transform:translateX(-50%);font-size:.7rem;color:var(--warn)}
+.du12 a{color:var(--accent)}
+@media(max-width:650px){.du-flow,.du-compare,.du-controls{grid-template-columns:1fr}.du-edge{justify-self:center;padding:2px 20px}.du-edge::after{content:'↓';inset:-2px auto auto 0}.du-edge.sent i{left:5px;animation:du-down .8s ease-out 2}.du-edge i:before,.du-edge i:after{left:0;top:-5px}.du-edge i:after{top:-10px}@keyframes du-down{from{top:0;opacity:0}30%{opacity:1}to{top:100%;opacity:0}}}
+@media(prefers-reduced-motion:reduce){.du-edge.sent i{animation:none}}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const panels = [...document.querySelectorAll("jm-field-demo")].map(view => view.parentElement);
+  function openLinkedTab() {
+    const view = location.hash.slice(1);
+    if (view === "scale-intelligence" || view === "expertise-transfer") {
+      document.querySelector('.tab[data-tab="' + view + '"]')?.click();
+    }
+  }
+  openLinkedTab();
+  window.addEventListener("hashchange", openLinkedTab);
+  const load = () => {
+    if (!panels.some(panel => panel.getClientRects().length)) return;
+    observer.disconnect();
+    const asset = document.createElement("script");
+    asset.src = "field-demos.js";
+    document.head.append(asset);
+  };
+  const observer = new MutationObserver(load);
+  panels.forEach(panel => observer.observe(panel, {attributes:true, attributeFilter:["hidden","class"]}));
+  load();
+});
+</script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>JM Enterprise Brain</h1>
+    <p>Live demo against the production API — every call is real</p>
+  </header>
+
+  <div class="status-bar" id="status-bar">
+    <span class="status-dot dot-yellow" id="status-dot"></span>
+    <span id="status-text">Not connected</span>
+    <span style="color:var(--muted)">|</span>
+    <span id="status-version"></span>
+  </div>
+
+  <div class="tab-shell" aria-label="Demo tabs">
+  <button class="tab-scroll" id="tab-scroll-left" type="button" aria-label="Scroll tabs left" hidden>‹</button>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="setup">Setup</button>
+    <button class="tab" data-tab="score">Score</button>
+    <button class="tab" data-tab="gate">Gate</button>
+    <button class="tab" data-tab="capital">Capital</button>
+    <button class="tab" data-tab="feedback">Expert</button>
+    <button class="tab" data-tab="v3">Features</button>
+    <button class="tab" data-tab="cohorts">Cohort Health</button>
+    <button class="tab" data-tab="decision-chain">Chain Demo</button>
+    <button class="tab" data-tab="policy-switch">Policy</button>
+    <button class="tab" data-tab="chaining">Decision Chaining</button>
+    <button class="tab" data-tab="transfer-center">Transfer Center</button>
+    <button class="tab" data-tab="scale-intelligence">Cohort</button>
+    <button class="tab" data-tab="expertise-transfer">Transfer</button>
+    <button class="tab" data-tab="log">API Log</button>
+    <button class="tab" data-tab="scenarios">Scenarios</button>
+    <button class="tab" data-tab="comparison">Compare</button>
+    <button class="tab" data-tab="entity-memory">Entity Memory</button>
+    <button class="tab" data-tab="drift">Drift</button>
+    <button class="tab" data-tab="expertise-scavenging">Expertise Scavenging</button>
+  </div>
+  <button class="tab-scroll" id="tab-scroll-right" type="button" aria-label="Scroll tabs right" hidden>›</button>
+  </div>
+
+  <section class="panel" id="panel-drift">
+    <h2>Drift Monitor</h2><p>Seeded claims review · two windows of 1,000 verified decisions</p>
+    <p id="demo-drift-summary"></p>
+    <script>
+      {
+        const baselineCorrect = 940, currentCorrect = 760, windowSize = 1000;
+        const binShare = count => (count + 1) / (windowSize + 10);
+        const contribution = (current, baseline) => (current-baseline)*Math.log(current/baseline);
+        const psi = contribution(binShare(currentCorrect),binShare(baselineCorrect))
+          + contribution(binShare(windowSize-currentCorrect),binShare(windowSize-baselineCorrect));
+        document.getElementById('demo-drift-summary').textContent =
+          'Rolling accuracy '+100*currentCorrect/windowSize+'% · Baseline '+100*baselineCorrect/windowSize+
+          '% · PSI '+psi.toFixed(3)+' · '+(psi>.25?'Significant drift':psi>.10?'Moderate drift':'Stable');
+      }
+    </script>
+  </section>
+  <section class="panel" id="panel-entity-memory">
+    <div class="card"><h3>Entity Memory</h3>
+      <p>Seeded supplier inspections · 50 historical and 50 recent outcomes per supplier.</p>
+      <table><thead><tr><th>Supplier</th><th>Historical mean</th><th>Recent mean</th><th>Review</th></tr></thead>
+        <tbody id="entity-memory-demo"></tbody></table>
+      <details><summary>Inspect the North Mill alert</summary>
+        <p>North Mill supplied consistently high-quality parts until its last 50 inspections. Review the change before confirming a reset. Its lifetime evidence continues to count until then.</p></details>
+    </div>
+  </section>
+  <script>
+  (() => {
+    const table = document.getElementById('entity-memory-demo');
+    const samples = (mean) => Array.from({length:50}, (_,i) => mean + (i%2 ? .04 : -.04));
+    for (const [name, old, recent] of [['North Mill',.92,.48],['East Forge',.80,.80]]) {
+      const average = values => values.reduce((sum,x) => sum+x,0)/values.length;
+      const before = average(samples(old)), after = average(samples(recent));
+      const row = table.insertRow();
+      for (const value of [name,before.toFixed(2),after.toFixed(2),Math.abs(after-before) > .08 ? 'Quality shift' : 'Stable'])
+        row.insertCell().textContent = value;
+    }
+  })();
+  </script>
+
+  <!-- SETUP -->
+  <div class="panel active" id="panel-setup">
+    <div class="card">
+      <h3>Connect to JM</h3>
+      <div class="inline-form" style="margin-bottom:12px">
+        <input type="password" autocomplete="off" aria-label="JM API key" id="api-key" placeholder="jm_sk_demo_xxxxxxxxxxxxxxxx" value="" style="flex:1">
+        <button class="btn btn-primary" onclick="connect()">Connect</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted)">
+        Get a free key: <code>POST /jm/register</code> with <code>{"email":"you@example.com"}</code>
+      </p>
+    </div>
+
+    <div class="card" id="space-card" style="display:none">
+      <h3>Decision Space</h3>
+      <div id="space-info"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runFullDemo()">Run Full Demo (10 score + 10 verify)</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    #panel-score .card div {min-width:0}
+    #panel-score input, #panel-score select {max-width:100%;box-sizing:border-box}
+    #panel-score .factor-slider {width:100%}
+  </style>
+  <!-- SCORE & LEARN -->
+  <div class="panel" id="panel-score">
+    <div class="card">
+      <h3>Score a Decision</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Category</label>
+          <select id="score-cat" style="width:100%">
+            <option>escalate</option><option>monitor</option><option>discharge</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Reference ID</label>
+          <input type="text" id="score-ref" placeholder="auto" style="font-size:0.85rem">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+        <div><label style="font-size:0.75rem;color:var(--muted)">Vitals</label>
+          <input type="range" min="0" max="100" value="70" class="factor-slider" data-f="vitals"><span class="fval">0.70</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">History</label>
+          <input type="range" min="0" max="100" value="40" class="factor-slider" data-f="history"><span class="fval">0.40</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Presentation</label>
+          <input type="range" min="0" max="100" value="50" class="factor-slider" data-f="presentation"><span class="fval">0.50</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Acuity</label>
+          <input type="range" min="0" max="100" value="60" class="factor-slider" data-f="acuity"><span class="fval">0.60</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Resources</label>
+          <input type="range" min="0" max="100" value="30" class="factor-slider" data-f="resources"><span class="fval">0.30</span></div>
+        <div><label style="font-size:0.75rem;color:var(--muted)">Risk</label>
+          <input type="range" min="0" max="100" value="80" class="factor-slider" data-f="risk"><span class="fval">0.80</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="scoreOne()">Score</button>
+      </div>
+      <div id="score-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Verify Outcome</h3>
+      <div class="inline-form">
+        <select id="verify-receipt" style="flex:1"><option value="">Score a decision first</option></select>
+        <select id="verify-action">
+          <option>escalate</option><option>monitor</option><option>discharge</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="verifyOne()">Verify</button>
+      </div>
+      <div id="verify-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Accuracy Over Time</h3>
+      <div class="chart-box"><canvas id="accuracy-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Decision History</h3>
+      <div style="overflow-x:auto">
+        <table id="decision-table">
+          <thead><tr><th>#</th><th>Category</th><th>Action</th><th>Tier</th><th>Verified</th><th>Correct</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSERVATION GATE -->
+  <div class="panel" id="panel-gate">
+    <div class="card">
+      <h3>Conservation Gate Status</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshGate()" style="margin-bottom:12px">Refresh</button>
+      <div id="gate-display"></div>
+    </div>
+  </div>
+
+  <!-- JUDGMENT CAPITAL -->
+  <div class="panel" id="panel-capital">
+    <div class="card">
+      <h3>Judgment Capital</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshCapital()" style="margin-bottom:12px">Refresh</button>
+      <div id="capital-display"></div>
+    </div>
+    <div class="card">
+      <h3>Graduation Ledger</h3>
+      <button class="btn btn-primary btn-sm" onclick="refreshGraduation()" style="margin-bottom:12px">Refresh</button>
+      <div id="graduation-display"></div>
+    </div>
+  </div>
+
+
+  <!-- EXPERT FEEDBACK -->
+  <div class="panel" id="panel-feedback">
+    <div class="card">
+      <h3>How Expert Feedback Works</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        When the system recommends the wrong action, an expert corrects it.
+        The correction updates the scorer's centroid geometry — shifting future
+        recommendations toward the expert's judgment. Over time, the system
+        accumulates institutional expertise. This is RLHF for enterprise decisions.
+      </p>
+      <div class="metric-grid" id="feedback-stats-grid">
+        <div class="metric"><div class="value" id="fb-total">—</div><div class="label">Total Feedback</div></div>
+        <div class="metric"><div class="value" id="fb-explicit">—</div><div class="label">Corrections</div></div>
+        <div class="metric"><div class="value" id="fb-applied">—</div><div class="label">Applied</div></div>
+        <div class="metric"><div class="value" id="fb-last">—</div><div class="label">Last Feedback</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="refreshFeedbackStats()">Refresh Stats</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Submit Expert Correction</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        Select a scored decision and provide the correct action. The system will
+        update its internal model based on your expertise.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Decision to Correct</label>
+          <select id="fb-receipt" style="width:100%">
+            <option value="">Score decisions first</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted)">Correct Action (expert judgment)</label>
+          <select id="fb-correct-action" style="width:100%">
+            <option>escalate</option><option>monitor</option><option>discharge</option>
+          </select>
+        </div>
+      </div>
+      <div id="fb-decision-detail" style="font-size:0.85rem;color:var(--muted);margin-bottom:12px"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="submitFeedback()">Submit Correction</button>
+      </div>
+      <div id="fb-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Before vs After — Learning from Experts</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px">
+        Score the same situation before and after expert feedback to see
+        how the system's recommendation shifts.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runFeedbackDemo()">Run Feedback Learning Demo</button>
+      </div>
+      <div id="fb-demo-content" hidden>
+        <div id="fb-demo-result" style="margin-top:12px"></div>
+        <div class="chart-box" style="height:200px"><canvas id="feedback-chart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Feedback History</h3>
+      <div style="overflow-x:auto">
+        <table id="feedback-table">
+          <thead><tr><th>#</th><th>Decision</th><th>System Said</th><th>Expert Said</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- V3.3 FEATURES -->
+  <div class="panel" id="panel-v3">
+    <div class="card">
+      <h3>Counterfactual Analysis</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px">What would have happened under a different policy?</p>
+      <button class="btn btn-primary btn-sm" onclick="refreshCounterfactual()">Load Counterfactuals</button>
+      <div id="cf-display" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>Cross-Domain Transfer</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px">Transfer learned patterns across decision spaces.</p>
+      <button class="btn btn-primary btn-sm" onclick="refreshTransfer()">Check Transfer Registry</button>
+      <div id="transfer-display" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>Feature Discovery</h3>
+      <button class="btn btn-primary btn-sm" onclick="runDiscovery()">Scan All Endpoints</button>
+      <div id="discovery-display" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- API LOG -->
+  <div class="panel" id="panel-cohorts">
+    <section class="card">
+      <h2>Cohort Health</h2><p id="co-source" aria-live="polite"></p>
+      <div class="co-controls">
+        <label>Period <select id="co-period"><option value="7d">7 days</option><option value="30d" selected>30 days</option><option value="all">All time</option></select></label>
+        <label>Category <select id="co-category"><option value="">All categories</option></select></label>
+        <button class="btn" id="co-refresh">Refresh live data</button>
+      </div>
+      <p id="co-summary" role="status"></p>
+    </section>
+    <div class="co-grid">
+      <section class="card"><h3>Accuracy by agent</h3><div id="co-bars"></div></section>
+      <section class="card"><h3>Active alerts <span id="co-badge">0</span></h3><div id="co-alerts"></div></section>
+    </div>
+    <section class="card"><h3>Regression simulation</h3><p>Compare one agent’s recent accuracy with its baseline and the group average.</p>
+      <div class="co-controls"><button class="btn" id="co-add">Add agent with regression</button>
+        <label>Drop threshold (percentage points) <input type="number" id="co-threshold" value="10" min="0.1" max="100" step="0.1" required></label>
+        <button class="btn" id="co-detect" disabled>Show alert</button><button class="btn" id="co-recover" disabled>Simulate recovery</button></div>
+    </section>
+    <dialog id="co-detail" aria-labelledby="co-title">
+      <button class="btn" id="co-close">Close detail</button><h3 id="co-title"></h3><p id="co-count"></p>
+      <h4>Per-category accuracy</h4><div id="co-breakdown"></div><h4>Accuracy over 10 windows</h4><div id="co-windows"></div>
+    </dialog>
+  </div>
+  <div class="panel" id="panel-chaining">
+    <section class="card">
+      <h3>Chain configuration</h3>
+      <p>Send verified factors to the next team working on the same reference.</p>
+      <div class="chain-grid">
+        <label>Source space<select id="chain-source"></select></label>
+        <label>Target space<select id="chain-target"></select></label>
+      </div>
+      <div id="chain-mapping"></div>
+      <div class="btn-row"><button class="btn" id="chain-add">Add mapping</button>
+        <button class="btn btn-primary" id="chain-create">Create Chain</button></div>
+      <p class="chain-arrow" id="chain-arrow" aria-live="polite"></p>
+    </section>
+    <section class="card">
+      <h3>Chain monitor</h3>
+      <p id="chain-monitor-hint">Successful handoffs in the last five minutes appear in green.</p>
+      <div id="chain-monitor"></div>
+      <button class="btn" id="chain-refresh">Refresh monitor</button>
+    </section>
+    <section class="card">
+      <h3>Follow a decision</h3>
+      <p>Use sandbox spaces. Each run issues real receipts and records the outcome you select. A closed gate keeps the decision in its source space.</p>
+      <div class="chain-grid">
+        <label>Shared reference<input id="chain-ref" maxlength="64" value="invoice-demo"></label>
+        <label>Source factor value (0–1)<input id="chain-value" type="number" min="0" max="1" step=".01" value=".85"></label>
+      </div>
+      <div class="btn-row"><button class="btn" id="chain-score">1. Score source and baseline</button></div>
+      <label>Observed successful action<select id="chain-action"></select></label>
+      <div class="btn-row"><button class="btn" id="chain-verify">2. Verify source</button>
+        <button class="btn" id="chain-after">3. Score target</button></div>
+      <p id="chain-event" aria-live="polite"></p><div id="chain-diff"></div>
+    </section>
+    <p role="status" id="chain-status"></p>
+  </div>
+  <section class="panel" id="panel-transfer-center" aria-label="Transfer Center">
+    <div class="card">
+      <h3>Transfer readiness</h3>
+      <div class="tc-controls"><label>Donor space<select id="tc-donor"></select></label>
+        <button type="button" class="btn" id="tc-refresh">Refresh</button></div>
+      <div class="tc-readiness"><div class="tc-ring" id="tc-ring" role="progressbar" aria-label="Verified decisions toward transfer readiness" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span id="tc-fraction">0 / 50</span></div>
+        <div><strong id="tc-badge"></strong><p id="tc-stats"></p></div></div>
+      <ul id="tc-gates" aria-label="Donor category gates"></ul>
+    </div>
+    <div class="card">
+      <h3>Preview a transfer</h3>
+      <label>Target space<select id="tc-target"></select></label>
+      <div id="tc-preview" tabindex="0" aria-label="Transfer comparison">
+        <div class="tc-compare">
+          <article><small>Donor</small><h4 id="tc-from">—</h4><p id="tc-from-stats"></p></article>
+          <div class="tc-path" id="tc-path" aria-hidden="true"><i></i><i></i><i></i></div>
+          <article><small>Recipient</small><h4 id="tc-to">—</h4><p id="tc-to-stats"></p><p id="tc-received"></p></article>
+        </div>
+        <p id="tc-package"></p><ul id="tc-factors" aria-label="Factor coverage"></ul>
+        <p id="tc-estimate"></p><p id="tc-compat"></p>
+      </div>
+      <label id="tc-overwrite-label" hidden><input type="checkbox" id="tc-overwrite"> Replace this recipient’s priors and reset its gate evidence.</label>
+      <div class="btn-row"><button class="btn btn-primary" type="button" id="tc-execute" disabled>Execute Transfer</button></div>
+    </div>
+    <div class="card"><h3>Transfer history</h3>
+      <div id="tc-history" class="tc-table" tabindex="0" aria-label="Outgoing transfers"></div>
+    </div>
+    <p id="tc-status" role="status" aria-live="polite"></p>
+  </section>
+  <section class="panel du12" id="panel-decision-chain" aria-labelledby="du-chain-title">
+    <header><h2 id="du-chain-title">Decision Chaining</h2><p>Follow one carton correction from a purchase order to a cash forecast.</p></header>
+    <div class="card"><h3>Buyer → AP → Treasury</h3>
+      <div class="du-flow">
+        <article><h4>Buyer</h4><span id="du-g-buyer">Gate unknown</span></article>
+        <div class="du-edge" id="du-edge-0"><span>Pack factor → Invoice match</span><i></i></div>
+        <article><h4>AP</h4><span id="du-g-ap">Gate unknown</span></article>
+        <div class="du-edge" id="du-edge-1"><span>Invoice match → Forecast confidence</span><i></i></div>
+        <article><h4>Treasury</h4><span id="du-g-treasury">Gate unknown</span></article>
+      </div>
+      <p>Load the EB-03 spaces and up to 60 synthetic outcomes. Create Chain connects their verified decisions.</p>
+      <div class="btn-row"><button class="btn" id="du-load-chain">Load demo data</button><button class="btn btn-primary" id="du-create">Create Chain</button>
+        <button class="btn" id="du-delete" disabled>Delete chain</button><strong id="du-active"></strong></div>
+      <p class="du-notice" id="du-chain-status" role="status">Connect your API key in Setup to load live data.</p>
+    </div>
+    <div class="card"><h3>Trace an invoice</h3><p id="du-case">A single case reference connects all three scores.</p>
+      <div class="du-controls"><label>Pack factor <output id="du-pack-val">0.85</output><input id="du-pack" type="range" min="0" max="100" value="85"></label>
+      <label>Discrepancy <output id="du-disc-val">0.87</output><input id="du-disc" type="range" min="0" max="100" value="87"></label></div>
+      <ol class="du-steps" id="du-steps"></ol><button class="btn" id="du-next-case">Start another invoice</button>
+    </div>
+    <div class="card"><div class="du-head"><h3>Propagation log</h3><button class="btn" id="du-log-refresh">Refresh log</button></div>
+      <div class="du-scroll" tabindex="0" aria-label="Propagation history"><table><thead><tr><th>Time</th><th>Source → target</th><th>Factors written</th><th>Status</th></tr></thead><tbody id="du-log"></tbody></table></div>
+      <p id="du-log-empty">Load the spaces to read their history.</p></div>
+    <details class="card" id="du-eb03"><summary>EB-03 · Trace One Carton Through Three Ledgers</summary>
+      <p>Receiving counts cartons while the purchase order counts pieces. A buyer verifies the conversion, AP resolves the invoice, and Treasury uses that result to score the payment forecast.</p>
+      <a href="brain_scenarios_v3.md" target="_blank" rel="noopener">Open the scenario catalog ↗</a></details>
+  </section>
+
+  <section class="panel du12" id="panel-policy-switch" aria-labelledby="du-policy-title">
+    <header><h2 id="du-policy-title">Policy Versions</h2><p>Route a journal decision across the year-end policy change.</p></header>
+    <div class="card"><div class="du-head"><h3>Policy timeline</h3><button class="btn" id="du-load-policy">Load demo data</button></div>
+      <p>Load the two EB-02 spaces and up to 200 synthetic verifications in the old policy. Setup includes December 31 in the old demo policy.</p>
+      <div class="du-scroll" tabindex="0" aria-label="Policy timeline"><div class="du-calendar" id="du-calendar">
+        <div id="du-old-band"><strong>Old Policy</strong><small>Jan 1 – Dec 31, 2026</small></div>
+        <div id="du-new-band"><strong>New Policy</strong><small>Jan 1 – Dec 31, 2027</small></div>
+        <span id="du-today" hidden><b>Today</b></span></div></div>
+      <p id="du-calendar-note"></p>
+      <label>Score as of <input type="date" id="du-date" value="2027-01-01"></label>
+      <p id="du-route" aria-live="polite">Select a date to inspect its live route.</p>
+      <button class="btn btn-primary" id="du-policy-score" disabled>Score as of selected date</button>
+      <p class="du-result" id="du-policy-result"></p>
+      <p id="du-policy-status" class="du-notice" role="status">Connect your API key in Setup to load live data.</p></div>
+    <div class="card"><h3>Gate comparison</h3><div class="du-compare">
+      <article><h4>Old Policy</h4><p id="du-old-stats">Awaiting live evidence</p></article><article><h4>New Policy</h4><p id="du-new-stats">Awaiting live evidence</p></article></div>
+      <p>Historical evidence cannot shortcut the new policy. The new space must earn its own gate from zero.</p>
+      <label>Observed action <select id="du-policy-action" disabled></select></label>
+      <button class="btn" id="du-policy-verify" disabled>Verify in new policy</button><p id="du-policy-outcome" role="status"></p></div>
+  </section>
+
+  <section class="panel" id="panel-scale-intelligence" aria-label="Scale Intelligence"><jm-field-demo compact view="scale-intelligence"></jm-field-demo></section>
+  <section class="panel" id="panel-expertise-transfer" aria-label="Expertise Transfer"><jm-field-demo compact view="expertise-transfer"></jm-field-demo></section>
+  <section class="panel du56" id="panel-scenarios" aria-label="Scenario Walkthroughs"></section>
+  <section class="panel du56" id="panel-comparison" aria-label="Comparison"></section>
+  <section class="panel du12" id="panel-expertise-scavenging" aria-label="Expertise Scavenging">
+    <header><h2>Expertise Scavenging</h2><p>Review a case-note hint for a cold subject and follow its evidence through graduation.</p></header>
+    <div class="card"><div class="du-head"><h3>Guided case review</h3><span>Synthetic walkthrough</span></div>
+      <div class="metric-grid">
+        <article class="metric"><div class="label">Established control · primary recommendation</div><strong id="xs-control">Standard review</strong></article>
+        <article class="metric"><div class="label">Cold subject · primary recommendation</div><strong>Standard review</strong></article>
+      </div>
+      <div id="xs-stage" aria-live="polite"></div>
+      <div class="btn-row" id="xs-controls"></div>
+    </div>
+    <article class="card"><h3>Live workspace</h3><p id="xs-live" role="status">Connect an enabled pilot space in Setup to inspect its current review queue.</p>
+      <button type="button" class="btn" id="xs-refresh">Refresh live queue</button>
+      <details><summary>Scan an enrolled source</summary>
+        <label for="xs-source">Scan request (JSON)</label>
+        <textarea id="xs-source" rows="4"></textarea>
+        <button type="button" class="btn" id="xs-submit">Submit live scan</button>
+        <p id="xs-progress" role="status"></p><ul id="xs-candidates" aria-label="Scan candidates"></ul>
+      </details></article>
+    <article class="card"><h3>Frozen experiment · HARD-DILUTION</h3>
+      <p>R² in the reported dilution experiment. Both series start at 0.718 with zero irrelevant meetings.</p>
+      <svg viewBox="0 0 400 110" role="img" aria-label="Frozen R squared series over 0, 1, 5, 10 and 20 irrelevant meetings" style="width:100%;max-width:580px">
+        <path d="M18 15 H380 M18 15 V90 H380" stroke="var(--border)" fill="none"/>
+        <polyline points="18,18 36,19 109,28 199,44 380,90" fill="none" stroke="var(--warn)" stroke-width="3"/>
+        <path d="M18 18 H380" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 3"/>
+        <g fill="var(--fg)" font-size="9"><text x="18" y="105">0 meetings</text><text x="315" y="105">20 meetings</text></g>
+      </svg>
+      <p>Gated R² held at 0.718. Ungated R² fell to 0.003. The separate source-mixing experiment used a claims-only baseline of 0.726.</p>
+    </article>
+    <details class="card"><summary>Pilot evaluation recipe</summary>
+      <ol><li>Freeze the factor schema, approved calibration and graduation threshold. Hold out entire sources and subjects.</li>
+        <li>Compare primary-only review with primary plus reviewed hints for new subjects. Keep established subjects as an isolation control.</li>
+        <li>Record independent observed outcomes, reviewer time, abstentions, overrides and sample sizes. Report uncertainty by subject.</li>
+        <li>Check primary rankings, gates and transfer before and after review. Stop if controls change. Report live predictive accuracy only after sufficient held-out outcomes.</li></ol>
+    </details>
+  </section>
+  <div class="panel" id="panel-log">
+    <div class="card">
+      <h3>API Call Log</h3>
+      <button class="btn btn-sm" onclick="document.getElementById('api-log').textContent=''" style="margin-bottom:8px">Clear</button>
+      <div class="log" id="api-log"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Live against <strong>dlj.dakshineshwari.net/jm</strong> — every call hits the real API</p>
+    <p><a href="https://rgi.dakshineshwari.net">RGI Platform</a> · <a href="https://rgi.dakshineshwari.net/evals/">Judgment Evals</a></p>
+  </footer>
+</div>
+
+<script>
+const BASE = (document.querySelector('meta[name="jm-api-base"]')?.content || "https://dlj.dakshineshwari.net/jm/v1").replace(/\/$/, "");
+const BASE_ROOT = new URL(BASE, location.href).origin;
+let API_KEY = "";
+let spaceId = null;
+let decisions = []; // {ref, receipt, category, action, tier, verified, correct}
+let accuracyChart = null;
+let callCount = 0;
+function formatFactorName(name) {
+  return String(name).replace(/_/g, " ").replace(/^\w/, c => c.toUpperCase());
+}
+
+// Slider labels
+document.querySelectorAll(".factor-slider").forEach(s => {
+  const lbl = s.nextElementSibling;
+  s.addEventListener("input", () => { lbl.textContent = (s.value / 100).toFixed(2); });
+});
+
+// Tabs
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("panel-" + t.dataset.tab).classList.add("active");
+    t.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
+  });
+});
+const tabStrip = document.getElementById("tabs"), tabLeft = document.getElementById("tab-scroll-left"), tabRight = document.getElementById("tab-scroll-right");
+function updateTabScroll() {
+  const overflow = tabStrip.scrollWidth > tabStrip.clientWidth + 1;
+  tabLeft.hidden = !overflow;
+  tabRight.hidden = !overflow;
+  if (overflow) {
+    tabLeft.disabled = tabStrip.scrollLeft <= 1;
+    tabRight.disabled = tabStrip.scrollLeft + tabStrip.clientWidth >= tabStrip.scrollWidth - 1;
+  }
+}
+tabLeft.onclick = () => tabStrip.scrollBy({left:-Math.max(180, tabStrip.clientWidth * .7), behavior:"smooth"});
+tabRight.onclick = () => tabStrip.scrollBy({left:Math.max(180, tabStrip.clientWidth * .7), behavior:"smooth"});
+tabStrip.addEventListener("scroll", updateTabScroll, {passive:true});
+window.addEventListener("resize", updateTabScroll);
+requestAnimationFrame(updateTabScroll);
+
+function log(msg, cls) {
+  const el = document.getElementById("api-log");
+  const ts = new Date().toLocaleTimeString();
+  const line = document.createElement("span");
+  line.className = cls || "";
+  line.textContent = `[${ts}] ${msg}\n`;
+  el.append(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function apiFull(method, url, body) {
+  callCount++;
+  const opts = { method, headers: { "Authorization": "Bearer " + API_KEY, "Content-Type": "application/json" } };
+  if (body) {
+    if (method === "POST") opts.headers["Idempotency-Key"] = crypto.randomUUID();
+    opts.body = JSON.stringify(body);
+  }
+  log(method + " " + url, "log-info");
+  try {
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    log("  → " + r.status + " " + (typeof data === "object" ? JSON.stringify(data).slice(0, 200) : String(text).slice(0, 200)), r.ok ? "log-ok" : "log-err");
+    return { status: r.status, data, ok: r.ok };
+  } catch (e) {
+    log("  → ERROR: " + e.message, "log-err");
+    return { status: 0, data: null, ok: false };
+  }
+}
+
+async function api(method, path, body, options = {}) {
+  callCount++;
+  const url = BASE + path;
+  const opts = { method, headers: { "Authorization": "Bearer " + API_KEY, "Content-Type": "application/json" } };
+  if (options.signal) opts.signal = options.signal;
+  if (body) {
+    if (method === "POST") opts.headers["Idempotency-Key"] = options.idempotencyKey || crypto.randomUUID();
+    opts.body = JSON.stringify(body);
+  }
+  log(`${method} ${path}`, "log-info");
+  try {
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    const cls = r.ok ? "log-ok" : "log-err";
+    log(`  → ${r.status} ${typeof data === "object" ? JSON.stringify(data).slice(0, 200) : text.slice(0, 200)}`, cls);
+    return { status: r.status, data, ok: r.ok };
+  } catch (e) {
+    log(`  → ERROR: ${e.message}`, "log-err");
+    return { status: 0, data: null, ok: false };
+  }
+}
+
+async function connect() {
+  API_KEY = document.getElementById("api-key").value.trim();
+  document.dispatchEvent(new Event("jm-demo-key"));
+  if (!API_KEY) return alert("Enter an API key");
+  const r = await apiFull("GET", BASE_ROOT + "/jm/health");
+  if (r.ok) {
+    document.getElementById("status-dot").className = "status-dot dot-green";
+    document.getElementById("status-text").textContent = "Connected";
+    document.getElementById("status-version").textContent = "v" + (r.data?.version || "?");
+    // Create or find space
+    await ensureSpace();
+    // Never echo credentials into the page. Keep only the in-memory bearer token.
+    document.getElementById("api-key").value = "";
+    document.getElementById("api-key").placeholder = "jm_sk_demo_xxxxxxxxxxxxxxxx";
+    document.dispatchEvent(new Event("cohort-connected"));
+  } else {
+    document.getElementById("status-dot").className = "status-dot dot-red";
+    document.getElementById("status-text").textContent = "Connection failed";
+  }
+}
+
+async function ensureSpace() {
+  // List existing spaces
+  const lr = await api("GET", "/spaces");
+  if (lr.ok && lr.data.items?.length > 0) {
+    spaceId = lr.data.items[0].id;
+    showSpace(lr.data.items[0]);
+    return;
+  }
+  // Create new space — matches SpaceCreate schema
+  const cr = await api("POST", "/spaces", {
+    name: "Live Demo",
+    categories: ["escalate", "monitor", "discharge"],
+    actions: ["escalate", "monitor", "discharge"],
+    factors: ["vitals", "history", "presentation", "acuity", "resources", "risk"],
+    oracle_policy: "nearest",
+  });
+  if (cr.ok || cr.status === 201) {
+    spaceId = cr.data.id;
+    showSpace(cr.data);
+  } else if (cr.status === 409) {
+    // Space quota reached — list and use existing
+    const lr2 = await api("GET", "/spaces");
+    if (lr2.ok && lr2.data.items?.length > 0) {
+      spaceId = lr2.data.items[0].id;
+      showSpace(lr2.data.items[0]);
+    }
+  }
+}
+
+function showSpace(sp) {
+  document.dispatchEvent(new CustomEvent("jm-demo-space",{detail:sp.id}));
+  document.getElementById("space-card").style.display = "block";
+  document.getElementById("space-info").innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">${sp.config?.categories?.length || 3}</div><div class="label">Categories</div></div>
+      <div class="metric"><div class="value">${sp.config?.factors?.length || 6}</div><div class="label">Factors</div></div>
+      <div class="metric"><div class="value">${sp.revision || 0}</div><div class="label">Revision</div></div>
+    </div>`;
+}
+
+async function scoreOne() {
+  if (!spaceId) return;
+  const factors = {};
+  document.querySelectorAll(".factor-slider").forEach(s => {
+    factors[s.dataset.f] = +(s.value / 100).toFixed(2);
+  });
+  const ref = document.getElementById("score-ref").value || `demo-${Date.now()}`;
+  const cat = document.getElementById("score-cat").value;
+  const r = await api("POST", `/spaces/${spaceId}/score`, {
+    reference: { reference_id: ref }, category: cat, factors
+  });
+  if (r.ok) {
+    const d = r.data;
+    decisions.push({ ref, receipt: d.receipt_id, category: cat, action: d.action,
+      tier: d.tier, confidence: d.confidence, verified: false, correct: null });
+    updateDecisionTable();
+    updateReceiptDropdown();
+    document.getElementById("score-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value">${d.action}</div><div class="label">Recommended</div></div>
+        <div class="metric"><div class="value">${(d.confidence * 100).toFixed(0)}%</div><div class="label">Confidence</div></div>
+        <div class="metric"><div class="value">${d.tier}</div><div class="label">Tier</div></div>
+      </div>`;
+  }
+}
+
+async function verifyOne() {
+  const receipt = document.getElementById("verify-receipt").value;
+  const action = document.getElementById("verify-action").value;
+  if (!receipt) return;
+  const r = await api("POST", `/spaces/${spaceId}/verify`, {
+    receipt_id: receipt, evidence_id: `evi-${Date.now()}`,
+    observed_at: new Date().toISOString(), executed_action: action
+  });
+  const dec = decisions.find(d => d.receipt === receipt);
+  if (r.ok && dec) {
+    dec.verified = true;
+    dec.correct = dec.action === action;
+    updateDecisionTable();
+    updateAccuracyChart();
+    document.getElementById("verify-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value">${r.data.verdict || "✓"}</div><div class="label">Verdict</div></div>
+        <div class="metric"><div class="value">${r.data.learned ? "Yes" : "No"}</div><div class="label">Learned</div></div>
+      </div>`;
+  } else if (r.status === 409) {
+    document.getElementById("verify-result").innerHTML = `<p style="color:var(--warn)">Already verified</p>`;
+  }
+}
+
+function updateReceiptDropdown() {
+  const sel = document.getElementById("verify-receipt");
+  sel.innerHTML = decisions.filter(d => !d.verified)
+    .map(d => `<option value="${d.receipt}">${d.ref} → ${d.action}</option>`).join("");
+  if (!sel.innerHTML) sel.innerHTML = `<option value="">All verified</option>`;
+}
+
+function updateDecisionTable() {
+  const tb = document.querySelector("#decision-table tbody");
+  tb.innerHTML = decisions.map((d, i) => `<tr>
+    <td>${i + 1}</td><td>${d.category}</td><td>${d.action}</td><td>${d.tier}</td>
+    <td>${d.verified ? "✓" : "—"}</td>
+    <td>${d.correct === null ? "—" : d.correct ? "✓" : "✗"}</td>
+  </tr>`).join("");
+}
+
+function updateAccuracyChart() {
+  const verified = decisions.filter(d => d.verified);
+  if (!verified.length) return;
+  const pts = [];
+  let correct = 0;
+  verified.forEach((d, i) => {
+    if (d.correct) correct++;
+    pts.push({ x: i + 1, y: (correct / (i + 1)) * 100 });
+  });
+  const ctx = document.getElementById("accuracy-chart");
+  if (accuracyChart) accuracyChart.destroy();
+  accuracyChart = new Chart(ctx, {
+    type: "line",
+    data: { datasets: [{ label: "Accuracy %", data: pts, borderColor: "#0f766e",
+      backgroundColor: "rgba(15,118,110,0.1)", fill: true, tension: 0.3, pointRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { x: { type: "linear", title: { display: true, text: "Verified Decisions" } },
+        y: { min: 0, max: 100, title: { display: true, text: "Accuracy %" } } },
+      plugins: { legend: { display: false } } }
+  });
+}
+
+async function runFullDemo() {
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = "Running...";
+  // Switch to Score tab
+  document.querySelector('[data-tab="score"]').click();
+
+  const cats = ["escalate", "monitor", "discharge"];
+  const factors = ["vitals", "history", "presentation", "acuity", "resources", "risk"];
+  // Score 10
+  for (let i = 0; i < 10; i++) {
+    const fvals = {};
+    factors.forEach(f => fvals[f] = +(Math.random() * 0.8 + 0.1).toFixed(2));
+    const cat = cats[i % 3];
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `demo-${i + 1}` }, category: cat, factors: fvals
+    });
+    if (r.ok) {
+      decisions.push({ ref: `demo-${i+1}`, receipt: r.data.receipt_id, category: cat,
+        action: r.data.action, tier: r.data.tier, confidence: r.data.confidence,
+        verified: false, correct: null });
+      updateDecisionTable();
+    }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  // Verify 10
+  for (const d of decisions.filter(x => !x.verified)) {
+    await new Promise(r => setTimeout(r, 500));
+    const gt = Math.random() > 0.3 ? d.action : cats[Math.floor(Math.random() * 3)];
+    const r = await api("POST", `/spaces/${spaceId}/verify`, {
+      receipt_id: d.receipt, evidence_id: `evi-${Date.now()}`,
+      observed_at: new Date().toISOString(), executed_action: gt
+    });
+    if (r.ok) {
+      d.verified = true;
+      d.correct = d.action === gt;
+      updateDecisionTable();
+      updateAccuracyChart();
+    }
+  }
+  updateReceiptDropdown();
+  btn.disabled = false; btn.textContent = "Run Full Demo (10 score + 10 verify)";
+}
+
+async function refreshGate() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/gate`);
+  if (!r.ok) { document.getElementById("gate-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const cats = r.data.categories || [];
+  let html = "";
+  for (const c of cats) {
+    const pct = c.theta ? Math.min(100, (c.signal / c.theta) * 100) : 0;
+    const color = c.status === "OPEN" ? "gate-open" : "gate-closed";
+    html += `<div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+        <strong>${c.category}</strong>
+        <span style="color:${c.status==='OPEN'?'var(--success)':'var(--danger)'}">${c.status}</span>
+      </div>
+      <div class="gate-bar" style="background:var(--border)">
+        <div class="gate-fill ${color}" style="width:${pct}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)">
+        <span>Verified: ${c.verified} | α: ${c.alpha?.toFixed(4) || "—"}</span>
+        <span>θ: ${c.theta?.toFixed(2) || "—"} | Signal: ${c.signal?.toFixed(2) || "—"}</span>
+      </div>
+    </div>`;
+  }
+  document.getElementById("gate-display").innerHTML = html || "<p>No gate data</p>";
+}
+
+async function refreshCapital() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/capital`);
+  if (!r.ok) { document.getElementById("capital-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  document.getElementById("capital-display").innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">$${(d.capital_value || 0).toLocaleString()}</div><div class="label">Modeled capital value</div></div>
+      <div class="metric"><div class="value">$${(d.annual_savings || 0).toLocaleString()}</div><div class="label">Modeled annual savings</div></div>
+      <div class="metric"><div class="value">${(100 * d.knowledge_at_risk).toFixed(1)}%</div><div class="label">Knowledge at Risk</div></div>
+      <div class="metric"><div class="value">${d.capital_growth_rate.toFixed(1)}</div><div class="label">Change in monthly verifications</div></div>
+    </div>`;
+}
+
+async function refreshGraduation() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/graduation`);
+  if (!r.ok) { document.getElementById("graduation-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  let html = `<div class="metric-grid" style="margin-bottom:12px">
+    <div class="metric"><div class="value">${Object.keys(d.current_levels || {}).length}</div><div class="label">Categories Tracked</div></div>
+  </div>`;
+  if (d.items?.length) {
+    html += `<table><thead><tr><th>Category</th><th>From</th><th>To</th><th>When</th></tr></thead><tbody>`;
+    d.items.forEach(it => {
+      html += `<tr><td>${it.category||"—"}</td><td>${it.from_level||"—"}</td><td>${it.to_level||"—"}</td><td>${it.graduated_at ? new Date(it.graduated_at).toLocaleDateString() : "—"}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  } else {
+    html += `<p style="font-size:0.85rem;color:var(--muted)">No graduations yet — verify more decisions to trigger tier promotions.</p>`;
+  }
+  document.getElementById("graduation-display").innerHTML = html;
+}
+
+async function refreshCounterfactual() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/counterfactual`);
+  if (!r.ok) { document.getElementById("cf-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  if (typeof d === "object" && Object.keys(d).length) {
+    document.getElementById("cf-display").innerHTML = `<pre class="log">${JSON.stringify(d, null, 2)}</pre>`;
+  } else {
+    document.getElementById("cf-display").innerHTML = `<p style="font-size:0.85rem;color:var(--muted)">Counterfactual engine active. Run more decisions to generate policy comparisons.</p>`;
+  }
+}
+
+async function refreshTransfer() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/transfer`);
+  if (!r.ok) { document.getElementById("transfer-display").innerHTML = `<p style="color:var(--danger)">Failed: ${r.status}</p>`; return; }
+  const d = r.data;
+  if (d.transfers?.length) {
+    let html = `<table><thead><tr><th>Source</th><th>Target</th><th>Status</th></tr></thead><tbody>`;
+    d.transfers.forEach(t => html += `<tr><td>${t.source||"—"}</td><td>${t.target||"—"}</td><td>${t.status||"—"}</td></tr>`);
+    html += `</tbody></table>`;
+    document.getElementById("transfer-display").innerHTML = html;
+  } else {
+    document.getElementById("transfer-display").innerHTML = `<p style="font-size:0.85rem;color:var(--muted)">No transfers yet. Create a second space and transfer patterns from this one.</p>`;
+  }
+}
+
+async function runDiscovery() {
+  const endpoints = [
+    ["capital", `/spaces/${spaceId}/capital`],
+    ["graduation", `/spaces/${spaceId}/graduation`],
+    ["transfer", `/spaces/${spaceId}/transfer`],
+    ["counterfactual", `/spaces/${spaceId}/counterfactual`],
+    ["dream", `/spaces/${spaceId}/dream/status`],
+    ["dashboard", `/spaces/${spaceId}/dashboard`],
+    ["timeline", `/spaces/${spaceId}/dashboard/timeline`],
+    ["feedback", `/spaces/${spaceId}/feedback`],
+    ["connectors", `/connectors`],
+    ["mcp-tools", `/mcp/tools`],
+    ["usage", `/usage`],
+    ["qualification", `/spaces/${spaceId}/qualification`],
+  ];
+  let html = `<table><thead><tr><th>Endpoint</th><th>Status</th><th>Live?</th></tr></thead><tbody>`;
+  for (const [name, path] of endpoints) {
+    const r = await api("GET", path);
+    const live = r.status >= 200 && r.status < 500 && r.status !== 404;
+    html += `<tr><td>${name}</td><td>${r.status}</td>
+      <td style="color:${live?'var(--success)':'var(--muted)'}">${live ? "LIVE" : "—"}</td></tr>`;
+  }
+  html += `</tbody></table>`;
+  document.getElementById("discovery-display").innerHTML = html;
+}
+
+
+// === EXPERT FEEDBACK ===
+let feedbackHistory = [];
+let feedbackChart = null;
+
+function updateFeedbackReceiptDropdown() {
+  const sel = document.getElementById("fb-receipt");
+  sel.innerHTML = decisions
+    .map((d, i) => `<option value="${d.receipt}" data-action="${d.action}" data-cat="${d.category}" data-ref="${d.ref}">
+      #${i+1}: ${d.ref} → ${d.action} (${d.category})</option>`).join("");
+  if (!sel.innerHTML) sel.innerHTML = `<option value="">Score decisions first</option>`;
+  sel.addEventListener("change", () => {
+    const opt = sel.selectedOptions[0];
+    if (opt && opt.value) {
+      document.getElementById("fb-decision-detail").innerHTML =
+        `System recommended: <strong>${opt.dataset.action}</strong> for category <strong>${opt.dataset.cat}</strong>`;
+    }
+  });
+  sel.dispatchEvent(new Event("change"));
+}
+
+// Refresh on tab switch
+const origTabClick = document.querySelectorAll(".tab");
+origTabClick.forEach(t => {
+  t.addEventListener("click", () => {
+    if (t.dataset.tab === "feedback") {
+      updateFeedbackReceiptDropdown();
+      refreshFeedbackStats();
+    }
+  });
+});
+
+async function refreshFeedbackStats() {
+  if (!spaceId) return;
+  const r = await api("GET", `/spaces/${spaceId}/feedback`);
+  if (r.ok && r.data) {
+    const d = r.data;
+    document.getElementById("fb-total").textContent = d.total_events ?? "0";
+    document.getElementById("fb-explicit").textContent = d.explicit_count ?? "0";
+    document.getElementById("fb-applied").textContent = d.preference_updates_applied ?? "0";
+    document.getElementById("fb-last").textContent = d.last_feedback_at
+      ? new Date(d.last_feedback_at).toLocaleTimeString() : "—";
+  } else {
+    // Might be /feedback/stats
+    const r2 = await api("GET", `/spaces/${spaceId}/feedback/stats`);
+    if (r2.ok && r2.data) {
+      const d = r2.data;
+      document.getElementById("fb-total").textContent = d.total_events ?? "0";
+      document.getElementById("fb-explicit").textContent = d.explicit_count ?? "0";
+      document.getElementById("fb-applied").textContent = d.preference_updates_applied ?? "0";
+      document.getElementById("fb-last").textContent = d.last_feedback_at
+        ? new Date(d.last_feedback_at).toLocaleTimeString() : "—";
+    }
+  }
+}
+
+async function submitFeedback() {
+  if (!spaceId) return;
+  const receipt = document.getElementById("fb-receipt").value;
+  const correctAction = document.getElementById("fb-correct-action").value;
+  if (!receipt) { document.getElementById("fb-result").innerHTML = `<p style="color:var(--warn)">Select a decision first</p>`; return; }
+
+  const opt = document.getElementById("fb-receipt").selectedOptions[0];
+  const systemAction = opt?.dataset.action || "?";
+
+  const r = await api("POST", `/spaces/${spaceId}/feedback`, {
+    receipt_id: receipt,
+    correct_action: correctAction,
+  });
+
+  if (r.ok) {
+    feedbackHistory.push({
+      ref: opt?.dataset.ref || receipt.slice(0,8),
+      systemAction, correctAction, status: "applied"
+    });
+    document.getElementById("fb-result").innerHTML = `
+      <div class="metric-grid">
+        <div class="metric"><div class="value" style="color:var(--success)">✓</div><div class="label">Correction Accepted</div></div>
+        <div class="metric"><div class="value">${systemAction} → ${correctAction}</div><div class="label">Shift</div></div>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:8px">
+        The scorer's centroids have been updated. Future decisions in this
+        category will reflect the expert's judgment.
+      </p>`;
+    updateFeedbackTable();
+    refreshFeedbackStats();
+  } else {
+    document.getElementById("fb-result").innerHTML =
+      `<p style="color:var(--danger)">Failed (${r.status}): ${JSON.stringify(r.data).slice(0,200)}</p>`;
+  }
+}
+
+function updateFeedbackTable() {
+  const tb = document.querySelector("#feedback-table tbody");
+  tb.innerHTML = feedbackHistory.map((f, i) => `<tr>
+    <td>${i+1}</td><td>${f.ref}</td><td>${f.systemAction}</td>
+    <td>${f.correctAction}</td>
+    <td style="color:${f.status==='applied'?'var(--success)':'var(--muted)'}">${f.status}</td>
+  </tr>`).join("");
+}
+
+async function runFeedbackDemo() {
+  if (!spaceId) return;
+  document.getElementById("fb-demo-content").hidden = false;
+  const display = document.getElementById("fb-demo-result");
+  display.innerHTML = `<p style="color:var(--accent)">Running feedback learning demo...</p>`;
+
+  const factors = {vitals: 0.8, history: 0.3, presentation: 0.6, acuity: 0.7, resources: 0.2, risk: 0.9};
+  const cat = "escalate";
+  const beforeScores = [];
+  const afterScores = [];
+
+  // Phase 1: Score 3 times BEFORE feedback (baseline)
+  for (let i = 0; i < 3; i++) {
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `fb-demo-before-${i}-${Date.now()}` },
+      category: cat, factors
+    });
+    if (r.ok) beforeScores.push({ action: r.data.action, confidence: r.data.confidence, tier: r.data.tier });
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Phase 2: Score + verify + provide expert correction (5 rounds)
+  for (let i = 0; i < 5; i++) {
+    const ref = `fb-demo-train-${i}-${Date.now()}`;
+    const sr = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: ref }, category: cat, factors
+    });
+    if (!sr.ok) continue;
+    await new Promise(r => setTimeout(r, 500));
+
+    // Verify with the expert's preferred action (escalate)
+    await api("POST", `/spaces/${spaceId}/verify`, {
+      receipt_id: sr.data.receipt_id, evidence_id: `evi-fb-train-${i}`,
+      observed_at: new Date().toISOString(), executed_action: "escalate"
+    });
+    await new Promise(r => setTimeout(r, 300));
+
+    // Submit correction if system didn't recommend escalate
+    if (sr.data.action !== "escalate") {
+      await api("POST", `/spaces/${spaceId}/feedback`, {
+        receipt_id: sr.data.receipt_id, correct_action: "escalate"
+      });
+    }
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Phase 3: Score 3 times AFTER feedback
+  for (let i = 0; i < 3; i++) {
+    const r = await api("POST", `/spaces/${spaceId}/score`, {
+      reference: { reference_id: `fb-demo-after-${i}-${Date.now()}` },
+      category: cat, factors
+    });
+    if (r.ok) afterScores.push({ action: r.data.action, confidence: r.data.confidence, tier: r.data.tier });
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Display results
+  const beforeEsc = beforeScores.filter(s => s.action === "escalate").length;
+  const afterEsc = afterScores.filter(s => s.action === "escalate").length;
+  const shifted = afterEsc > beforeEsc;
+
+  display.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="value">${beforeScores.map(s=>s.action).join(", ")}</div>
+        <div class="label">Before Feedback</div></div>
+      <div class="metric"><div class="value">${afterScores.map(s=>s.action).join(", ")}</div>
+        <div class="label">After Feedback</div></div>
+      <div class="metric"><div class="value" style="color:${shifted?'var(--success)':'var(--muted)'}">
+        ${shifted ? "Shifted ✓" : "Learning..."}</div>
+        <div class="label">Expert Influence</div></div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-top:8px">
+      ${shifted
+        ? "The system learned from expert corrections. Recommendations now favor the expert\'s preferred action."
+        : "The system is accumulating expert signal. More feedback rounds will strengthen the shift (conservation law governs the learning rate)."}
+    </p>`;
+
+  // Chart: before vs after confidence
+  const ctx = document.getElementById("feedback-chart");
+  if (feedbackChart) feedbackChart.destroy();
+  const labels = ["Before 1", "Before 2", "Before 3", "After 1", "After 2", "After 3"];
+  const confs = [...beforeScores.map(s => (s.confidence||0.33)*100),
+                 ...afterScores.map(s => (s.confidence||0.33)*100)];
+  feedbackChart = new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets: [{
+      label: "Confidence %",
+      data: confs,
+      backgroundColor: [...Array(3).fill("rgba(107,114,128,0.5)"),
+                         ...Array(3).fill("rgba(15,118,110,0.7)")],
+      borderRadius: 4
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, title: { display: true, text: "Confidence %" } } },
+      plugins: { legend: { display: false } } }
+  });
+}
+
+// A chain is scoped to the business reference supplied to both spaces.
+(() => {
+  const el = name => document.getElementById("chain-" + name);
+  const option = (value, label) => new Option(label, value);
+  const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  let spaces = [], chains = [], run = null, busy = false, loadedKey = "";
+  const source = () => spaces.find(s => s.id === el("source").value);
+  const target = () => spaces.find(s => s.id === el("target").value);
+  const link = () => chains.find(c => c.target_space_id === target()?.id);
+  const path = s => "/spaces/" + s.id;
+  const pairs = () => Array.from(el("mapping").children, row =>
+    Array.from(row.querySelectorAll("select"), select => select.value));
+  const setStatus = text => { el("status").textContent = text; };
+  async function call(method, url, body) {
+    const r = await api(method, url, body);
+    if (!r.ok) throw new Error(typeof r.data?.detail === "string" ? r.data.detail :
+      r.status ? "JM returned " + r.status + ". Check the API log." : "JM could not be reached.");
+    return r.data;
+  }
+  function controls() {
+    const ready = Boolean(source() && target());
+    for (const key of ["create","score","add"]) el(key).disabled = busy || !ready;
+    el("score").disabled ||= !link();
+    el("verify").disabled = busy || !run?.receipt || run.verified || !el("action").value;
+    el("after").disabled = busy || !run?.verified;
+    for (const key of ["source","target","refresh","action","ref","value"]) el(key).disabled = busy;
+    for (const input of document.querySelectorAll("#chain-mapping select, #chain-monitor button, #chain-mapping button")) input.disabled = busy;
+  }
+  async function act(fn) {
+    if (busy) return;
+    busy = true; controls(); setStatus("");
+    try { await fn(); } catch (err) { setStatus(err.message); }
+    finally { busy = false; controls(); }
+  }
+  function resetRun() {
+    run = null;
+    el("action").replaceChildren();
+    el("event").textContent = "";
+    el("diff").replaceChildren();
+    controls();
+  }
+  function preview() {
+    el("arrow").textContent = source() && target() ? source().config.name + " → " + target().config.name +
+      " · " + pairs().map(([a,b]) => formatFactorName(a) + " → " + formatFactorName(b)).join(", ") : "Choose two spaces to map factors.";
+  }
+  function addMapping() {
+    if (!source() || !target()) return;
+    const row = node("div",""); row.className = "chain-pair";
+    const fields = [["confirmed","Verified recommendation (1 or 0)"],["outcome_quality","Signed outcome quality"],
+      ...source().config.actions.map(a => ["action:" + a, "Verified action · " + a]),
+      ...source().config.factors.map(f => ["factor:" + f, formatFactorName(f) + " (issued factor)"])];
+    for (const [title,items] of [["Source field",fields],["Target factor",target().config.factors.map(f=>[f,formatFactorName(f)])]]) {
+      const label = node("label",title), select = document.createElement("select");
+      for (const [value,name] of items) select.add(option(value,name));
+      select.onchange = preview; label.append(select); row.append(label);
+    }
+    const remove = node("button","Remove mapping"); remove.className="btn btn-sm";
+    remove.onclick = () => { row.remove(); preview(); };
+    row.append(remove); el("mapping").append(row); preview();
+  }
+  function resetMapping() { resetRun(); el("mapping").replaceChildren(); addMapping(); preview(); }
+  function chooseTargets(preferred) {
+    el("target").replaceChildren(...spaces.filter(s=>s.id !== source()?.id).map(s=>option(s.id,s.config.name)));
+    if (spaces.some(s=>s.id === preferred && s.id !== source()?.id)) el("target").value = preferred;
+    resetMapping();
+  }
+  async function monitor() {
+    chains = source() ? (await call("GET",path(source()) + "/chain")).chains : [];
+    const rows = chains.map(c => {
+      const row = node("div",""); row.className="chain-row";
+      const when = c.last_propagated_at ? new Date(c.last_propagated_at) : null;
+      const recent = when && Date.now() - when.getTime() < 300000;
+      const dot = node("span",""); dot.className = "chain-light" + (recent ? " recent" : "");
+      row.append(dot,node("span",c.target_name + " · " + c.propagation_count + " propagated · " +
+        (recent ? "Recent" : "Idle") + " · " + (when ? when.toLocaleString() : "Never propagated")));
+      const del = node("button","Delete"); del.className = "btn btn-sm";
+      del.setAttribute("aria-label","Delete chain to " + c.target_name);
+      del.onclick = () => act(async () => {
+        await call("DELETE",path(source()) + "/chain/" + c.chain_id);
+        resetRun(); await monitor(); setStatus("Chain deleted.");
+      });
+      row.append(del); return row;
+    });
+    el("monitor").replaceChildren(...(rows.length ? rows : [node("p","No outgoing chains.")]));
+  }
+  async function refresh() {
+    if (loadedKey !== API_KEY) {
+      loadedKey = API_KEY; spaces = []; chains = [];
+      el("source").replaceChildren(); chooseTargets(); el("monitor").replaceChildren();
+    }
+    if (!API_KEY) { setStatus("Connect with an owner key in Setup."); return; }
+    const lastSource = source()?.id, lastTarget = target()?.id, all = [];
+    let cursor = null;
+    do {
+      const page = await call("GET","/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+      all.push(...page.items); cursor = page.next_cursor;
+    } while (cursor);
+    spaces = all;
+    el("source").replaceChildren(...spaces.map(s=>option(s.id,s.config.name)));
+    if (spaces.some(s=>s.id === lastSource)) el("source").value = lastSource;
+    chooseTargets(lastTarget); await monitor();
+    if (spaces.length < 2) setStatus("Create two decision spaces in this tenant to configure a chain.");
+  }
+  el("refresh").onclick = () => act(spaces.length >= 2 ? monitor : refresh);
+  el("source").onchange = () => act(async () => { chooseTargets(); await monitor(); });
+  el("target").onchange = resetMapping; el("add").onclick = addMapping;
+  el("action").onchange = controls;
+  for (const id of ["value","ref"]) el(id).oninput = resetRun;
+  el("create").onclick = () => act(async () => {
+    const rows = pairs();
+    if (!rows.length || [0,1].some(i => new Set(rows.map(r=>r[i])).size !== rows.length))
+      throw new Error("Choose at least one mapping and use each field once.");
+    await call("POST",path(source()) + "/chain",{target_space_id:target().id, factor_mapping:Object.fromEntries(rows)});
+    await monitor(); setStatus("Chain created.");
+  });
+  function score(space, value, ref) {
+    return call("POST",path(space) + "/score",{reference:{reference_id:ref}, category:space.config.categories[0],
+      factors:Object.fromEntries(space.config.factors.map(f=>[f,value]))});
+  }
+  el("score").onclick = () => act(async () => {
+    resetRun();
+    const ref = el("ref").value.trim(), value = el("value").valueAsNumber;
+    if (!ref || !Number.isFinite(value) || value < 0 || value > 1) throw new Error("Enter a reference and a value from 0 to 1.");
+    const baseline = await score(target(), .1, ref), receipt = await score(source(), value, ref);
+    run = {ref, baseline, receipt};
+    el("action").replaceChildren(option("","Select observed action"),...source().config.actions.map(a=>option(a,a)));
+    el("event").textContent = "Source recommended " + receipt.action + ". Select the observed successful action.";
+  });
+  el("verify").onclick = () => act(async () => {
+    const result = await call("POST",path(source()) + "/verify",{receipt_id:run.receipt.receipt_id,
+      evidence_id:"chain-demo", executed_action:el("action").value, observed_at:new Date().toISOString()});
+    run.verified = true;
+    el("event").textContent = "Gate " + result.gate.status + " · " + result.gate.verified + " verified. " +
+      (result.propagated_to.length ? "Propagated to " + result.propagated_to.join(", ") + "." : "No propagation.") +
+      " " + result.propagation_errors.join("; ");
+    await monitor();
+  });
+  el("after").onclick = () => act(async () => {
+    const after = await score(target(), .1, run.ref);
+    el("diff").replaceChildren(...target().config.factors.map(f => {
+      const row = node("p",formatFactorName(f) + " · Before " + (run.baseline.propagated_factors[f] ?? .1) +
+        " → After " + (after.propagated_factors[f] ?? .1) + (f in after.propagated_factors ? " (propagated)" : " (supplied)"));
+      row.className="chain-diff-row"; return row;
+    }));
+  });
+  document.querySelector('[data-tab="chaining"]').addEventListener("click", () => act(refresh));
+  controls();
+})();
+</script>
+<script>
+(() => {
+  const el = id => document.getElementById("co-" + id);
+  const node = (tag, value, cls) => {
+    const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n;
+  };
+  const pct = x => x == null ? "Unverified" : Math.round(100*x) + "%";
+  const path = () => "/spaces/" + encodeURIComponent(spaceId) + "/cohorts";
+  const day = 86400000;
+  let sample = null, detected = false, selected = null, seq = 0, detailSeq = 0;
+  const params = () => new URLSearchParams({period:el("period").value, ...(el("category").value ? {category:el("category").value} : {})});
+  async function read(url) {
+    const r = await api("GET", url);
+    if (!r.ok) throw new Error("Cohort request failed (HTTP " + r.status + ").");
+    return r.data;
+  }
+  function highlight(id) {
+    selected = id;
+    for (const bar of el("bars").children) bar.setAttribute("aria-pressed", String(bar.dataset.key === id));
+  }
+  function draw(rows, alerts) {
+    const verified = rows.reduce((s,r) => s+r.verified_count,0);
+    const correct = rows.reduce((s,r) => s+(r.accuracy||0)*r.verified_count,0);
+    el("summary").textContent = rows.length + " agents · Average accuracy " + pct(verified ? correct/verified : null) + " (weighted by verified decisions)";
+    el("bars").replaceChildren();
+    for (const r of rows) {
+      const band = r.accuracy == null ? "unknown" : r.accuracy>.8 ? "good" : r.accuracy>=.6 ? "fair" : "low";
+      const bar = node("button",r.group_key+" · "+pct(r.accuracy)+" · "+r.decision_count+" decisions","co-bar "+band);
+      bar.dataset.key = r.group_key;
+      const fill = node("i",""); fill.style.width = 100*(r.accuracy||0)+"%";
+      bar.append(fill); bar.onclick = () => detail(r.group_key); el("bars").append(bar);
+    }
+    if (!rows.length) el("bars").textContent = "No agents in this period.";
+    highlight(selected); el("badge").textContent = alerts.length; el("alerts").replaceChildren();
+    for (const a of alerts) {
+      const fmt = a.alert_type==="stale" ? n=>n.toFixed(1)+" days" : a.alert_type==="shadow_divergence" ? n=>n.toFixed(2) : pct;
+      const delta = a.alert_type==="accuracy_drop" ? (100*a.delta).toFixed(1)+" pp" : fmt(a.delta);
+      const b = node("button","⚠ "+a.agent_id+" · "+a.alert_type+" · "+fmt(a.current_value)+" vs "+fmt(a.baseline_value)+" ("+delta+")","co-alert");
+      b.onclick = async () => {
+        if (![...el("bars").children].some(bar => bar.dataset.key===a.agent_id)) {
+          el("period").value="all"; await refresh();
+        }
+        highlight(a.agent_id);
+        [...el("bars").children].find(bar => bar.dataset.key===a.agent_id)?.focus();
+      };
+      el("alerts").append(b);
+    }
+    if (!alerts.length) el("alerts").textContent = "No active alerts.";
+  }
+  function categories(keys) {
+    const prev=el("category").value;
+    el("category").replaceChildren(new Option("All categories",""), ...keys.map(k=>new Option(k,k)));
+    if (keys.includes(prev)) el("category").value=prev;
+  }
+  function batches(id, recentCorrect, size) {
+    return [{id, days:10, total:size, correct:.9*size},{id,days:0,total:size,correct:recentCorrect}];
+  }
+  function sampleListing() {
+    const ids=[...new Set(sample.map(b=>b.id))];
+    const rows=ids.map(id=>{
+      const bs=sample.filter(b=>b.id===id && (el("period").value!=="7d" || b.days<=7));
+      const n=bs.reduce((s,b)=>s+b.total,0);
+      return {group_key:id,decision_count:n,verified_count:n,accuracy:bs.reduce((s,b)=>s+b.correct,0)/n};
+    }).sort((a,b)=>b.decision_count-a.decision_count);
+    const alerts=[];
+    if(detected) for(const id of ids){
+      const [past,recent]=sample.filter(b=>b.id===id);
+      const current=recent.correct/recent.total, base=past.correct/past.total;
+      const dropPoints = Number(((base - current) * 100).toFixed(9));
+      if(el("threshold").validity.valid && dropPoints > el("threshold").valueAsNumber) alerts.push({agent_id:id,alert_type:"accuracy_drop",current_value:current,baseline_value:base,delta:current-base});
+    }
+    return {rows,alerts};
+  }
+  async function refresh() {
+    const ticket=++seq;
+    detailSeq++; el("detail").close();
+    el("detect").disabled = !sample || !el("threshold").validity.valid;
+    el("recover").disabled = !sample;
+    if(sample) {
+      categories(["routine"]); el("source").textContent="Simulated agents"; const s=sampleListing(); draw(s.rows,s.alerts); return;
+    }
+    el("source").textContent=spaceId ? "Connected space" : "Connect a space to view live cohorts.";
+    if(!spaceId){categories([]);draw([],[]);return;}
+    try {
+      const filter=el("category").value, base=path();
+      const [list,alerts,cats]=await Promise.all([read(base+"?"+params()),read(base+"/alerts"+(filter?"?category="+encodeURIComponent(filter):"")),
+          read(base+"?group_by=category&period=all")]);
+      if(ticket!==seq)return;
+      categories(cats.cohorts.map(c=>c.group_key));draw(list.cohorts,alerts.alerts);
+    } catch(e){if(ticket===seq){draw([],[]);el("source").textContent=e.message;}}
+  }
+  function simulatedDetail(id) {
+    const batches = sample.filter(b => b.id === id && (el("period").value !== "7d" || b.days < 7));
+    const count = batches.reduce((sum, b) => sum + b.total, 0);
+    const correct = batches.reduce((sum, b) => sum + b.correct, 0);
+    // Every simulated receipt has a final label. Signal is the number correct at full coverage.
+    const gate = count >= 20 && correct >= 23.53 / count ? "OPEN" : "CLOSED";
+    const now = Date.now();
+    const first = now - Math.max(...batches.map(b => b.days)) * day;
+    const width = Math.ceil((now - first + 1) / 10);
+    const timeline = Array.from({length: 10}, (_, i) => {
+      const start = first + i * width;
+      const end = start + width;
+      const bucket = batches.filter(b => start <= now - b.days * day && now - b.days * day < end);
+      const n = bucket.reduce((sum, b) => sum + b.total, 0);
+      return {window_start: new Date(start).toISOString(), window_end: new Date(end).toISOString(),
+        decision_count: n, accuracy: n ? bucket.reduce((sum, b) => sum + b.correct, 0) / n : null};
+    });
+    return {decision_count: count, verified_count: count, timeline,
+      per_category: [{category: "routine", accuracy: correct / count, gate_status: gate}]};
+  }
+  async function detail(id) {
+    highlight(id);
+    const ticket=++detailSeq;
+    el("title").textContent=id;el("count").textContent="Loading…";
+    el("breakdown").replaceChildren(); el("windows").replaceChildren();
+    if(!el("detail").open)el("detail").showModal();
+    try {
+      const d = sample ? simulatedDetail(id) : await read(path()+"/"+encodeURIComponent(id)+"?"+params());
+      if(ticket!==detailSeq)return;
+      el("count").textContent=d.decision_count+" decisions · "+d.verified_count+" verified";
+      for(const c of d.per_category)el("breakdown").append(node("p",c.category+" · "+pct(c.accuracy)+" · "+c.gate_status));
+      for(const w of d.timeline) {
+        const line=node("div",w.window_start.slice(0,10)+" · "+pct(w.accuracy)+" · "+w.decision_count+" decisions","co-window");
+        line.title=w.window_start+" to "+w.window_end;const bar=node("i","");bar.style.width=(w.accuracy||0)*100+"%";line.append(bar);el("windows").append(line);
+      }
+    }catch(e){if(ticket===detailSeq)el("count").textContent=e.message;}
+  }
+  el("close").onclick=()=>el("detail").close();
+  el("refresh").onclick=()=>{sample=null;selected=null;refresh();};
+  el("period").onchange=el("category").onchange=refresh;
+  el("add").onclick=()=>{
+    if(!sample)sample=batches("Peer agent",900,1000);
+    sample.push(...batches("Regression agent "+(sample.length/2),7,10));detected=false;el("period").value="7d";refresh();
+  };
+  el("threshold").oninput=()=>{ if(sample) refresh(); };
+  el("detect").onclick=()=>{detected=true;refresh();};
+  el("recover").onclick=()=>{for(const b of sample)if(!b.days && b.correct/b.total<.9){b.correct+=20;b.total+=20;}detected=true;refresh();};
+  document.querySelector('[data-tab="cohorts"]').addEventListener("click",refresh);
+  document.addEventListener("cohort-connected",()=>{if(document.getElementById("panel-cohorts").classList.contains("active"))refresh();});
+})();
+// Plan a transfer from the donor, then execute through the recipient-owned apply API.
+(() => {
+  const el = key => document.getElementById("tc-" + key);
+  const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  let spaces = [], preview = null, generation = 0, executing = false, loadedKey = "";
+  const url = (id, tail) => "/spaces/" + id + "/transfer/" + tail;
+  const current = ticket => ticket === generation && loadedKey === API_KEY;
+  const status = text => { el("status").textContent = text; };
+  const gates = states => Object.entries(states).map(([name,value]) => name + " " + value).join(" · ");
+  async function call(method, path, body) {
+    const r = await api(method,path,body);
+    if (!r.ok) throw new Error(typeof r.data?.detail === "string" ? r.data.detail : "JM returned " + r.status + ". See the API log.");
+    return r.data;
+  }
+  function controls() {
+    el("execute").disabled = executing || !preview?.compatible || !preview?.donor.transfer_ready ||
+      (preview.target.current_decision_count > 0 && !el("overwrite").checked);
+    for (const id of ["donor","target","refresh","overwrite"]) el(id).disabled = executing;
+  }
+  function clearPreview() {
+    preview = null;
+    el("overwrite").checked = false; el("overwrite-label").hidden = true;
+    for (const key of ["from","to","from-stats","to-stats","received","package","estimate","compat","factors"]) el(key).replaceChildren();
+    controls();
+  }
+  function readiness(r) {
+    const n = r.verified_count, min = r.recommended_minimum;
+    el("ring").style.setProperty("--progress", Math.min(100,100*n/min) + "%");
+    el("ring").setAttribute("aria-valuemax", min);
+    el("ring").setAttribute("aria-valuenow", Math.min(n,min));
+    el("ring").setAttribute("aria-valuetext", n + " verified; recommended minimum " + min);
+    el("fraction").textContent = n + " / " + min;
+    el("badge").textContent = r.transfer_ready ? "Ready to transfer" :
+      n < min ? "Needs " + (min-n) + " more verifications" : "Needs an open category gate";
+    el("badge").classList.toggle("ready",r.transfer_ready);
+    el("stats").textContent = n + " verified · " + (r.accuracy == null ? "Accuracy unavailable" : (100*r.accuracy).toFixed(1) + "% accuracy");
+    el("gates").replaceChildren(...r.categories.map(c=>node("li",c.name + " · " + c.gate_status + " · " + c.verified_count + " verified in gate window")));
+  }
+  function comparison(p) {
+    preview = p; readiness(p.donor);
+    el("from").textContent = p.donor.space_name; el("to").textContent = p.target.space_name;
+    el("from-stats").textContent = p.donor.verified_count + " verified · " + p.donor.centroid_count + " centroids";
+    el("to-stats").textContent = p.target.current_decision_count + " decisions · " + p.target.current_verified_count +
+      " verified · " + gates(p.target.current_gate_status);
+    const t = p.will_transfer;
+    el("package").textContent = t.centroid_count + " centroid vectors, including initialized priors · " + (t.categories_with_centroids.join(", ") || "No compatible categories");
+    el("factors").replaceChildren(...Object.entries(t.factor_coverage).map(([f,n])=>node("li",formatFactorName(f) + " · " + n + " vectors")));
+    el("estimate").textContent = p.estimated_shadow_decisions == null ? "No recorded donor gate opening." :
+      "Estimated shadow period: ~" + p.estimated_shadow_decisions + " decisions, based on the donor’s first open gate. The recipient earns its own gate.";
+    el("compat").textContent = [...p.reasons,...p.warnings].join(" ");
+    el("overwrite-label").hidden = !p.target.current_decision_count;
+    controls();
+  }
+  function history(rows, donor) {
+    const box = el("history"); box.replaceChildren();
+    if (!rows.length) { box.append(node("p","No transfers yet")); return; }
+    const table = document.createElement("table"), head = table.createTHead().insertRow();
+    for (const label of ["Date","Donor → target","Centroids","Recipient gates now"]) head.append(node("th",label));
+    const body = table.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = new Date(row.transferred_at).toLocaleString();
+      const route = tr.insertCell(); route.append(donor + " → ");
+      if (row.target_current_gate == null) route.append("(deleted)");
+      else {
+        const open = node("button",row.target_space_name); open.className = "tc-link";
+        open.onclick = () => {
+          if (executing) return;
+          const selected = spaces.find(s=>s.id === row.target_space_id);
+          if (selected) { spaceId = selected.id; showSpace(selected); }
+          load(row.target_space_id);
+        };
+        route.append(open);
+      }
+      tr.insertCell().textContent = row.centroid_count;
+      const cell = tr.insertCell();
+      for (const [name,gate] of Object.entries(row.target_current_gate || {})) {
+        const item = node("div",(gate === "OPEN" ? "✓ " : "◷ ") + name + " " + gate);
+        item.className = gate === "OPEN" ? "tc-open" : "tc-closed"; cell.append(item);
+      }
+      if (row.target_current_gate == null) cell.textContent = "Unavailable";
+    }
+    box.append(table);
+  }
+  async function load(preferred, preferredTarget, receipt) {
+    const ticket = ++generation, keyChanged = loadedKey !== API_KEY;
+    loadedKey = API_KEY;
+    const donorId = preferred || (!keyChanged && el("donor").value);
+    const targetId = preferredTarget || (!keyChanged && el("target").value);
+    clearPreview();
+    el("history").replaceChildren(); el("gates").replaceChildren();
+    el("badge").textContent = ""; el("stats").textContent = ""; el("fraction").textContent = "—";
+    el("ring").style.setProperty("--progress","0%"); el("ring").setAttribute("aria-valuenow","0");
+    el("ring").removeAttribute("aria-valuetext");
+    if (keyChanged) { el("donor").replaceChildren(); el("target").replaceChildren(); }
+    if (!API_KEY) { status("Connect with your API key in Setup."); return; }
+    status("Loading transfer data…");
+    try {
+      let cursor = null; const list = [];
+      do {
+        const page = await call("GET","/spaces" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+        if (!current(ticket)) return;
+        list.push(...page.items); cursor = page.next_cursor;
+      } while(cursor);
+      spaces = list;
+      el("donor").replaceChildren(...spaces.map(s=>new Option(s.config.name,s.id)));
+      if (spaces.some(s=>s.id === donorId)) el("donor").value = donorId;
+      const donor = el("donor").value;
+      el("target").replaceChildren(...spaces.filter(s=>s.id !== donor).map(s=>new Option(s.config.name,s.id)));
+      if (targetId !== donor && spaces.some(s=>s.id === targetId)) el("target").value = targetId;
+      const target = el("target").value;
+      if (!donor) { status("Create a decision space to inspect its readiness."); return; }
+      const [data,log] = await Promise.all([
+        call("GET",url(donor,target ? "preview?target=" + target : "readiness")), call("GET",url(donor,"history"))]);
+      if (!current(ticket)) return;
+      if (target) comparison(data); else readiness(data);
+      history(log.transfers, (data.donor || data).space_name);
+      if (receipt) el("received").textContent = receipt;
+      status(receipt || (target ? "" : "Create a second space to preview a transfer."));
+    } catch (e) { if (current(ticket)) status((receipt ? receipt + " Refresh failed: " : "") + e.message); }
+  }
+  function animate() {
+    const path = el("path"); path.classList.remove("tc-moving");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      void path.offsetWidth; path.classList.add("tc-moving");
+    }
+  }
+  el("execute").onclick = async () => {
+    if (el("execute").disabled || !preview) return;
+    const donor = preview.donor.space_id, target = preview.target.space_id, count = preview.will_transfer.centroid_count;
+    executing = true; controls(); status("Applying transfer…");
+    try {
+      const result = await call("POST",url(target,"apply"),{donor_space_id:donor,confirm_overwrite:el("overwrite").checked});
+      animate();
+      await load(donor,target,count + " centroids received · " + gates(result.recipient_gate_status));
+    } catch (e) { clearPreview(); status(e.message + " Refresh the preview before retrying."); }
+    finally { executing = false; controls(); }
+  };
+  el("overwrite").onchange = controls;
+  el("donor").onchange = () => load(el("donor").value);
+  el("target").onchange = () => load(el("donor").value,el("target").value);
+  el("refresh").onclick = () => load();
+  document.querySelector('[data-tab="transfer-center"]').addEventListener("click",()=>{ if (!executing) load(); });
+})();
+</script>
+<script>
+// EB-02 and EB-03 axes and confirmed input samples from fixtures/eb0{2,3}_*.json.
+(() => {
+"use strict";
+const fixture = {
+  "chain": {
+    "spaces": {
+      "buyer": {
+        "name": "EB-03 Buyer",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "pack_factor",
+          "discrepancy"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-05",
+        "effective_until": "2030-01-06"
+      },
+      "ap": {
+        "name": "EB-03 Accounts payable",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "invoice_match",
+          "match_status"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-06",
+        "effective_until": "2030-01-07"
+      },
+      "treasury": {
+        "name": "EB-03 Treasury",
+        "categories": [
+          "invoice"
+        ],
+        "actions": [
+          "release",
+          "review"
+        ],
+        "factors": [
+          "forecast_confidence",
+          "due_band"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2030-01-07",
+        "effective_until": "2030-01-08"
+      }
+    },
+    "samples": {
+      "buyer": [
+        ["invoice", {"pack_factor": 0.24, "discrepancy": 0.87}],
+        ["invoice", {"pack_factor": 0.89, "discrepancy": 0.76}],
+        ["invoice", {"pack_factor": 0.44, "discrepancy": 0.68}],
+        ["invoice", {"pack_factor": 0.57, "discrepancy": 0.37}],
+        ["invoice", {"pack_factor": 0.35, "discrepancy": 0.75}],
+        ["invoice", {"pack_factor": 0.42, "discrepancy": 0.75}],
+        ["invoice", {"pack_factor": 0.79, "discrepancy": 0.25}],
+        ["invoice", {"pack_factor": 0.76, "discrepancy": 0.82}],
+        ["invoice", {"pack_factor": 0.14, "discrepancy": 0.35}],
+        ["invoice", {"pack_factor": 0.45, "discrepancy": 0.15}],
+        ["invoice", {"pack_factor": 0.65, "discrepancy": 0.26}],
+        ["invoice", {"pack_factor": 0.41, "discrepancy": 0.08}],
+        ["invoice", {"pack_factor": 0.6, "discrepancy": 0.25}],
+        ["invoice", {"pack_factor": 0.16, "discrepancy": 0.77}],
+        ["invoice", {"pack_factor": 0.56, "discrepancy": 0.22}],
+        ["invoice", {"pack_factor": 0.14, "discrepancy": 0.7}],
+        ["invoice", {"pack_factor": 0.4, "discrepancy": 0.66}],
+        ["invoice", {"pack_factor": 0.36, "discrepancy": 0.58}],
+        ["invoice", {"pack_factor": 0.79, "discrepancy": 0.05}],
+        ["invoice", {"pack_factor": 0.2, "discrepancy": 0.36}],
+        ["invoice", {"pack_factor": 0.1, "discrepancy": 0.57}],
+        ["invoice", {"pack_factor": 0.5, "discrepancy": 0.52}],
+        ["invoice", {"pack_factor": 0.2, "discrepancy": 0.08}],
+        ["invoice", {"pack_factor": 0.69, "discrepancy": 0.36}],
+        ["invoice", {"pack_factor": 0.28, "discrepancy": 0.64}],
+        ["invoice", {"pack_factor": 0.72, "discrepancy": 0.21}],
+        ["invoice", {"pack_factor": 0.82, "discrepancy": 0.13}],
+        ["invoice", {"pack_factor": 0.35, "discrepancy": 0.37}],
+        ["invoice", {"pack_factor": 0.76, "discrepancy": 0.34}],
+        ["invoice", {"pack_factor": 0.56, "discrepancy": 0.52}]
+      ],
+      "ap": [
+        ["invoice", {"invoice_match": 0.06, "match_status": 0.56}],
+        ["invoice", {"invoice_match": 0.1, "match_status": 0.19}],
+        ["invoice", {"invoice_match": 0.16, "match_status": 0.67}],
+        ["invoice", {"invoice_match": 0.69, "match_status": 0.08}],
+        ["invoice", {"invoice_match": 0.3, "match_status": 0.21}],
+        ["invoice", {"invoice_match": 0.69, "match_status": 0.12}],
+        ["invoice", {"invoice_match": 0.15, "match_status": 0.42}],
+        ["invoice", {"invoice_match": 0.43, "match_status": 0.5}],
+        ["invoice", {"invoice_match": 0.36, "match_status": 0.19}],
+        ["invoice", {"invoice_match": 0.36, "match_status": 0.21}],
+        ["invoice", {"invoice_match": 0.51, "match_status": 0.82}],
+        ["invoice", {"invoice_match": 0.28, "match_status": 0.69}],
+        ["invoice", {"invoice_match": 0.8, "match_status": 0.53}],
+        ["invoice", {"invoice_match": 0.11, "match_status": 0.35}],
+        ["invoice", {"invoice_match": 0.24, "match_status": 0.17}],
+        ["invoice", {"invoice_match": 0.72, "match_status": 0.84}],
+        ["invoice", {"invoice_match": 0.42, "match_status": 0.11}],
+        ["invoice", {"invoice_match": 0.13, "match_status": 0.8}],
+        ["invoice", {"invoice_match": 0.83, "match_status": 0.41}],
+        ["invoice", {"invoice_match": 0.64, "match_status": 0.24}]
+      ],
+      "treasury": [
+        ["invoice", {"forecast_confidence": 0.67, "due_band": 0.79}],
+        ["invoice", {"forecast_confidence": 0.12, "due_band": 0.24}],
+        ["invoice", {"forecast_confidence": 0.81, "due_band": 0.07}],
+        ["invoice", {"forecast_confidence": 0.7, "due_band": 0.51}],
+        ["invoice", {"forecast_confidence": 0.15, "due_band": 0.42}],
+        ["invoice", {"forecast_confidence": 0.66, "due_band": 0.51}],
+        ["invoice", {"forecast_confidence": 0.41, "due_band": 0.74}],
+        ["invoice", {"forecast_confidence": 0.73, "due_band": 0.9}],
+        ["invoice", {"forecast_confidence": 0.22, "due_band": 0.38}],
+        ["invoice", {"forecast_confidence": 0.18, "due_band": 0.26}]
+      ]
+    },
+    "chains": [
+      {
+        "source": "buyer",
+        "target": "ap",
+        "factor_mapping": {
+          "pack_factor": "invoice_match"
+        }
+      },
+      {
+        "source": "ap",
+        "target": "treasury",
+        "factor_mapping": {
+          "match_status": "forecast_confidence"
+        }
+      }
+    ]
+  },
+  "policy": {
+    "spaces": {
+      "old_policy": {
+        "name": "EB-02 Prior journal policy",
+        "categories": [
+          "consolidation",
+          "intercompany",
+          "accrual"
+        ],
+        "actions": [
+          "route_parent",
+          "route_local",
+          "route_specialist"
+        ],
+        "factors": [
+          "entity_count",
+          "amount_band",
+          "reviewer_match",
+          "policy_version",
+          "prior_returns",
+          "control_tier"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2026-01-01",
+        "effective_until": "2026-12-31"
+      },
+      "new_policy": {
+        "name": "EB-02 Revised journal policy",
+        "categories": [
+          "consolidation",
+          "intercompany",
+          "accrual"
+        ],
+        "actions": [
+          "route_parent",
+          "route_local",
+          "route_specialist"
+        ],
+        "factors": [
+          "entity_count",
+          "amount_band",
+          "reviewer_match",
+          "policy_version",
+          "prior_returns",
+          "control_tier"
+        ],
+        "oracle_policy": "sd15.reported",
+        "effective_from": "2027-01-01",
+        "effective_until": "2028-01-01"
+      }
+    },
+    "samples": {
+      "old_policy": [
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.66, "reviewer_match": 0.39, "policy_version": 0.55, "prior_returns": 0.7, "control_tier": 0.89}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.28, "reviewer_match": 0.86, "policy_version": 0.34, "prior_returns": 0.62, "control_tier": 0.43}],
+        ["consolidation", {"entity_count": 0.38, "amount_band": 0.82, "reviewer_match": 0.37, "policy_version": 0.55, "prior_returns": 0.13, "control_tier": 0.95}],
+        ["consolidation", {"entity_count": 0.29, "amount_band": 0.51, "reviewer_match": 0.61, "policy_version": 0.16, "prior_returns": 0.61, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.69, "reviewer_match": 0.93, "policy_version": 0.33, "prior_returns": 0.52, "control_tier": 0.8}],
+        ["consolidation", {"entity_count": 0.43, "amount_band": 0.36, "reviewer_match": 0.76, "policy_version": 0.47, "prior_returns": 0.17, "control_tier": 0.47}],
+        ["consolidation", {"entity_count": 0.67, "amount_band": 0.16, "reviewer_match": 0.62, "policy_version": 0.6, "prior_returns": 0.76, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.76, "amount_band": 0.42, "reviewer_match": 0.66, "policy_version": 0.8, "prior_returns": 0.29, "control_tier": 0.61}],
+        ["consolidation", {"entity_count": 0.39, "amount_band": 0.73, "reviewer_match": 0.83, "policy_version": 0.4, "prior_returns": 0.9, "control_tier": 0.27}],
+        ["consolidation", {"entity_count": 0.16, "amount_band": 0.21, "reviewer_match": 0.31, "policy_version": 0.82, "prior_returns": 0.9, "control_tier": 0.06}],
+        ["consolidation", {"entity_count": 0.76, "amount_band": 0.33, "reviewer_match": 0.71, "policy_version": 0.17, "prior_returns": 0.38, "control_tier": 0.53}],
+        ["consolidation", {"entity_count": 0.23, "amount_band": 0.4, "reviewer_match": 0.89, "policy_version": 0.43, "prior_returns": 0.1, "control_tier": 0.92}],
+        ["consolidation", {"entity_count": 0.43, "amount_band": 0.27, "reviewer_match": 0.94, "policy_version": 0.92, "prior_returns": 0.25, "control_tier": 0.42}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.41, "reviewer_match": 0.8, "policy_version": 0.42, "prior_returns": 0.83, "control_tier": 0.16}],
+        ["consolidation", {"entity_count": 0.37, "amount_band": 0.77, "reviewer_match": 0.11, "policy_version": 0.75, "prior_returns": 0.85, "control_tier": 0.14}],
+        ["consolidation", {"entity_count": 0.28, "amount_band": 0.93, "reviewer_match": 0.15, "policy_version": 0.78, "prior_returns": 0.56, "control_tier": 0.1}],
+        ["consolidation", {"entity_count": 0.73, "amount_band": 0.83, "reviewer_match": 0.33, "policy_version": 0.66, "prior_returns": 0.25, "control_tier": 0.41}],
+        ["consolidation", {"entity_count": 0.92, "amount_band": 0.05, "reviewer_match": 0.36, "policy_version": 0.53, "prior_returns": 0.63, "control_tier": 0.83}],
+        ["consolidation", {"entity_count": 0.38, "amount_band": 0.41, "reviewer_match": 0.32, "policy_version": 0.94, "prior_returns": 0.35, "control_tier": 0.45}],
+        ["consolidation", {"entity_count": 0.48, "amount_band": 0.79, "reviewer_match": 0.65, "policy_version": 0.08, "prior_returns": 0.88, "control_tier": 0.21}],
+        ["consolidation", {"entity_count": 0.23, "amount_band": 0.5, "reviewer_match": 0.35, "policy_version": 0.14, "prior_returns": 0.78, "control_tier": 0.2}],
+        ["consolidation", {"entity_count": 0.88, "amount_band": 0.38, "reviewer_match": 0.53, "policy_version": 0.28, "prior_returns": 0.37, "control_tier": 0.91}],
+        ["consolidation", {"entity_count": 0.86, "amount_band": 0.94, "reviewer_match": 0.61, "policy_version": 0.29, "prior_returns": 0.75, "control_tier": 0.86}],
+        ["consolidation", {"entity_count": 0.8, "amount_band": 0.06, "reviewer_match": 0.85, "policy_version": 0.67, "prior_returns": 0.83, "control_tier": 0.86}],
+        ["consolidation", {"entity_count": 0.52, "amount_band": 0.28, "reviewer_match": 0.35, "policy_version": 0.66, "prior_returns": 0.69, "control_tier": 0.77}],
+        ["consolidation", {"entity_count": 0.08, "amount_band": 0.88, "reviewer_match": 0.45, "policy_version": 0.92, "prior_returns": 0.88, "control_tier": 0.47}],
+        ["consolidation", {"entity_count": 0.84, "amount_band": 0.06, "reviewer_match": 0.93, "policy_version": 0.92, "prior_returns": 0.6, "control_tier": 0.56}],
+        ["consolidation", {"entity_count": 0.31, "amount_band": 0.21, "reviewer_match": 0.46, "policy_version": 0.5, "prior_returns": 0.75, "control_tier": 0.25}],
+        ["consolidation", {"entity_count": 0.68, "amount_band": 0.62, "reviewer_match": 0.7, "policy_version": 0.61, "prior_returns": 0.52, "control_tier": 0.9}],
+        ["consolidation", {"entity_count": 0.56, "amount_band": 0.48, "reviewer_match": 0.47, "policy_version": 0.18, "prior_returns": 0.71, "control_tier": 0.14}],
+        ["intercompany", {"entity_count": 0.64, "amount_band": 0.52, "reviewer_match": 0.17, "policy_version": 0.63, "prior_returns": 0.88, "control_tier": 0.5}],
+        ["accrual", {"entity_count": 0.56, "amount_band": 0.82, "reviewer_match": 0.57, "policy_version": 0.4, "prior_returns": 0.08, "control_tier": 0.35}],
+        ["intercompany", {"entity_count": 0.14, "amount_band": 0.39, "reviewer_match": 0.94, "policy_version": 0.27, "prior_returns": 0.63, "control_tier": 0.31}],
+        ["accrual", {"entity_count": 0.33, "amount_band": 0.38, "reviewer_match": 0.37, "policy_version": 0.19, "prior_returns": 0.95, "control_tier": 0.32}],
+        ["intercompany", {"entity_count": 0.79, "amount_band": 0.45, "reviewer_match": 0.49, "policy_version": 0.82, "prior_returns": 0.69, "control_tier": 0.54}],
+        ["accrual", {"entity_count": 0.14, "amount_band": 0.91, "reviewer_match": 0.74, "policy_version": 0.56, "prior_returns": 0.11, "control_tier": 0.92}],
+        ["intercompany", {"entity_count": 0.85, "amount_band": 0.6, "reviewer_match": 0.58, "policy_version": 0.53, "prior_returns": 0.12, "control_tier": 0.25}],
+        ["accrual", {"entity_count": 0.11, "amount_band": 0.31, "reviewer_match": 0.9, "policy_version": 0.83, "prior_returns": 0.07, "control_tier": 0.23}],
+        ["intercompany", {"entity_count": 0.57, "amount_band": 0.65, "reviewer_match": 0.14, "policy_version": 0.37, "prior_returns": 0.86, "control_tier": 0.56}],
+        ["accrual", {"entity_count": 0.87, "amount_band": 0.23, "reviewer_match": 0.73, "policy_version": 0.83, "prior_returns": 0.13, "control_tier": 0.53}],
+        ["intercompany", {"entity_count": 0.23, "amount_band": 0.34, "reviewer_match": 0.1, "policy_version": 0.42, "prior_returns": 0.78, "control_tier": 0.61}],
+        ["accrual", {"entity_count": 0.82, "amount_band": 0.64, "reviewer_match": 0.08, "policy_version": 0.12, "prior_returns": 0.53, "control_tier": 0.47}],
+        ["intercompany", {"entity_count": 0.23, "amount_band": 0.83, "reviewer_match": 0.66, "policy_version": 0.08, "prior_returns": 0.22, "control_tier": 0.75}],
+        ["accrual", {"entity_count": 0.73, "amount_band": 0.34, "reviewer_match": 0.16, "policy_version": 0.69, "prior_returns": 0.51, "control_tier": 0.27}],
+        ["intercompany", {"entity_count": 0.89, "amount_band": 0.53, "reviewer_match": 0.2, "policy_version": 0.93, "prior_returns": 0.93, "control_tier": 0.41}],
+        ["accrual", {"entity_count": 0.71, "amount_band": 0.54, "reviewer_match": 0.26, "policy_version": 0.14, "prior_returns": 0.52, "control_tier": 0.86}],
+        ["intercompany", {"entity_count": 0.63, "amount_band": 0.86, "reviewer_match": 0.62, "policy_version": 0.82, "prior_returns": 0.55, "control_tier": 0.87}],
+        ["accrual", {"entity_count": 0.79, "amount_band": 0.51, "reviewer_match": 0.44, "policy_version": 0.82, "prior_returns": 0.29, "control_tier": 0.77}],
+        ["intercompany", {"entity_count": 0.64, "amount_band": 0.81, "reviewer_match": 0.06, "policy_version": 0.71, "prior_returns": 0.72, "control_tier": 0.2}],
+        ["accrual", {"entity_count": 0.48, "amount_band": 0.36, "reviewer_match": 0.78, "policy_version": 0.17, "prior_returns": 0.47, "control_tier": 0.57}]
+      ]
+    }
+  }
+};
+const by = name => document.getElementById("du-" + name);
+const put = (id, value) => { by(id).textContent = value; };
+const node = (tag, value) => Object.assign(document.createElement(tag), {textContent:value});
+const roleNames = {buyer:"Buyer", ap:"AP", treasury:"Treasury", old_policy:"Old Policy", new_policy:"New Policy"};
+const known = {chain:["buyer","ap","treasury"], policy:["old_policy","new_policy"]};
+const cutoff = "2027-01-01";
+const edges = fixture.chain.chains;
+const spaces = {}, stats = {}, links = [], receipts = {}, history = {};
+const busy = {chain:false, policy:false};
+let session = new AbortController(), route = null, caseRef, policyReceipt, policyAttempt, historyRead = 0, dateRead = 0;
+const path = (role, suffix) => "/spaces/" + spaces[role].id + "/" + suffix;
+const signalFor = () => session.signal;
+function ensureSession(signal) {
+  if (signal.aborted) throw new Error("The connected workspace changed.");
+  if (!API_KEY) throw new Error("Connect your API key in Setup, then try again.");
+}
+async function call(signal, method, url, body, idempotencyKey) {
+  ensureSession(signal);
+  const response = await api(method,url,body,{signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),idempotencyKey});
+  ensureSession(signal);
+  if (!response.ok) {
+    const d = response.data?.detail;
+    const detail = typeof d === "string" ? d : d?.error || response.data?.error || "";
+    throw new Error(response.status ? "JM returned HTTP " + response.status + (detail ? " · " + detail : "") :
+      "JM is unreachable. Check the connection and retry.");
+  }
+  return response.data;
+}
+function controls() {
+  const ready = known.chain.every(r=>spaces[r]);
+  for (const id of ["load-chain","create","next-case","log-refresh","delete"]) by(id).disabled =
+    busy.chain || (id==="delete" && !links.some(Boolean)) || (id==="log-refresh" && !ready);
+  by("create").disabled ||= links.length===2 && links.every(Boolean);
+  for (const role of known.chain) {
+    const prior = role==="ap" ? "buyer" : role==="treasury" ? "ap" : null;
+    const step=by("score-"+role);
+    if (!step) continue;
+    step.disabled=busy.chain || !ready || !!receipts[role] || (!!prior && !receipts[prior]?.verified);
+    if(role!=="treasury") {
+      by("verify-"+role).disabled=busy.chain || !receipts[role] || !!receipts[role].verified;
+      by("action-"+role).disabled=by("verify-"+role).disabled || !!receipts[role]?.observation;
+    }
+  }
+  for(const id of ["pack","disc"]) by(id).disabled=busy.chain || !!receipts.buyerKey;
+  by("load-policy").disabled=busy.policy;
+  by("date").disabled=busy.policy;
+  by("policy-score").disabled=busy.policy || !route;
+  by("policy-verify").disabled=busy.policy || !policyReceipt || policyReceipt.routed_space_id!==spaces.new_policy?.id;
+  by("policy-action").disabled=by("policy-verify").disabled || !!policyReceipt?.observation;
+}
+async function work(kind, fn) {
+  if(busy[kind]) return;
+  busy[kind]=true; controls();
+  const signal=signalFor();
+  try { ensureSession(signal); await fn(signal); }
+  catch(e) { if(!signal.aborted) put(kind+"-status",e.message); }
+  finally { if(!signal.aborted) {busy[kind]=false;controls();} }
+}
+async function inventory(signal) {
+  let cursor="", result=[];
+  do {
+    const page=await call(signal,"GET","/spaces?limit=100"+(cursor?"&cursor="+encodeURIComponent(cursor):""));
+    result.push(...page.items); cursor=page.next_cursor;
+  } while(cursor);
+  return result;
+}
+async function locate(kind, signal, create) {
+  const existing=await inventory(signal);
+  for(const role of known[kind]) {
+    const config={...fixture[kind].spaces[role]};
+    if(role==="old_policy") config.effective_until=cutoff; // API end is exclusive
+    let space=existing.find(s=>s.config.name===config.name);
+    if(space) {
+      const prior=space.config;
+      const legacyEnd=role==="old_policy" && prior.effective_until==="2026-12-31";
+      if(!["actions","categories","factors","oracle_policy","effective_from","effective_until"].every(k=>
+        (k==="effective_until" && legacyEnd) || JSON.stringify(prior[k])===JSON.stringify(config[k]))) {
+        throw new Error(config.name+" exists with a different configuration. Use a dedicated demo workspace.");
+      }
+      if(create && legacyEnd) space=await call(signal,"PATCH","/spaces/"+space.id,{effective_until:cutoff});
+    } else if(create) {
+      space=await call(signal,"POST","/spaces",config);
+    }
+    spaces[role]=space;
+  }
+  return known[kind].every(r=>spaces[r]);
+}
+async function evidence(role,signal) {
+  const [summary,gate]=await Promise.all([call(signal,"GET",path(role,"dashboard/overview?summary_only=true")),call(signal,"GET",path(role,"gate"))]);
+  const category=spaces[role].config.categories[0];
+  stats[role]={...summary,gate:gate.categories.find(g=>g.category===category)?.status || "Unknown"};
+  const s=stats[role];
+  if(known.chain.includes(role)) put("g-"+role,s.gate+" · "+s.verified+" verified");
+  else put((role==="old_policy"?"old":"new")+"-stats",s.verified+" verified · "+
+    (s.accuracy==null?"—":Math.round(s.accuracy*100)+"%")+" accuracy · "+s.gate+" ("+category+")");
+  return s;
+}
+function seedKey(role, i) {
+  // Reserve a repeatable UUID for each seed ordinal in this demo space.
+  const id=spaces[role].id;
+  return id.slice(0,-8) + ((parseInt(id.slice(-8),16) ^ (0xd0120000+i))>>>0).toString(16).padStart(8,"0");
+}
+async function seed(kind,role,limit,signal) {
+  const base=await evidence(role,signal);
+  const samples=fixture[kind].samples[role], actions=spaces[role].config.actions;
+  let overrides=Math.round(base.verified*(1-(base.accuracy??1)));
+  for(let i=base.verified;i<limit;i++) {
+    put(kind+"-status","Loading synthetic outcomes · "+roleNames[role]+" · "+i+" / "+limit+" verified");
+    const [category,factors]=samples[i%samples.length], key=seedKey(role,i);
+    const s=await call(signal,"POST",path(role,"score"),{category,factors,reference:{reference_id:"du12-"+role+"-"+i}},key);
+    const override=kind==="policy" && overrides<Math.floor((i+1)*16/200);
+    const v=await call(signal,"POST",path(role,"verify"),{receipt_id:s.receipt_id,observed_at:new Date().toISOString(),
+      evidence_id:"du12-seed-"+role+"-"+i,executed_action:override?actions.find(a=>a!==s.action):s.action});
+    if(v.verdict!=="CONFIRM" && v.verdict!=="OVERRIDE") throw new Error("Fixture outcome remains unresolved. Inspect the API log.");
+    if(v.verdict==="OVERRIDE") overrides++;
+  }
+  return evidence(role,signal);
+}
+function actionOptions(id,role,recommended) {
+  by(id).replaceChildren(...spaces[role].config.actions.map(a=>new Option(a,a)));
+  by(id).value=recommended;
+}
+const explanations = {
+  buyer:["Score Buyer","Inspect the carton conversion and discrepancy before scoring the purchase order."],
+  verifyBuyer:["Verify Buyer","The buyer corrects a pack factor mismatch. JM can pass the issued conversion to AP when verification triggers learning."],
+  ap:["Score AP","AP’s next invoice score reads the verified conversion for this invoice reference."],
+  verifyAP:["Verify AP","AP verifies the invoice match before Treasury can receive a factor."],
+  treasury:["Score Treasury","Treasury scores the payment forecast using AP’s verified input and the due-date band."]
+};
+function buildSteps() {
+  const rows=[["buyer","score-buyer"],["verifyBuyer","verify-buyer"],["ap","score-ap"],["verifyAP","verify-ap"],["treasury","score-treasury"]];
+  by("steps").replaceChildren(...rows.map(([k,id])=>{
+    const li=document.createElement("li"), bar=node("div",""), b=node("button",explanations[k][0]);
+    b.id="du-"+id; b.className="btn"; bar.className="du-step-controls";
+    const [verb,role]=id.split("-");
+    if(verb==="verify") {
+      const label=node("label","Observed "+roleNames[role]+" action "), select=document.createElement("select");
+      select.id="du-action-"+role;label.append(select);bar.append(label);
+    }
+    b.onclick=()=>work("chain",s=>verb==="score"?scoreCase(role,s):verifyCase(role,s));bar.append(b);
+    const result=node("div","");result.id="du-result-"+id;
+    const detail=document.createElement("details"), link=node("a","EB-03 scenario");
+    link.href="#du-eb03";link.onclick=()=>{by("eb03").open=true;};
+    detail.append(node("summary","What just happened?"),node("p",explanations[k][1]),link);li.append(bar,result,detail);return li;
+  }));
+}
+function resetCase() {
+  caseRef="du12-"+crypto.randomUUID();
+  Object.keys(receipts).forEach(k=>delete receipts[k]);
+  put("case","Invoice reference · "+caseRef);
+  buildSteps(); controls();
+}
+async function readLinks(signal) {
+  for(const [i,edge] of edges.entries()) {
+    const target=spaces[edge.target].id;
+    const list=await call(signal,"GET",path(edge.source,"chain"));
+    const found=list.chains.find(c=>c.target_space_id===target);
+    const dest=i===0?"invoice_match":"forecast_confidence";
+    const allowed=i===0?["pack_factor"]:["invoice_match","match_status"];
+    if(found && !(Object.keys(found.factor_mapping).length===1 && allowed.some(f=>found.factor_mapping[f]===dest))) {
+      throw new Error("A different mapping already connects these spaces. Inspect it in Chaining.");
+    }
+    links[i]=found || null;
+    const source=found?Object.keys(found.factor_mapping)[0]:allowed[0];
+    by("edge-"+i).querySelector("span").textContent=formatFactorName(source)+" → "+formatFactorName(dest);
+  }
+  put("active",links.every(Boolean)?"Chain active":links.some(Boolean)?"One link active":"No links");
+}
+async function readHistory(signal) {
+  const version=++historyRead;
+  const groups=await Promise.all(edges.map(async edge=>{
+    const log=await call(signal,"GET",path(edge.source,"chain/history?limit=50"));
+    return log.events.filter(e=>e.target_space_id===spaces[edge.target].id)
+      .map(e=>({...e,source:edge.source,target:edge.target}));
+  }));
+  if(version!==historyRead) return;
+  const events=groups.flat().sort((a,b)=>b.propagated_at.localeCompare(a.propagated_at));
+  for(const e of events) history[e.receipt_id]=e;
+  by("log").replaceChildren(...events.map(e=>{
+    const tr=document.createElement("tr");
+    const status=node("td",e.status==="success"?"✓ Success":"Failed · "+(e.error_detail || "see API log"));
+    status.className=e.status==="success"?"du-ok":"du-fail";
+    tr.append(node("td",new Date(e.propagated_at).toLocaleString()),node("td",roleNames[e.source]+" → "+roleNames[e.target]),
+      node("td",Object.entries(e.factors_written).map(([f,v])=>formatFactorName(f)+" = "+v).join(", ") || "—"),status);return tr;
+  }));
+  put("log-empty",events.length?"":"No propagation events recorded.");
+}
+async function loadChain(signal,mode) {
+  if(!await locate("chain",signal,mode!=="inspect")) {put("chain-status","Load demo data to set up the three EB-03 spaces.");return}
+  await readLinks(signal); // Check route support and validate existing mappings before seed writes.
+  if(mode==="load" || mode==="create") {
+    for(const r of known.chain) await seed("chain",r,fixture.chain.samples[r].length,signal);
+  } else { await Promise.all(known.chain.map(r=>evidence(r,signal))); }
+  if(mode==="create") {
+    for(const [i,e] of edges.entries()) if(!links[i]) {
+      const factor_mapping=i===0?e.factor_mapping:{invoice_match:"forecast_confidence"};
+      await call(signal,"POST",path(e.source,"chain"),{target_space_id:spaces[e.target].id,factor_mapping});
+    }
+    await readLinks(signal);
+  }
+  await readHistory(signal);put("chain-status",links.every(Boolean)?"Ready to score an invoice.":"Spaces ready. Create Chain to connect them.");
+}
+async function scoreCase(role,signal) {
+  let factors;
+  const sample=fixture.chain.samples[role][0];
+  if(role==="buyer") factors={pack_factor:Number(by("pack").value)/100,discrepancy:Number(by("disc").value)/100};
+  else if(role==="ap") factors={...sample[1],invoice_match:0};
+  else factors={...sample[1],forecast_confidence:0};
+  const key=receipts[role+"Key"] ||= crypto.randomUUID();
+  const s=await call(signal,"POST",path(role,"score"),{category:sample[0],factors,reference:{reference_id:caseRef}},key);
+  receipts[role]=s;
+  const box=by("result-score-"+role);
+  box.replaceChildren(node("p",s.action+" · "+s.tier));
+  if(role!=="buyer") {
+    const index=role==="ap"?0:1, prev=edges[index].source;
+    const incoming=s.propagated_factors || {};
+    for(const [f,v] of Object.entries(incoming)) {
+      const event=history[receipts[prev]?.receipt_id];
+      const from=event?.factors_written[f]===v?"From "+roleNames[prev]+": ":"Propagated: ";
+      const mark=node("strong",from+formatFactorName(f)+" = "+v);mark.className="du-highlight";box.append(mark);
+    }
+    if(!Object.keys(incoming).length) box.append(node("p","No propagated factor for this invoice. Using supplied factors."));
+  }
+  if(role!=="treasury") actionOptions("action-"+role,role,s.action);
+  put("chain-status",roleNames[role]+" scored · "+s.receipt_id);
+}
+async function verifyCase(role,signal) {
+  const s=receipts[role];
+  s.observation ||= {receipt_id:s.receipt_id,evidence_id:"du12-"+s.receipt_id,observed_at:new Date().toISOString(),
+    executed_action:by("action-"+role).value};
+  const v=await call(signal,"POST",path(role,"verify"),s.observation);
+  s.verified=v;
+  const result="result-verify-"+role;
+  put(result,v.verdict+" · "+v.gate.status+" · "+(v.learned?"learned":"no learning"));
+  await readHistory(signal);
+  const e=history[s.receipt_id], index=role==="buyer"?0:1;
+  if(e?.status==="success") {
+    const edge=by("edge-"+index);edge.classList.remove("sent");void edge.offsetWidth;edge.classList.add("sent");
+    const label=Object.entries(e.factors_written).map(([f,n])=>formatFactorName(f)+" = "+n).join(", ");
+    edge.querySelector("span").textContent=formatFactorName(Object.keys(links[index]?.factor_mapping || edges[index].factor_mapping)[0])+" → "+label;
+    put(result,by(result).textContent+" · Sent "+label+" to "+roleNames[e.target]);
+  } else put(result,by(result).textContent+" · "+(e?.error_detail || "No handoff recorded."));
+  await evidence(role,signal);
+  put("chain-status","Verification recorded for "+roleNames[role]+".");
+}
+function calendar() {
+  const today=new Date().toISOString().slice(0,10), start=Date.parse("2026-01-01"), end=Date.parse("2028-01-01");
+  const position=(Date.parse(today)-start)/(end-start), mark=by("today");
+  mark.hidden=position<0 || position>=1;
+  mark.style.left=(100*position)+"%";
+  put("calendar-note","Today · "+today+" UTC"+(mark.hidden?" (outside the policy timeline)":""));
+}
+function clearRoute() {
+  route=null; policyReceipt=null; policyAttempt=null;
+  by("old-band").classList.remove("du-current");by("new-band").classList.remove("du-current");
+  by("policy-action").replaceChildren();
+  for(const id of ["policy-result","policy-outcome","route"]) put(id,"");
+  controls();
+}
+async function routeDay(signal) {
+  const seq=++dateRead, date=by("date").value;
+  clearRoute();
+  if(!date || !spaces.old_policy || !spaces.new_policy) return;
+  put("route","Looking up the policy for "+date+"…");
+  try {
+    const r=await call(signal,"GET","/spaces/route?as_of="+encodeURIComponent(date));
+    if(seq!==dateRead || date!==by("date").value) return;
+    const role=known.policy.find(rn=>spaces[rn].id===r.id);
+    if(!role) throw new Error("This date routes outside the EB-02 demo.");
+    route=r;by(role==="old_policy"?"old-band":"new-band").classList.add("du-current");
+    const gate=r.gate.categories.find(c=>c.category===fixture.policy.spaces.old_policy.categories[0]);
+    put("route",date+" → "+r.config.name+" · "+gate.status);
+  } catch(e) {
+    if(seq===dateRead && !signal.aborted) put("route","No live route selected. "+e.message);
+  } finally { if(!signal.aborted) controls(); }
+}
+async function loadPolicy(signal,create) {
+  clearRoute();
+  if(!await locate("policy",signal,create)) {put("policy-status","Load demo data to set up the EB-02 comparison.");return}
+  // Check the successor route before filling the old space with fixture history.
+  if(create) {
+    const successor=await call(signal,"GET","/spaces/route?as_of="+cutoff);
+    if(successor.id!==spaces.new_policy.id) throw new Error("January 1 routes outside the EB-02 new policy.");
+    await seed("policy","old_policy",200,signal);
+  }
+  await Promise.all(known.policy.map(r=>evidence(r,signal)));
+  const end=new Date(Date.parse(spaces.old_policy.config.effective_until)-86400000);
+  by("old-band").querySelector("small").textContent=spaces.old_policy.config.effective_from+" through "+end.toISOString().slice(0,10);
+  await routeDay(signal);
+  put("policy-status","Showing live counts and gates. Reopening the demo preserves each space’s evidence.");
+}
+async function scorePolicy(signal) {
+  const expected=route.id, date=by("date").value;
+  const [category,factors]=fixture.policy.samples.old_policy[0];
+  policyReceipt=null;put("policy-outcome","");put("policy-result","Scoring…");by("policy-action").replaceChildren();
+  const key=policyAttempt ||= crypto.randomUUID();
+  const score=await call(signal,"POST","/score",{as_of:date,category,factors,reference:{reference_id:"du12-"+key}},key);
+  policyAttempt=null;
+  put("policy-result","Routed space: "+score.routed_space_name+" · "+score.routed_space_id+" · Tier "+score.tier+" · "+score.action);
+  if(score.routed_space_id!==expected) {route=null;throw new Error("The policy changed during scoring. Select the date again.");}
+  policyReceipt=score;
+  if(score.routed_space_id===spaces.new_policy.id) actionOptions("policy-action","new_policy",score.action);
+}
+async function verifyPolicy(signal) {
+  const score=policyReceipt;
+  const before=await evidence("new_policy",signal);
+  score.observation ||= {receipt_id:score.receipt_id,evidence_id:"du12-"+score.receipt_id,
+    observed_at:new Date().toISOString(),executed_action:by("policy-action").value};
+  const v=await call(signal,"POST",path("new_policy","verify"),score.observation);
+  policyReceipt=null;
+  put("policy-outcome","Verification recorded · "+v.verdict);
+  const after=await evidence("new_policy",signal);
+  put("policy-outcome",before.verified+" → "+after.verified+" verified · "+after.gate+". The new policy is learning independently.");
+}
+by("load-chain").onclick=()=>work("chain",s=>loadChain(s,"load"));
+by("create").onclick=()=>work("chain",s=>loadChain(s,"create"));
+by("delete").onclick=()=>work("chain",async s=>{
+  await readLinks(s);
+  for(const [i,edge] of edges.entries()) if(links[i]) {
+    await call(s,"DELETE",path(edge.source,"chain/"+links[i].chain_id)); links[i]=null;
+  }
+  await readLinks(s);await readHistory(s);put("chain-status","Links removed. Existing propagation records remain in the log.");
+});
+by("log-refresh").onclick=()=>work("chain",async s=>{await readLinks(s);await readHistory(s);put("chain-status","History refreshed.");});
+by("next-case").onclick=resetCase;
+for(const id of ["pack","disc"]) by(id).oninput=()=>put(id+"-val",(Number(by(id).value)/100).toFixed(2));
+by("load-policy").onclick=()=>work("policy",s=>loadPolicy(s,true));
+by("date").onchange=()=>routeDay(signalFor());
+by("policy-score").onclick=()=>work("policy",scorePolicy);
+by("policy-verify").onclick=()=>work("policy",verifyPolicy);
+document.querySelector('[data-tab="decision-chain"]').addEventListener("click",()=>work("chain",s=>loadChain(s,"inspect")));
+document.querySelector('[data-tab="policy-switch"]').addEventListener("click",()=>work("policy",s=>loadPolicy(s,false)));
+let polling=false;
+setInterval(async()=>{
+  if(polling || !API_KEY || busy.chain || !known.chain.every(r=>spaces[r]) || document.hidden ||
+      !document.getElementById("panel-decision-chain").classList.contains("active")) return;
+  const s=signalFor();polling=true;
+  try {await readHistory(s)} catch(e) {if(!s.aborted)put("chain-status","History refresh failed. "+e.message)}
+  finally {polling=false}
+},6000);
+document.addEventListener("jm-demo-key",()=>{
+  session.abort();session=new AbortController();
+  for(const map of [spaces,stats,history]) Object.keys(map).forEach(k=>delete map[k]);
+  links.length=0;busy.chain=busy.policy=false;historyRead++;dateRead++;
+  by("log").replaceChildren();put("log-empty","Load the spaces to read their history.");put("active","");
+  for(const role of known.chain) put("g-"+role,"Gate unknown");
+  for(const side of ["old","new"]) put(side+"-stats","Awaiting live evidence");
+  for(const [i,e] of edges.entries()) by("edge-"+i).querySelector("span").textContent=i===0?"Pack factor → Invoice match":"Invoice match → Forecast confidence";
+  for(const kind of ["chain","policy"]) put(kind+"-status","Open the tab to inspect this workspace.");
+  resetCase();clearRoute();
+});
+calendar();resetCase();clearRoute();
+})();
+</script>
+<script>
+(() => {
+  const views = ["scenarios", "comparison"];
+  let loading;
+  function activate(view) {
+    if (!views.includes(view)) return;
+    if (!loading) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "du56.css";
+      document.head.append(css);
+      loading = import("./du56.js").catch(error => {
+        loading = null;
+        document.getElementById("panel-" + view).textContent = "Could not load the demo. Select this tab to retry.";
+        throw error;
+      });
+    }
+    loading.then(module => module.navigate(document.querySelector(".tab.active")?.dataset.tab)).catch(console.error);
+  }
+  function followHash() {
+    const view = location.hash.slice(1);
+    if (views.includes(view)) document.querySelector('.tab[data-tab="' + view + '"]').click();
+  }
+  document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+    const view = tab.dataset.tab;
+    if (views.includes(view)) {
+      history.replaceState(null, "", "#" + view);
+      activate(view);
+    } else {
+      if (views.includes(location.hash.slice(1))) history.replaceState(null, "", location.pathname + location.search);
+      if (loading) loading.then(module => module.navigate(view)).catch(console.error);
+    }
+  }));
+  window.addEventListener("hashchange", followHash);
+  followHash();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById("panel-expertise-scavenging"), stage=root.querySelector("#xs-stage"), buttons=root.querySelector("#xs-controls");
+  let step=0, deferred=false, stale=false, evidenceOpen=false;
+  const stages=[
+    ["Demand","One cold subject has four of five qualifying primary outcomes. The established control has already graduated."],
+    ["Dry-run scan","Three segments scanned. One eligible, one established subject skipped, one ambiguous value rejected. Zero ingested."],
+    ["Pending human review","Advisory — from Case note · Pending · Segment 1 · Extraction confidence 0.90. Action distances: Standard review 0.36, Escalate 0.09."],
+    ["Evidence-supported review","Verified · The independent case disposition records Escalate. Advisory weight 0.20 (four of five primary outcomes). Learned: false."],
+    ["Graduation","Established — advisory no longer active. A fifth independently verified primary outcome graduates the subject."]
+  ];
+  function action(label, fn) {
+    const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label;
+    b.addEventListener("click",()=>{fn();render();buttons.querySelector("button")?.focus()}); buttons.append(b);
+  }
+  function render(){
+    const h=document.createElement("h4"),p=document.createElement("p"); h.textContent=stages[step][0];
+    p.textContent=stale?"Preview expired. Rescan to obtain an eligible candidate.":deferred?"Review deferred. The hint is pending. No observed outcome was recorded.":step===2 && evidenceOpen?"Case disposition CD-004 · Independently observed action: Escalate. Review this disposition before recording the outcome.":stages[step][1];
+    stage.replaceChildren(h,p); buttons.replaceChildren();
+    if(stale) action("Rescan source",()=>{stale=false;step=1});
+    else if(deferred) action("Resume review",()=>{deferred=false});
+    else if(step===0) action("Run dry scan",()=>{step=1});
+    else if(step===1) {action("Select eligible candidate",()=>{step=2});action("Expire preview",()=>{stale=true})}
+    else if(step===2) {
+      if(evidenceOpen) action("Record observed outcome",()=>{step=3});
+      else action("Review case disposition",()=>{evidenceOpen=true});
+      action("Defer review",()=>{deferred=true;evidenceOpen=false});
+    }
+    else if(step===3) action("Verify fifth primary outcome",()=>{step=4});
+    if(step>0) action("Restart walkthrough",()=>{step=0;stale=false;deferred=false;evidenceOpen=false});
+  }
+  const progress=root.querySelector("#xs-progress"), candidates=root.querySelector("#xs-candidates");
+  const submit=root.querySelector("#xs-submit"), sourceInput=root.querySelector("#xs-source");
+  let requestKey=null, generation=0;
+  function resetScan(){
+    generation++; requestKey=null; submit.disabled=false; sourceInput.disabled=false;
+    progress.textContent=""; candidates.replaceChildren();
+  }
+  document.addEventListener("jm-demo-key",()=>{resetScan();sourceInput.value=""});
+  let displaySpace=spaceId;
+  document.addEventListener("jm-demo-space",event=>{
+    if(event.detail!==displaySpace){displaySpace=event.detail;resetScan();sourceInput.value=""}
+  });
+  sourceInput.addEventListener("input",resetScan);
+  submit.addEventListener("click",async()=>{
+    if(!API_KEY || !spaceId){progress.textContent="Connect an enabled pilot space in Setup.";return}
+    const key=API_KEY, space=spaceId, run=++generation;
+    const current=()=>run===generation && key===API_KEY && space===spaceId;
+    const base=BASE+"/spaces/"+encodeURIComponent(space)+"/expertise";
+    submit.disabled=true;sourceInput.disabled=true;candidates.replaceChildren();
+    try {
+      const raw=sourceInput.value;
+      if(new Blob([raw]).size>256*1024)throw Error("Source exceeds the 256 KiB limit.");
+      try{JSON.parse(raw)}catch{throw Error("Enter a valid JSON scan request.")}
+      requestKey ||= crypto.randomUUID();
+      const headers={Authorization:"Bearer "+key};
+      let reply=await fetch(base+"/scan",{method:"POST",headers:{...headers,"Content-Type":"application/json",
+        Prefer:"respond-async","Idempotency-Key":requestKey},body:raw,redirect:"error",signal:AbortSignal.timeout(35000)});
+      if(reply.status===410){requestKey=null;throw Error("Preview expired. Submit a new scan.")}
+      if(!reply.ok)throw Error("Scan submission failed ("+reply.status+").");
+      let data=await reply.json();
+      const scanId=data.scan_id, deadline=Date.now()+15*60*1000;
+      while(current() && (data.status==="queued" || data.status==="running")){
+        progress.textContent="Scan "+data.status+".";
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        if(!current())return;
+        if(Date.now()>deadline)throw Error("Preview expired. Submit a new scan.");
+        reply=await fetch(base+"/scans/"+encodeURIComponent(scanId)+"/status",{headers,redirect:"error",signal:AbortSignal.timeout(10000)});
+        if(reply.status===410){requestKey=null;throw Error("Preview expired. Submit a new scan.")}
+        if(!reply.ok)throw Error("Unable to read scan status ("+reply.status+").");
+        data=await reply.json();
+      }
+      if(!current())return;
+      if(data.status==="failed")throw Error("Scan failed: "+data.reason);
+      if(!Array.isArray(data.items))throw Error("Preview unavailable.");
+      progress.textContent="Scan done. "+data.items.length+" candidates.";
+      for(const item of data.items){
+        const li=document.createElement("li");
+        li.textContent="Segment "+(item.locator+1)+" · "+item.reason;
+        candidates.append(li);
+      }
+    }catch(e){if(current())progress.textContent=e.message}
+    finally{if(current()){submit.disabled=false;sourceInput.disabled=false}}
+  });
+  root.querySelector("#xs-refresh").addEventListener("click",async event=>{
+    const label=root.querySelector("#xs-live"), button=event.currentTarget;
+    if(!API_KEY || !spaceId){label.textContent="Connect an enabled pilot space in Setup.";return}
+    button.disabled=true;
+    try {
+      let count=0,cursor=null;
+      do {
+        const qs=new URLSearchParams({state:"pending",limit:"100"});if(cursor)qs.set("cursor",cursor);
+        const r=await fetch(BASE+"/spaces/"+encodeURIComponent(spaceId)+"/expertise/hints?"+qs,{headers:{"Authorization":"Bearer "+API_KEY},redirect:"error"});
+        if(!r.ok)throw Error(r.status===404?"Expertise is disabled for this space.":"Unable to read the hint queue.");
+        const page=await r.json();count+=page.items.length;cursor=page.next_cursor;
+      } while(cursor);
+      label.textContent=count+" pending hints in the connected space.";
+    } catch(error){label.textContent=error.message}
+    finally{button.disabled=false}
+  });
+  render();
+  if(location.hash==="#expertise-scavenging")document.querySelector('[data-tab="expertise-scavenging"]').click();
+})();
+</script>
+</body>
+</html>

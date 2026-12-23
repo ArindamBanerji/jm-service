@@ -293,7 +293,7 @@ if __name__ == "__main__":
         help="Product frontend origin or mounted URL. Defaults to the local built frontend.",
     )
     parser.add_argument("--only", nargs="+", default=[], help="Capture matching JPEG filenames or glob patterns.")
-    parser.add_argument("--html", type=Path, default=DEMO / "brain.html")
+    parser.add_argument("--html", type=Path, default=DEMO / "brain_demo.html")
     parser.add_argument(
         "--chart-js",
         type=Path,

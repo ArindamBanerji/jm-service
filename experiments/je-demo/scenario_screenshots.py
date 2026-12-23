@@ -17,7 +17,7 @@ def capture(case: Scenario, directory: Path) -> list[str]:
     tab = TABS[case.code]
     role = next(iter(case.spaces))
     sid = case.spaces[role]
-    html = Path(__file__).with_name("brain.html").read_text(encoding="utf-8")
+    html = Path(__file__).with_name("brain_demo.html").read_text(encoding="utf-8")
     # Serve the actual demo source at the chosen origin, using its configured API mount.
     html = html.replace("<head>", f'<head><meta name="jm-api-base" content="{escape(case.api.v1, quote=True)}">', 1)
     html = html.replace('BASE_ROOT + "/jm/health"', json.dumps(case.api.root + "/health"))
@@ -26,7 +26,7 @@ def capture(case: Scenario, directory: Path) -> list[str]:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
-            location = case.api.origin + "/sd15-capture/brain.html"
+            location = case.api.origin + "/sd15-capture/brain_demo.html"
             page.route(location, lambda route: route.fulfill(content_type="text/html", body=html,
                        headers={"Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'"}))
             page.goto(location)
