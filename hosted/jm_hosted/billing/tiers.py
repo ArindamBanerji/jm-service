@@ -5,37 +5,61 @@ import os
 
 from fastapi import HTTPException
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from pydantic import BaseModel, ConfigDict, PositiveInt, TypeAdapter
 from datetime import date, timedelta
 from typing import Literal, cast
 
-Plan = Literal["free", "pro", "scale"]
+Plan = Literal["free", "starter", "pro", "enterprise", "scale"]
 
 
 @dataclass(frozen=True)
 class Entitlement:
-    price_cents: int
-    decision_limit: int
-    max_spaces: int
+    price_cents: int | None
+    decision_limit: int | None
+    max_spaces: int | None
     paddle_price_id_env: str
+    scans_limit: int | None = 0
 
 
 TIERS: dict[Plan, Entitlement] = {
-    "free": Entitlement(0, 10_000, int(os.environ.get("JM_FREE_MAX_SPACES", "1")), "PADDLE_FREE_PRICE_ID"),
-    "pro": Entitlement(1900, 50_000, 5, "PADDLE_PRO_PRICE_ID"),
-    "scale": Entitlement(4900, 250_000, 25, "PADDLE_SCALE_PRICE_ID"),
+    "free": Entitlement(0, 10_000, 1, "PADDLE_FREE_PRICE_ID"),
+    "starter": Entitlement(None, 100_000, 10, "PADDLE_STARTER_PRICE_ID", 5),
+    "enterprise": Entitlement(None, None, None, "PADDLE_ENTERPRISE_PRICE_ID", None),
+    "pro": Entitlement(1900, 500_000, 25, "PADDLE_PRO_PRICE_ID", 100),
+    "scale": Entitlement(4900, 500_000, 25, "PADDLE_SCALE_PRICE_ID", 100),
 }
 
 
-def tier(name: str) -> Entitlement:
+class EnterpriseContract(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    decision_limit: PositiveInt | None = None
+    max_spaces: PositiveInt | None = None
+    scans_limit: PositiveInt | None = None
+
+
+@lru_cache(maxsize=1)
+def _contracts(raw: str) -> dict[str, EnterpriseContract]:
+    return TypeAdapter(dict[str, EnterpriseContract]).validate_json(raw)
+
+
+def tier(name: str, tenant_id: str | None = None) -> Entitlement:
+    name = name.strip().lower()
     if name not in TIERS:
         raise ValueError("Unknown billing plan")
-    return TIERS[cast(Plan, name)]
+    policy = TIERS[cast(Plan, name)]
+    if name == "enterprise" and tenant_id is not None:
+        contract = _contracts(os.getenv("JM_ENTERPRISE_LIMITS", "{}")).get(tenant_id)
+        if contract:
+            return replace(policy, decision_limit=contract.decision_limit,
+                           max_spaces=contract.max_spaces, scans_limit=contract.scans_limit)
+    return policy
 
 
-def enforce_space_limit(plan: str, count: int) -> None:
-    cap = tier(plan).max_spaces
-    if count >= cap:
+def enforce_space_limit(plan: str, count: int, tenant_id: str | None = None) -> None:
+    cap = tier(plan, tenant_id).max_spaces
+    if cap is not None and count >= cap:
         raise HTTPException(409, f"Space quota reached for {plan} ({cap} active spaces allowed). "
                                  "Delete a space to create another.")
 

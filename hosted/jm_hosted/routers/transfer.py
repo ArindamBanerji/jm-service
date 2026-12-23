@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jm_hosted import policy
 from jm_hosted.timing import normalize_timestamp, parse_timestamp
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import decisions, graduation_ledger, observations, spaces
 from jm_hosted.models import GateView, Space
@@ -23,7 +24,7 @@ from jm_hosted.scoring.transfer import TransferPolicy, db_evidence_boundary, mem
 from jm_hosted.scoring.transfer_analytics import TrajectoryEvent, compute_shadow_estimate, factor_coverage
 from jm_hosted.storage import flows
 
-router = APIRouter(tags=["Transfer"])
+router = APIRouter(dependencies=[Depends(gated("transfer"))], tags=["Transfer"])
 MINIMUM = 50
 
 

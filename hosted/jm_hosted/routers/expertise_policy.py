@@ -7,13 +7,14 @@ from sqlalchemy import update
 
 from jm_hosted import expertise as ex
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import spaces
 from jm_hosted.routers.entities import _allow_persistent, _feature_enabled
 from jm_hosted.routers.transfer import snapshot
 from jm_hosted.storage.expertise_retention import retract_sources
 
-router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 
 
 def access(request: Request, tenant: str, *, read: bool = False) -> None:

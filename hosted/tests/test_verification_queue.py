@@ -7,8 +7,12 @@ from sqlalchemy import create_engine, select, update
 
 from jm_hosted.db.models import decisions
 from tests.p2_helpers import score_case
+from tests.ops_helpers import account
 from tests.p3_helpers import tenant
 from tests.test_uncertainty import body, create, verify
+
+
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
 
 
 @pytest.fixture(params=["client", "db_client"])
@@ -103,8 +107,8 @@ def test_a05_b05_empty(review):
 
 
 def test_a06_isolation(db_client):
-    _, h1 = tenant(db_client)
-    _, h2 = tenant(db_client)
+    _, h1 = account(db_client, "starter")
+    _, h2 = account(db_client, "starter")
     sid1, sid2 = create(db_client, h1), create(db_client, h2)
     issue((db_client, h1, sid1), 0.5)
     assert queue((db_client, h2, sid2))["items"] == []

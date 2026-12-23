@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from sqlalchemy import select
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.conservation import actor_api
 from jm_hosted.conservation.partitions import registry
@@ -20,7 +21,7 @@ SPACE = "/spaces/{space_id}"
 
 # Register the actual handlers so FastAPI retains their dependencies and input validation.
 router.add_api_route(SPACE + "/capital", judgment.judgment_capital, methods=["GET"])
-router.add_api_route(SPACE + "/transfer", transfer.history, methods=["GET"])
+router.add_api_route(SPACE + "/transfer", transfer.history, methods=["GET"], dependencies=[Depends(gated("transfer"))])
 router.add_api_route(SPACE + "/dashboard", dashboard.overview, methods=["GET"])
 router.add_api_route(SPACE + "/dashboard/overview", dashboard.overview, methods=["GET"])
 router.add_api_route(SPACE + "/dashboard/accuracy-by-category", dashboard.accuracy_by_category, methods=["GET"])

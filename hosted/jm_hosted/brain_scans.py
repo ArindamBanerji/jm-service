@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta, timezone
+from datetime import date, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -87,8 +87,9 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
         if policy.account_status == "past_due":
             raise HTTPException(402, "Account past due")
         period = now.date().replace(day=1)
-        tier = tx.request.app.state.settings.brain_scan_tiers.get(tx.tenant, policy.plan)
-        await reserve_budget(session, tx.tenant, period, tier, units=2 if adapter.info.kind == "llm" else 1)
+        budget_tier = tx.request.app.state.settings.brain_scan_tiers.get(tx.tenant)
+        if budget_tier and not getattr(tx.request.state, "rate_limit_exempt", False):
+            await reserve_budget(session, tx.tenant, period, budget_tier, units=2 if adapter.info.kind == "llm" else 1)
         scan_id = str(uuid4())
         expiry = now + timedelta(minutes=15)
         await tx.put(
@@ -121,7 +122,7 @@ async def reserve_scan(tx: Intake, source: ScanInput, key: UUID) -> str:
             source_version=source.source_version,
             adapter=adapter.info.kind,
             expires_at=expiry,
-            period=period,
+            period=period if budget_tier and not getattr(tx.request.state, "rate_limit_exempt", False) else None,
         )
         # The preview owns the envelope so ordinary expiry and erasure can purge
         # it while the queue is paused. The worker also requires its source marker.

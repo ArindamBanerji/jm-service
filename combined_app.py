@@ -21,6 +21,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.main import app as jm_app
+from jm_hosted.routers import data_export
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -212,6 +213,7 @@ app.include_router(admin.router, prefix="/jm/v1")
 app.include_router(auth.router, prefix="/jm/v1")
 app.include_router(billing.router, prefix="/jm/v1")
 app.include_router(usage.router, prefix="/jm/v1")
+app.include_router(data_export.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
 app.include_router(webhooks.router, prefix="/jm/v1")

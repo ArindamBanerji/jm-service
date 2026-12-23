@@ -14,11 +14,12 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import chain_propagation_log as log, decision_chains as chains, spaces
 from jm_hosted.models import SpaceCreate, Wire
 
-router = APIRouter(tags=["Decision chaining"])
+router = APIRouter(dependencies=[Depends(gated("chaining"))], tags=["Decision chaining"])
 OUTCOME_FIELDS = {"outcome_quality", "confirmed"}
 
 

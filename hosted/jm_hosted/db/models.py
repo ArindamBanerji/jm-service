@@ -219,6 +219,8 @@ decisions = Table("decisions", metadata,
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL AND jsonb_typeof(factors)='array')", name="ck_decision_factors").ddl_if(dialect="postgresql"),
     CheckConstraint("(tenant_zdr AND factors IS NULL) OR (NOT tenant_zdr AND factors IS NOT NULL)", name="ck_decision_factors_sqlite").ddl_if(dialect="sqlite"))
 Index("ix_decisions_space_agent_created", decisions.c.space_id, decisions.c.agent_id, decisions.c.scored_at)
+Index("decisions_memory_subject", decisions.c.space_id, decisions.c.entity_memory_id,
+      sqlite_where=decisions.c.entity_memory_id.is_not(None), postgresql_where=decisions.c.entity_memory_id.is_not(None))
 Index("decisions_page", decisions.c.space_id, decisions.c.scored_at, decisions.c.receipt_id)
 Index("decisions_gate_window", decisions.c.space_id, decisions.c.category,
       decisions.c.scored_at.desc(), decisions.c.receipt_id.desc())
@@ -524,7 +526,7 @@ billing_accounts = Table("billing_accounts", metadata,
     Column("spend_cap_usd", Numeric(12, 2), server_default=text("50.00")),
     Column("spend_cap_alert_pct", Numeric(5, 4), nullable=False, server_default=text("0.80")),
     Column("allowed_cidrs", text_array),
-    CheckConstraint("pending_plan IN ('free','pro','scale')", name="ck_pending_plan"),
+    CheckConstraint("pending_plan IN ('free','starter','pro','scale','enterprise')", name="ck_pending_plan"),
     CheckConstraint("spend_cap_usd IS NULL OR spend_cap_usd >= 0", name="ck_spend_cap"),
     CheckConstraint("spend_cap_alert_pct > 0 AND spend_cap_alert_pct <= 1", name="ck_spend_cap_alert"),
     ForeignKeyConstraint(["tenant_id", "writable_space"], ["spaces.tenant_id", "spaces.id"], name="fk_billing_space"))
@@ -542,8 +544,9 @@ monthly_usage = Table("monthly_usage", metadata,
     Column("tenant_id", uuid_type, ForeignKey("tenants.id")), Column("month", Date),
     Column("plan", Text, nullable=False, server_default=text("'free'")), Column("scored", BigInteger, nullable=False, server_default=text("0")),
     Column("verified", BigInteger, nullable=False, server_default=text("0")),
+    Column("scans", BigInteger, nullable=False, server_default=text("0")),
     Column("unit_usd", Numeric(12, 8), nullable=False), PrimaryKeyConstraint("tenant_id", "month"),
-    CheckConstraint("plan IN ('free','pro','scale')", name="ck_usage_plan"),
+    CheckConstraint("plan IN ('free','starter','pro','scale','enterprise')", name="ck_usage_plan"),
     CheckConstraint("unit_usd>=0", name="ck_usage_unit"),
     CheckConstraint("extract(day from month)=1", name="ck_usage_month").ddl_if(dialect="postgresql"),
     CheckConstraint("strftime('%d',month)='01'", name="ck_usage_month_sqlite").ddl_if(dialect="sqlite"))
@@ -576,7 +579,7 @@ meter_outbox = Table("meter_outbox", metadata,
     Column("due_at", timestamp, nullable=False), Column("lease_until", timestamp),
     ForeignKeyConstraint(["tenant_id", "receipt_id"], ["decisions.tenant_id", "decisions.receipt_id"], name="fk_meter_decision"),
     ForeignKeyConstraint(["tenant_id", "month"], ["monthly_usage.tenant_id", "monthly_usage.month"], name="fk_meter_usage"),
-    CheckConstraint("plan IN ('free','pro','scale')", name="ck_meter_plan"),
+    CheckConstraint("plan IN ('free','starter','pro','scale','enterprise')", name="ck_meter_plan"),
     CheckConstraint("quantity=1", name="ck_meter_quantity"), CheckConstraint("unit_usd>=0", name="ck_meter_unit"))
 Index("meter_due", meter_outbox.c.state, meter_outbox.c.due_at)
 billing_batches = Table("billing_batches", metadata,

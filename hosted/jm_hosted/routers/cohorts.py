@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, case, func, select
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated, access_plan
 from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import decisions, observations, spaces
 from jm_hosted.scoring.cohort import (
@@ -29,7 +30,7 @@ from jm_hosted.scoring.cohort import (
 )
 from jm_hosted.timing import server_now
 
-router = APIRouter(prefix="/spaces/{space_id}/cohorts")
+router = APIRouter(dependencies=[Depends(gated("cohorts"))], prefix="/spaces/{space_id}/cohorts")
 
 
 @dataclass(frozen=True)
@@ -210,15 +211,9 @@ async def alerts(
     now = server_now()
     settings = request.app.state.settings
     rows = await history(request, tenant, space_id, now, category=category)
-    return {
-        "alerts": active_alerts(
-            rows,
-            now,
-            settings.jm_cohort_drop_pp,
-            settings.jm_cohort_stale_days,
-            settings.jm_cohort_baseline_days,
-        )
-    }
+    alerts = active_alerts(rows, now, settings.jm_cohort_drop_pp, settings.jm_cohort_stale_days,
+                          settings.jm_cohort_baseline_days)
+    return {"alerts": alerts[:1] if access_plan(request) == "starter" else alerts}
 
 
 @router.get("/{agent_id}")

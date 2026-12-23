@@ -9,7 +9,7 @@ from tests.test_concurrency import pg_schema, flow_keys, _setup, _score, _verifi
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("plan,quota", [("free", 10000), ("pro", 50000), ("scale", 250000)])
+@pytest.mark.parametrize("plan,quota", [("free", 10000), ("pro", 500000), ("scale", 500000)])
 @pytest.mark.parametrize("overlap", [False, True])
 async def test_first_monthly_verification(pg_schema, flow_keys, plan, quota, overlap):
     store = pg_schema.store()

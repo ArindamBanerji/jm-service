@@ -111,6 +111,9 @@ async def write_snapshot(request: Request, session: AsyncSession | None, tenant:
 
 async def propagate(request: Request, session: AsyncSession | None, tenant: str, config: SpaceCreate,
                     decision: Decision, payload: VerifyIn, response: Verification) -> None:
+    from jm_hosted.billing.feature_gate import access_plan, gate
+    if not gate.check(access_plan(request), "chaining"):
+        return
     if not response.learned or decision.tenant_zdr or getattr(request.state, "zdr", False):
         return
     src = str(decision.space_id)

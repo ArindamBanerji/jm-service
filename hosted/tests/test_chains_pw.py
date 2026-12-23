@@ -32,6 +32,7 @@ def browser():
 def live(api_environment, monkeypatch):
     monkeypatch.setattr("jm_hosted.routers.spaces.enforce_space_limit", lambda *_: None)
     jm = create_app(in_memory=True)
+    jm.state.fixture_plans = {"tenant-a": "pro"}
     host = FastAPI()
     host.mount("/jm", jm)
     with socket.socket() as sock:

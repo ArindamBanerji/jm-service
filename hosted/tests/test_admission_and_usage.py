@@ -396,7 +396,7 @@ def test_quota_response_on_prefixed_router(db_client):
             headers={**owner, "Idempotency-Key": str(uuid4())},
             json={"reference": {"reference_id": "receipt"}, "category": "routine", "factors": {"age": 0.5}})
     assert response.status_code == 429
-    assert response.json()["upgrade_url"] == f"/jm/v1/tenants/{tid}/upgrade"
+    assert response.json()["upgrade_url"] == "/jm/brain/#pricing"
 
 
 def test_gate_reads_issuance_and_outcome_in_one_statement(db_client):

@@ -194,3 +194,10 @@ h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.045em; line
   @keyframes slide-in { from { transform: translateX(-100%); } }
 }
 @media (prefers-reduced-motion: reduce) { .drawer[open] { animation: none; } }
+
+progress.usage-warning { color: var(--warning); }
+progress.usage-critical { color: var(--danger); }
+.plan-dialog { width: min(28rem, 90vw); padding: 1.5rem; background: var(--bg-secondary); color: var(--fg); border: 1px solid var(--border); border-radius: .75rem; }
+.plan-dialog::backdrop { background: var(--overlay); }
+.plan-dialog dt { font-weight: 700; }
+.plan-dialog dd { margin: .25rem 0 1rem; }

@@ -8,6 +8,7 @@ import logging
 from typing import Any, cast
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gate as feature_gate, access_plan, billing_scope
 from sqlalchemy import func, insert, select, update
 from pydantic import StrictBool
 from jm_hosted.auth import tenant_id, require_role
@@ -39,6 +40,8 @@ class TransferApplyIn(TransferValidateIn):
 
 @router.post("/spaces", response_model=Space, status_code=201)
 async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:
+    if payload.effective_from is not None or payload.effective_until is not None:
+        feature_gate.require(access_plan(request), "policy_routing")
     if request.app.state.store is not None:
         require_role(request, {"owner"})
     if payload.brain and payload.brain.enabled:
@@ -62,7 +65,7 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
                 policy.check_memory(new_id, payload, [existing])
                 raise HTTPException(409, "Space name already has another configuration")
         policy.check_memory(new_id, payload, (item for (owner, _), item in store.items() if owner == tenant))
-        enforce_space_limit("free", sum(owner == tenant for owner, _ in store))
+        enforce_space_limit(access_plan(request), sum(owner == tenant for owner, _ in store), billing_scope(request, tenant))
         space = Space(id=new_id, created_at=server_now(), config=payload, revision=0,
                       evidence_policy=payload.evidence_policy)
         store[tenant, space.id] = space
@@ -178,6 +181,7 @@ def _transfer_response(package: TransferPackage, validation: Any) -> dict[str, A
 @router.post("/spaces/{space_id}/transfer/validate")
 async def validate_transfer(space_id: UUID, payload: TransferValidateIn, request: Request,
                             tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    feature_gate.require(access_plan(request), "transfer")
     require_role(request, {"owner"})
     if request.app.state.store is None:
         recipient = _memory_space(request, tenant, space_id)
@@ -202,6 +206,7 @@ async def validate_transfer(space_id: UUID, payload: TransferValidateIn, request
 @router.post("/spaces/{space_id}/transfer/apply")
 async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Request,
                          tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    feature_gate.require(access_plan(request), "transfer")
     require_role(request, {"owner"})
     if request.app.state.store is None:
         with request.app.state.write_lock:
@@ -306,6 +311,7 @@ async def apply_transfer(space_id: UUID, payload: TransferApplyIn, request: Requ
 
 @router.post("/spaces/{space_id}/transfer/revert")
 async def revert_transfer(space_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> dict[str, Any]:
+    feature_gate.require(access_plan(request), "transfer")
     require_role(request, {"owner"})
     if request.app.state.store is None:
         with request.app.state.write_lock:
@@ -402,6 +408,8 @@ async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(t
 
 @router.get("/spaces", response_model=SpacePage)
 async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit: int = 50, cursor: UUID | None = None, as_of: date | None = None) -> SpacePage:
+    if as_of is not None:
+        feature_gate.require(access_plan(request), "policy_routing")
     if limit < 1 or limit > 100:
         raise HTTPException(422, "Invalid page limit")
     if request.app.state.store is not None:
@@ -414,6 +422,7 @@ async def list_spaces(request: Request, tenant: str = Depends(tenant_id), limit:
 
 @router.patch("/spaces/{space_id}", response_model=Space)
 async def update_dates(space_id: UUID, payload: PolicyDates, request: Request, tenant: str = Depends(tenant_id)) -> Space:
+    feature_gate.require(access_plan(request), "policy_routing")
     require_role(request, {"owner"})
     if request.app.state.store is not None:
         return await policy.change_dates(request.app.state.store, tenant, space_id, payload)
@@ -442,6 +451,7 @@ async def resolve_policy(request: Request, tenant: str, day: date) -> Space:
 
 @router.get("/spaces/route", response_model=RoutedSpace)
 async def route_space(as_of: date, request: Request, tenant: str = Depends(tenant_id)) -> RoutedSpace:
+    feature_gate.require(access_plan(request), "policy_routing")
     if request.app.state.store is not None:
         return await flows.routed_space(request.app.state.store, tenant, as_of, request)
     with request.app.state.write_lock:

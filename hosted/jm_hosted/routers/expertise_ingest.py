@@ -9,6 +9,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from fastapi import APIRouter, Depends, HTTPException
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.contracts import IdempotencyKey
@@ -32,7 +33,7 @@ from jm_hosted.storage.expertise_visibility import (
 )
 from jm_hosted.timing import server_now
 
-router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 
 
 class HintReceipt(Wire):
@@ -263,5 +264,15 @@ async def ingest(
         await bind(tx, idempotency_key, fingerprint, str(rid))
         if tx.session is None:
             usage = request.app.state.usage_counts
+            from jm_hosted.billing.feature_gate import access_plan, billing_scope
+            from jm_hosted.billing.tiers import tier
+            from jm_hosted.billing.metering import ScoreLimitExceeded
+            period = (tenant, now.date().replace(day=1))
+            used = request.app.state.monthly_scores.get(period, 0)
+            memory_plan = access_plan(request)
+            limit = tier(memory_plan, billing_scope(request, tenant)).decision_limit
+            if limit is not None and used >= limit:
+                raise ScoreLimitExceeded(tenant, memory_plan, limit, now, used)
+            request.app.state.monthly_scores[period] = used + 1
             usage[tenant] = usage.get(tenant, 0) + 1
         return response

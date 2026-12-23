@@ -11,7 +11,7 @@ from typing import Self
 from pydantic import model_validator, AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
-PlanName = Literal["free", "pro", "scale"]
+PlanName = Literal["free", "starter", "pro", "enterprise", "scale"]
 EvidencePolicy = Literal["reported", "attested_only"]
 EvidenceSource = Literal["reported", "attested"]
 Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
@@ -227,6 +227,19 @@ class Usage(Wire):
     scored: int
     verified: int
     quota: int | None
+    tier: str
+    decisions_this_month: int
+    decisions_limit: int | None
+    spaces_used: int
+    spaces_limit: int | None
+    entities_used: int
+    entities_limit: int | None
+    scans_this_month: int
+    scans_limit: int | None
+    billing_period_start: date
+    billing_period_end: date
+    days_remaining: int
+    usage_pct: float
     accrued_usd: str
     daily: list[DailyDecisions] | None = None
     key_role: str | None = None

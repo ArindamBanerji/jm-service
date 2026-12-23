@@ -184,7 +184,7 @@ async def create_tenant(payload: TenantCreate, request: Request) -> dict[str, st
 @router.post("/admin/set-tier")
 async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
     _operator(request, 401)
-    if payload.plan not in {"free", "pro", "scale"}:
+    if payload.plan not in {"free", "starter", "pro", "scale", "enterprise"}:
         raise HTTPException(422, "Invalid plan")
     try:
         tenant_id = str(UUID(payload.tenant_id))
@@ -255,7 +255,7 @@ async def usage(tenant_id: UUID, request: Request) -> dict[str, Any]:
     month = now.date().replace(day=1)
     async with _store(request).sessions() as session:
         snapshot = await usage_snapshot(session, str(tenant_id), now, include_spaces=True)
-    policy = tier(snapshot.plan)
+    policy = tier(snapshot.plan, str(tenant_id))
     return {"month": month.isoformat(), "plan": snapshot.plan, "decisions_used": snapshot.scored,
             "verified": snapshot.verified, "decision_limit": policy.decision_limit,
             "spaces_used": snapshot.active_spaces, "max_spaces": policy.max_spaces,
@@ -266,14 +266,14 @@ async def usage(tenant_id: UUID, request: Request) -> dict[str, Any]:
 async def upgrade_options(tenant_id: UUID, request: Request) -> dict[str, Any]:
     _owner(request, tenant_id)
     return {"plans": {name: {"decision_limit": tier(name).decision_limit,
-                             "max_spaces": tier(name).max_spaces} for name in ("free", "pro", "scale")},
+                             "max_spaces": tier(name).max_spaces} for name in ("free", "starter", "pro", "enterprise")},
             "plan_url": request.url.path.rsplit("/", 1)[0] + "/plan"}
 
 
 @router.post("/tenants/{tenant_id}/plan")
 async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) -> dict[str, str]:
     _owner(request, tenant_id)
-    if payload.plan not in {"free", "pro", "scale"}:
+    if payload.plan not in {"free", "starter", "pro", "scale"}:
         raise HTTPException(422, "Invalid self-service plan")
     now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     effective = datetime.combine(next_month(now.date()), datetime.min.time(), tzinfo=timezone.utc)
@@ -282,7 +282,7 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
         await session.execute(select(tenants.c.id).where(tenants.c.id == str(tenant_id)).with_for_update())
         account = (await session.execute(select(billing_accounts).where(billing_accounts.c.tenant_id == str(tenant_id))
                                          .with_for_update())).mappings().one()
-        if payload.plan in {"pro", "scale"} and account["paddle_subscription_id"]:
+        if payload.plan in {"starter", "pro", "scale"} and account["paddle_subscription_id"]:
             raise HTTPException(409, "Change the subscription price through the billing portal; signed confirmation is required")
         pending_checkout = account["account_status"] == "pending_checkout"
         if pending_checkout and account["pending_plan"] == payload.plan:
@@ -319,7 +319,7 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
             raise HTTPException(409, "Billing state changed during plan request")
         when = None
         pending: str | None = payload.plan
-        if payload.plan in {"pro", "scale"}:
+        if payload.plan in {"starter", "pro", "scale"}:
             status, timing = "pending_checkout", "after_signed_activation"
         elif subscription_id:
             status, timing = current["account_status"], "after_signed_cancellation"
@@ -344,6 +344,10 @@ def _gateway(request: Request) -> PaddleGateway:
 
 @router.post("/tenants/{tenant_id}/checkout")
 async def checkout(tenant_id: UUID, request: Request) -> dict[str, str]:
+    return await issue_checkout(tenant_id, request)
+
+
+async def issue_checkout(tenant_id: UUID, request: Request, *, expected_plan: str | None = None) -> dict[str, str]:
     _owner(request, tenant_id)
     store = _store(request)
     operation_id = str(uuid4())
@@ -352,7 +356,9 @@ async def checkout(tenant_id: UUID, request: Request) -> dict[str, str]:
         row = (await session.execute(select(billing_accounts, tenants.c.email, tenants.c.paddle_customer_id)
             .select_from(tenants.join(billing_accounts, billing_accounts.c.tenant_id == tenants.c.id))
             .where(tenants.c.id == str(tenant_id)).with_for_update())).mappings().one()
-        if row["pending_plan"] not in {"pro", "scale"} or row["account_status"] != "pending_checkout":
+        if expected_plan and row["pending_plan"] != expected_plan:
+            raise HTTPException(409, "Plan changed during checkout")
+        if row["pending_plan"] not in {"starter", "pro", "scale"} or row["account_status"] != "pending_checkout":
             raise HTTPException(409, "No approved paid checkout")
         if row["checkout_transaction_id"] and row["checkout_url"]:
             return {"transaction_id": row["checkout_transaction_id"], "checkout_url": row["checkout_url"]}

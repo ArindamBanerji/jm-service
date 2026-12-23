@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jm_hosted import expertise as ex
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.db.models import (
     audit_operations,
@@ -31,7 +32,7 @@ from jm_hosted.routers.transfer import lookup, snapshot
 from jm_hosted.scoring.expertise_geometry import boundary
 from jm_hosted.timing import normalize_timestamp, server_now
 
-router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 SAMPLE = 100
 Kind = Literal[
     "cold_entities", "sparse_categories", "inactive_agents", "boundary_zones"

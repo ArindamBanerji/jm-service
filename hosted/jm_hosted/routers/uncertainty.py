@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import JSON, Float, Numeric, case, cast, column, func, select
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import access_plan, gate
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import decisions, observations
 from jm_hosted.feedback import reviews
@@ -136,6 +137,8 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
                          category: str | None = None, minimum: float | None = None,
                          offset: int = 0, expert_panel: bool = False,
                          sort: QueueSort = "uncertainty", include_act: bool = False) -> list[ReviewEntry]:
+    if sort == "uncertainty" or minimum is not None:
+        gate.require(access_plan(request), "uncertainty_queue")
     cfg = await _config(request, tenant, sid, category)
     state = request.app.state
     if state.store is None:

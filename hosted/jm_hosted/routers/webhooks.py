@@ -15,6 +15,7 @@ from jm_hosted._typing import Request
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jm_hosted.billing.feature_gate import access_plan
 from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import spaces, webhook_configs
 from jm_hosted.models import Hook, HookCreated, HookIn, HookPage, HookPatch, PageQuery
@@ -58,7 +59,7 @@ async def _full_access(request: Request, tenant: str) -> None:
         require_role(request, {"owner"})
         if request.state.account_status == "past_due":
             raise HTTPException(402, "Account past due")
-        if request.state.plan == "free":
+        if access_plan(request) == "free":
             raise HTTPException(403, "Full analytics requires an eligible plan")
 
 

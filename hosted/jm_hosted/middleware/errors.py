@@ -16,7 +16,9 @@ from jm_hosted.score_trace import trace
 
 async def route_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     status = HTTPStatus(exc.status_code)
-    return JSONResponse({"stage": "route", "error": status.name.lower(), "detail": exc.detail},
+    extra = exc.detail if isinstance(exc.detail, dict) and exc.detail.get("error") in {
+        "tier_required", "entity_limit_reached"} else {}
+    return JSONResponse({"stage": "route", "error": status.name.lower(), "detail": exc.detail, **extra},
                         status_code=status.value, headers=exc.headers)
 
 

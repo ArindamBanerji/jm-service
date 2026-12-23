@@ -12,7 +12,11 @@ from jm_hosted.db.models import billing_accounts, spaces
 from jm_hosted.models import SpaceCreate
 from tests.test_signed_evidence import _body, _claims
 from jm_hosted.storage import decision_chaining
+from tests.ops_helpers import account
 from tests.p3_helpers import tenant
+
+
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
 
 
 class Workflow:
@@ -133,7 +137,7 @@ def test_tenant_boundary(flow):
     if flow.client.app.state.store is None:
         other = {"X-API-Key": "demo-owner-b"}
     else:
-        _, other = tenant(flow.client)
+        _, other = account(flow.client, "pro")
     r = flow.client.post("/v1/spaces", headers=other, json={"name": "Foreign", "categories": ["routine"],
         "actions": ["accept", "review"], "factors": ["invoice"], "oracle_policy": "fixture"})
     assert r.status_code == 201, r.text

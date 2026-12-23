@@ -18,7 +18,7 @@ def test_pricing_api_returns_all_four_tiers(client: TestClient) -> None:
 
     assert response.status_code == 200
     tiers = response.json()["tiers"]
-    assert [tier["id"] for tier in tiers] == ["free", "builder", "team", "enterprise"]
+    assert [tier["id"] for tier in tiers] == ["free", "starter", "pro", "enterprise"]
 
 
 def test_every_pricing_tier_has_features(client: TestClient) -> None:

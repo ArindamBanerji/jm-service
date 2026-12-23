@@ -4,10 +4,11 @@ from __future__ import annotations
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.entity_memory import EntityMemoryStore
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(gated("entity_memory"))])
 
 
 def _memory(request: Request) -> EntityMemoryStore:

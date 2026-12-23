@@ -76,5 +76,6 @@ async def register(payload: EmailIn, request: Request, response: Response) -> Re
         raise HTTPException(409, "email already registered") from None
     response.headers["Cache-Control"] = "no-store"
     free = tier("free")
+    assert free.decision_limit is not None and free.max_spaces is not None
     return RegistrationOut(api_key=token, tenant_id=UUID(tenant_id), tier="free",
                            decisions_per_month=free.decision_limit, spaces=free.max_spaces)

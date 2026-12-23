@@ -71,7 +71,7 @@ async def _require_space_access(session: AsyncSession, tenant: str, space_id: UU
         plan, status = snapshot.plan, snapshot.account_status
     if status == "past_due":
         raise HTTPException(402, "Account past due")
-    if plan == "free":
+    if plan == "free" and not getattr(request.state, "rate_limit_exempt", False):
         raise HTTPException(403, "Full analytics requires an eligible plan")
 
 

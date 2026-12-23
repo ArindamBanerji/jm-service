@@ -14,13 +14,16 @@ from jm_hosted.scoring.transfer import transfer_history
 from tests.p3_helpers import tenant
 
 
+pytestmark = pytest.mark.usefixtures("paid_memory_tenants")
+
+
 BASE = {"categories": ["routine"], "actions": ["accept", "reject"], "factors": ["age"],
         "oracle_policy": "fixture"}
 
 
 @pytest.fixture(autouse=True)
 def allow_multiple_in_memory_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("jm_hosted.routers.spaces.enforce_space_limit", lambda _plan, _count: None)
+    monkeypatch.setattr("jm_hosted.routers.spaces.enforce_space_limit", lambda *_: None)
 
 
 def _state(client: TestClient) -> Any:

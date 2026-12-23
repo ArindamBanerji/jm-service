@@ -51,6 +51,7 @@ from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
 from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, tensor, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.purge import lock_lifecycle
+from jm_hosted.billing.feature_gate import access_plan, gate as feature_gate
 from jm_hosted.billing.metering import initialize_month, usage_snapshot
 from jm_hosted.storage.entity_cache import EntityCache, EntityCacheKey
 from jm_hosted.storage.entity_snapshot import (
@@ -354,7 +355,8 @@ async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, 
             request.state.replay = True
             return policy.space_from_row(dict(old))
         await policy.check_db(session, tenant, UUID(space_id), payload)
-        await store.check_space_quota(session, tenant)
+        if not getattr(request.state, "rate_limit_exempt", False):
+            await store.check_space_quota(session, tenant)
         created_at = server_now()
         await session.execute(insert(spaces).values(id=space_id, tenant_id=tenant, name=payload.name, created_at=created_at, first_gate_open_decisions=0,
             evidence_policy=payload.evidence_policy, scorer_type=payload.scorer_type,
@@ -517,7 +519,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             claimed,payload.category,enabled=settings.jm_v3_agents)
         if actor and tenant_row["zdr"]:
             raise HTTPException(403,"Agent partitions unavailable for ZDR")
-        incoming = {} if tenant_row["zdr"] or actor else await decision_chaining.db_inputs(
+        incoming = {} if tenant_row["zdr"] or actor or not feature_gate.check(access_plan(request), "chaining") else await decision_chaining.db_inputs(
             session, tenant, space_id, payload.reference.reference_id, config)
         supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
         entity_snapshot = None
@@ -661,6 +663,21 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if entity_snapshot is not None and cache_context is not None:
             await _revalidate_entity_snapshot(session, entity_snapshot, cache_context, tenant, space_id)
         snapshot = await usage_snapshot(session, tenant, now)
+        effective_plan = "enterprise" if getattr(request.state, "rate_limit_exempt", False) else snapshot.plan
+        if as_of is not None:
+            feature_gate.require(effective_plan, "policy_routing")
+        if memory_entity_id is not None:
+            feature_gate.require(effective_plan, "entity_memory")
+            cap = feature_gate.entity_limit(effective_plan)
+            if cap is not None:
+                scoped_ids = select(decisions.c.entity_memory_id).where(
+                    decisions.c.tenant_id == tenant, decisions.c.space_id == str(space_id),
+                    decisions.c.entity_memory_id.is_not(None)).distinct().subquery()
+                total, exists = (await session.execute(select(func.count(), func.count().filter(
+                    scoped_ids.c.entity_memory_id == memory_entity_id)).select_from(scoped_ids))).one()
+                if not exists and total >= cap:
+                    raise HTTPException(403, {"error": "entity_limit_reached", "required_tier": "pro",
+                                              "upgrade_url": "/jm/brain/#pricing"})
         if snapshot.account_status == "past_due":
             raise HTTPException(402, "Account past due")
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"

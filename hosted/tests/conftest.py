@@ -15,6 +15,7 @@ import sys
 import time
 import pytest
 import httpx
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -395,3 +396,9 @@ def created_space(client: TestClient, headers: dict, sample_space_config: dict) 
     response=client.post('/v1/spaces',headers=headers,json=sample_space_config)
     assert response.status_code==201, response.text
     return response.json()['id']
+
+@pytest.fixture
+def paid_memory_tenants(client: TestClient) -> None:
+    """Provision paid in-memory workspaces for feature-specific suites."""
+    assert isinstance(client.app, FastAPI)
+    client.app.state.fixture_plans = {"tenant-a": "pro", "tenant-b": "pro"}

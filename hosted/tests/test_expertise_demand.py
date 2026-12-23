@@ -23,6 +23,7 @@ from jm_hosted.scoring.expertise_geometry import (
 )
 from jm_hosted.scoring.uncertainty import uncertainty_score
 from jm_hosted.timing import server_now
+from tests.ops_helpers import account, set_plan
 from tests.p3_helpers import tenant
 from tests.test_expertise_policy import Desk, expertise_desk as expertise_desk
 
@@ -177,9 +178,10 @@ def test_cursor_cannot_cross_tenant(desk: Desk) -> None:
     )
     assert token and page(desk, cursor=token)["items"] == page(desk)["items"][1:]
     if desk.url:
-        other, h = tenant(desk.client)
+        other, h = account(desk.client, "pro")
         desk.state.entity_feature_tenants.add(other)
     else:
+        set_plan(desk.client, "tenant-b", "pro")
         desk.state.entity_feature_tenants.add("tenant-b")
         h = {"X-API-Key": "demo-owner-b"}
     res = desk.client.get(

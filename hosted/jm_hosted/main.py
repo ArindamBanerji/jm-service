@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
+from jm_hosted.routers import data_export
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -272,6 +273,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.entity_feature_tenants = set()
     app.state.zdr_tenants = set()
     app.state.usage_counts = {}
+    app.state.monthly_scores = {}
+    app.state.monthly_scans = {}
     app.state.admin_act_enabled = {}
     app.state.write_lock = RLock()
     app.state.registration_attempts = {}
@@ -353,6 +356,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(auth.router, prefix="/v1")
     app.include_router(billing.router, prefix="/v1")
     app.include_router(usage.router, prefix="/v1")
+    app.include_router(data_export.router, prefix="/v1")
     app.include_router(jev.router, prefix="/v1")
     app.include_router(ledger.router, prefix="/v1")
     app.include_router(webhooks.router, prefix="/v1")

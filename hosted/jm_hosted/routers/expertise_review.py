@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
 from jm_hosted._typing import Request
+from jm_hosted.billing.feature_gate import access_plan, gate, gated
 from jm_hosted.auth import tenant_id
 from jm_hosted.expertise import issuer
 from jm_hosted.conservation import partitions
@@ -24,7 +25,7 @@ from jm_hosted.scoring.oracle import Decision, adjudicate
 from jm_hosted.storage.expertise_intake import Intake, digest, transaction
 from jm_hosted.timing import normalize_timestamp, server_now
 
-router = APIRouter(prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
+router = APIRouter(dependencies=[Depends(gated("scavenging"))], prefix="/spaces/{space_id}/expertise", tags=["Expertise"])
 
 
 class Hint(Wire):
@@ -71,6 +72,7 @@ async def verify_hint(
     request: Request, tenant: str, sid: UUID, payload: VerifyIn
 ) -> Verification:
     """Serialize review with admission, graduation and erasure. Keep replay entirely in hint storage."""
+    gate.require(access_plan(request), "scavenging")
     async with transaction(request, tenant, sid, review=True) as tx:
         rid = str(payload.receipt_id)
         row = await tx.first(expertise_hints, id=rid)
@@ -129,7 +131,7 @@ async def verify_hint(
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
         if visibility.status == "graduated":
-            gate = await gates(tx.session, request, tenant, tx.space)
+            gate_snapshot = await gates(tx.session, request, tenant, tx.space)
             return Verification(
                 receipt_id=payload.receipt_id,
                 evidence_id=payload.evidence_id,
@@ -137,7 +139,7 @@ async def verify_hint(
                 resolved_action=None,
                 learned=False,
                 gate=next(
-                    c for c in gate.categories if c.category == decision.category
+                    c for c in gate_snapshot.categories if c.category == decision.category
                 ),
                 revision=tx.space.revision,
                 evidence_source=basis,
@@ -160,13 +162,13 @@ async def verify_hint(
             return outcome(tx, prior)
         if await tx.first(expertise_reviews, receipt_id=rid, final_slot="final"):
             raise HTTPException(409, "Final judgment already exists")
-        gate = await gates(tx.session, request, tenant, tx.space)
+        gate_snapshot = await gates(tx.session, request, tenant, tx.space)
         response = Verification(
             receipt_id=payload.receipt_id,
             evidence_id=payload.evidence_id,
             verdict=verdict,
             resolved_action=action,
-            gate=next(c for c in gate.categories if c.category == decision.category),
+            gate=next(c for c in gate_snapshot.categories if c.category == decision.category),
             learned=False,
             revision=tx.space.revision,
             evidence_source=basis,

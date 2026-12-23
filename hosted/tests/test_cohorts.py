@@ -16,6 +16,7 @@ from jm_hosted.scoring.cohort import (
     compute_timeline_windows,
     detect_regression,
 )
+from tests.ops_helpers import account
 from tests.p3_helpers import tenant
 from tests.test_concurrency import pg_schema  # noqa: F401
 
@@ -290,7 +291,7 @@ def test_alert_settings(data):
 
 
 def test_tenant_boundary(data):
-    headers = tenant(data.client)[1]
+    headers = account(data.client, "starter")[1]
     data.seed(AGENTS[0], 2)
     for suffix in ["", "/alerts", "/" + AGENTS[0]]:
         assert data.client.get(data.base + "/cohorts" + suffix, headers=headers).status_code == 404
@@ -417,6 +418,7 @@ def test_combined_mount_and_memory_attribution(api_environment, headers, monkeyp
     from fastapi.testclient import TestClient
 
     monkeypatch.setattr(combined_app.app, "state", create_app(in_memory=True).state)
+    combined_app.app.state.fixture_plans = {"tenant-a": "pro"}
     with_client = TestClient(combined_app.app, headers=headers)
     try:
         created = with_client.post(

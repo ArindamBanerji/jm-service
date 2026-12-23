@@ -54,7 +54,7 @@ def test_operator_set_tier_to_pro(db_client) -> None:
     response = _operator_set_tier(db_client, tid, "pro")
     assert response.status_code == 200, response.text
     assert response.json() == {"tenant_id": tid, "plan": "pro", "previous_plan": "free"}
-    assert db_client.get("/v1/usage", headers=headers).json()["quota"] == 50_000
+    assert db_client.get("/v1/usage", headers=headers).json()["quota"] == 500_000
 
 
 def test_operator_set_tier_to_scale(db_client) -> None:
@@ -62,7 +62,7 @@ def test_operator_set_tier_to_scale(db_client) -> None:
     response = _operator_set_tier(db_client, tid, "scale")
     assert response.status_code == 200, response.text
     usage = db_client.get("/v1/usage", headers=headers).json()
-    assert usage["plan"] == "scale" and usage["quota"] == 250_000
+    assert usage["plan"] == "scale" and usage["quota"] == 500_000
 
 
 def test_operator_set_tier_back_to_free(db_client) -> None:
@@ -84,7 +84,7 @@ def test_operator_set_tier_requires_operator(db_client) -> None:
 
 def test_operator_set_tier_invalid_plan(db_client) -> None:
     tid, _ = tenant(db_client)
-    assert _operator_set_tier(db_client, tid, "enterprise").status_code == 422
+    assert _operator_set_tier(db_client, tid, "unrecognized").status_code == 422
 
 
 def test_operator_set_tier_missing_tenant(db_client) -> None:
@@ -99,7 +99,7 @@ def test_operator_set_tier_usage_reflects(db_client) -> None:
     usage = db_client.get("/v1/usage", headers=headers)
     assert usage.status_code == 200
     assert usage.json()["tenant_id"] == tid
-    assert usage.json()["plan"] == "pro" and usage.json()["quota"] == 50_000
+    assert usage.json()["plan"] == "pro" and usage.json()["quota"] == 500_000
 
 
 @pytest.mark.asyncio

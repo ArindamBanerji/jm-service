@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine, update
 
 from jm_hosted.db.models import monthly_usage, spaces
+from tests.ops_helpers import account
 from tests.p3_helpers import tenant
 from tests.test_concurrency import pg_schema  # noqa: F401
 
@@ -104,7 +105,7 @@ def test_failed_patch_preserves_dates(api, patch, status):
 
 
 def test_cross_tenant(api):
-    other = tenant(api[0])[1]
+    other = account(api[0], "starter")[1]
     first = create(api, "policy", CUT)
     second = create((api[0], other), "policy", CUT)
     assert route(api, CUT).json()["id"] == first["id"]
@@ -203,7 +204,7 @@ def test_gate_independence(api):
     assert (new_gate["status"], new_gate["verified"]) == ("CLOSED", 1)
     assert route(api, OLD).json()["gate"] == old_gate
 
-def test_combined_mount_and_explicit_replay(client, headers, monkeypatch):
+def test_combined_mount_and_explicit_replay(client, headers, monkeypatch, paid_memory_tenants):
     import combined_app
     from fastapi.testclient import TestClient
     monkeypatch.setattr(combined_app.app, "state", client.app.state)

@@ -255,6 +255,8 @@ function Activity({ spaces }: { spaces: Space[] }) {
 }
 export function DashboardPage() {
   const { spaces, usage, usageError, retry } = useTenant()
+  const fraction = usage?.usage_pct ?? (usage?.quota ? usage.scored / usage.quota : 0)
+  const usageClass = fraction >= .95 ? 'usage-critical' : fraction >= .8 ? 'usage-warning' : undefined
   return (
     <div className="product">
       <header className="page-heading">
@@ -270,8 +272,9 @@ export function DashboardPage() {
               <span>of {usage.quota == null ? 'unlimited' : fmt(usage.quota)} decisions</span>
             </div>
             {usage.quota != null && usage.quota > 0 && (
-              <progress aria-label="Decisions used this month" value={usage.scored} max={usage.quota} />
+              <progress className={usageClass} aria-label="Decisions used this month" value={usage.scored} max={usage.quota} />
             )}
+            {(usage.plan === 'free' || fraction >= .8) && <a href="#pricing">Upgrade</a>}
           </>
         ) : (
           <LoadingSkeleton variant="text" />
@@ -304,10 +307,10 @@ export function DashboardPage() {
             </div>
           </section>
           <ErrorBoundary>
-            <ChainMonitor spaces={spaces} />
+            {usage && usage.plan !== 'free' && <ChainMonitor spaces={spaces} />}
           </ErrorBoundary>
           <ErrorBoundary>
-            <CohortSummary spaces={spaces} />
+            {usage && usage.plan !== 'free' && <CohortSummary spaces={spaces} />}
           </ErrorBoundary>
           <ErrorBoundary>
             <Activity spaces={spaces} />
