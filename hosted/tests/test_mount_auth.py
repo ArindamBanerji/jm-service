@@ -55,6 +55,22 @@ def test_exemption_uses_the_whole_configured_prefix() -> None:
     assert not is_exempt("unlisted", {" ", ""})
 
 
+@pytest.mark.parametrize(("key", "configured", "matches"), [
+    ("jm_sk_Example7-long-key", " Example7 ", True),
+    ("jm_sk_Example7-long-key", "jm_sk_Example7", True),
+    ("Example7-long-key", "Example7", True),
+    ("Example7-long-key", "jm_sk_Example7", False),
+    ("jm_sk_Example7-long-key", "example7", False),
+    ("jm_sk_Example7-long-key", "Example7-long-other", False),
+    ("jm_sk_Example7-long-key", "jm_sk_", False),
+    ("jm_sk_", "", False),
+])
+def test_exemption_prefix_formats(key: str, configured: str, matches: bool) -> None:
+    from jm_hosted.auth import is_exempt
+
+    assert is_exempt(key, {configured}) is matches
+
+
 def test_binding_cache_expiry_eviction_and_changed_agent(monkeypatch: pytest.MonkeyPatch) -> None:
     from jm_hosted.middleware.auth import BindingCache
 

@@ -5,8 +5,16 @@ from fastapi.responses import Response
 
 
 def is_exempt(api_key: str, prefixes: set[str]) -> bool:
-    """Match every character of a configured nonempty prefix, case-sensitively."""
-    return any(api_key.startswith(prefix.strip()) for prefix in prefixes if prefix.strip())
+    """Match a configured prefix against the issued key or its unwrapped body."""
+    body = api_key.removeprefix("jm_sk_")
+    for entry in prefixes:
+        prefix = entry.strip()
+        if prefix.startswith("jm_sk_"):
+            if prefix != "jm_sk_" and api_key.startswith(prefix):
+                return True
+        elif prefix and body.startswith(prefix):
+            return True
+    return False
 
 
 def _token(request: Request) -> str:
