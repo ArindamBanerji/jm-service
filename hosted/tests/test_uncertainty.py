@@ -122,7 +122,7 @@ def test_empty_and_zero_denominators(client, headers):
     sid = create(client, headers)
     assert read(client, headers, sid) == []
     stats = read(client, headers, sid, "stats")
-    assert stats["verification_rate"] is None and stats["accuracy_lift_per_100"] is None
+    assert stats["verification_rate"] == 0 and stats["accuracy_lift_per_100"] is None
     assert stats["correction_rate_ratio"] is None and stats["budget_efficiency"] == "insufficient data"
     receipt = score_case(client, sid, headers, body(.45))
     assert read(client, headers, sid, "stats")["verification_rate"] == 0
@@ -156,14 +156,22 @@ def test_legacy_receipt_replay_act_filter_and_zdr(db_client, migrated_url):
         with engine.begin() as connection:
             for r in (old, other):
                 where = decisions.c.receipt_id == r["receipt_id"]
-                stored = dict(connection.scalar(select(decisions.c.score_response).where(where)))
+                stored = connection.execute(select(decisions.c.score_response).where(where)).scalar_one()
+                assert isinstance(stored, dict)
                 stored.pop("uncertainty_score")
                 if r is other:
                     stored["tier"] = "ACT"
                 connection.execute(update(decisions).where(where).values(score_response=stored))
         row, = read(db_client, headers, sid)
         assert row["receipt_id"] == old["receipt_id"] and row["factors"] == {}
-        assert row["uncertainty_score"] == pytest.approx(old["uncertainty_score"])
+        assert row["uncertainty_score"] is None
+        pending = f"/v1/spaces/{sid}/feedback/pending"
+        for order in ("uncertainty", "oldest", "newest"):
+            response = db_client.get(pending, headers=headers, params={"sort": order})
+            assert response.status_code == 200
+            assert {item["receipt_id"] for item in response.json()["items"]} == {old["receipt_id"], other["receipt_id"]}
+        legacy_priority = db_client.get(pending, headers=headers, params={"priority": "uncertainty"})
+        assert [item["receipt_id"] for item in legacy_priority.json()["items"]] == [old["receipt_id"]]
         replay = db_client.post(url, headers=h, json=body(.35))
         assert replay.status_code == 200 and replay.json()["uncertainty_score"] == old["uncertainty_score"]
         assert read(db_client, headers, sid, "stats")["total_scored"] == 2
@@ -185,7 +193,8 @@ def test_quartile_stats_and_correction_yield(request, backend, headers):
     for i, row in enumerate(receipts[5:10]):
         verify(client, headers, sid, row, override=i == 0)
     stats = read(client, headers, sid, "stats")
-    assert stats == dict(total_scored=20, total_verified=10, verification_rate=.5, high_uncertainty_verified=5,
+    assert stats == dict(total_scored=20, total_verified=10, verification_rate=.5, verification_budget_met=True,
+        window_scored=20, window_verified=10, high_uncertainty_verified=5,
         high_uncertainty_corrections=4, low_uncertainty_verified=5, low_uncertainty_corrections=1,
         correction_rate_ratio=4., accuracy_lift_per_100=0., budget_efficiency="2x")
 
@@ -249,12 +258,13 @@ def test_postgres_legacy_and_current_scores(security_db):
             legacy = score_case(client, sid, headers, body(.24))
             with engine.begin() as conn:
                 match = decisions.c.receipt_id == legacy["receipt_id"]
-                saved = dict(conn.scalar(select(decisions.c.score_response).where(match)))
+                saved = conn.execute(select(decisions.c.score_response).where(match)).scalar_one()
+                assert isinstance(saved, dict)
                 saved.pop("uncertainty_score")
                 conn.execute(update(decisions).where(match).values(score_response=saved))
             rows = read(client, headers, sid)
             assert [r["receipt_id"] for r in rows] == [current["receipt_id"], legacy["receipt_id"]]
-            assert rows[1]["uncertainty_score"] == pytest.approx(legacy["uncertainty_score"])
+            assert rows[1]["uncertainty_score"] is None
             verify(client, headers, sid, legacy, override=True)
             stats = read(client, headers, sid, "stats")
             assert stats["total_scored"] == 2 and stats["low_uncertainty_corrections"] == 1

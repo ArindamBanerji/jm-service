@@ -92,6 +92,7 @@ def _request() -> Request:
     app = SimpleNamespace(state=SimpleNamespace(
         settings=Settings(), evidence={}, regime_detector=RegimeDetector(),
         qualification_engine=QualificationEngine(), regime_closed=set(), regime_notifications=[],
+        drift_detectors={},
     ))
     return Request({"type": "http", "app": app, "headers": []})
 

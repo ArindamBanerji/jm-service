@@ -9,9 +9,10 @@ depends_on = None
 
 
 def upgrade() -> None:
+    space_id_type = sa.UUID(as_uuid=False).with_variant(sa.String(36), "sqlite")
     op.create_table(
         "entity_memory",
-        sa.Column("space_id", sa.String(36), sa.ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("space_id", space_id_type, sa.ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
         sa.Column("entity_id", sa.Text(), nullable=False),
         sa.Column("count", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("sum_quality", sa.Float(), nullable=False, server_default="0.0"),

@@ -5799,3 +5799,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Default-mode qualification was interrupted during the existing PostgreSQL privacy stress test. The interrupted case and a TB-1 setup error passed on fresh local fixtures. A shared-checkout rerun overlapped unrelated migration work. The isolated full run and branch measurements are the release evidence.
 - Verification: both new files passed mypy. New tests exercise memory and SQLite. The PostgreSQL catalog refusal uses a controlled catalog response. No production code or migration was added by this change.
 - Created `hosted/tests/test_security_coverage.py`, `hosted/tests/test_eligibility_coverage.py` and [the branch-to-test report](v37_guard_coverage.md). Updated this session log.
+
+## JM-EM-3 — Uncertainty-based verification queues
+
+- Date 2026-12-22. The expert queue and feedback pending API now return the uncertainty recorded when each receipt was scored. The default order is descending uncertainty with unmeasured receipts last. Newest and oldest order use the issue time and receipt ID. An explicit minimum is inclusive. The verification queue retains its array response and the existing tier filter.
+- Space verification stats report the proportion of the latest 100 scored receipts with a final verdict. Empty windows report zero. The expert queue returns a budget warning below 5%. Lifetime correction and lift measurements remain available.
+- The product expert panel shows the budget warning, uncertainty badges and a newest-order option. The standalone expert demo shows each layer’s pending session receipts in uncertainty order. Both interfaces treat 0.3 and 0.7 as medium and distinguish unmeasured uncertainty from zero.
+- Corrected the EM-1 space foreign-key type in migration 052 for PostgreSQL. The concurrency test request now initializes the drift detector state used by the shared verification path.
+- Reviewing a receipt invalidates both queue orderings. The browser regression switches order after verification and checks that the reviewed receipt stays out of the queue.
+- The hosted regression exposed a tenant purge failure for EM-1 entity memory. Purge now scopes those rows through the tenant's spaces. The purge and backup-replay tests use the same entity label in two tenants to check both removal and retention.
+- The final isolated hosted run passed 1,891 tests with one delegated DLJ withdrawal case skipped. The queue suite passed all 22 cases. After the concurrent drift commit, 112 integration cases passed on the shared checkout, including PostgreSQL concurrency, and 21 root tests passed including delegated withdrawal recovery. All 123 product Playwright cases passed. A 375px standalone demo check against local JM confirmed descending order, matching badges and no horizontal overflow.
+- Mypy passed on all eight changed Python files. TypeScript, the production frontend build and the whitespace check passed.

@@ -39,6 +39,7 @@ type Receipt = {
   tier: 'SHADOW' | 'PROPOSE' | 'ACT'
   category: string
   confidence: number
+  uncertainty_score?: number | null
   factors: Record<string, number>
 }
 const factors = (r: Receipt) =>
@@ -171,6 +172,9 @@ function ReceiptCard({
   disabled: boolean
   status?: string
 }) {
+  const uncertainty = row.uncertainty_score
+  const level = uncertainty == null ? 'Unknown' : uncertainty > 0.7 ? 'High' : uncertainty < 0.3 ? 'Low' : 'Medium'
+  const tone = { High: 'danger', Medium: 'warning', Low: 'success', Unknown: 'neutral' }[level]
   return (
     <article className="expert-receipt" aria-label={row.reference_id}>
       <header>
@@ -181,6 +185,9 @@ function ReceiptCard({
       <div className="recommendation">
         <span>Primary recommendation</span><strong>{row.action}</strong>
         <TierBadge tier={row.tier} />
+        <span className={'pill ' + tone}>
+          {uncertainty == null ? 'Uncertainty unavailable' : level + ' uncertainty · ' + percent(uncertainty)}
+        </span>
       </div>
       <p>
         Confidence <b>{percent(row.confidence)}</b>
@@ -230,15 +237,17 @@ function Workspace({ space }: { space: Space }) {
     [version, refreshHistory] = useState(0)
   const lock = useRef(false),
     observations = useRef(new Map<string, { id: string; at: string }>())
-  const path = (n: number) => base + '/feedback/pending?priority=uncertainty&limit=10&offset=' + n * 10
-  const queue = useRead<{ items: Receipt[]; has_more: boolean }>(path(page))
+  const [sort, setSort] = useState('uncertainty')
+  const path = (n: number, order = sort) => base + '/feedback/pending?sort=' + order + '&limit=10&offset=' + n * 10
+  const queue = useRead<{ items: Receipt[]; has_more: boolean; budget_warning?: string }>(path(page))
   const gate = useRead<Gates>(base + '/gate'),
     stats = useRead<{ expert: Impact }>(base + '/feedback/stats?mine=true')
   const timeline = useRead<{ items: Point[] }>(base + '/dashboard/timeline'),
     history = useCorrections(base, version)
   const actions = space.config.actions ?? []
-  function navigate(n: number) {
-    reader.invalidate(path(n))
+  function navigate(n: number, order = sort) {
+    reader.invalidate(path(n, order))
+    setSort(order)
     setPage(n)
     setDone(undefined)
     setError('')
@@ -246,6 +255,8 @@ function Workspace({ space }: { space: Space }) {
     select(undefined)
   }
   function refresh() {
+    reader.invalidate(path(0, 'uncertainty'))
+    reader.invalidate(path(0, 'newest'))
     queue.retry()
     gate.retry()
     stats.retry()
@@ -353,7 +364,15 @@ function Workspace({ space }: { space: Space }) {
       )}
       <div className="expert-columns">
         <ErrorBoundary>
-          <Panel title="Pending review queue" tools={<span className="minor">Highest uncertainty first</span>}>
+          <Panel title="Pending review queue">
+            <label className="queue-sort">
+              Review order
+              <select value={sort} disabled={busy} onChange={(event) => navigate(0, event.target.value)}>
+                <option value="uncertainty">Sort by uncertainty</option>
+                <option value="newest">Sort by newest</option>
+              </select>
+            </label>
+            {queue.data?.budget_warning && <p role="status" className="budget-warning">{queue.data.budget_warning}</p>}
             {error && !selected && <p role="alert">{error}</p>}
             {done && (
               <ReceiptCard

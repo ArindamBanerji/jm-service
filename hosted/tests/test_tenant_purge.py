@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from jm_hosted import purge
 from jm_hosted.db.models import (billing_accounts, billing_batches, billing_events,
     checkout_intents, deliveries, entities, entity_config, entity_links, entity_timeline,
-    entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks,
+    entity_maps, entity_write_windows, entity_epochs, entity_checkpoints, entity_hooks, entity_memory,
     entity_dream_rules, entity_dream_schedules, entity_dream_runs, entity_dream_items, entity_dream_tenant_slots,
     event_binding_index, metadata, meter_outbox,
     retired_subscriptions, tenants, webhook_configs)
@@ -47,6 +47,8 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
     await store.create_space(tenant_id, dict(id=sid, name="s", config={}, shape=[1, 1, 1],
         tensor_cold=[0], tensor=[1], engine_version="test"))
     async with store.sessions.begin() as session:
+        await session.execute(insert(entity_memory).values(space_id=sid, entity_id="shared-label",
+                                                           count=1, sum_quality=1, sum_quality_sq=1))
         await session.execute(insert(entities).values(
             id=entity, tenant_id=tenant_id, entity_type="customer", display_name="fixture",
             metadata={}, created_at=now, updated_at=now))

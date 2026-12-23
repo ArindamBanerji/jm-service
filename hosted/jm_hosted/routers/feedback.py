@@ -13,7 +13,7 @@ from jm_hosted._typing import Request
 from pydantic import AfterValidator, Field
 from jm_hosted.contracts import screen_text
 from jm_hosted.feedback import reviews
-from jm_hosted.routers.uncertainty import ranked_pending
+from jm_hosted.routers.uncertainty import QueueSort, ranked_pending, rolling_budget
 from sqlalchemy import Boolean, Float, Integer, case, column, func, insert, select, table, update
 
 from jm_hosted.db.models import uuid_type, timestamp
@@ -287,18 +287,32 @@ async def submit_implicit_feedback(space_id: UUID, payload: ImplicitFeedbackIn, 
                               receipt=context, tenant_id=tenant, space_id=space_id, gate_status=gate), explicit=False)
 
 
+@router.get("/spaces/{space_id}/expert/queue")
 @router.get("/spaces/{space_id}/feedback/pending")
 async def pending_reviews(space_id: UUID, request: Request, tenant: str = Depends(tenant_id),
                           offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100),
-                          priority: Literal["recent", "uncertainty"] = "recent") -> dict[str, Any]:
-    if priority == "uncertainty":
-        rows = await ranked_pending(request, tenant, space_id, offset=offset, limit=limit + 1, expert_panel=True)
-        items = [dict(receipt_id=r.receipt_id, reference_id=r.reference_id, category=r.category,
-                      timestamp=r.scored_at, action=r.recommended_action, tier=r.tier, factors=r.factors,
-                      uncertainty_score=r.uncertainty_score, confidence=r.confidence) for r in rows[:limit]]
-        return {"items": items, "has_more": len(rows) > limit}
-    require_role(request, {"owner", "verifier"})
-    return await reviews.pending(request, tenant, space_id, offset, limit)
+                          sort: QueueSort | None = None,
+                          min_uncertainty: float | None = Query(None, ge=0, le=1, allow_inf_nan=False),
+                          priority: Literal["recent", "uncertainty"] | None = None) -> dict[str, Any]:
+    """Return pending reviews, highest issuance uncertainty first by default.
+
+    Unmeasured receipts follow measured receipts in uncertainty order. An explicit
+    minimum includes scores at the cutoff and excludes unmeasured receipts.
+    The verification budget covers the latest 100 scores in the entire space.
+    """
+    legacy_recent = sort is None and priority == "recent"
+    rows = await ranked_pending(request, tenant, space_id, offset=offset, limit=limit + 1, expert_panel=True,
+                                sort=sort or ("newest" if legacy_recent else "uncertainty"),
+                                minimum=min_uncertainty, include_act=priority != "uncertainty")
+    items = [dict(receipt_id=r.receipt_id, reference_id=r.reference_id, category=r.category,
+                  timestamp=r.scored_at, action=r.recommended_action, tier=r.tier, factors=r.factors,
+                  uncertainty_score=r.uncertainty_score, confidence=r.confidence) for r in rows[:limit]]
+    budget = await rolling_budget(request, tenant, space_id)
+    result: dict[str, Any] = {"items": items, "has_more": len(rows) > limit,
+                              "verification_rate": budget.rate, "verification_budget_met": budget.met}
+    if budget.warning:
+        result["budget_warning"] = budget.warning
+    return result
 
 
 @router.get("/spaces/{space_id}/feedback/stats", response_model=FeedbackStats, response_model_exclude_unset=True)

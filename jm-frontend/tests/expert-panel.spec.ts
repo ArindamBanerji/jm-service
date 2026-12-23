@@ -12,6 +12,7 @@ const records = Array.from({ length: 13 }, (_, i) => ({
   tier: i % 2 ? 'ACT' : 'PROPOSE',
   timestamp: new Date(Date.parse(at) - i * 3600000).toISOString(),
   confidence: 0.86 - i * 0.01,
+  uncertainty_score: 1 - i / 15,
   factors: { Exposure: 0.74, Completeness: 0.95, Confidence: 0.81, Recency: 0.3 },
 }))
 const event = (i: number) => ({
@@ -32,10 +33,16 @@ async function fixture(
     conflict?: 'agree' | 'correct'
     reject?: boolean
     noLabel?: boolean
+    uncertaintyCases?: boolean
+    belowBudget?: boolean
   } = {}
 ) {
   await workspace(page)
-  let pending = opts.empty ? [] : records.slice(0, opts.count ?? 2),
+  const sample = records.slice(0, opts.count ?? 2).map((row, i) => ({
+    ...row,
+    uncertainty_score: opts.uncertaintyCases ? [0.29, 0.7, 0.71, 0.3, null][i] : row.uncertainty_score,
+  }))
+  let pending = opts.empty ? [] : sample,
     history = opts.empty ? [] : [event(12)],
     verified = 6
   const calls: { endpoint: string; body: Record<string, unknown> }[] = []
@@ -44,10 +51,15 @@ async function fixture(
       suffix = url.pathname.split('/s1/')[1]
     const json = (value: unknown, status = 200) => route.fulfill({ status, json: value })
     if (suffix === 'feedback/pending') {
-      expect(url.searchParams.get('priority')).toBe('uncertainty')
+      const sort = url.searchParams.get('sort')
+      expect(['uncertainty', 'newest']).toContain(sort)
+      const items = [...pending]
+      if (sort === 'uncertainty') items.sort((a, b) => (b.uncertainty_score ?? -1) - (a.uncertainty_score ?? -1))
       const off = Number(url.searchParams.get('offset')),
         limit = Number(url.searchParams.get('limit'))
-      return json({ items: pending.slice(off, off + limit), has_more: pending.length > off + limit })
+      return json({ items: items.slice(off, off + limit), has_more: items.length > off + limit,
+        ...(opts.belowBudget ? { budget_warning: 'Verification rate 2.3% is below the 5% threshold for uncertainty-based gains' } : {}),
+      })
     }
     if (suffix === 'feedback/history' && url.searchParams.has('mine'))
       return json({ items: history, has_more: false })
@@ -302,3 +314,42 @@ for (const width of [375, 1440])
         animations: 'disabled',
       })
     })
+
+test('issuance badges include both medium boundaries and unmeasured receipts', async ({ page }) => {
+  await fixture(page, { count: 5, uncertaintyCases: true })
+  await open(page)
+  const q = queue(page)
+  await expect(q.getByText(/^High uncertainty/)).toHaveCount(1)
+  await expect(q.getByText(/^Medium uncertainty/)).toHaveCount(2)
+  await expect(q.getByText(/^Low uncertainty/)).toHaveCount(1)
+  await expect(q.getByText('Uncertainty unavailable')).toBeVisible()
+})
+test('sort toggle reads newest and can restore uncertainty order', async ({ page }) => {
+  await fixture(page, { count: 5, uncertaintyCases: true })
+  await open(page)
+  const first = queue(page).getByRole('article').first()
+  await expect(first).toHaveAccessibleName('claim-299')
+  await page.getByLabel('Review order').selectOption('newest')
+  await expect(first).toHaveAccessibleName('claim-301')
+  await page.getByLabel('Review order').selectOption('uncertainty')
+  await expect(first).toHaveAccessibleName('claim-299')
+  await first.getByRole('button', { name: 'Agree' }).click()
+  await expect(queue(page).getByText('Reviewed', { exact: true })).toBeVisible()
+  await page.getByLabel('Review order').selectOption('newest')
+  await expect(first).toHaveAccessibleName('claim-301')
+  await expect(queue(page).getByRole('article', { name: 'claim-299' })).toHaveCount(0)
+})
+test('under-budget queue displays the server warning', async ({ page }) => {
+  await fixture(page, { belowBudget: true })
+  await open(page)
+  await expect(queue(page).getByRole('status')).toContainText('Verification rate 2.3% is below the 5% threshold')
+})
+test('mobile review badges fit inside each receipt', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fixture(page, { count: 5, uncertaintyCases: true, belowBudget: true })
+  await open(page)
+  const q = queue(page)
+  await expect(q.getByText('Uncertainty unavailable')).toBeVisible()
+  expect(await q.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await q.locator('.expert-receipt').evaluateAll(rows => rows.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
+})

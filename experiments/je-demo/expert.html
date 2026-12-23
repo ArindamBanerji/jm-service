@@ -211,6 +211,11 @@ th span { display: block; color: var(--muted); font-weight: 400; }
   .policy-range {background:#344e62;color:#f1f6fa}
   .policy-range[aria-current=true] {background:#a6ead1;color:#13392e}
 }
+.review-list { display:flex; flex-wrap:wrap; gap:.45rem; padding:0; list-style:none }
+.review-list button { max-width:100%; white-space:normal; overflow-wrap:anywhere }
+.uncertainty-badge { display:inline-block; border:1px solid currentColor; padding:.12rem .45rem; border-radius:1rem; font-size:.8rem }
+.uncertainty-badge.high { color:#a33834 } .uncertainty-badge.medium { color:#895910 } .uncertainty-badge.low { color:#246642 }
+@media(prefers-color-scheme:dark){.uncertainty-badge.high{color:#ffaba6}.uncertainty-badge.medium{color:#ffd079}.uncertainty-badge.low{color:#92dcaf}}
 </style>
 </head>
 <body>
@@ -329,6 +334,10 @@ th span { display: block; color: var(--muted); font-weight: 400; }
           <strong class="case-id"></strong>
           <label class="case-tools case-count">Case <select aria-label="Select case"></select> of 50</label>
         </header>
+        <details data-slot="review-queue" open>
+          <summary>Pending reviews · highest uncertainty first</summary>
+          <ul class="review-list" aria-label="Pending cases in this layer"></ul>
+        </details>
         <p class="narrative"></p>
         <div class="profile">
           <div class="plot radar"><canvas data-slot="radar" role="img" aria-label="Six case factors on a zero-to-one scale"></canvas></div>
@@ -339,7 +348,7 @@ th span { display: block; color: var(--muted); font-weight: 400; }
         <h3>JM recommendation</h3>
         <p data-slot="instruction" class="muted"></p>
         <div class="choices"><strong>Domain actions</strong><ul></ul></div>
-        <div class="prediction" hidden><strong data-slot="action"></strong><span data-slot="confidence"></span></div>
+        <div class="prediction" hidden><strong data-slot="action"></strong><span data-slot="confidence"></span> <span data-slot="uncertainty"></span></div>
         <ol class="ranking" aria-label="Ranked actions"></ol>
         <p data-slot="result" role="status" hidden></p>
         <aside data-slot="note" class="note" hidden></aside>
@@ -2402,6 +2411,35 @@ function annotate(panel, c, score, record, gate) {
   note.textContent = message;
 }
 
+function uncertaintyBadge(value) {
+  const badge = document.createElement("span");
+  const level = !Number.isFinite(value) ? "" : value > 0.7 ? "High" : value < 0.3 ? "Low" : "Medium";
+  badge.className = "uncertainty-badge " + level.toLowerCase();
+  badge.textContent = level ? level + " uncertainty · " + percent(value) : "Uncertainty unavailable";
+  return badge;
+}
+
+function renderReviewQueue(panel, domain) {
+  const pending = CASES.filter(c => c.domain === domain && scoreFor(c) && !verificationFor(c));
+  const priority = c => scoreFor(c).uncertainty_score ?? -1;
+  pending.sort((a, b) => priority(b) - priority(a));
+  panel.querySelector('[data-slot="review-queue"]').hidden = !pending.length;
+  panel.querySelector(".review-list").replaceChildren(...pending.map(c => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.disabled = busy || !ready;
+    button.append(c.id + " ", uncertaintyBadge(scoreFor(c).uncertainty_score));
+    button.onclick = () => {
+      state.current[domain] = CASES.indexOf(c);
+      persist();
+      render();
+      panel.querySelector("select").focus();
+    };
+    item.append(button);
+    return item;
+  }));
+}
+
 function renderDecision(panel, c, score, record) {
   const slot = name => panel.querySelector('[data-slot="' + name + '"]');
   const buttons = Object.fromEntries([...panel.querySelectorAll("[data-op]")]
@@ -2419,6 +2457,7 @@ function renderDecision(panel, c, score, record) {
   panel.querySelector(".prediction").hidden = !score;
   slot("action").textContent = score ? readable(score.action) : "";
   slot("confidence").textContent = score ? percent(score.confidence) + " confidence" : "";
+  slot("uncertainty").replaceChildren(...(score ? [uncertaintyBadge(score.uncertainty_score)] : []));
   const ranking = panel.querySelector(".ranking");
   ranking.replaceChildren();
   if (score) {
@@ -2486,6 +2525,7 @@ function renderLayer(panel, c) {
   }
   slot("context").hidden = !context;
   slot("context").textContent = context;
+  renderReviewQueue(panel, c.domain);
   renderDecision(panel, c, score, record);
   annotate(panel, c, score, record, gate);
   const rows = state.verifications.filter(row => row.domain === c.domain);
