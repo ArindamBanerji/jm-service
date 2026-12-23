@@ -5810,3 +5810,10 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - The hosted regression exposed a tenant purge failure for EM-1 entity memory. Purge now scopes those rows through the tenant's spaces. The purge and backup-replay tests use the same entity label in two tenants to check both removal and retention.
 - The final isolated hosted run passed 1,891 tests with one delegated DLJ withdrawal case skipped. The queue suite passed all 22 cases. After the concurrent drift commit, 112 integration cases passed on the shared checkout, including PostgreSQL concurrency, and 21 root tests passed including delegated withdrawal recovery. All 123 product Playwright cases passed. A 375px standalone demo check against local JM confirmed descending order, matching badges and no horizontal overflow.
 - Mypy passed on all eight changed Python files. TypeScript, the production frontend build and the whitespace check passed.
+
+## GATE-R1 - Conservation gate threshold redesign
+
+- Compared six threshold or verification strategies with flat controls across 30 paired seeds, four penalties and three audit budgets. The simulator, raw results and report are in `experiments/gate_redesign/`.
+- No candidate met both targets in any configuration. At 1% verification only ten labels are available for 100 categories, and the hosted minimum of 20 local finals forces 100% flat starvation. GATE-2's 95.0% result cannot be reproduced with these inputs. The expected no-arrival fraction alone is 30.31%.
+- The loss-based safety cutoff was an explicit experimental assumption. At 20:1 it exceeds the population's maximum accuracy. The two-phase gate opened twice at 10% verification and both openings were unsafe under that cutoff. Retain the current GATE-1 formula pending a revised evidence budget and horizon.
+- Verification completed with 12 passing tests, 2,520 reproduced seed runs, 84 reproduced summaries and a clean whitespace check.
