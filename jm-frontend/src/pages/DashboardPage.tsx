@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { MemorySummary } from './EntityMemoryPanel'
 import { Link } from 'react-router-dom'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
@@ -308,7 +307,6 @@ export function DashboardPage() {
             </div>
           </section>
           <ErrorBoundary>
-            {usage && usage.plan !== 'free' && <MemorySummary spaces={spaces} />}
             {usage && usage.plan !== 'free' && <ChainMonitor spaces={spaces} />}
           </ErrorBoundary>
           <ErrorBoundary>

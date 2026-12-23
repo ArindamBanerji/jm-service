@@ -3,7 +3,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "054_tier_entitlements"
-down_revision = "053_entity_windows"
+down_revision = "052_entity_memory"
 branch_labels = None
 depends_on = None
 
