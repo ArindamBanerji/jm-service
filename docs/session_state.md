@@ -5838,3 +5838,14 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: docs/session_state.md
 - Migrations: none
 - mypy: not applicable.
+
+## JM-DEMO-NAV: Shared demo navigation and guided walkthrough
+
+- Date: 2026-12-24
+- Status: PASS. The three interactive pages have a sticky family navigation bar, current-page indicator, welcome subtitle and onward links. LP-17 carries three distinct Hugging Face demo links in its evidence section.
+- Brain Demo offers a six-stop guided tour through its existing tabs. Keyless visitors can inspect saved case outcomes, a sample gate, expert feedback, drift and the learning/frozen comparison. Returning to live setup restores the full tab strip. Expert Demo links to registration and to the local-data walkthrough.
+- Mobile review: opened all four pages in sequence at 375px. Corrected landing comparison-card overflow and the Expert connection form covering the layer controls. Desktop and mobile checks clicked the suite links, verified the destination pages and exercised tour completion, dismissal and direct tab advancement.
+- Verification: existing demo suite initially had 144 passes and six failures from LP-9 landing assertions. Updated those checks for LP-17 and all six passed across three widths and both themes. Both additional navigation cases passed at 375px and 1280px. The HF frontend TypeScript check passed. Landing destinations were served from the checkout during verification.
+- Files modified: experiments/je-demo/{index.html,brain_demo.html,expert.html,brain.html}, experiments/je-demo/tests/test_landing_v9.py and docs/session_state.md.
+- File created: experiments/je-demo/tests/test_demo_navigation.py.
+- Root and hosted suites: outside this demo-only change. Migrations: none. Mypy: not applicable.

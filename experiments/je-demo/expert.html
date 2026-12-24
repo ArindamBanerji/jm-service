@@ -94,6 +94,10 @@ summary { cursor: pointer; }
   box-shadow: var(--shadow); overflow-wrap: anywhere;
 }
 .connection-box label { display: block; margin: 10px 0 4px; }
+@media(max-width:580px){
+  .mast .wrap:not(.intro){display:grid;padding-bottom:12px}
+  .mast .connection-box{position:static;width:100%;margin-top:6px}
+}
 .connection-box input {
   width: 100%; padding: 8px; background: var(--wash); color: var(--ink);
   border: 1px solid var(--line); border-radius: 4px;
@@ -217,9 +221,26 @@ th span { display: block; color: var(--muted); font-weight: 400; }
 .uncertainty-badge.high { color:#a33834 } .uncertainty-badge.medium { color:#895910 } .uncertainty-badge.low { color:#246642 }
 @media(prefers-color-scheme:dark){.uncertainty-badge.high{color:#ffaba6}.uncertainty-badge.medium{color:#ffd079}.uncertainty-badge.low{color:#92dcaf}}
 </style>
+<style>
+header.jm-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin:0;padding:4px 16px;background:rgba(20,46,39,.97);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff24;font:13px/1.4 -apple-system,system-ui,sans-serif}
+.jm-nav nav,.jm-nav .jm-tools{display:flex;align-items:center;gap:4px}
+.jm-nav a,.jm-explore a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.jm-nav a{color:#d0ded5;border-radius:4px;text-decoration:none;font-weight:500}
+.jm-nav .jm-home{font-size:15px;font-weight:700;color:#ffca77}
+.jm-nav .jm-tools a{color:#a6dbc7}.jm-nav a:is([aria-current],:hover,:focus-visible){background:#ffffff21;color:white}
+.jm-explore{margin:24px auto;padding:16px;border-top:1px solid var(--border,#aaa6);max-width:1100px}.jm-explore h2{font-size:1.1rem}.jm-explore a{color:inherit;text-decoration:underline}
+@media(max-width:580px){header.jm-nav{padding:0 8px}.jm-nav nav{order:1;width:100%;justify-content:space-between;border-top:1px solid #ffffff24}.jm-nav a{min-width:44px}}
+</style>
 </head>
 <body>
+<header class="jm-nav">
+  <a class="jm-home" href="brain.html" aria-label="JM product family landing page">JM</a>
+  <nav aria-label="Demo suite"><a class="jm-nav-link" href="index.html">Judgment Evals</a><a class="jm-nav-link" href="brain_demo.html">Brain Demo</a><a class="jm-nav-link" href="expert.html" aria-current="page">Expert Demo</a></nav>
+  <div class="jm-tools"><a href="https://dlj.dakshineshwari.net/jm/brain/" target="_blank" rel="noopener">Product ↗</a><a href="https://dlj.dakshineshwari.net/jm/docs" target="_blank" rel="noopener">API ↗</a></div>
+</header>
 <header class="mast">
+  <div class="intro wrap" style="display:block"><h1>Three Layers, One Brain</h1>
+    <p>Three capabilities, one architecture: knowledge retention, expert feedback, and cross-domain transfer.</p></div>
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> JM / Enterprise Brain</div>
     <details class="connection" open>
@@ -227,6 +248,7 @@ th span { display: block; color: var(--muted); font-weight: 400; }
       <div class="connection-box">
         <strong>enterprise-brain-demo</strong>
         <p id="space-status" class="muted" role="status">Enter a tenant API key to connect.</p>
+        <p>Connect for live scoring, <a href="https://dlj.dakshineshwari.net/jm/brain/#onboarding">register free →</a>, or <a href="brain_demo.html#sample">explore the Brain walkthrough with demo data →</a>.</p>
         <label for="api-key">Demo API key</label>
         <form id="connect-form">
           <input type="password" id="api-key" required autocomplete="off">
@@ -237,10 +259,7 @@ th span { display: block; color: var(--muted); font-weight: 400; }
   </div>
 </header>
 <main class="wrap">
-  <header class="intro">
-    <h1>Three Layers, One Brain</h1>
-    <p>Follow 50 decisions across underwriting, clinical triage and procurement.</p>
-  </header>
+  <p>Follow 50 decisions across underwriting, clinical triage and procurement.</p>
   <nav class="tabs" role="tablist" aria-label="Demo layers">
     <button class="tab" role="tab" id="tab-insurance" aria-controls="insurance">Layer 1: Knowledge</button>
     <button class="tab" role="tab" id="tab-clinical" aria-controls="clinical">Layer 2: Feedback</button>
@@ -2754,5 +2773,8 @@ document.addEventListener("DOMContentLoaded", start, {once: true});
   });
 })();
 </script>
+<section class="jm-explore" aria-label="Continue exploring"><h2>Continue exploring</h2>
+  <a href="brain_demo.html">Try scoring a decision yourself →</a><a href="index.html">Watch the accuracy compound →</a>
+</section>
 </body>
 </html>

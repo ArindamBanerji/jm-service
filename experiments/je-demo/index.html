@@ -110,14 +110,29 @@
       .stat { padding: 11px; }
     }
   </style>
+<style>
+header.jm-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin:0;padding:4px 16px;background:rgba(20,46,39,.97);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff24;font:13px/1.4 -apple-system,system-ui,sans-serif}
+.jm-nav nav,.jm-nav .jm-tools{display:flex;align-items:center;gap:4px}
+.jm-nav a,.jm-explore a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.jm-nav a{color:#d0ded5;border-radius:4px;text-decoration:none;font-weight:500}
+.jm-nav .jm-home{font-size:15px;font-weight:700;color:#ffca77}
+.jm-nav .jm-tools a{color:#a6dbc7}.jm-nav a:is([aria-current],:hover,:focus-visible){background:#ffffff21;color:white}
+.jm-explore{margin:24px auto;padding:16px;border-top:1px solid var(--border,#aaa6);max-width:1100px}.jm-explore h2{font-size:1.1rem}.jm-explore a{color:inherit;text-decoration:underline}
+@media(max-width:580px){header.jm-nav{padding:0 8px}.jm-nav nav{order:1;width:100%;justify-content:space-between;border-top:1px solid #ffffff24}.jm-nav a{min-width:44px}}
+</style>
 </head>
 <body>
+<header class="jm-nav">
+  <a class="jm-home" href="brain.html" aria-label="JM product family landing page">JM</a>
+  <nav aria-label="Demo suite"><a class="jm-nav-link" href="index.html" aria-current="page">Judgment Evals</a><a class="jm-nav-link" href="brain_demo.html">Brain Demo</a><a class="jm-nav-link" href="expert.html">Expert Demo</a></nav>
+  <div class="jm-tools"><a href="https://dlj.dakshineshwari.net/jm/brain/" target="_blank" rel="noopener">Product ↗</a><a href="https://dlj.dakshineshwari.net/jm/docs" target="_blank" rel="noopener">API ↗</a></div>
+</header>
   <main class="shell">
     <header>
       <div>
         <p class="eyebrow">Judgment Engineering · Replay</p>
         <h1>Score &amp; Watch: How Decisions Compound</h1>
-        <p class="subtitle">Reveal each held-out case to watch a frozen scorer and a learning scorer make the same decision, then see how their accuracy separates.</p>
+        <p class="subtitle">Step through 60 cases and watch the learning policy pull ahead of the frozen baseline. No API key needed.</p>
       </div>
       <div class="controls" aria-label="Replay controls">
         <button class="primary" id="run-all" type="button">Run All</button>
@@ -1187,5 +1202,8 @@
     });
     renderCase(); renderChart(); renderStats(); renderLog();
   </script>
+<section class="jm-explore" aria-label="Continue exploring"><h2>Continue exploring</h2>
+  <a href="brain_demo.html">See how Enterprise Brain compounds expertise →</a><a href="expert.html">Explore expert feedback →</a>
+</section>
 </body>
 </html>

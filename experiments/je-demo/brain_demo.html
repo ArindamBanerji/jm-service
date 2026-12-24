@@ -226,12 +226,28 @@ document.addEventListener("DOMContentLoaded", () => {
   load();
 });
 </script>
+<style>
+header.jm-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin:0;padding:4px 16px;background:rgba(20,46,39,.97);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff24;font:13px/1.4 -apple-system,system-ui,sans-serif}
+.jm-nav nav,.jm-nav .jm-tools{display:flex;align-items:center;gap:4px}
+.jm-nav a,.jm-explore a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.jm-nav a{color:#d0ded5;border-radius:4px;text-decoration:none;font-weight:500}
+.jm-nav .jm-home{font-size:15px;font-weight:700;color:#ffca77}
+.jm-nav .jm-tools a{color:#a6dbc7}.jm-nav a:is([aria-current],:hover,:focus-visible){background:#ffffff21;color:white}
+.jm-explore{margin:24px auto;padding:16px;border-top:1px solid var(--border,#aaa6);max-width:1100px}.jm-explore h2{font-size:1.1rem}.jm-explore a{color:inherit;text-decoration:underline}
+@media(max-width:580px){header.jm-nav{padding:0 8px}.jm-nav nav{order:1;width:100%;justify-content:space-between;border-top:1px solid #ffffff24}.jm-nav a{min-width:44px}}
+</style>
 </head>
 <body>
+<header class="jm-nav">
+  <a class="jm-home" href="brain.html" aria-label="JM product family landing page">JM</a>
+  <nav aria-label="Demo suite"><a class="jm-nav-link" href="index.html">Judgment Evals</a><a class="jm-nav-link" href="brain_demo.html" aria-current="page">Brain Demo</a><a class="jm-nav-link" href="expert.html">Expert Demo</a></nav>
+  <div class="jm-tools"><a href="https://dlj.dakshineshwari.net/jm/brain/" target="_blank" rel="noopener">Product ↗</a><a href="https://dlj.dakshineshwari.net/jm/docs" target="_blank" rel="noopener">API ↗</a></div>
+</header>
 <div class="container">
   <header>
     <h1>JM Enterprise Brain</h1>
-    <p>Live demo against the production API — every call is real</p>
+    <p>Score a decision, verify the outcome, and watch the conservation gate govern learning. Connects to the live JM API.</p>
+    <button type="button" class="btn" id="tour-start">Take the guided tour</button>
   </header>
 
   <div class="status-bar" id="status-bar">
@@ -241,6 +257,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <span id="status-version"></span>
   </div>
 
+  <div id="sample-banner" hidden>Demo data · Local replay <button class="btn" id="exit-sample">Return to live setup</button></div>
   <div class="tab-shell" aria-label="Demo tabs">
   <button class="tab-scroll" id="tab-scroll-left" type="button" aria-label="Scroll tabs left" hidden>‹</button>
   <div class="tabs" id="tabs">
@@ -310,6 +327,9 @@ document.addEventListener("DOMContentLoaded", () => {
   <div class="panel active" id="panel-setup">
     <div class="card">
       <h3>Connect to JM</h3>
+      <p>Connect with your tenant key, or use the demo walkthrough below.</p>
+      <p><button type="button" class="btn" id="use-sample">Use demo data</button>
+        <a href="https://dlj.dakshineshwari.net/jm/brain/#onboarding">Don’t have a key? Register free →</a></p>
       <div class="inline-form" style="margin-bottom:12px">
         <input type="password" autocomplete="off" aria-label="JM API key" id="api-key" placeholder="jm_sk_demo_xxxxxxxxxxxxxxxx" value="" style="flex:1">
         <button class="btn btn-primary" onclick="connect()">Connect</button>
@@ -700,8 +720,13 @@ document.addEventListener("DOMContentLoaded", () => {
     </div>
   </div>
 
+  <section id="sample-card" class="card" hidden aria-label="Demo data walkthrough"></section>
+  <div id="tour-bar" hidden aria-label="Guided tour">
+    <span id="tour-step" role="status"></span>
+    <button class="btn" id="tour-next">Next →</button><button class="btn" id="tour-end">End tour</button>
+  </div>
   <footer>
-    <p>Live against <strong>dlj.dakshineshwari.net/jm</strong> — every call hits the real API</p>
+    <p>Live mode connects to <strong>dlj.dakshineshwari.net/jm</strong>. Demo data runs locally.</p>
     <p><a href="https://rgi.dakshineshwari.net">RGI Platform</a> · <a href="https://rgi.dakshineshwari.net/evals/">Judgment Evals</a></p>
   </footer>
 </div>
@@ -2488,6 +2513,110 @@ calendar();resetCase();clearRoute();
   });
   render();
   if(location.hash==="#expertise-scavenging")document.querySelector('[data-tab="expertise-scavenging"]').click();
+})();
+</script>
+<section class="jm-explore" aria-label="Continue exploring"><h2>Continue exploring</h2>
+  <a href="expert.html">See expert feedback in action →</a><a href="index.html">Compare learning vs frozen →</a>
+</section>
+<style>
+#tour-start,#sample-banner{margin:12px 0}
+#sample-banner{padding:8px 16px;background:var(--accent-bg);border-left:3px solid var(--accent)}
+#tour-bar:not([hidden]){position:fixed;z-index:90;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 16px);padding:10px 16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 22px var(--shadow);border-radius:10px}
+body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;margin:0 0 12px;padding:6px 12px;background:var(--accent-bg);border-left:3px solid var(--accent)}
+.tour-current{outline:2px solid var(--accent);outline-offset:-2px}.tour-next{animation:jm-pulse 1.5s ease-in-out infinite}
+@keyframes jm-pulse{50%{box-shadow:inset 0 0 0 2px var(--accent)}}
+@media(prefers-reduced-motion:reduce){.tour-next{animation:none}}
+.sample-mode #tabs .tab:not(.sample-tab),.sample-mode .panel.active:not(#panel-drift),.sample-mode .status-bar{display:none}
+#tour-bar button,#tour-start,#use-sample,#exit-sample,#sample-card button{min-height:44px}
+#tabs .tab{scroll-margin-top:110px}
+</style>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const steps = [
+    ['setup','Choose a workspace','Connect a tenant key for a live session or explore the saved examples.'],
+    ['score','Score a decision','Inspect the recommended action before revealing the verified outcome.'],
+    ['gate','Inspect the conservation gate','Look for the evidence that permits or holds back learning.'],
+    ['feedback','Review expert feedback','Compare the recommendation with the action the reviewer verified.'],
+    ['drift','Check for drift','Compare accuracy across the two seeded windows.'],
+    ['comparison','Compare learning vs frozen','Compare the policies on the same decisions.']
+  ];
+  const tabs = steps.map(([id]) => document.querySelector('#tabs [data-tab="'+id+'"]'));
+  tabs.forEach(tab => tab.classList.add('sample-tab'));
+  const tip = document.createElement('p');
+  tip.id = 'tour-tip'; tip.className = 'tour-tip'; tip.setAttribute('role','tooltip'); tip.hidden = true;
+  document.querySelector('.tab-shell').after(tip);
+  let step = -1, sample = false;
+  // Recorded actions from development replay cases 5500–5502. Gate is a separate illustrative snapshot.
+  const cases = [['5500','Respiratory','Refer to specialist','Refer to specialist'],
+                 ['5501','Abdominal','Escalate','Escalate'],['5502','Neurological','Monitor','Refer to specialist']];
+  let selected = 0;
+  function renderSample(id) {
+    const card = byId('sample-card');
+    card.hidden = !sample || id === 'drift';
+    if (card.hidden) return;
+    const row = cases[selected];
+    const content = {
+      setup: '<h3>Sample workspace</h3><p>Explore three saved decisions, an example category gate and a seeded drift report. Choose Score to inspect a receipt.</p>',
+      score: '<h3>Score a saved case</h3><label>Replay case <select id="sample-case">'+cases.map(([ref,category],i) => '<option value="'+i+'" '+(i===selected?'selected':'')+'>'+ref+' · '+category+'</option>').join('')+'</select></label><p>Recommended action: <strong>'+row[2]+'</strong></p><details><summary>Reveal verified outcome</summary><p>'+row[3]+'</p></details>',
+      gate: '<h3>Category gate · illustrative snapshot</h3><p>Review queue · 12 verified outcomes · minimum 20. Gate closed. The receipt can be scored while the category gathers evidence.</p>',
+      feedback: '<h3>Expert review · receipt 5502</h3><p>Recommended: Monitor. The recorded reviewer action was Refer to specialist.</p><details><summary>Inspect the correction</summary><p>The verified action differs from the recommendation. This replay retains both so the reviewer can inspect the disagreement.</p></details>',
+      comparison: '<h3>Held-out development replay</h3><p>Learning policy: 42 of 60 correct (70%). Frozen policy: 38 of 60 (63.3%).</p><a href="index.html">Inspect all 60 decisions →</a>'
+    };
+    card.innerHTML = content[id];
+    if (id === 'score') byId('sample-case').onchange = event => {
+      selected = Number(event.target.value); renderSample(id); byId('sample-case').focus();
+    };
+  }
+  function mode(enabled) {
+    sample = enabled;
+    document.body.classList.toggle('sample-mode',enabled);
+    byId('sample-banner').hidden = !enabled;
+    byId('sample-card').hidden = true;
+    requestAnimationFrame(updateTabScroll);
+  }
+  function end() {
+    step = -1;
+    tabs.forEach(tab => {tab.classList.remove('tour-current','tour-next'); tab.removeAttribute('aria-describedby')});
+    tip.hidden = byId('tour-bar').hidden = true;
+    document.body.classList.remove('touring');
+  }
+  function visit(n) {
+    end(); step = n;
+    tabs[n].click();
+    tabs[n].classList.add('tour-current'); tabs[n+1]?.classList.add('tour-next');
+    tabs[n].setAttribute('aria-describedby',tip.id);
+    tip.textContent = tabs[n].textContent+' · '+steps[n][2];
+    byId('tour-step').textContent = 'Guided tour: Step '+(n+1)+' of 6 — '+steps[n][1];
+    byId('tour-next').textContent = n === 5 ? 'Finish tour' : 'Next →';
+    tip.hidden = byId('tour-bar').hidden = false;
+    document.body.classList.add('touring');
+  }
+  byId('tabs').addEventListener('click', event => {
+    const tab = event.target.closest('[data-tab]');
+    if (!tab) return;
+    if (step >= 0 && tab === tabs[step+1]) {
+      event.stopPropagation(); visit(step+1); return;
+    }
+    if (step >= 0 && tab !== tabs[step]) end();
+    if (!sample) return;
+    event.stopPropagation();
+    if (!tabs.includes(tab)) return;
+    document.querySelector('#tabs .active')?.classList.remove('active');
+    document.querySelector('.panel.active')?.classList.remove('active');
+    tab.classList.add('active'); byId('panel-'+tab.dataset.tab).classList.add('active');
+    tab.scrollIntoView({block:'nearest',inline:'nearest'});
+    renderSample(tab.dataset.tab);
+  }, true);
+  function openSample() { end(); mode(true); tabs[1].click(); }
+  byId('use-sample').onclick = openSample;
+  byId('exit-sample').onclick = () => {end(); mode(false); tabs[0].click(); byId('api-key').focus()};
+  byId('tour-start').onclick = () => {if (!spaceId) mode(true); visit(0); byId('tour-next').focus({preventScroll:true})};
+  function finish() {end(); document.querySelector('#tabs .active')?.focus({preventScroll:true})}
+  byId('tour-next').onclick = () => step === 5 ? finish() : visit(step+1);
+  byId('tour-end').onclick = finish;
+  document.addEventListener('keydown',event => {if (event.key === 'Escape' && step >= 0) finish()});
+  if (location.hash === '#sample') openSample();
 })();
 </script>
 </body>
