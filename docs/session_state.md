@@ -5826,3 +5826,15 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Starter and Pro display the approved $99/month and $299/month prices. Their calls to action open plan-specific sales inquiries pending Paddle provisioning. The scoring example uses the public registration route and the space-scoped score schema. The product router recognizes the landing page onboarding fragment.
 - The standalone page is 393,545 bytes. Six Playwright viewport/theme combinations and two existing demo regression tests passed. Twelve section screenshots are in `jm-frontend/artifacts/lp9/`. HTML5 parsing, text contrast, embedded image decoding, keyboard navigation, the built onboarding redirect, TypeScript and the Vite production build passed.
 - Of 25 external HTTP links, 24 returned 200, including all eight videos and seven competitor sources. ResearchGate returned 403 to the automated HTTP client; its indexed profile and the alternate founder page were verified. The requested quickstart alias returned 401, so the page uses the working public `/docs/quickstart.html`. The specified Terms and Privacy routes returned the RGI home page with HTTP 200 during verification. Their public hosting needs correction before launch.
+
+## JM-UX-REVIEW: Enterprise Brain user journey
+- Date: 2026-12-24
+- Status: PASS. Completed the design review across all 29 frontend TypeScript/TSX files and eight journey stages.
+- Findings: Discovery B, registration C, onboarding B, first value C, daily use B, expert workflow B, scaling C, administration C. New registration and the Spaces directory were present on the final source pass. The P0 issue is contradictory purchase terms, especially Pro drift. Other priorities include lost-key recovery, explaining recorded versus learned outcomes, and first-chain setup.
+- Decisions: Suitable for an assisted paid pilot. Hold broad self-service sales pending aligned plan terms and a verified independent customer journey.
+- Findings fixed: Review only. Implementation recommendations and acceptance checks are in the report.
+- Root / hosted tests: Not run for this documentation review. No live signup or payment was exercised.
+- Files created: docs/design/ux_journey_review_v1.md
+- Files modified: docs/session_state.md
+- Migrations: none
+- mypy: not applicable.
