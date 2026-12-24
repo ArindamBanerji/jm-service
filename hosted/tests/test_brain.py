@@ -17,6 +17,7 @@ import sqlalchemy as sa
 
 from jm_hosted.brain import JMBrain, records
 from jm_hosted.main import create_app
+from tests.ops_helpers import set_plan
 from tests.p3_helpers import tenant
 from tests.test_signed_evidence import _claims, _body
 
@@ -432,6 +433,8 @@ def test_cross_category_isolation(cases: Cases) -> None:
 
 
 def test_concurrent_score_verify_predict(cases: Cases) -> None:
+    set_plan(cases.client, cases.tenant, "starter")
+
     def work(i: int) -> None:
         cases.verify(cases.evidence(cases.issue(i / 10), i / 10))
         assert cases.predict()["status"] == "ok"

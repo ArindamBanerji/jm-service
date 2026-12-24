@@ -1,6 +1,7 @@
 """Exercise scorer selection against the hosted API, native GAE and durable checkpoints."""
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
+from typing import Any
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from tests.p3_helpers import isolated_app, tenant
 from tests.test_security import security_db  # noqa: F401
 
 
-CONFIG = dict(name="Claims", oracle_policy="fixture", categories=["auto", "home"],
+CONFIG: dict[str, Any] = dict(name="Claims", oracle_policy="fixture", categories=["auto", "home"],
               actions=["approve", "review"], factors=["severity", "urgency"])
 
 
@@ -56,6 +57,7 @@ class Desk:
 
 @pytest.fixture
 def desk(client, headers):
+    client.app.state.fixture_plans = {"tenant-a": "business"}
     return Desk(client, headers)
 
 
@@ -168,6 +170,8 @@ def test_switch_noop_and_inactive_k(desk):
 
 def test_durable_switch_and_learning(db_client, migrated_url):
     owner, headers = tenant(db_client)
+    db_client.post("/v1/admin/set-tier", headers={"Authorization": "Bearer test-operator"},
+                   json={"tenant_id": owner, "plan": "business"}).raise_for_status()
     desk = Desk(db_client, headers)
     desk.create()
     old = desk.score()
@@ -191,6 +195,34 @@ def test_durable_switch_and_learning(db_client, migrated_url):
     assert all(g["verified"] == 0 for g in desk.call("GET", desk.sid + "/gate")["categories"])
 
 
+def test_durable_category_override_learns_without_invalidating_checkpoint(db_client, migrated_url):
+    owner, headers = tenant(db_client)
+    db_client.post("/v1/admin/set-tier", headers={"Authorization": "Bearer test-operator"},
+                   json={"tenant_id": owner, "plan": "business"}).raise_for_status()
+    desk = Desk(db_client, headers)
+    desk.create()
+    for _ in range(3):
+        desk.score()
+    desk.call("POST", desk.sid + "/categories/auto/scorer", {"scorer": "glvq", "prototypes": 3})
+    for _ in range(22):
+        verification = desk.learn()
+    assert verification["learned"]
+    engine = create_engine(migrated_url)
+    try:
+        with engine.connect() as connection:
+            runtime = connection.scalar(select(spaces.c.scorer_runtime).filter_by(id=desk.sid[1:]))
+            assert isinstance(runtime, dict)
+            assert set(runtime["category_prototypes"]) == {"auto"}
+            prototypes = np.asarray(runtime["category_prototypes"]["auto"])
+            assert prototypes.shape == (1, 2, 3, 2)
+            assert np.any(prototypes != .5)
+            assert runtime["applied_count"] > 0 and sum(runtime["counts"]) > 0
+    finally:
+        engine.dispose()
+    assert desk.score()["ranked"]
+    assert desk.score(category="home")["ranked"]
+
+
 def cases(seed, per_mode):
     """Alternating actions around six clusters. Each action has three distinct subpatterns."""
     rng = np.random.default_rng(seed)
@@ -208,7 +240,8 @@ def calibrated_priors():
     # Only the calibration split has labels here. Infer modal centers by farthest-first
     # initialization and Lloyd updates; no mode IDs or held-out points enter either model.
     training = cases(31, 12)
-    profile, glvq = [], []
+    profile: list[float] = []
+    glvq: list[float] = []
     for c in range(2):
         for action in range(2):
             x = np.array([p for category, _, label, p in training if (category, label) == (c, action)])
@@ -227,7 +260,7 @@ def calibrated_priors():
 def test_held_out_multimodal_accuracy(record_property):
     accuracy = []
     for kind, prior in zip(("profile", "glvq"), calibrated_priors()):
-        scorer = build_scorer(SpaceCreate(**CONFIG, scorer_type=kind, prior=prior))
+        scorer = build_scorer(SpaceCreate.model_validate({**CONFIG, "scorer_type": kind, "prior": prior}))
         hits = [score_factors(scorer, point, c)[0].action == CONFIG["actions"][label]
                 for c, _, label, point in cases(113, 30)]
         accuracy.append(float(np.mean(hits)))
@@ -321,7 +354,9 @@ def test_postgres_switch_and_reopen(security_db):
     url, schema, _ = security_db
     engine = create_async_engine(url, connect_args={"server_settings": {"search_path": schema}})
     with TestClient(isolated_app(url, PostgresStore(url, engine=engine))) as client:
-        _, headers = tenant(client)
+        owner, headers = tenant(client)
+        client.post("/v1/admin/set-tier", headers={"Authorization": "Bearer test-operator"},
+                    json={"tenant_id": owner, "plan": "business"}).raise_for_status()
         desk = Desk(client, headers)
         desk.create()
         desk.learn()

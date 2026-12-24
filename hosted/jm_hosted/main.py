@@ -17,13 +17,16 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import data_export
+from jm_hosted.routers import account, data_export
+from jm_hosted.retention import schedule
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
 from jm_hosted.routers import health, chains, diagnostics, modality, transfer, cohorts, uncertainty, drift, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
+from jm_hosted.middleware.tenant_rate import TenantRateLimiter
+from jm_hosted.routers import account_billing
 from jm_hosted.middleware.request_log import RequestLogBuffer, request_log_middleware
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.entity_memory import EntityMemoryStore
@@ -192,10 +195,16 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             await engine.start()
         app.state.brain_engine = engine
         retention = create_task(maintain(app.state))
+        decision_retention = (create_task(schedule(app.state.store)) if app.state.store is not None
+                              and os.getenv("RETENTION_ENFORCEMENT_ENABLED") == "true" else None)
         app.state.hook_encryption_key = os.environ.get("HOOK_ENCRYPTION_KEY", "")
         try:
             yield
         finally:
+            if decision_retention is not None:
+                decision_retention.cancel()
+                with suppress(CancelledError):
+                    await decision_retention
             if engine is not None:
                 await engine.stop()
             app.state.brain_engine = None
@@ -224,6 +233,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     )
     app.state.settings = initial_settings
     app.state.credential_bindings = BindingCache()
+    app.state.tenant_limiter = TenantRateLimiter()
     app.state.in_memory = in_memory
     app.state.store = store
     app.state.spaces = {}
@@ -295,9 +305,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     @app.middleware("http")
     async def database_auth(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
         denial = await authenticate(request)
-        if denial is not None:
-            return denial
-        return await call_next(request)
+        response = denial if denial is not None else await call_next(request)
+        response.headers.update(getattr(request.state, "rate_headers", {}))
+        return response
     @app.middleware("http")
     async def request_telemetry(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
         started = perf_counter()
@@ -363,7 +373,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(admin.router, prefix="/v1")
     app.include_router(auth.router, prefix="/v1")
     app.include_router(billing.router, prefix="/v1")
+    app.include_router(account_billing.router, prefix="/v1")
     app.include_router(usage.router, prefix="/v1")
+    app.include_router(account.router, prefix="/v1")
     app.include_router(data_export.router, prefix="/v1")
     app.include_router(jev.router, prefix="/v1")
     app.include_router(ledger.router, prefix="/v1")

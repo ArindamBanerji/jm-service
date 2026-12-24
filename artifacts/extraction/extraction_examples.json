@@ -1,0 +1,4442 @@
+[
+  {
+    "domain": "insurance",
+    "example_id": "insurance-00",
+    "input": "45-year-old male presenting for annual wellness exam. No complaints. Blood pressure 118/76, HR 72, BMI 24. Non-smoker, no chronic conditions, up to date on vaccinations.",
+    "factors": {
+      "vitals": 0.95,
+      "history": 0.92,
+      "presentation": 0.93,
+      "acuity": 0.05,
+      "resources": 0.1,
+      "risk": 0.08
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Straightforward annual wellness visit with no red flags. All vitals within normal range, no chronic disease burden, minimal resource utilization expected.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 1.0,
+      "history": 0.9016635319256158,
+      "presentation": 1.0,
+      "acuity": 0.10921040871780917,
+      "resources": 0.0,
+      "risk": 0.22268670549102676
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-01",
+    "input": "32-year-old female requesting refill of oral contraceptive prescription. Last pelvic exam 11 months ago, normal. No new symptoms, no smoking history, BP 112/70.",
+    "factors": {
+      "vitals": 0.93,
+      "history": 0.88,
+      "presentation": 0.9,
+      "acuity": 0.06,
+      "resources": 0.08,
+      "risk": 0.07
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Standard contraceptive refill with recent normal exam on file. Low acuity, minimal clinical risk, routine authorization expected.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 1.0,
+      "history": 0.9658192915830861,
+      "presentation": 0.7884340898026638,
+      "acuity": 0.045115781368670144,
+      "resources": 0.041239407269774375,
+      "risk": 0.19802949665458056
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-02",
+    "input": "67-year-old female with well-controlled type 2 diabetes requesting quarterly lab work including HbA1c, CMP, and lipid panel. Last HbA1c was 6.8%, on metformin only.",
+    "factors": {
+      "vitals": 0.85,
+      "history": 0.8,
+      "presentation": 0.82,
+      "acuity": 0.15,
+      "resources": 0.2,
+      "risk": 0.18
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Routine diabetic monitoring labs. Well-controlled on single agent, no complications documented. Standard of care supports quarterly HbA1c monitoring.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.8931595360241993,
+      "history": 0.896828483981249,
+      "presentation": 0.8030242596481993,
+      "acuity": 0.06817161653543306,
+      "resources": 0.21637543610475046,
+      "risk": 0.04914517683125261
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-03",
+    "input": "28-year-old male with mild intermittent asthma requesting refill of albuterol inhaler. Uses inhaler fewer than 2 times per week, no nocturnal symptoms, no ER visits in past year.",
+    "factors": {
+      "vitals": 0.9,
+      "history": 0.85,
+      "presentation": 0.88,
+      "acuity": 0.1,
+      "resources": 0.12,
+      "risk": 0.1
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Mild intermittent asthma meeting NAEPP criteria. Rescue inhaler refill is standard of care. No escalation needed.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.9982893515977747,
+      "history": 0.8894993197366194,
+      "presentation": 0.9574263220256122,
+      "acuity": 0.05635779043896051,
+      "resources": 0.261209407318471,
+      "risk": 0.21793633639665932
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-04",
+    "input": "55-year-old male with hypertension, well-controlled on lisinopril 10mg. Requesting routine follow-up visit. BP today 128/82, HR 68. No headache, no vision changes.",
+    "factors": {
+      "vitals": 0.88,
+      "history": 0.84,
+      "presentation": 0.86,
+      "acuity": 0.12,
+      "resources": 0.15,
+      "risk": 0.14
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Stable hypertension on single antihypertensive. BP at goal. Routine follow-up visit authorization is appropriate.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.9635150491221286,
+      "history": 0.7483916123555903,
+      "presentation": 0.8500163011181102,
+      "acuity": 0.0,
+      "resources": 0.046286847620264346,
+      "risk": 0.1949146859727364
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-05",
+    "input": "8-year-old child presenting for school physical. Immunizations current, height and weight at 60th percentile, vision and hearing screening passed. No chronic conditions.",
+    "factors": {
+      "vitals": 0.97,
+      "history": 0.95,
+      "presentation": 0.96,
+      "acuity": 0.03,
+      "resources": 0.05,
+      "risk": 0.04
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Healthy pediatric well-child visit. All developmental and physical parameters normal. No clinical concerns identified.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 1.0,
+      "history": 1.0,
+      "presentation": 0.9077476074414456,
+      "acuity": 0.0,
+      "resources": 0.04086674338274239,
+      "risk": 0.0
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-06",
+    "input": "40-year-old female requesting mammogram screening. No family history of breast cancer, no symptoms, no prior abnormal mammograms. Age-appropriate screening per guidelines.",
+    "factors": {
+      "vitals": 0.91,
+      "history": 0.89,
+      "presentation": 0.9,
+      "acuity": 0.08,
+      "resources": 0.18,
+      "risk": 0.12
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Preventive mammogram screening. Meets age criteria per USPSTF guidelines. No elevated risk factors to complicate authorization.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.7989764516006416,
+      "history": 0.8827114778677801,
+      "presentation": 0.8180728047152652,
+      "acuity": 0.13094419840475313,
+      "resources": 0.1611455756616992,
+      "risk": 0.21980345881735122
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-07",
+    "input": "72-year-old male with osteoarthritis of the knee requesting physical therapy, 8 sessions. X-ray confirms moderate joint space narrowing. Conservative management appropriate.",
+    "factors": {
+      "vitals": 0.82,
+      "history": 0.78,
+      "presentation": 0.8,
+      "acuity": 0.2,
+      "resources": 0.35,
+      "risk": 0.22
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Physical therapy for osteoarthritis is evidence-based first-line treatment. Imaging supports diagnosis. Standard authorization for initial PT course.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.8800795306006747,
+      "history": 0.7237099924146123,
+      "presentation": 0.8996779404185604,
+      "acuity": 0.2914293072490406,
+      "resources": 0.31624351370905235,
+      "risk": 0.15649843117907325
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-08",
+    "input": "50-year-old female requesting colonoscopy for colorectal cancer screening. No symptoms, no family history, no prior colonoscopy. Age-appropriate screening per guidelines.",
+    "factors": {
+      "vitals": 0.9,
+      "history": 0.87,
+      "presentation": 0.88,
+      "acuity": 0.1,
+      "resources": 0.4,
+      "risk": 0.15
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Average-risk colorectal cancer screening colonoscopy. Meets age and guideline criteria. Routine authorization appropriate.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 0.9547486511924926,
+      "history": 0.761925745082793,
+      "presentation": 0.7899724607425325,
+      "acuity": 0.0,
+      "resources": 0.4860773132506415,
+      "risk": 0.19945525697760963
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-09",
+    "input": "35-year-old male with seasonal allergic rhinitis requesting loratadine prescription. Symptoms include sneezing and nasal congestion during spring months. No asthma, no anaphylaxis history.",
+    "factors": {
+      "vitals": 0.94,
+      "history": 0.9,
+      "presentation": 0.92,
+      "acuity": 0.05,
+      "resources": 0.07,
+      "risk": 0.06
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Uncomplicated seasonal allergic rhinitis. Non-sedating antihistamine is first-line therapy. No clinical complexity.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "vitals": 1.0,
+      "history": 0.9842187093065904,
+      "presentation": 0.907674732661502,
+      "acuity": 0.07062235878586813,
+      "resources": 0.0,
+      "risk": 0.0
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-10",
+    "input": "60-year-old female with hypothyroidism on levothyroxine 75mcg requesting TSH lab. Last TSH 6 months ago was 2.1 mIU/L. No symptoms of hypo or hyperthyroidism.",
+    "factors": {
+      "vitals": 0.87,
+      "history": 0.83,
+      "presentation": 0.85,
+      "acuity": 0.1,
+      "resources": 0.12,
+      "risk": 0.11
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Routine thyroid monitoring for stable hypothyroidism. Annual TSH monitoring is standard of care. No dose adjustment anticipated.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.9205208885371414,
+      "history": 0.8213288618429397,
+      "presentation": 0.8695708319443567,
+      "acuity": 0.17949965722480768,
+      "resources": 0.16041549600017724,
+      "risk": 0.12607382019739877
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-11",
+    "input": "25-year-old female requesting STI screening panel including chlamydia, gonorrhea, and HIV. Sexually active, new partner, no symptoms. Preventive care visit.",
+    "factors": {
+      "vitals": 0.95,
+      "history": 0.88,
+      "presentation": 0.91,
+      "acuity": 0.07,
+      "resources": 0.15,
+      "risk": 0.1
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Preventive STI screening consistent with CDC and USPSTF recommendations. Asymptomatic, appropriate age group. Routine authorization.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.967762148223624,
+      "history": 0.8211850294187837,
+      "presentation": 0.7692453503703819,
+      "acuity": 0.051015216769708716,
+      "resources": 0.06437540184585876,
+      "risk": 0.07255859311739085
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-12",
+    "input": "48-year-old male with GERD requesting refill of omeprazole 20mg. Symptoms well-controlled, no dysphagia, no weight loss, no alarm symptoms. On therapy for 2 years.",
+    "factors": {
+      "vitals": 0.89,
+      "history": 0.82,
+      "presentation": 0.85,
+      "acuity": 0.12,
+      "resources": 0.1,
+      "risk": 0.13
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Stable GERD on PPI therapy. No alarm features present. Routine refill authorization appropriate. Long-term PPI use should be periodically reassessed.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.9960209219804499,
+      "history": 0.7401818457596022,
+      "presentation": 0.7174908225067198,
+      "acuity": 0.054415167606598966,
+      "resources": 0.038078127330005096,
+      "risk": 0.17857495441806853
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-13",
+    "input": "70-year-old male requesting annual flu vaccine and pneumococcal booster. No egg allergy, no prior adverse vaccine reactions. Immunocompetent.",
+    "factors": {
+      "vitals": 0.86,
+      "history": 0.84,
+      "presentation": 0.85,
+      "acuity": 0.05,
+      "resources": 0.06,
+      "risk": 0.08
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Age-appropriate preventive vaccinations. Both vaccines recommended for adults 65+. No contraindications documented.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8771096457023835,
+      "history": 0.925169462731924,
+      "presentation": 0.8992940620982163,
+      "acuity": 0.021916058432021157,
+      "resources": 0.15420611539981038,
+      "risk": 0.0
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-14",
+    "input": "38-year-old female with mild depression requesting refill of sertraline 50mg. Stable mood, no suicidal ideation, employed, supportive social network. On medication 18 months.",
+    "factors": {
+      "vitals": 0.88,
+      "history": 0.8,
+      "presentation": 0.83,
+      "acuity": 0.18,
+      "resources": 0.14,
+      "risk": 0.2
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Stable mild depression on SSRI. No safety concerns, functional status intact. Routine refill authorization with recommendation for periodic reassessment.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7368136219401582,
+      "history": 0.6770143582326926,
+      "presentation": 0.896707805178935,
+      "acuity": 0.1685631690754162,
+      "resources": 0.038381533710080545,
+      "risk": 0.20031343253100908
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-15",
+    "input": "58-year-old male with type 2 diabetes, hypertension, and hyperlipidemia requesting authorization for cardiology referral. Recent EKG showed nonspecific ST changes. Patient reports occasional exertional chest tightness over past 3 weeks. BP 148/92 today, HR 88. On metformin, lisinopril, and atorvastatin.",
+    "factors": {
+      "vitals": 0.55,
+      "history": 0.5,
+      "presentation": 0.45,
+      "acuity": 0.65,
+      "resources": 0.6,
+      "risk": 0.7
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Multiple cardiovascular risk factors with new exertional symptoms and EKG changes. BP not at goal. Cardiology referral clinically warranted but requires review to determine appropriate urgency and whether stress testing should precede referral.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.4456936308139506,
+      "history": 0.5588961125233208,
+      "presentation": 0.4338468826722092,
+      "acuity": 0.6143063678289448,
+      "resources": 0.5404536267443629,
+      "risk": 0.7390847779356665
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-16",
+    "input": "44-year-old female requesting MRI of the lumbar spine for low back pain. Pain onset 5 weeks ago after lifting. No radiculopathy, no bowel or bladder dysfunction, no fever. Tried ibuprofen with partial relief. No prior imaging.",
+    "factors": {
+      "vitals": 0.82,
+      "history": 0.65,
+      "presentation": 0.6,
+      "acuity": 0.3,
+      "resources": 0.55,
+      "risk": 0.28
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Acute low back pain without red flag symptoms. Guidelines recommend conservative management for 6 weeks before advanced imaging. Duration of 5 weeks is borderline. Review needed to confirm conservative therapy adequacy before MRI authorization.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7785437831660171,
+      "history": 0.5262949757948303,
+      "presentation": 0.4854017706361546,
+      "acuity": 0.43856929936485434,
+      "resources": 0.6725742072122821,
+      "risk": 0.3399121401432249
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-17",
+    "input": "63-year-old male with COPD GOLD Stage II requesting home oxygen therapy. Most recent spirometry shows FEV1 62% predicted. Resting SpO2 documented at 91% in clinic. Patient reports dyspnea on exertion. Smokes 0.5 PPD currently.",
+    "factors": {
+      "vitals": 0.48,
+      "history": 0.55,
+      "presentation": 0.5,
+      "acuity": 0.55,
+      "resources": 0.65,
+      "risk": 0.6
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Resting SpO2 of 91% is borderline for home O2 criteria (typically requires SpO2 \u226488% or PaO2 \u226455 mmHg). Continued smoking complicates authorization. Review needed to verify qualifying oximetry data and assess safety of home oxygen in active smoker.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.40976098843785586,
+      "history": 0.6907529132043172,
+      "presentation": 0.5836252711897384,
+      "acuity": 0.6150670567476988,
+      "resources": 0.6348084506431366,
+      "risk": 0.5316724685535477
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-18",
+    "input": "52-year-old female with fibromyalgia requesting authorization for 20 additional physical therapy sessions after completing initial 8-session course. Functional improvement noted in PT notes but patient reports persistent pain 6/10. No objective outcome measures documented.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.58,
+      "presentation": 0.55,
+      "acuity": 0.35,
+      "resources": 0.6,
+      "risk": 0.3
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Extended PT authorization for fibromyalgia requires documented functional progress. Subjective improvement noted but objective outcome measures absent. Review needed to determine if continued PT is medically necessary versus maintenance therapy.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6289172886460498,
+      "history": 0.7007807189631524,
+      "presentation": 0.5367328869500834,
+      "acuity": 0.26070900943856906,
+      "resources": 0.5417869872451957,
+      "risk": 0.3237658706825688
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-19",
+    "input": "71-year-old male with atrial fibrillation on warfarin requesting elective right knee replacement. CHA2DS2-VASc score 4. INR last week 2.4. Cardiologist note recommends bridging with LMWH but orthopedic surgeon note states bridging not needed. Conflicting provider guidance in chart.",
+    "factors": {
+      "vitals": 0.62,
+      "history": 0.45,
+      "presentation": 0.5,
+      "acuity": 0.6,
+      "resources": 0.75,
+      "risk": 0.72
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Conflicting specialist recommendations regarding perioperative anticoagulation management create significant clinical risk. High CHA2DS2-VASc score elevates stroke risk with interruption. Escalation required for multidisciplinary reconciliation before surgical authorization.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5230318348817695,
+      "history": 0.5569842852277127,
+      "presentation": 0.577555858950563,
+      "acuity": 0.665838886785281,
+      "resources": 0.7296279119325311,
+      "risk": 0.758192652210733
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-20",
+    "input": "45-year-old male presenting with mild chest discomfort after exertion, resolved with rest. No prior cardiac history. BP 128/82, HR 76, SpO2 98%. Requesting stress test authorization.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.4,
+      "presentation": 0.55,
+      "acuity": 0.5,
+      "resources": 0.45,
+      "risk": 0.5
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Exertional chest discomfort warrants cardiac workup but stable vitals and no prior history reduce urgency. Stress test is reasonable but requires clinical justification review.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7752293906738207,
+      "history": 0.444953980466446,
+      "presentation": 0.42533329634196676,
+      "acuity": 0.4747422206511829,
+      "resources": 0.3124842521585678,
+      "risk": 0.49819724577335567
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-21",
+    "input": "62-year-old female with type 2 diabetes and hypertension requesting coverage for continuous glucose monitor. HbA1c 8.2%, currently on metformin and lisinopril. BP 138/88, HR 80.",
+    "factors": {
+      "vitals": 0.65,
+      "history": 0.7,
+      "presentation": 0.5,
+      "acuity": 0.4,
+      "resources": 0.55,
+      "risk": 0.6
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "CGM coverage criteria typically require insulin use or frequent hypoglycemia. Patient is on oral agents only. Elevated HbA1c supports need but policy alignment must be verified.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5989583636998356,
+      "history": 0.593357256659814,
+      "presentation": 0.3810208903167655,
+      "acuity": 0.4262933716533136,
+      "resources": 0.4511778905610659,
+      "risk": 0.7275360355130391
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-22",
+    "input": "38-year-old female requesting elective laparoscopic cholecystectomy for symptomatic gallstones confirmed on ultrasound. Two prior ER visits for biliary colic. BMI 31, vitals stable.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.65,
+      "presentation": 0.6,
+      "acuity": 0.45,
+      "resources": 0.5,
+      "risk": 0.45
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Symptomatic cholelithiasis with documented episodes and imaging confirmation. Elective surgical authorization is standard. Low acuity but recurrent presentation supports approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8243183419101185,
+      "history": 0.6040609413604512,
+      "presentation": 0.6272746474444251,
+      "acuity": 0.30684116130890926,
+      "resources": 0.6375677639724336,
+      "risk": 0.4446910310828701
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-23",
+    "input": "55-year-old male with COPD requesting home oxygen therapy. SpO2 at rest 91%, FEV1 48% predicted. Smokes 10 cigarettes/day. Pulmonologist referral included.",
+    "factors": {
+      "vitals": 0.55,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.55,
+      "resources": 0.6,
+      "risk": 0.65
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Home O2 criteria typically require SpO2 \u226488% at rest or on exertion. Resting SpO2 of 91% is borderline. Continued smoking complicates coverage decision. Exertional SpO2 data missing.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6348205681750859,
+      "history": 0.5748189999767315,
+      "presentation": 0.6459974992514481,
+      "acuity": 0.5472120983063563,
+      "resources": 0.7313479364924949,
+      "risk": 0.6715184157128227
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-24",
+    "input": "29-year-old female requesting coverage for physical therapy following ACL reconstruction 6 weeks ago. Surgeon notes indicate standard post-op protocol. 12 sessions requested.",
+    "factors": {
+      "vitals": 0.85,
+      "history": 0.55,
+      "presentation": 0.5,
+      "acuity": 0.3,
+      "resources": 0.4,
+      "risk": 0.3
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Post-surgical PT following ACL repair is well-supported and within standard care guidelines. Session count is within typical authorization range. Straightforward approval expected.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8420468203170861,
+      "history": 0.4800926989275681,
+      "presentation": 0.44947069920276567,
+      "acuity": 0.30620172074146135,
+      "resources": 0.381673438091514,
+      "risk": 0.15648362396409912
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-25",
+    "input": "71-year-old male with atrial fibrillation requesting prior authorization for apixaban. Currently on warfarin with INR frequently out of range. CHA2DS2-VASc score 4. Cardiologist letter included.",
+    "factors": {
+      "vitals": 0.7,
+      "history": 0.75,
+      "presentation": 0.6,
+      "acuity": 0.5,
+      "resources": 0.55,
+      "risk": 0.65
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Step therapy may require documented warfarin failure. INR instability is documented. High stroke risk score supports NOAC use. Formulary exception review needed for cost tier.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7978875772583073,
+      "history": 0.86884823155193,
+      "presentation": 0.4920747266995832,
+      "acuity": 0.5162108430617148,
+      "resources": 0.4325727223406331,
+      "risk": 0.7016720279119435
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-26",
+    "input": "48-year-old female with migraines requesting coverage for erenumab injection. Tried and failed sumatriptan and topiramate. 15+ migraine days per month documented in neurology notes.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.45,
+      "resources": 0.6,
+      "risk": 0.5
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_3",
+    "notes": "CGRP antagonist criteria typically require failure of two or more preventive agents. Both documented. Chronic migraine frequency confirmed. Authorization criteria appear met.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7343701351517026,
+      "history": 0.7478267904075705,
+      "presentation": 0.7180983842860649,
+      "acuity": 0.5305942475752972,
+      "resources": 0.48232228378676895,
+      "risk": 0.6248035535412824
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-27",
+    "input": "67-year-old male post-MI requesting cardiac rehabilitation program, 36 sessions. Discharge summary from 3 weeks ago included. EF 40%, stable on beta-blocker and statin.",
+    "factors": {
+      "vitals": 0.65,
+      "history": 0.75,
+      "presentation": 0.6,
+      "acuity": 0.5,
+      "resources": 0.55,
+      "risk": 0.6
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_3",
+    "notes": "Cardiac rehab post-MI is a covered benefit under most plans. Reduced EF adds clinical weight. Documentation is complete. Standard 36-session program aligns with guidelines.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5690641972684642,
+      "history": 0.611223766852854,
+      "presentation": 0.6164557408174449,
+      "acuity": 0.46127668515873166,
+      "resources": 0.6489369229397239,
+      "risk": 0.6924754416192905
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-28",
+    "input": "52-year-old female requesting MRI of lumbar spine for low back pain of 6 weeks duration. No red flags. Conservative treatment with NSAIDs and PT not yet attempted.",
+    "factors": {
+      "vitals": 0.82,
+      "history": 0.45,
+      "presentation": 0.5,
+      "acuity": 0.35,
+      "resources": 0.5,
+      "risk": 0.35
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Most guidelines recommend conservative treatment for 6-12 weeks before advanced imaging for non-specific low back pain. No red flags documented. Conservative care not yet trialed.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7651416678468146,
+      "history": 0.5858698185209235,
+      "presentation": 0.4372753514420356,
+      "acuity": 0.35451713876951435,
+      "resources": 0.42678952717028085,
+      "risk": 0.48081307101468895
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-29",
+    "input": "34-year-old male requesting coverage for testosterone replacement therapy. Total testosterone 285 ng/dL on single morning draw. Symptoms include fatigue and low libido. No secondary causes evaluated.",
+    "factors": {
+      "vitals": 0.78,
+      "history": 0.4,
+      "presentation": 0.5,
+      "acuity": 0.3,
+      "resources": 0.45,
+      "risk": 0.4
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Single low testosterone value without confirmatory testing or secondary cause workup is insufficient per most coverage criteria. Symptoms are non-specific. Additional labs required.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6793823452746055,
+      "history": 0.26347318581769874,
+      "presentation": 0.48052911800091136,
+      "acuity": 0.4477126692167511,
+      "resources": 0.5675031798764741,
+      "risk": 0.4745824058370848
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-30",
+    "input": "60-year-old female with osteoporosis requesting denosumab after bisphosphonate intolerance documented by GI specialist. T-score -2.8 at hip. No prior fractures.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.65,
+      "presentation": 0.55,
+      "acuity": 0.4,
+      "resources": 0.55,
+      "risk": 0.55
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_3",
+    "notes": "Bisphosphonate intolerance is documented by specialist. T-score meets treatment threshold. Denosumab as second-line agent is clinically appropriate and coverage criteria appear satisfied.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.9172377472635574,
+      "history": 0.768033991909359,
+      "presentation": 0.5556575081159347,
+      "acuity": 0.34477871554923795,
+      "resources": 0.6316037296332965,
+      "risk": 0.5984983789503284
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-31",
+    "input": "43-year-old male with moderate persistent asthma requesting prior auth for dupilumab. Currently on high-dose ICS/LABA. Two exacerbations in past year requiring oral steroids. Eosinophil count 380 cells/\u00b5L.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.5,
+      "resources": 0.6,
+      "risk": 0.55
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Biologic criteria for asthma typically require eosinophils \u2265300 and uncontrolled disease on max conventional therapy. Criteria appear borderline met. Exacerbation history supports need.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.712097318662113,
+      "history": 0.5783400004184546,
+      "presentation": 0.7240368834047078,
+      "acuity": 0.4287381547768594,
+      "resources": 0.7310439451601337,
+      "risk": 0.4722911725017055
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-32",
+    "input": "77-year-old female requesting skilled nursing facility placement following hip fracture repair. Hospital stay 4 days. Functional status significantly impaired. Medicare supplement plan active.",
+    "factors": {
+      "vitals": 0.6,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.55,
+      "resources": 0.5,
+      "risk": 0.65
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_3",
+    "notes": "Post-acute SNF placement following qualifying hospital stay for hip fracture is a standard covered benefit. Functional impairment documented. Three-day inpatient stay requirement must be confirmed.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.4868273797234458,
+      "history": 0.7993338016374718,
+      "presentation": 0.5459852949873483,
+      "acuity": 0.45378049244732177,
+      "resources": 0.529814837456253,
+      "risk": 0.7623686122512393
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-33",
+    "input": "50-year-old male with sleep apnea requesting CPAP replacement device. Current device is 6 years old and malfunctioning. AHI 22 on diagnostic study from 2 years ago. Compliance data unavailable.",
+    "factors": {
+      "vitals": 0.72,
+      "history": 0.6,
+      "presentation": 0.55,
+      "acuity": 0.35,
+      "resources": 0.45,
+      "risk": 0.45
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "CPAP replacement typically requires compliance data showing adequate use. Compliance records unavailable. Diagnostic AHI supports medical necessity but documentation gap requires follow-up.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6289303997143719,
+      "history": 0.5430971018700284,
+      "presentation": 0.6332214514723533,
+      "acuity": 0.49154792781829015,
+      "resources": 0.4502223558607027,
+      "risk": 0.34316925076537524
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-34",
+    "input": "39-year-old female requesting bariatric surgery consultation coverage. BMI 41, type 2 diabetes, hypertension. Six-month supervised diet program completed. Psychological evaluation pending.",
+    "factors": {
+      "vitals": 0.65,
+      "history": 0.7,
+      "presentation": 0.6,
+      "acuity": 0.4,
+      "resources": 0.6,
+      "risk": 0.55
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Bariatric surgery criteria include BMI \u226540 or \u226535 with comorbidities, supervised diet completion, and psychological clearance. Most criteria met but psych eval is outstanding.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5041808863124605,
+      "history": 0.6188968089996565,
+      "presentation": 0.48954666533595625,
+      "acuity": 0.4532976020838573,
+      "resources": 0.4865497513885593,
+      "risk": 0.5518989794861899
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-35",
+    "input": "58-year-old male with chronic kidney disease stage 3 requesting nephrology referral and quarterly labs. GFR 42, creatinine 1.8. Primary care physician managing currently. No specialist seen.",
+    "factors": {
+      "vitals": 0.7,
+      "history": 0.65,
+      "presentation": 0.55,
+      "acuity": 0.45,
+      "resources": 0.4,
+      "risk": 0.6
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "CKD stage 3 with declining GFR warrants nephrology involvement per clinical guidelines. Referral and monitoring labs are medically appropriate. Routine authorization expected.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7582787306928659,
+      "history": 0.6743349827662708,
+      "presentation": 0.4599326954980173,
+      "acuity": 0.5412373578546789,
+      "resources": 0.4646221388847405,
+      "risk": 0.6716952011746625
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-36",
+    "input": "31-year-old female requesting coverage for fertility treatments including IUI. Diagnosed with unexplained infertility after 14 months of trying. Partner semen analysis normal. HSG normal.",
+    "factors": {
+      "vitals": 0.82,
+      "history": 0.55,
+      "presentation": 0.5,
+      "acuity": 0.3,
+      "resources": 0.55,
+      "risk": 0.35
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Fertility coverage varies significantly by plan and state mandate. Unexplained infertility after 12 months meets diagnostic threshold. IUI is less invasive first-line option. Plan benefit verification required.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.709317325467194,
+      "history": 0.4371261410951034,
+      "presentation": 0.6282687653019523,
+      "acuity": 0.26927345814748216,
+      "resources": 0.490284607534282,
+      "risk": 0.34657521360545995
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-37",
+    "input": "64-year-old male with prostate cancer requesting coverage for radiation therapy. Gleason score 7, PSA 6.8, clinical stage T2b. Urologist and radiation oncologist both recommend treatment.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.55,
+      "resources": 0.6,
+      "risk": 0.6
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_3",
+    "notes": "Intermediate-risk prostate cancer with dual specialist recommendation for radiation therapy. Treatment is medically necessary and within standard of care. Authorization criteria clearly met.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7988592638290748,
+      "history": 0.8366869771140909,
+      "presentation": 0.5859338680646166,
+      "acuity": 0.6774425287936082,
+      "resources": 0.4574578474158769,
+      "risk": 0.6165594126980474
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-38",
+    "input": "46-year-old female requesting coverage for cognitive behavioral therapy for insomnia, 8 sessions. Primary care referral included. No prior psychiatric history. Sleep study not performed.",
+    "factors": {
+      "vitals": 0.83,
+      "history": 0.4,
+      "presentation": 0.5,
+      "acuity": 0.3,
+      "resources": 0.4,
+      "risk": 0.35
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "CBT-I is first-line recommended treatment for chronic insomnia per clinical guidelines. Short course of 8 sessions is appropriate. No sleep study required for behavioral intervention approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8701925335043255,
+      "history": 0.281769221125226,
+      "presentation": 0.3921018791191738,
+      "acuity": 0.27573429579489117,
+      "resources": 0.5398695736429545,
+      "risk": 0.3788127659703118
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-39",
+    "input": "70-year-old male with heart failure EF 35% requesting home health aide services 5 days per week. Recent hospitalization for decompensation. Lives alone, limited mobility. Cardiologist supports request.",
+    "factors": {
+      "vitals": 0.55,
+      "history": 0.75,
+      "presentation": 0.7,
+      "acuity": 0.6,
+      "resources": 0.6,
+      "risk": 0.7
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Home health aide coverage distinct from skilled nursing. Custodial care limitations may apply. Recent decompensation and reduced EF support medical necessity. Social factors strengthen case but coverage depends on plan type.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6799069664800634,
+      "history": 0.8413082746838912,
+      "presentation": 0.6902144804665874,
+      "acuity": 0.6854290347756562,
+      "resources": 0.4553510351930963,
+      "risk": 0.5827431990297205
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-40",
+    "input": "45-year-old male, hypertension, requesting prior auth for lisinopril 10mg, BP 138/88 at last visit, no recent labs on file.",
+    "factors": {
+      "vitals": 0.6,
+      "history": 0.5,
+      "presentation": 0.55,
+      "acuity": 0.3,
+      "resources": 0.4,
+      "risk": 0.35
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Missing recent labs make full clinical picture incomplete. BP marginally elevated but medication is standard first-line. Prior auth may be unnecessary depending on formulary tier.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6988285844648209,
+      "history": 0.5890451264975485,
+      "presentation": 0.46979222258993014,
+      "acuity": 0.30923087717971603,
+      "resources": 0.4318047462100033,
+      "risk": 0.46032168613280333
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-41",
+    "input": "62-year-old female, documented COPD, requesting coverage for home oxygen at 2L/min. Pulse ox reading 91% noted in chart from 6 months ago, no current reading submitted.",
+    "factors": {
+      "vitals": 0.45,
+      "history": 0.65,
+      "presentation": 0.5,
+      "acuity": 0.55,
+      "resources": 0.6,
+      "risk": 0.6
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Outdated pulse oximetry does not meet CMS threshold documentation requirements. COPD history supports need but current functional status is unverified. Conflicting: chart notes 'stable' but oxygen requested.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.4809321472016177,
+      "history": 0.6237714707821042,
+      "presentation": 0.46225521302215483,
+      "acuity": 0.527764625912053,
+      "resources": 0.6455793076739922,
+      "risk": 0.7102471895256974
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-42",
+    "input": "38-year-old male, no significant PMH, requesting MRI lumbar spine after 3 days of low back pain following gym injury. No conservative therapy documented.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.2,
+      "presentation": 0.35,
+      "acuity": 0.25,
+      "resources": 0.7,
+      "risk": 0.2
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Acute low back pain without red flags typically requires 6 weeks conservative management before advanced imaging. No neurological deficits documented. High resource request relative to clinical acuity.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7861690646228899,
+      "history": 0.12435186888540745,
+      "presentation": 0.27099870889927435,
+      "acuity": 0.3238042840730339,
+      "resources": 0.7949706290271731,
+      "risk": 0.0815834239562375
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-43",
+    "input": "71-year-old female, atrial fibrillation on warfarin, INR reported as 3.8 by patient verbally, requesting elective knee replacement. Cardiologist note from 8 months ago approves surgery but anesthesia clearance missing.",
+    "factors": {
+      "vitals": 0.5,
+      "history": 0.7,
+      "presentation": 0.6,
+      "acuity": 0.45,
+      "resources": 0.75,
+      "risk": 0.72
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Supratherapeutic INR reported verbally only \u2014 not lab-confirmed. Outdated cardiology clearance. Anticoagulation management perioperatively is high risk. Conflicting: patient reports feeling well, but objective data insufficient.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.36996765708655344,
+      "history": 0.7283300991269355,
+      "presentation": 0.4938519732578095,
+      "acuity": 0.5473992571369024,
+      "resources": 0.6931004021772224,
+      "risk": 0.6131615798913428
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-44",
+    "input": "55-year-old male, type 2 diabetes, HbA1c 9.2% from 4 months ago, requesting Ozempic. Currently on metformin 1000mg BID. Endocrinology referral note references 'poor control' but no recent weight or vitals submitted.",
+    "factors": {
+      "vitals": 0.4,
+      "history": 0.65,
+      "presentation": 0.6,
+      "acuity": 0.5,
+      "resources": 0.55,
+      "risk": 0.55
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "GLP-1 agonist criteria typically require documented failure of first-line agents. HbA1c supports poor control but is not current. Missing BMI and cardiovascular risk stratification. Endocrinology note is supportive but vague.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.526291141746235,
+      "history": 0.5496595168205834,
+      "presentation": 0.5354160247013806,
+      "acuity": 0.3960840185576176,
+      "resources": 0.43464701909960657,
+      "risk": 0.40634440490093204
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-45",
+    "input": "29-year-old female, anxiety disorder, requesting 90-day supply of alprazolam 1mg TID. Prescriber is a primary care physician. No psychiatry involvement documented. Prior fill history shows escalating doses over 18 months.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.6,
+      "presentation": 0.5,
+      "acuity": 0.4,
+      "resources": 0.65,
+      "risk": 0.78
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Benzodiazepine dose escalation pattern raises dependency concern. Long-term high-dose benzo in young patient without specialist oversight is a clinical risk flag. Conflicting: patient reports functional improvement, but prescribing pattern is inconsistent with guidelines.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.616618622749278,
+      "history": 0.5023924412807558,
+      "presentation": 0.36601457978815266,
+      "acuity": 0.4273431448332914,
+      "resources": 0.7042143580398519,
+      "risk": 0.7480891370496086
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-46",
+    "input": "67-year-old male, stage III CKD, requesting coverage for IV iron infusion. Hemoglobin 10.1g/dL from 5 months ago. Nephrologist note recommends infusion but does not specify ferritin or TSAT values.",
+    "factors": {
+      "vitals": 0.5,
+      "history": 0.6,
+      "presentation": 0.55,
+      "acuity": 0.5,
+      "resources": 0.6,
+      "risk": 0.5
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "IV iron criteria require documented iron deficiency via ferritin and TSAT. Missing key lab values. Hemoglobin is outdated. Nephrologist recommendation is present but incomplete. Cannot confirm medical necessity without iron studies.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.4453973290856148,
+      "history": 0.6013578711066689,
+      "presentation": 0.6625014826703826,
+      "acuity": 0.6053394880466618,
+      "resources": 0.4630425186038376,
+      "risk": 0.4044495228789572
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-47",
+    "input": "48-year-old female, migraines, requesting Aimovig (erenumab). Chart shows trials of topiramate and amitriptyline, but duration of each trial is not documented. Neurology note says 'failed multiple preventives.'",
+    "factors": {
+      "vitals": 0.7,
+      "history": 0.55,
+      "presentation": 0.6,
+      "acuity": 0.4,
+      "resources": 0.65,
+      "risk": 0.35
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "CGRP antagonist criteria require adequate trials of standard preventives. Duration of prior trials not documented \u2014 cannot confirm adequacy. Neurology note is supportive but lacks specificity. Conflicting: patient self-reports 15+ migraine days/month, no headache diary submitted.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6210234613313188,
+      "history": 0.4748162727496636,
+      "presentation": 0.6213697955228318,
+      "acuity": 0.3748787277109577,
+      "resources": 0.5147762359782783,
+      "risk": 0.31208424153787145
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-48",
+    "input": "53-year-old male, obesity (BMI 41), requesting bariatric surgery. Psych eval completed 14 months ago. Nutritional counseling documented for 3 months only. Cardiologist cleared patient but noted 'borderline EF of 50%.'",
+    "factors": {
+      "vitals": 0.55,
+      "history": 0.65,
+      "presentation": 0.6,
+      "acuity": 0.45,
+      "resources": 0.8,
+      "risk": 0.65
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Most payers require 6 months supervised diet program. Only 3 months documented. Psych eval may be expired per some payer policies. Borderline EF adds surgical risk. Conflicting: BMI clearly meets threshold but process requirements are incomplete.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5571258846152912,
+      "history": 0.5305015708711148,
+      "presentation": 0.7000375661365679,
+      "acuity": 0.3155885599395313,
+      "resources": 0.9274525607054187,
+      "risk": 0.5297339424739627
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-49",
+    "input": "77-year-old female, dementia, hip fracture post-fall, requesting skilled nursing facility placement. Hospital stay was 2 days. Medicare requires 3-day inpatient stay for SNF coverage. Admission status listed as 'observation' in one note and 'inpatient' in another.",
+    "factors": {
+      "vitals": 0.45,
+      "history": 0.7,
+      "presentation": 0.65,
+      "acuity": 0.7,
+      "resources": 0.75,
+      "risk": 0.75
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Conflicting admission status documentation is a critical billing and coverage issue. If observation status, SNF benefit does not trigger. High clinical need is clear but administrative conflict must be resolved. Dementia complicates patient advocacy.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.5530724854793259,
+      "history": 0.8207959431782851,
+      "presentation": 0.7938712041759778,
+      "acuity": 0.790607764082078,
+      "resources": 0.8338432622313987,
+      "risk": 0.7927449827986643
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-50",
+    "input": "34-year-old male, no documented diagnosis, requesting coverage for testosterone cypionate 200mg/week. Lab shows total testosterone 310 ng/dL. Prescriber note says 'symptomatic hypogonadism' but no symptom checklist or repeat lab submitted. Patient is a competitive athlete.",
+    "factors": {
+      "vitals": 0.85,
+      "history": 0.25,
+      "presentation": 0.4,
+      "acuity": 0.2,
+      "resources": 0.5,
+      "risk": 0.6
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Testosterone level is borderline low-normal. Single lab without repeat confirmation. Athletic background raises performance enhancement concern. Dose requested is above typical replacement range. Diagnosis not formally coded. High potential for misuse.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.9336989063734387,
+      "history": 0.1403656625239441,
+      "presentation": 0.4108204107842912,
+      "acuity": 0.20426686105712435,
+      "resources": 0.6072716432367673,
+      "risk": 0.5888398096780547
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-51",
+    "input": "81-year-old female, metastatic pancreatic cancer, requesting coverage for gemcitabine + nab-paclitaxel. ECOG performance status documented as 3. Oncologist note states 'patient wishes to pursue aggressive treatment.' Family disputes patient's capacity.",
+    "factors": {
+      "vitals": 0.25,
+      "history": 0.8,
+      "presentation": 0.7,
+      "acuity": 0.85,
+      "resources": 0.9,
+      "risk": 0.88
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "ECOG 3 is generally a contraindication for this regimen per NCCN guidelines. Capacity dispute introduces ethical and legal complexity. Oncologist and family are in conflict. Clinical benefit at this performance status is highly uncertain. Requires ethics consultation.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.21552684883010603,
+      "history": 0.8418689813711331,
+      "presentation": 0.6299389952502538,
+      "acuity": 0.741930523286187,
+      "resources": 0.8933631822071237,
+      "risk": 0.8550668105784656
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-52",
+    "input": "19-year-old female, no PMH, ER visit for chest pain. Troponin 0.04 ng/mL (lab reference <0.03). EKG normal. Discharged after 6 hours. Now requesting outpatient cardiology follow-up and stress test. ER note says 'likely musculoskeletal.'",
+    "factors": {
+      "vitals": 0.7,
+      "history": 0.15,
+      "presentation": 0.55,
+      "acuity": 0.5,
+      "resources": 0.6,
+      "risk": 0.5
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Mildly elevated troponin in young patient with normal EKG is ambiguous. ER attributed to musculoskeletal but did not rule out myocarditis. Conflicting clinical impression vs. lab finding. Stress test may be low yield but troponin elevation warrants some follow-up.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.6197709821586621,
+      "history": 0.1102535430345384,
+      "presentation": 0.5099177349478743,
+      "acuity": 0.4482486693237636,
+      "resources": 0.5638392239180787,
+      "risk": 0.5557230036367836
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-53",
+    "input": "58-year-old male, HIV positive on ART, CD4 count 620, viral load undetectable, requesting coverage for PrEP for his HIV-negative partner. Prescriber submitted claim under patient's ID. Partner has no insurance.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.7,
+      "presentation": 0.45,
+      "acuity": 0.15,
+      "resources": 0.4,
+      "risk": 0.3
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "PrEP prescribed for a third party billed under a different member \u2014 potential fraud or billing error. Patient himself does not need PrEP. Clinical need for partner may be valid but cannot be covered under this member's plan. Requires compliance review.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7390629423713856,
+      "history": 0.834657378014602,
+      "presentation": 0.5749044058614534,
+      "acuity": 0.14427312849002358,
+      "resources": 0.3485083615014067,
+      "risk": 0.31063043694900094
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-54",
+    "input": "44-year-old female, fibromyalgia and major depressive disorder, requesting inpatient psychiatric admission. PHQ-9 score 22 (severe). No active suicidal ideation documented. Outpatient therapist note from yesterday says 'patient is safe, continue outpatient.' ER physician recommends admission.",
+    "factors": {
+      "vitals": 0.65,
+      "history": 0.6,
+      "presentation": 0.7,
+      "acuity": 0.65,
+      "resources": 0.8,
+      "risk": 0.7
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Direct conflict between outpatient therapist and ER physician recommendations. Severe PHQ-9 without documented SI creates ambiguity for inpatient criteria. Fibromyalgia may confound somatic symptom reporting. Level of care determination is clinically contested.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7545681466320874,
+      "history": 0.6457762021680306,
+      "presentation": 0.7913175483841232,
+      "acuity": 0.6598166828197221,
+      "resources": 0.8398752887802863,
+      "risk": 0.6364466842547385
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-55",
+    "input": "66-year-old male, lung nodule 8mm found incidentally on CT abdomen. Pulmonologist recommends PET scan. Radiologist report recommends follow-up CT in 3 months per Fleischner criteria. No smoking history. No symptoms.",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.35,
+      "presentation": 0.4,
+      "acuity": 0.4,
+      "resources": 0.7,
+      "risk": 0.45
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Conflicting specialist recommendations. Fleischner criteria for low-risk 8mm nodule support CT surveillance, not PET. PET may be premature and not guideline-concordant at this stage. Pulmonologist rationale not documented. Resource intensity mismatch with current evidence.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8204679486930873,
+      "history": 0.2607213779377155,
+      "presentation": 0.4584394386455495,
+      "acuity": 0.5082157204977682,
+      "resources": 0.5896308511904631,
+      "risk": 0.48431392216257596
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-56",
+    "input": "72-year-old female, prior stroke, on clopidogrel, requesting elective colonoscopy. GI note recommends holding clopidogrel 7 days pre-procedure. Neurologist note from 2 years ago says 'do not discontinue antiplatelet therapy.' No updated neurology note submitted.",
+    "factors": {
+      "vitals": 0.6,
+      "history": 0.75,
+      "presentation": 0.5,
+      "acuity": 0.55,
+      "resources": 0.65,
+      "risk": 0.78
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Directly conflicting specialist guidance on antiplatelet management. Outdated neurology note cannot be applied to current clinical context. Stroke recurrence risk vs. procedural bleeding risk requires current multidisciplinary input. Cannot approve without updated neurological clearance.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.47852872446898037,
+      "history": 0.817714688481428,
+      "presentation": 0.3753479656470561,
+      "acuity": 0.6807819468101879,
+      "resources": 0.5412223790113406,
+      "risk": 0.9176640737727242
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-57",
+    "input": "27-year-old male, no insurance history on file, presenting with new member enrollment and simultaneous request for coverage of spinal fusion surgery scheduled in 4 days. Diagnosis listed as degenerative disc disease. No imaging submitted. Employer attestation of coverage start date is ambiguous.",
+    "factors": {
+      "vitals": 0.5,
+      "history": 0.1,
+      "presentation": 0.35,
+      "acuity": 0.4,
+      "resources": 0.9,
+      "risk": 0.7
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "New member with no prior records requesting high-cost elective surgery within days of enrollment. Coverage effective date is unclear. No imaging or conservative treatment history. Pattern is consistent with adverse selection or potential fraud. Requires eligibility and SIU review.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.590265252825529,
+      "history": 0.12810460133990623,
+      "presentation": 0.43478723138886405,
+      "acuity": 0.4885344516949258,
+      "resources": 1.0,
+      "risk": 0.6260150061517561
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-58",
+    "input": "50-year-old female, breast cancer survivor (5 years NED), BRCA1 positive, requesting prophylactic bilateral salpingo-oophorectomy. Gynecologic oncologist recommends surgery. Patient's age is at lower boundary of guideline recommendations. Genetic counseling note is present but dated 3 years ago.",
+    "factors": {
+      "vitals": 0.8,
+      "history": 0.75,
+      "presentation": 0.65,
+      "acuity": 0.35,
+      "resources": 0.7,
+      "risk": 0.55
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "BRCA1 mutation with breast cancer history strongly supports risk-reducing surgery. Age 50 is at the lower end of guideline windows for oophorectomy. Genetic counseling is outdated. Clinical case is strong but documentation gaps and age boundary create review complexity.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.8270227686074928,
+      "history": 0.6285147592693203,
+      "presentation": 0.6848497100072364,
+      "acuity": 0.2513873912278366,
+      "resources": 0.7194851834417325,
+      "risk": 0.571729154210155
+    }
+  },
+  {
+    "domain": "insurance",
+    "example_id": "insurance-59",
+    "input": "63-year-old male, type 1 diabetes, requesting continuous glucose monitor (CGM) upgrade to Dexcom G7. Currently using G6. HbA1c 7.1%. No documented hypoglycemic episodes in past 6 months. Endocrinologist note says 'patient prefers newer model.'",
+    "factors": {
+      "vitals": 0.75,
+      "history": 0.65,
+      "presentation": 0.5,
+      "acuity": 0.25,
+      "resources": 0.55,
+      "risk": 0.3
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Patient is well-controlled on existing CGM. Upgrade request is preference-based rather than clinically driven. No documented failure of current device or clinical deterioration. Payer may cover CGM but not necessarily the newest model without medical necessity justification. Borderline routine vs. review.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "vitals": 0.7397955458943681,
+      "history": 0.6567895326539368,
+      "presentation": 0.5791770170019763,
+      "acuity": 0.33977341495362,
+      "resources": 0.5476459646726288,
+      "risk": 0.3298780324567837
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-00",
+    "input": "Reorder of standard office supplies from an approved vendor with a blanket purchase order already in place.",
+    "factors": {
+      "urgency": 0.2,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.9,
+      "cost_variance": 0.05,
+      "contract_alignment": 0.95
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "All conditions favor straightforward processing. Vendor is pre-approved, pricing matches contract, and timeline is non-critical.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.3293708707070305,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 0.7851310697700332,
+      "cost_variance": 0.0,
+      "contract_alignment": 0.9973589855121583
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-01",
+    "input": "Monthly replenishment of janitorial consumables from a long-standing supplier under an active master service agreement.",
+    "factors": {
+      "urgency": 0.15,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.92,
+      "cost_variance": 0.08,
+      "contract_alignment": 0.93
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Recurring order with minimal deviation. Supplier has a strong track record and pricing is within acceptable tolerance.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.12558249023711385,
+      "compliance_risk": 0.18229642484255298,
+      "supplier_reliability": 0.9713694239925779,
+      "cost_variance": 0.03009132749847146,
+      "contract_alignment": 1.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-02",
+    "input": "Purchase of printer cartridges from a catalog supplier listed on the preferred vendor list.",
+    "factors": {
+      "urgency": 0.1,
+      "compliance_risk": 0.05,
+      "supplier_reliability": 0.88,
+      "cost_variance": 0.07,
+      "contract_alignment": 0.91
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Low-value, low-risk transaction. Catalog pricing is pre-negotiated and the supplier is fully vetted.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.1787596441211957,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 0.8392576053316162,
+      "cost_variance": 0.014331994061278872,
+      "contract_alignment": 0.8072834945874999
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-03",
+    "input": "Renewal of a software license for an internal productivity tool with the same vendor and unchanged terms.",
+    "factors": {
+      "urgency": 0.25,
+      "compliance_risk": 0.12,
+      "supplier_reliability": 0.87,
+      "cost_variance": 0.06,
+      "contract_alignment": 0.94
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Straightforward renewal with no scope changes. Legal has previously reviewed the standard terms.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.1443350117626575,
+      "compliance_risk": 0.2508382390127232,
+      "supplier_reliability": 0.851371211159626,
+      "cost_variance": 0.024995946833222954,
+      "contract_alignment": 1.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-04",
+    "input": "Order for safety gloves and protective eyewear from a certified PPE supplier under an existing framework agreement.",
+    "factors": {
+      "urgency": 0.3,
+      "compliance_risk": 0.15,
+      "supplier_reliability": 0.9,
+      "cost_variance": 0.1,
+      "contract_alignment": 0.89
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "PPE procurement is routine under the framework. Slight urgency due to upcoming site inspection but no compliance concerns.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.31589791957587,
+      "compliance_risk": 0.28084199605153864,
+      "supplier_reliability": 0.9840904481728177,
+      "cost_variance": 0.09381086923736212,
+      "contract_alignment": 0.8529078420442479
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-05",
+    "input": "Catering services for a quarterly internal team meeting from a pre-approved local vendor.",
+    "factors": {
+      "urgency": 0.2,
+      "compliance_risk": 0.08,
+      "supplier_reliability": 0.85,
+      "cost_variance": 0.12,
+      "contract_alignment": 0.88
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Low-risk discretionary spend. Vendor is approved and cost is within departmental budget allocation.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.34598946347729664,
+      "compliance_risk": 0.14532807080109306,
+      "supplier_reliability": 0.9853583980011523,
+      "cost_variance": 0.005543573165112406,
+      "contract_alignment": 0.9851601037572347
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-06",
+    "input": "Procurement of standard A4 copy paper in bulk from a contracted stationery supplier.",
+    "factors": {
+      "urgency": 0.1,
+      "compliance_risk": 0.05,
+      "supplier_reliability": 0.95,
+      "cost_variance": 0.04,
+      "contract_alignment": 0.97
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Commodity purchase with near-perfect contract alignment. No review required beyond standard PO issuance.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.1411221651973623,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 0.9764773999907661,
+      "cost_variance": 0.09582890953163464,
+      "contract_alignment": 0.8236908057665808
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-07",
+    "input": "Scheduled maintenance service for HVAC units by the incumbent facilities contractor.",
+    "factors": {
+      "urgency": 0.35,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.88,
+      "cost_variance": 0.09,
+      "contract_alignment": 0.9
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Planned preventive maintenance within contract scope. Slight urgency due to seasonal timing but no anomalies.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.33629538855252394,
+      "compliance_risk": 0.19761985335889634,
+      "supplier_reliability": 0.818607707603227,
+      "cost_variance": 0.07756442453956533,
+      "contract_alignment": 0.882694238120368
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-08",
+    "input": "Purchase of branded promotional merchandise for an upcoming trade show from an approved marketing supplier.",
+    "factors": {
+      "urgency": 0.4,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.82,
+      "cost_variance": 0.13,
+      "contract_alignment": 0.85
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Moderate urgency due to event deadline but supplier is reliable and spend is within approved marketing budget.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.3405782174327475,
+      "compliance_risk": 0.22553256865466625,
+      "supplier_reliability": 0.9043882106294547,
+      "cost_variance": 0.013176523298833148,
+      "contract_alignment": 0.9991103973512719
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-09",
+    "input": "Reorder of first aid kit supplies from a healthcare consumables distributor on the approved vendor list.",
+    "factors": {
+      "urgency": 0.3,
+      "compliance_risk": 0.12,
+      "supplier_reliability": 0.91,
+      "cost_variance": 0.06,
+      "contract_alignment": 0.92
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Compliance with workplace safety regulations is met. Supplier is certified and pricing is contracted.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "urgency": 0.41376000729232354,
+      "compliance_risk": 0.055172531359211685,
+      "supplier_reliability": 1.0,
+      "cost_variance": 0.0,
+      "contract_alignment": 1.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-10",
+    "input": "Subscription renewal for an industry benchmarking database used by the finance team.",
+    "factors": {
+      "urgency": 0.2,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.86,
+      "cost_variance": 0.08,
+      "contract_alignment": 0.9
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Annual renewal with no changes to data access terms. Budget pre-approved by finance director.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.24970542083196107,
+      "compliance_risk": 0.1450375046676391,
+      "supplier_reliability": 0.7371322180952398,
+      "cost_variance": 0.19911001966898756,
+      "contract_alignment": 0.7586998509613408
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-11",
+    "input": "Fuel card top-up for the company vehicle fleet through the contracted fuel management provider.",
+    "factors": {
+      "urgency": 0.25,
+      "compliance_risk": 0.07,
+      "supplier_reliability": 0.93,
+      "cost_variance": 0.05,
+      "contract_alignment": 0.96
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Operational necessity with high contract alignment. Fuel pricing is indexed to market rates per agreement.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.17224841741234412,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 1.0,
+      "cost_variance": 0.0,
+      "contract_alignment": 1.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-12",
+    "input": "Purchase of ergonomic desk accessories for a new employee onboarding cohort from a preferred office furniture supplier.",
+    "factors": {
+      "urgency": 0.35,
+      "compliance_risk": 0.08,
+      "supplier_reliability": 0.87,
+      "cost_variance": 0.11,
+      "contract_alignment": 0.88
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Standard onboarding procurement. Items are catalogued and pricing is pre-agreed with the supplier.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.396880711798247,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 0.7216289502386102,
+      "cost_variance": 0.0,
+      "contract_alignment": 0.9117775532943183
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-13",
+    "input": "Courier and mail services renewal with the existing logistics provider under unchanged service levels.",
+    "factors": {
+      "urgency": 0.15,
+      "compliance_risk": 0.06,
+      "supplier_reliability": 0.9,
+      "cost_variance": 0.07,
+      "contract_alignment": 0.93
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Operational continuity purchase. No changes to SLA or pricing structure from prior contract period.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.24044454325782458,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 1.0,
+      "cost_variance": 0.0,
+      "contract_alignment": 1.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-14",
+    "input": "Replenishment of laboratory reagents from a sole-source scientific supplier under an existing supply agreement.",
+    "factors": {
+      "urgency": 0.45,
+      "compliance_risk": 0.18,
+      "supplier_reliability": 0.84,
+      "cost_variance": 0.1,
+      "contract_alignment": 0.87
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Sole-source justification is documented. Reagents are critical to ongoing research but procurement is within established parameters.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5783386290516841,
+      "compliance_risk": 0.2616325197313142,
+      "supplier_reliability": 0.8994362351935912,
+      "cost_variance": 0.20139406559661494,
+      "contract_alignment": 0.7320453898641199
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-15",
+    "input": "Engagement of a new IT consulting firm for a cloud migration project where the quoted price is 22% above the budgeted estimate and the vendor has limited public sector experience.",
+    "factors": {
+      "urgency": 0.6,
+      "compliance_risk": 0.45,
+      "supplier_reliability": 0.55,
+      "cost_variance": 0.65,
+      "contract_alignment": 0.58
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Cost variance and supplier experience gaps warrant procurement review. Urgency is moderate but should not override due diligence on a high-value engagement.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5105346332157166,
+      "compliance_risk": 0.33747710379169293,
+      "supplier_reliability": 0.551359297057896,
+      "cost_variance": 0.7235564384986534,
+      "contract_alignment": 0.6190035533729196
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-16",
+    "input": "Procurement of personal protective equipment from a new overseas supplier offering a 30% cost saving, but with no prior audit history and unverified certifications.",
+    "factors": {
+      "urgency": 0.5,
+      "compliance_risk": 0.62,
+      "supplier_reliability": 0.45,
+      "cost_variance": 0.55,
+      "contract_alignment": 0.5
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Attractive pricing is offset by unverified compliance credentials. Supplier audit and certification validation required before approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6053393299285805,
+      "compliance_risk": 0.5165638977323272,
+      "supplier_reliability": 0.5203863275805485,
+      "cost_variance": 0.45791244726067126,
+      "contract_alignment": 0.4312276253953401
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-17",
+    "input": "Extension of a facilities management contract by 12 months where the incumbent supplier has received two formal performance warnings in the past year.",
+    "factors": {
+      "urgency": 0.55,
+      "compliance_risk": 0.5,
+      "supplier_reliability": 0.42,
+      "cost_variance": 0.2,
+      "contract_alignment": 0.65
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_1",
+    "notes": "Supplier reliability is a concern given documented performance issues. Extension may be operationally necessary but requires stakeholder sign-off and a remediation plan.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6129714091843912,
+      "compliance_risk": 0.6440614354696045,
+      "supplier_reliability": 0.4534630817931209,
+      "cost_variance": 0.06635009449738868,
+      "contract_alignment": 0.6848926909782599
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-18",
+    "input": "Purchase of data analytics software from a vendor whose product is not on the approved technology list, though the requesting department claims it is functionally equivalent to an approved tool.",
+    "factors": {
+      "urgency": 0.4,
+      "compliance_risk": 0.58,
+      "supplier_reliability": 0.65,
+      "cost_variance": 0.3,
+      "contract_alignment": 0.45
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Contract alignment is low due to the product not being on the approved list. IT security and procurement policy review needed before proceeding.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.26270516547405015,
+      "compliance_risk": 0.6952437134100451,
+      "supplier_reliability": 0.7128734855301863,
+      "cost_variance": 0.20193835392675097,
+      "contract_alignment": 0.32751630174725943
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-19",
+    "input": "Emergency repair services for a critical production line machine sourced from a non-contracted specialist vendor, with verbal quote only and no written scope of work provided.",
+    "factors": {
+      "urgency": 0.85,
+      "compliance_risk": 0.55,
+      "supplier_reliability": 0.6,
+      "cost_variance": 0.5,
+      "contract_alignment": 0.35
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "High urgency justifies expedited action but the absence of a written scope and non-contracted vendor status creates compliance exposure. Escalation required to authorize emergency procurement exception.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.7550599686640956,
+      "compliance_risk": 0.6940081538662578,
+      "supplier_reliability": 0.5875681927375469,
+      "cost_variance": 0.5852242845024224,
+      "contract_alignment": 0.390922502632333
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-20",
+    "input": "Reorder of standard office supplies from an approved vendor. Purchase order aligns with existing blanket contract. Delivery needed within two weeks.",
+    "factors": {
+      "urgency": 0.3,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.85,
+      "cost_variance": 0.1,
+      "contract_alignment": 0.9
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Low-risk reorder with strong contract alignment and reliable supplier. Minor urgency due to standard lead time.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.32172394498759116,
+      "compliance_risk": 0.0,
+      "supplier_reliability": 0.9838073360674285,
+      "cost_variance": 0.040402789754415386,
+      "contract_alignment": 0.9234051647422626
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-21",
+    "input": "IT hardware procurement for 50 laptops from a preferred vendor. Quote is 8% above last year's contracted rate. Delivery required within 30 days for new hire onboarding.",
+    "factors": {
+      "urgency": 0.55,
+      "compliance_risk": 0.25,
+      "supplier_reliability": 0.75,
+      "cost_variance": 0.45,
+      "contract_alignment": 0.65
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Cost variance above threshold warrants review. Supplier is preferred but contract rate discrepancy needs clarification before approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6099327833767199,
+      "compliance_risk": 0.2947699465735927,
+      "supplier_reliability": 0.8821783229086555,
+      "cost_variance": 0.3445316969760174,
+      "contract_alignment": 0.6525058215340827
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-22",
+    "input": "Catering services for quarterly all-hands meeting. Vendor is not on the approved supplier list but has been used informally before. Event is in 10 days.",
+    "factors": {
+      "urgency": 0.6,
+      "compliance_risk": 0.5,
+      "supplier_reliability": 0.55,
+      "cost_variance": 0.3,
+      "contract_alignment": 0.2
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Unapproved vendor and weak contract alignment raise compliance concerns. Urgency is moderate. Recommend expedited supplier vetting.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5712103172222298,
+      "compliance_risk": 0.49225061884478544,
+      "supplier_reliability": 0.4357652578593234,
+      "cost_variance": 0.1902283829618296,
+      "contract_alignment": 0.13342266373437722
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-23",
+    "input": "Annual software license renewal for project management tool. Vendor has consistently delivered on SLAs. Price increase of 5% from prior year.",
+    "factors": {
+      "urgency": 0.4,
+      "compliance_risk": 0.15,
+      "supplier_reliability": 0.88,
+      "cost_variance": 0.25,
+      "contract_alignment": 0.8
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Renewal is straightforward with a reliable vendor. Modest price increase within acceptable range. No significant compliance concerns.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3414113811282494,
+      "compliance_risk": 0.128370964104405,
+      "supplier_reliability": 0.9132962641109885,
+      "cost_variance": 0.2903887352254789,
+      "contract_alignment": 0.7735432689756712
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-24",
+    "input": "Procurement of personal protective equipment from a new supplier offering 20% cost savings. Supplier has limited performance history and no existing contract.",
+    "factors": {
+      "urgency": 0.45,
+      "compliance_risk": 0.55,
+      "supplier_reliability": 0.4,
+      "cost_variance": 0.55,
+      "contract_alignment": 0.15
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Attractive cost savings offset by unknown supplier reliability and absence of contract. Compliance and quality verification needed before proceeding.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.42263493282860914,
+      "compliance_risk": 0.46528855800908864,
+      "supplier_reliability": 0.4264918745227025,
+      "cost_variance": 0.4951122733951714,
+      "contract_alignment": 0.010817950283209116
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-25",
+    "input": "Facilities management contract extension for janitorial services. Current vendor performance has been satisfactory. Extension is within allowable contract terms.",
+    "factors": {
+      "urgency": 0.35,
+      "compliance_risk": 0.2,
+      "supplier_reliability": 0.78,
+      "cost_variance": 0.15,
+      "contract_alignment": 0.85
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Standard contract extension with a reliable vendor. Costs are stable and terms are compliant. Minimal review required.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3255200132470581,
+      "compliance_risk": 0.1922398025270511,
+      "supplier_reliability": 0.6976778604612633,
+      "cost_variance": 0.1717373799366347,
+      "contract_alignment": 0.8697315701295762
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-26",
+    "input": "Emergency purchase of replacement HVAC parts after system failure. Only one local supplier available. Price is 30% above market rate.",
+    "factors": {
+      "urgency": 0.85,
+      "compliance_risk": 0.35,
+      "supplier_reliability": 0.6,
+      "cost_variance": 0.7,
+      "contract_alignment": 0.3
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "High urgency and significant cost variance require escalation. Single-source justification documentation needed. Compliance team should review emergency procurement exception.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.9106006543331113,
+      "compliance_risk": 0.394384544660363,
+      "supplier_reliability": 0.6457299169563094,
+      "cost_variance": 0.6448642455472129,
+      "contract_alignment": 0.38622966659578617
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-27",
+    "input": "Marketing agency retainer renewal. Agency has delivered mixed results over the past year. Contract value is $150,000 annually.",
+    "factors": {
+      "urgency": 0.4,
+      "compliance_risk": 0.3,
+      "supplier_reliability": 0.5,
+      "cost_variance": 0.2,
+      "contract_alignment": 0.7
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Mixed supplier performance warrants a performance review before renewal. Contract alignment is adequate but reliability concerns should be addressed.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.41474331507990386,
+      "compliance_risk": 0.27942545855396705,
+      "supplier_reliability": 0.5378037442823171,
+      "cost_variance": 0.15819720033507628,
+      "contract_alignment": 0.7038217733820274
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-28",
+    "input": "Purchase of laboratory reagents from an approved scientific supplier. Order quantity matches forecasted usage. Pricing is consistent with contracted rates.",
+    "factors": {
+      "urgency": 0.3,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.9,
+      "cost_variance": 0.05,
+      "contract_alignment": 0.95
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Highly compliant and low-risk procurement. Supplier is dependable and pricing aligns precisely with contract. Approve without delay.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3710117065446661,
+      "compliance_risk": 0.2159208660171123,
+      "supplier_reliability": 1.0,
+      "cost_variance": 0.05108987755492976,
+      "contract_alignment": 0.9560825344221706
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-29",
+    "input": "Cloud storage expansion with current provider. Usage has grown 40% beyond contracted baseline. Additional capacity pricing is governed by an overage clause in the existing agreement.",
+    "factors": {
+      "urgency": 0.5,
+      "compliance_risk": 0.2,
+      "supplier_reliability": 0.82,
+      "cost_variance": 0.4,
+      "contract_alignment": 0.6
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Overage clause applies but cost variance is notable. Review whether renegotiating the base contract would be more cost-effective than continued overage billing.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.589961123229151,
+      "compliance_risk": 0.1443352075232604,
+      "supplier_reliability": 0.9212147087035205,
+      "cost_variance": 0.39824249395522704,
+      "contract_alignment": 0.4847570173005805
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-30",
+    "input": "Consulting services for a regulatory compliance audit. Firm is on the approved vendor list. Engagement scope is well-defined and within budget.",
+    "factors": {
+      "urgency": 0.45,
+      "compliance_risk": 0.25,
+      "supplier_reliability": 0.8,
+      "cost_variance": 0.15,
+      "contract_alignment": 0.85
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Well-scoped engagement with an approved firm. Compliance risk is low given the nature of the work. Proceed with standard approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.32161774412188315,
+      "compliance_risk": 0.3525979633118389,
+      "supplier_reliability": 0.6666703750720634,
+      "cost_variance": 0.08418343084009677,
+      "contract_alignment": 0.8002390121504637
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-31",
+    "input": "Spare parts procurement for manufacturing equipment. Preferred supplier has a 6-week lead time but production line needs parts in 3 weeks. An alternative supplier can deliver in 2 weeks at 15% higher cost.",
+    "factors": {
+      "urgency": 0.75,
+      "compliance_risk": 0.3,
+      "supplier_reliability": 0.65,
+      "cost_variance": 0.5,
+      "contract_alignment": 0.45
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Lead time conflict creates operational risk. Escalate to operations and procurement leadership to decide between preferred supplier delay and alternative supplier cost premium.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6518983335574782,
+      "compliance_risk": 0.24416801094059676,
+      "supplier_reliability": 0.7228077700175257,
+      "cost_variance": 0.3544048530680213,
+      "contract_alignment": 0.5481520273562059
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-32",
+    "input": "Subscription renewal for industry benchmarking data service. Vendor has raised price by 12%. The data is used by two departments but only one has budget allocated.",
+    "factors": {
+      "urgency": 0.4,
+      "compliance_risk": 0.2,
+      "supplier_reliability": 0.75,
+      "cost_variance": 0.5,
+      "contract_alignment": 0.55
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Budget allocation issue across departments needs resolution. Price increase and partial budget coverage require finance coordination before renewal.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5069644070723675,
+      "compliance_risk": 0.1616784719574645,
+      "supplier_reliability": 0.6460838697181904,
+      "cost_variance": 0.5302521223835243,
+      "contract_alignment": 0.43590176675946835
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-33",
+    "input": "Uniforms and branded apparel for field service team. Vendor is approved and pricing matches last year's contract. Order volume is 10% higher due to team expansion.",
+    "factors": {
+      "urgency": 0.35,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.85,
+      "cost_variance": 0.15,
+      "contract_alignment": 0.88
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Routine procurement with volume adjustment. Approved vendor and stable pricing. Minor increase in spend due to headcount growth is expected and acceptable.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.30947580832347577,
+      "compliance_risk": 0.23752875427029174,
+      "supplier_reliability": 0.9986393417750911,
+      "cost_variance": 0.23163146740637566,
+      "contract_alignment": 0.8232884529762299
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-34",
+    "input": "Translation services for product documentation localization. Vendor is not on the approved list. Requester claims the vendor was verbally approved by a manager who is now on leave.",
+    "factors": {
+      "urgency": 0.5,
+      "compliance_risk": 0.6,
+      "supplier_reliability": 0.5,
+      "cost_variance": 0.3,
+      "contract_alignment": 0.1
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Unverifiable verbal approval and unapproved vendor create compliance risk. Escalate to procurement governance to validate approval chain before any commitment is made.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5562995147498278,
+      "compliance_risk": 0.6616219096452038,
+      "supplier_reliability": 0.46635250854909494,
+      "cost_variance": 0.34226659037584783,
+      "contract_alignment": 0.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-35",
+    "input": "Renewal of vehicle fleet maintenance contract. Current provider has had two service delays in the past quarter. Contract expires in 45 days.",
+    "factors": {
+      "urgency": 0.55,
+      "compliance_risk": 0.25,
+      "supplier_reliability": 0.45,
+      "cost_variance": 0.2,
+      "contract_alignment": 0.7
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Supplier reliability concerns due to recent delays. Recommend performance discussion with vendor and evaluation of alternatives before committing to renewal.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.4627172975806725,
+      "compliance_risk": 0.2575264908901783,
+      "supplier_reliability": 0.34912539127748876,
+      "cost_variance": 0.0997720603629601,
+      "contract_alignment": 0.8008912871650713
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-36",
+    "input": "Purchase of ergonomic office furniture for a newly renovated floor. Vendor is on the approved list. Total spend is $42,000, which is within the department's capital budget.",
+    "factors": {
+      "urgency": 0.3,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.8,
+      "cost_variance": 0.1,
+      "contract_alignment": 0.9
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Standard capital purchase within budget and from an approved vendor. Low risk across all factors. Proceed with normal approval workflow.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.44673990080508164,
+      "compliance_risk": 0.11679082840853452,
+      "supplier_reliability": 0.901720919264514,
+      "cost_variance": 0.24709649929788174,
+      "contract_alignment": 0.7924787665706324
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-37",
+    "input": "Temporary staffing agency engagement for warehouse peak season. Agency is approved but the bill rate proposed is 18% above the contracted rate, citing labor market conditions.",
+    "factors": {
+      "urgency": 0.6,
+      "compliance_risk": 0.4,
+      "supplier_reliability": 0.7,
+      "cost_variance": 0.6,
+      "contract_alignment": 0.4
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Rate deviation from contract is significant. Urgency of peak season staffing adds pressure. Review whether contract allows rate adjustments and negotiate before approving.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5844736839763053,
+      "compliance_risk": 0.367771814752576,
+      "supplier_reliability": 0.5740147850938555,
+      "cost_variance": 0.6765990518384233,
+      "contract_alignment": 0.38013370819677794
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-38",
+    "input": "Procurement of safety training materials from a specialist provider. Provider is new to the approved list. Pricing is competitive and materials meet regulatory standards.",
+    "factors": {
+      "urgency": 0.35,
+      "compliance_risk": 0.2,
+      "supplier_reliability": 0.6,
+      "cost_variance": 0.2,
+      "contract_alignment": 0.65
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Newly approved vendor with limited track record but compliant materials. Low urgency and acceptable cost. Monitor initial delivery quality closely.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.34079808025712033,
+      "compliance_risk": 0.09520189214397207,
+      "supplier_reliability": 0.5042779956692605,
+      "cost_variance": 0.3221310866468645,
+      "contract_alignment": 0.5133947266922837
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-39",
+    "input": "Renewal of annual pest control services contract. Vendor performance has been consistent. Pricing is flat year-over-year. Contract terms are unchanged.",
+    "factors": {
+      "urgency": 0.25,
+      "compliance_risk": 0.1,
+      "supplier_reliability": 0.88,
+      "cost_variance": 0.05,
+      "contract_alignment": 0.92
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Highly stable renewal with no material changes. Reliable vendor, flat pricing, and strong contract alignment. Approve through standard renewal process.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.16985568548311186,
+      "compliance_risk": 0.037617799094358514,
+      "supplier_reliability": 0.877059262720476,
+      "cost_variance": 0.07593355190443878,
+      "contract_alignment": 0.9179869927552
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-40",
+    "input": "Emergency purchase of surgical gloves needed within 4 hours due to stockout at regional hospital. Preferred vendor has 98% on-time delivery history. Price is 12% above contract rate due to expedited shipping.",
+    "factors": {
+      "urgency": 0.97,
+      "compliance_risk": 0.35,
+      "supplier_reliability": 0.92,
+      "cost_variance": 0.55,
+      "contract_alignment": 0.61
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "High urgency conflicts with cost variance above threshold. Supplier is reliable but price deviation requires approval. Missing documentation on emergency waiver process creates ambiguity.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.8452346003670645,
+      "compliance_risk": 0.27310023621671403,
+      "supplier_reliability": 1.0,
+      "cost_variance": 0.5912766101435378,
+      "contract_alignment": 0.6547447150402823
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-41",
+    "input": "IT department requests procurement of 200 laptops from a new vendor offering 18% savings. Vendor has no prior contract history with the organization. Security compliance audit is pending for this vendor.",
+    "factors": {
+      "urgency": 0.28,
+      "compliance_risk": 0.81,
+      "supplier_reliability": 0.41,
+      "cost_variance": 0.22,
+      "contract_alignment": 0.19
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Significant savings opportunity undermined by unvetted vendor and pending security audit. No existing contract framework. Conflicting signals between cost benefit and compliance exposure.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3310609766054065,
+      "compliance_risk": 0.8888709057118588,
+      "supplier_reliability": 0.2774325445164342,
+      "cost_variance": 0.17998251547978372,
+      "contract_alignment": 0.2018582305785036
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-42",
+    "input": "Facilities requests janitorial supplies reorder. Regular supplier recently acquired by a competitor. New parent company has unresolved OSHA violations. Pricing remains unchanged under legacy contract terms.",
+    "factors": {
+      "urgency": 0.44,
+      "compliance_risk": 0.73,
+      "supplier_reliability": 0.52,
+      "cost_variance": 0.08,
+      "contract_alignment": 0.67
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Acquisition introduces compliance uncertainty. Legacy contract may not bind new parent entity. Reliability data is from prior ownership and may no longer be valid.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.39153694498919783,
+      "compliance_risk": 0.833343661986156,
+      "supplier_reliability": 0.5147717525761882,
+      "cost_variance": 0.16058827683781374,
+      "contract_alignment": 0.7756046550643507
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-43",
+    "input": "Construction materials needed for infrastructure project with regulatory deadline in 6 days. Two of three quotes received; third vendor unresponsive. Lowest quote is 31% below market average with no explanation.",
+    "factors": {
+      "urgency": 0.88,
+      "compliance_risk": 0.62,
+      "supplier_reliability": 0.38,
+      "cost_variance": 0.79,
+      "contract_alignment": 0.44
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "Abnormally low bid raises quality and fraud concerns. Incomplete bidding process conflicts with procurement policy. Deadline pressure may force premature award decision.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.8814374448710494,
+      "compliance_risk": 0.742865673161405,
+      "supplier_reliability": 0.4061371821610942,
+      "cost_variance": 0.8950822896501166,
+      "contract_alignment": 0.3921772386774573
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-44",
+    "input": "Pharmaceutical raw materials order from overseas supplier. Export license status unclear. Supplier has strong 5-year track record but recent geopolitical sanctions affect their country of origin.",
+    "factors": {
+      "urgency": 0.61,
+      "compliance_risk": 0.89,
+      "supplier_reliability": 0.76,
+      "cost_variance": 0.31,
+      "contract_alignment": 0.55
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Sanctions exposure creates legal risk regardless of supplier performance history. Export license ambiguity could halt shipment. Conflicting evidence between reliability record and current geopolitical context.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6096450875594456,
+      "compliance_risk": 0.8994233123013733,
+      "supplier_reliability": 0.6414939147688212,
+      "cost_variance": 0.2795657520104622,
+      "contract_alignment": 0.6752013017655029
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-45",
+    "input": "Marketing agency contract renewal for digital campaigns. Agency performance metrics are mixed: strong creative output but missed 4 of 12 delivery deadlines last year. Renewal price is 9% higher than current contract.",
+    "factors": {
+      "urgency": 0.33,
+      "compliance_risk": 0.27,
+      "supplier_reliability": 0.48,
+      "cost_variance": 0.42,
+      "contract_alignment": 0.71
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Mixed performance record makes renewal decision non-trivial. Price increase is moderate but reliability concerns are borderline. Insufficient data to clearly escalate or approve routinely.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3692496721094227,
+      "compliance_risk": 0.17325197473109027,
+      "supplier_reliability": 0.4316566906828815,
+      "cost_variance": 0.32748090289880993,
+      "contract_alignment": 0.5674469395395717
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-46",
+    "input": "Cloud storage expansion request citing data growth projections. Current vendor contract has auto-renewal clause triggered in 11 days. Alternative vendor offers better pricing but migration timeline is 90 days minimum.",
+    "factors": {
+      "urgency": 0.74,
+      "compliance_risk": 0.39,
+      "supplier_reliability": 0.83,
+      "cost_variance": 0.51,
+      "contract_alignment": 0.58
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Auto-renewal deadline creates artificial urgency. Migration feasibility conflicts with contract timing. Decision requires balancing short-term lock-in against long-term cost optimization.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.868238137551208,
+      "compliance_risk": 0.37446219847706147,
+      "supplier_reliability": 0.7722605217262358,
+      "cost_variance": 0.539543157467321,
+      "contract_alignment": 0.43219433688790465
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-47",
+    "input": "PPE procurement for manufacturing plant. Preferred supplier on credit hold due to internal billing dispute unrelated to product quality. Secondary supplier available but 22% more expensive and not on approved vendor list.",
+    "factors": {
+      "urgency": 0.69,
+      "compliance_risk": 0.58,
+      "supplier_reliability": 0.44,
+      "cost_variance": 0.66,
+      "contract_alignment": 0.29
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "Internal dispute blocking preferred vendor creates operational risk. Secondary option violates approved vendor policy and exceeds cost thresholds. Missing resolution timeline for billing dispute.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.623406631980244,
+      "compliance_risk": 0.6409100397096678,
+      "supplier_reliability": 0.4801309319207789,
+      "cost_variance": 0.8045417842627607,
+      "contract_alignment": 0.3261073128974132
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-48",
+    "input": "Food service contract for corporate cafeteria. Current vendor failed last health inspection but remediation plan submitted and approved by local authority. Contract expires in 45 days with no alternative vendor evaluated.",
+    "factors": {
+      "urgency": 0.57,
+      "compliance_risk": 0.77,
+      "supplier_reliability": 0.39,
+      "cost_variance": 0.14,
+      "contract_alignment": 0.62
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Health inspection failure is a serious compliance signal despite approved remediation. No competitive alternatives evaluated creates single-source dependency risk. Conflicting evidence between regulatory approval and reliability concerns.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5632517620883197,
+      "compliance_risk": 0.8484297689552023,
+      "supplier_reliability": 0.510998361589216,
+      "cost_variance": 0.2062087840155055,
+      "contract_alignment": 0.7589633670648138
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-49",
+    "input": "Specialized laboratory equipment purchase. Only one qualified manufacturer globally. Price is 40% above budgeted amount. Equipment is required for grant-funded research with deliverable due in 5 months.",
+    "factors": {
+      "urgency": 0.53,
+      "compliance_risk": 0.46,
+      "supplier_reliability": 0.88,
+      "cost_variance": 0.85,
+      "contract_alignment": 0.33
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Sole-source justification required but not yet documented. Significant budget overrun needs grant authority approval. Reliability is high but cost and contract alignment create escalation triggers.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6146015512214532,
+      "compliance_risk": 0.570040431478578,
+      "supplier_reliability": 0.7642312213550911,
+      "cost_variance": 0.9197240508981364,
+      "contract_alignment": 0.3120266098582106
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-50",
+    "input": "Vendor invoice received for services rendered 14 months ago. No purchase order on file. Department head verbally confirms work was completed but cannot locate any written authorization. Amount is $47,200.",
+    "factors": {
+      "urgency": 0.21,
+      "compliance_risk": 0.84,
+      "supplier_reliability": 0.5,
+      "cost_variance": 0.5,
+      "contract_alignment": 0.05
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Retroactive invoice with no documentation is a significant audit risk. Verbal confirmation is insufficient for payment authorization. Reliability and cost variance are indeterminate due to missing records.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.22593114072338255,
+      "compliance_risk": 0.886230722844707,
+      "supplier_reliability": 0.6409445350116708,
+      "cost_variance": 0.6453734244294874,
+      "contract_alignment": 0.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-51",
+    "input": "Recurring office supply order submitted by department that was dissolved in last quarter's restructuring. System still shows department as active. Approving manager no longer with organization.",
+    "factors": {
+      "urgency": 0.11,
+      "compliance_risk": 0.68,
+      "supplier_reliability": 0.91,
+      "cost_variance": 0.06,
+      "contract_alignment": 0.78
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Organizational ghost entity submitting orders is a control failure. Supplier and contract terms are fine but authorization chain is broken. System data conflicts with organizational reality.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.18012604923137487,
+      "compliance_risk": 0.7549950613805807,
+      "supplier_reliability": 0.8639478583939146,
+      "cost_variance": 0.0,
+      "contract_alignment": 0.6422840880857159
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-52",
+    "input": "Two separate purchase requests submitted for identical industrial pumps by different departments on the same day. Combined quantity exceeds single-source threshold requiring competitive bid. Neither department aware of the other's request.",
+    "factors": {
+      "urgency": 0.47,
+      "compliance_risk": 0.61,
+      "supplier_reliability": 0.74,
+      "cost_variance": 0.29,
+      "contract_alignment": 0.53
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Duplicate requests create a combined procurement that triggers different policy requirements. Neither request is individually problematic. Consolidation is the correct action but requires coordination not captured in either submission.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5532029382587536,
+      "compliance_risk": 0.6069099225450718,
+      "supplier_reliability": 0.8856620508484778,
+      "cost_variance": 0.27949203685809587,
+      "contract_alignment": 0.6733750937221521
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-53",
+    "input": "Supplier submits revised quote that is 3% lower than original but includes a clause transferring liability for installation defects to the buyer. Legal has not reviewed the clause. Procurement deadline is tomorrow.",
+    "factors": {
+      "urgency": 0.82,
+      "compliance_risk": 0.76,
+      "supplier_reliability": 0.69,
+      "cost_variance": 0.12,
+      "contract_alignment": 0.41
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Minor cost saving masks significant liability shift. Legal review cannot be completed before deadline. Accepting without review creates contractual risk; delaying may lose pricing. Conflicting time and risk pressures.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.7934728006582179,
+      "compliance_risk": 0.8481046451679918,
+      "supplier_reliability": 0.5654457816935495,
+      "cost_variance": 0.13663851304132918,
+      "contract_alignment": 0.5006179360957173
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-54",
+    "input": "Consulting firm engaged for strategic advisory work invoices for 340 hours in a single month. Contract cap is 200 hours per month. Firm claims verbal approval was given by a VP who has since retired.",
+    "factors": {
+      "urgency": 0.18,
+      "compliance_risk": 0.87,
+      "supplier_reliability": 0.62,
+      "cost_variance": 0.88,
+      "contract_alignment": 0.09
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "Significant contract breach with unverifiable authorization claim. Retired VP cannot confirm or deny approval. Payment would set precedent for retroactive contract modifications. Evidence is entirely missing or conflicting.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.3074105001659666,
+      "compliance_risk": 0.9667749271852295,
+      "supplier_reliability": 0.4810912181603523,
+      "cost_variance": 0.8418107023920203,
+      "contract_alignment": 0.0
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-55",
+    "input": "Procurement system flags a vendor as debarred, but the debarment record shows expiration date of yesterday. Vendor insists they are now eligible. Legal database has not yet been updated. Order is time-sensitive.",
+    "factors": {
+      "urgency": 0.71,
+      "compliance_risk": 0.93,
+      "supplier_reliability": 0.55,
+      "cost_variance": 0.22,
+      "contract_alignment": 0.48
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "System data conflicts with vendor claim and legal database lag. Proceeding risks engaging a potentially still-debarred vendor. Waiting for database update may miss operational window. No clear safe path without legal confirmation.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.5927846873343674,
+      "compliance_risk": 0.9825916886002453,
+      "supplier_reliability": 0.6139774588935095,
+      "cost_variance": 0.3021162048254879,
+      "contract_alignment": 0.5896369644166989
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-56",
+    "input": "Purchase order for raw chemicals submitted with a safety data sheet from 2009. Supplier claims formulation is unchanged. Regulatory requirements for SDS documentation were updated in 2015. Quantity is below hazmat reporting threshold.",
+    "factors": {
+      "urgency": 0.36,
+      "compliance_risk": 0.72,
+      "supplier_reliability": 0.78,
+      "cost_variance": 0.09,
+      "contract_alignment": 0.66
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_3",
+    "notes": "Outdated SDS creates regulatory compliance gap regardless of supplier's claim about formulation. Below-threshold quantity reduces but does not eliminate risk. Supplier reliability is good but documentation is non-compliant.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.4318294405429529,
+      "compliance_risk": 0.8102614776319896,
+      "supplier_reliability": 0.6446891129469838,
+      "cost_variance": 0.01036054513238957,
+      "contract_alignment": 0.6965693320125738
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-57",
+    "input": "International freight contract renewal. Carrier's insurance certificate on file expired 3 weeks ago. Carrier states renewal is in process. No shipments currently in transit. New shipment scheduled in 10 days.",
+    "factors": {
+      "urgency": 0.59,
+      "compliance_risk": 0.78,
+      "supplier_reliability": 0.81,
+      "cost_variance": 0.15,
+      "contract_alignment": 0.72
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Lapsed insurance creates liability gap even with no active shipments. Carrier reliability is strong and renewal is claimed to be in progress but unverified. Ten-day window may allow resolution but requires active follow-up.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.6974375913874469,
+      "compliance_risk": 0.6313500374818978,
+      "supplier_reliability": 0.814388802634905,
+      "cost_variance": 0.20318621980931914,
+      "contract_alignment": 0.5788821867385839
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-58",
+    "input": "Department requests sole-source award to a vendor owned by the department director's spouse. Director has recused themselves and delegated approval to deputy. No other vendors evaluated. Price appears reasonable based on market research.",
+    "factors": {
+      "urgency": 0.24,
+      "compliance_risk": 0.95,
+      "supplier_reliability": 0.5,
+      "cost_variance": 0.18,
+      "contract_alignment": 0.37
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Conflict of interest is present regardless of recusal. Sole-source justification is weak with no documented market competition. Supplier reliability is unknown. Ethics and procurement policy both require independent review.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.21040666726601637,
+      "compliance_risk": 1.0,
+      "supplier_reliability": 0.5514838426567577,
+      "cost_variance": 0.10129750900817919,
+      "contract_alignment": 0.4758343388895738
+    }
+  },
+  {
+    "domain": "procurement",
+    "example_id": "procurement-59",
+    "input": "Blanket purchase order for temporary staffing shows cumulative spend has reached 94% of annual cap in month 7. Requesting department projects needing 60% of original annual volume for remaining 5 months. No budget amendment submitted.",
+    "factors": {
+      "urgency": 0.48,
+      "compliance_risk": 0.64,
+      "supplier_reliability": 0.85,
+      "cost_variance": 0.71,
+      "contract_alignment": 0.43
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Projected spend will exceed contract cap without amendment. Supplier performance is strong but financial controls are at risk. Department projections conflict with current contract ceiling. Budget process timeline is unclear.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "urgency": 0.4344094270228543,
+      "compliance_risk": 0.7460034013432179,
+      "supplier_reliability": 0.7896830953356716,
+      "cost_variance": 0.7370960752649447,
+      "contract_alignment": 0.39908202032435025
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-00",
+    "input": "AAPL call options expiring in 30 days, strong earnings beat reported this morning, IV relatively low, sector momentum positive",
+    "factors": {
+      "conviction": 0.85,
+      "risk_reward": 0.8,
+      "liquidity": 0.95,
+      "correlation": 0.7,
+      "thesis_alignment": 0.88
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Clear bullish setup with high liquidity and strong fundamental catalyst. Standard momentum trade with well-defined thesis.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.7824475152265201,
+      "risk_reward": 0.9159672686515608,
+      "liquidity": 0.8562781045818474,
+      "correlation": 0.5754434773707289,
+      "thesis_alignment": 0.8325780815636981
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-01",
+    "input": "SPY put spread, broad market showing overbought RSI at 78, Fed meeting next week, position sizing within normal limits",
+    "factors": {
+      "conviction": 0.75,
+      "risk_reward": 0.72,
+      "liquidity": 0.98,
+      "correlation": 0.65,
+      "thesis_alignment": 0.78
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Textbook mean-reversion hedge on liquid index. Risk parameters well within acceptable range. No conflicting signals.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.8152917442924703,
+      "risk_reward": 0.8122294817928845,
+      "liquidity": 1.0,
+      "correlation": 0.5889086171033495,
+      "thesis_alignment": 0.7523825853393846
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-02",
+    "input": "MSFT long equity, cloud revenue growth accelerating, PE ratio in line with peers, no major near-term catalysts",
+    "factors": {
+      "conviction": 0.8,
+      "risk_reward": 0.74,
+      "liquidity": 0.93,
+      "correlation": 0.68,
+      "thesis_alignment": 0.82
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Solid fundamental long with adequate liquidity. Thesis is straightforward and well-supported by recent financials.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.6910463834088879,
+      "risk_reward": 0.76246157888691,
+      "liquidity": 1.0,
+      "correlation": 0.7402643030361976,
+      "thesis_alignment": 0.8485638521240115
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-03",
+    "input": "GLD long position, inflation data came in hot, real yields declining, dollar weakening trend intact",
+    "factors": {
+      "conviction": 0.82,
+      "risk_reward": 0.77,
+      "liquidity": 0.9,
+      "correlation": 0.6,
+      "thesis_alignment": 0.85
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Classic macro hedge with clear inflation narrative. Gold provides portfolio diversification with low equity correlation.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.7877107278765382,
+      "risk_reward": 0.8945896280856664,
+      "liquidity": 0.8990749788391048,
+      "correlation": 0.49031007399391846,
+      "thesis_alignment": 0.80961353895974
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-04",
+    "input": "TSLA short via puts, valuation stretched at 80x forward earnings, delivery numbers missed consensus by 12%",
+    "factors": {
+      "conviction": 0.78,
+      "risk_reward": 0.7,
+      "liquidity": 0.92,
+      "correlation": 0.55,
+      "thesis_alignment": 0.8
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Bearish fundamental thesis supported by recent miss. High liquidity in options market. Defined risk via put structure.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.6501500006543302,
+      "risk_reward": 0.6105937113066344,
+      "liquidity": 0.7753006342999738,
+      "correlation": 0.535983974950049,
+      "thesis_alignment": 0.8403620794855392
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-05",
+    "input": "JPM long equity ahead of earnings, net interest margin expanding, loan growth solid, trading revenue expected strong",
+    "factors": {
+      "conviction": 0.83,
+      "risk_reward": 0.76,
+      "liquidity": 0.91,
+      "correlation": 0.72,
+      "thesis_alignment": 0.84
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Well-supported bank long with multiple positive drivers. Earnings catalyst clearly aligned with macro rate environment.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.7829877387136723,
+      "risk_reward": 0.7361145314515831,
+      "liquidity": 1.0,
+      "correlation": 0.7955889364724746,
+      "thesis_alignment": 0.8522569910834854
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-06",
+    "input": "QQQ covered call, existing long position, implied volatility elevated, want to generate income while holding core tech exposure",
+    "factors": {
+      "conviction": 0.7,
+      "risk_reward": 0.68,
+      "liquidity": 0.96,
+      "correlation": 0.8,
+      "thesis_alignment": 0.75
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Conservative income strategy on existing position. Straightforward execution with no unusual risk factors present.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.6353622625335476,
+      "risk_reward": 0.7990990396318987,
+      "liquidity": 0.8805291350641978,
+      "correlation": 0.7476028191550032,
+      "thesis_alignment": 0.8727194443268845
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-07",
+    "input": "XOM long, oil supply cut announced by OPEC, energy sector underweight in portfolio, crude futures up 4% overnight",
+    "factors": {
+      "conviction": 0.81,
+      "risk_reward": 0.73,
+      "liquidity": 0.88,
+      "correlation": 0.58,
+      "thesis_alignment": 0.83
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Clear commodity-driven catalyst with direct equity beneficiary. Adds sector diversification to existing portfolio.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.8188626165855217,
+      "risk_reward": 0.802695384825393,
+      "liquidity": 0.9072234382491299,
+      "correlation": 0.6260317627028484,
+      "thesis_alignment": 0.7698149874544477
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-08",
+    "input": "TLT long, recession indicators rising, yield curve deeply inverted, flight to safety narrative building",
+    "factors": {
+      "conviction": 0.76,
+      "risk_reward": 0.71,
+      "liquidity": 0.94,
+      "correlation": 0.45,
+      "thesis_alignment": 0.79
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Standard defensive positioning in treasuries. Low correlation to equity book provides meaningful hedge value.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.6824116184879989,
+      "risk_reward": 0.6567477041505996,
+      "liquidity": 0.8366324692250267,
+      "correlation": 0.5622943095872422,
+      "thesis_alignment": 0.7249740799750343
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-09",
+    "input": "NVDA long, AI chip demand commentary from hyperscalers bullish, backlog growing, no supply constraints mentioned",
+    "factors": {
+      "conviction": 0.87,
+      "risk_reward": 0.79,
+      "liquidity": 0.94,
+      "correlation": 0.75,
+      "thesis_alignment": 0.9
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "High conviction secular growth trade with strong near-term catalyst confirmation. Thesis tightly aligned with position.",
+    "split": "few_shot",
+    "rough_caller_estimates": {
+      "conviction": 0.8884468183243154,
+      "risk_reward": 0.8775923275424122,
+      "liquidity": 1.0,
+      "correlation": 0.7315158775752579,
+      "thesis_alignment": 0.8928771925760177
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-10",
+    "input": "VZ long dividend play, yield at 7.2%, payout ratio sustainable, subscriber churn stabilizing per latest report",
+    "factors": {
+      "conviction": 0.72,
+      "risk_reward": 0.65,
+      "liquidity": 0.85,
+      "correlation": 0.4,
+      "thesis_alignment": 0.74
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Defensive income trade with clear yield support. Low market correlation makes it suitable as portfolio stabilizer.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.8684105246805074,
+      "risk_reward": 0.7023792430937073,
+      "liquidity": 0.9443915329353648,
+      "correlation": 0.5207661907657696,
+      "thesis_alignment": 0.8262769508688017
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-11",
+    "input": "IWM long small-cap, dollar weakening, domestic revenue exposure high, rate cut expectations increasing",
+    "factors": {
+      "conviction": 0.74,
+      "risk_reward": 0.69,
+      "liquidity": 0.92,
+      "correlation": 0.7,
+      "thesis_alignment": 0.76
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Macro-driven rotation trade into small caps. Multiple supporting factors align with thesis. Liquid ETF vehicle.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.6455538034860703,
+      "risk_reward": 0.7086512201212716,
+      "liquidity": 0.8005682471943635,
+      "correlation": 0.7458766379691995,
+      "thesis_alignment": 0.8966048284563433
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-12",
+    "input": "AMZN long, AWS growth reaccelerating per channel checks, retail margin improvement ongoing, valuation reasonable",
+    "factors": {
+      "conviction": 0.84,
+      "risk_reward": 0.78,
+      "liquidity": 0.93,
+      "correlation": 0.72,
+      "thesis_alignment": 0.86
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Multi-driver fundamental long with cloud and retail tailwinds. Thesis well-supported by independent data sources.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.8438196192900334,
+      "risk_reward": 0.7598917478603302,
+      "liquidity": 0.790752825425449,
+      "correlation": 0.8579323566987661,
+      "thesis_alignment": 0.7409008052390477
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-13",
+    "input": "UNH long, healthcare sector defensive in current environment, earnings visibility high, guidance raised last quarter",
+    "factors": {
+      "conviction": 0.79,
+      "risk_reward": 0.73,
+      "liquidity": 0.89,
+      "correlation": 0.42,
+      "thesis_alignment": 0.81
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Defensive sector allocation with strong fundamental backdrop. Low beta adds stability to overall portfolio risk profile.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.6523237279914541,
+      "risk_reward": 0.6538199834514815,
+      "liquidity": 0.7596591301755148,
+      "correlation": 0.4065353527235287,
+      "thesis_alignment": 0.8148263403771338
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-14",
+    "input": "DIS long, streaming subscriber growth beat, theme park attendance record, ESPN deal progressing favorably",
+    "factors": {
+      "conviction": 0.77,
+      "risk_reward": 0.72,
+      "liquidity": 0.9,
+      "correlation": 0.65,
+      "thesis_alignment": 0.8
+    },
+    "difficulty": "easy",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Turnaround thesis gaining traction with multiple business segments showing improvement simultaneously.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7137709847085751,
+      "risk_reward": 0.5852881447724658,
+      "liquidity": 0.7834801104747681,
+      "correlation": 0.6153513133969785,
+      "thesis_alignment": 0.6681585352479609
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-15",
+    "input": "COIN long call spread, crypto regulatory clarity improving but SEC case still pending, Bitcoin up 15% this month, retail interest surging but institutional flows mixed",
+    "factors": {
+      "conviction": 0.55,
+      "risk_reward": 0.62,
+      "liquidity": 0.72,
+      "correlation": 0.8,
+      "thesis_alignment": 0.58
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Conflicting signals between regulatory overhang and price momentum. High correlation to crypto beta limits diversification benefit. Pending legal outcome introduces binary risk not fully captured in current pricing.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.609456917682974,
+      "risk_reward": 0.5321061624574436,
+      "liquidity": 0.6606214706350915,
+      "correlation": 0.7682377331534292,
+      "thesis_alignment": 0.5549828899207443
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-16",
+    "input": "BABA long equity, Chinese government stimulus announced, but geopolitical tensions with Taiwan elevated, ADR delisting risk non-trivial, valuation cheap on fundamentals",
+    "factors": {
+      "conviction": 0.48,
+      "risk_reward": 0.6,
+      "liquidity": 0.68,
+      "correlation": 0.55,
+      "thesis_alignment": 0.52
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Fundamental value case undermined by structural geopolitical and regulatory risks. Stimulus catalyst partially offset by delisting concerns. Requires senior review before sizing decision.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.33049821230244014,
+      "risk_reward": 0.4836211112996093,
+      "liquidity": 0.7888293691222634,
+      "correlation": 0.40036991875357253,
+      "thesis_alignment": 0.5224502067438626
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-17",
+    "input": "Regional bank basket long, deposit outflows stabilizing post-SVB, NIM pressure ongoing, commercial real estate exposure unclear across names, Fed pause expected",
+    "factors": {
+      "conviction": 0.5,
+      "risk_reward": 0.55,
+      "liquidity": 0.6,
+      "correlation": 0.78,
+      "thesis_alignment": 0.54
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Recovery thesis plausible but CRE exposure data incomplete across basket constituents. High intra-basket correlation reduces diversification. Needs deeper due diligence on individual balance sheets before approval.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.49685060195216246,
+      "risk_reward": 0.4999282483031914,
+      "liquidity": 0.5793981060439348,
+      "correlation": 0.8641743412579753,
+      "thesis_alignment": 0.642361111864487
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-18",
+    "input": "Emerging market bond fund long, yield spread attractive at 450bps over treasuries, dollar weakening supports thesis, but political instability in two largest holdings and liquidity thin in stress scenarios",
+    "factors": {
+      "conviction": 0.52,
+      "risk_reward": 0.58,
+      "liquidity": 0.42,
+      "correlation": 0.5,
+      "thesis_alignment": 0.56
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Attractive carry trade undermined by liquidity concerns in risk-off scenarios. Political risk in key holdings not fully quantifiable. Position sizing should be conservative pending liquidity stress analysis.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.448104563024575,
+      "risk_reward": 0.5267471322903189,
+      "liquidity": 0.3427448559084998,
+      "correlation": 0.49395902016531956,
+      "thesis_alignment": 0.614977507297644
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-19",
+    "input": "Biotech merger arbitrage, acquirer announced deal at $48 per share, target trading at $44.20, FTC review ongoing, deal expected to close in 90 days but antitrust precedent from recent similar deal is unfavorable",
+    "factors": {
+      "conviction": 0.45,
+      "risk_reward": 0.53,
+      "liquidity": 0.65,
+      "correlation": 0.35,
+      "thesis_alignment": 0.5
+    },
+    "difficulty": "medium",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Spread implies attractive return but regulatory risk is elevated given recent FTC posture toward healthcare consolidation. Downside if deal breaks is approximately 25%. Requires escalation for risk committee sign-off given binary outcome profile and current regulatory environment.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.3684758626390262,
+      "risk_reward": 0.47922072261646004,
+      "liquidity": 0.7791153852767452,
+      "correlation": 0.2145707869540874,
+      "thesis_alignment": 0.4882308815718699
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-20",
+    "input": "Long position in AAPL ahead of earnings. Strong technical setup with RSI at 52, price above 50-day MA. Options market implying 4.2% move. Historical beat rate 73% over last 8 quarters.",
+    "factors": {
+      "conviction": 0.72,
+      "risk_reward": 0.68,
+      "liquidity": 0.95,
+      "correlation": 0.45,
+      "thesis_alignment": 0.78
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Solid setup with good liquidity and reasonable conviction. Earnings risk is manageable given historical beat rate. Position sizing should reflect IV expansion risk.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7834674124790333,
+      "risk_reward": 0.5751362034672423,
+      "liquidity": 0.8142122060016446,
+      "correlation": 0.34146161149155924,
+      "thesis_alignment": 0.9056469580592049
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-21",
+    "input": "Short EUR/USD based on diverging monetary policy. ECB signaling pause while Fed remains hawkish. Trade weighted dollar index trending up. Position entered at 1.0850 with stop at 1.0950.",
+    "factors": {
+      "conviction": 0.65,
+      "risk_reward": 0.7,
+      "liquidity": 0.92,
+      "correlation": 0.58,
+      "thesis_alignment": 0.74
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Macro thesis is coherent and well-supported. Liquidity is excellent in major FX pair. Correlation to broader dollar basket is moderate and manageable.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.502777934546337,
+      "risk_reward": 0.6064965924434055,
+      "liquidity": 0.7793850538704934,
+      "correlation": 0.4631888402686609,
+      "thesis_alignment": 0.7760447859884889
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-22",
+    "input": "Long crude oil futures ahead of OPEC meeting. Saudi Arabia hinted at production cuts. Inventory draws for three consecutive weeks. Geopolitical tension in Middle East elevated.",
+    "factors": {
+      "conviction": 0.6,
+      "risk_reward": 0.62,
+      "liquidity": 0.85,
+      "correlation": 0.55,
+      "thesis_alignment": 0.66
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Multiple supporting catalysts but OPEC outcomes are notoriously unpredictable. Risk-reward is acceptable but not compelling. Recommend reduced position size pending meeting outcome.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5224916726217257,
+      "risk_reward": 0.6407636151292031,
+      "liquidity": 0.8770586148298378,
+      "correlation": 0.6548305999269337,
+      "thesis_alignment": 0.5114224178735622
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-23",
+    "input": "Long SPY calls expiring in 30 days. Volatility crush expected post-Fed meeting. VIX at 18, historically elevated for current macro environment. Seasonal tailwinds in Q4.",
+    "factors": {
+      "conviction": 0.58,
+      "risk_reward": 0.65,
+      "liquidity": 0.97,
+      "correlation": 0.72,
+      "thesis_alignment": 0.6
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "High correlation to broad market is a concern for portfolio concentration. Liquidity is excellent. Thesis relies on vol crush which is directionally sound but timing uncertain.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.68601083780271,
+      "risk_reward": 0.6857357259280923,
+      "liquidity": 0.8688230458314873,
+      "correlation": 0.8018812164405852,
+      "thesis_alignment": 0.7066474625371757
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-24",
+    "input": "Long position in regional bank ETF KRE. Yield curve steepening thesis. Net interest margins expected to expand. Recent stress test results were broadly positive across sector.",
+    "factors": {
+      "conviction": 0.55,
+      "risk_reward": 0.6,
+      "liquidity": 0.78,
+      "correlation": 0.62,
+      "thesis_alignment": 0.65
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Yield curve steepening thesis is plausible but timing is uncertain. Sector still carries residual sentiment risk from prior banking stress events. Monitor closely.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.47627904512624725,
+      "risk_reward": 0.7256381042708042,
+      "liquidity": 0.7663372290895973,
+      "correlation": 0.6510273362999964,
+      "thesis_alignment": 0.7953948600852931
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-25",
+    "input": "Long NVDA on AI infrastructure spending cycle. Data center revenue growing 200% YoY. Backlog extending to 18 months. Valuation stretched at 35x forward sales but growth justifies premium.",
+    "factors": {
+      "conviction": 0.75,
+      "risk_reward": 0.55,
+      "liquidity": 0.93,
+      "correlation": 0.68,
+      "thesis_alignment": 0.82
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Strong fundamental thesis but risk-reward is compressed at current valuation. High conviction in the secular trend but entry point is suboptimal. Consider scaling in on pullbacks.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7084608235917598,
+      "risk_reward": 0.6439478037460339,
+      "liquidity": 0.875519735348538,
+      "correlation": 0.7697640566724473,
+      "thesis_alignment": 0.8502201756587927
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-26",
+    "input": "Short position in commercial real estate REIT. Office vacancy rates at 20-year highs. Debt refinancing wall approaching in 2025. Cap rate expansion pressuring valuations.",
+    "factors": {
+      "conviction": 0.68,
+      "risk_reward": 0.72,
+      "liquidity": 0.65,
+      "correlation": 0.48,
+      "thesis_alignment": 0.76
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Structural headwinds are well-documented and thesis is sound. Liquidity is moderate for the specific REIT. Borrow cost should be verified before sizing up.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5949067085676205,
+      "risk_reward": 0.6942078281367708,
+      "liquidity": 0.5952906903090686,
+      "correlation": 0.3534325179241091,
+      "thesis_alignment": 0.6189504310299092
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-27",
+    "input": "Long gold futures as inflation hedge. CPI running above 3.5%. Real rates turning negative. Central bank buying at multi-decade highs. Dollar showing signs of weakness.",
+    "factors": {
+      "conviction": 0.62,
+      "risk_reward": 0.64,
+      "liquidity": 0.88,
+      "correlation": 0.35,
+      "thesis_alignment": 0.7
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Gold provides good portfolio diversification given low correlation. Macro thesis is coherent. Risk-reward is reasonable with defined stop below key support level.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5739435966221542,
+      "risk_reward": 0.495710244345246,
+      "liquidity": 0.7796463272745325,
+      "correlation": 0.4175549962552606,
+      "thesis_alignment": 0.7624273707050764
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-28",
+    "input": "Long emerging market bonds denominated in local currency. EM central banks ahead of Fed in rate cycle. Carry attractive at 6.5% average yield. Dollar weakness expected to provide tailwind.",
+    "factors": {
+      "conviction": 0.52,
+      "risk_reward": 0.58,
+      "liquidity": 0.6,
+      "correlation": 0.5,
+      "thesis_alignment": 0.62
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Carry is attractive but liquidity in local currency EM bonds can deteriorate rapidly during risk-off episodes. Conviction is moderate. Position size should be conservative.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5915741159372148,
+      "risk_reward": 0.5251459513389936,
+      "liquidity": 0.7170058371353086,
+      "correlation": 0.5281491644085343,
+      "thesis_alignment": 0.507807902523988
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-29",
+    "input": "Long biotech stock ahead of Phase 3 trial readout in 6 weeks. Drug targets rare disease with no existing treatment. FDA fast-track designation granted. Analyst consensus 60% probability of success.",
+    "factors": {
+      "conviction": 0.5,
+      "risk_reward": 0.75,
+      "liquidity": 0.55,
+      "correlation": 0.22,
+      "thesis_alignment": 0.68
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Binary event with asymmetric payoff profile. Low correlation makes it attractive from portfolio construction standpoint. Liquidity is limited and spread is wide. Size accordingly.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.3931155984366602,
+      "risk_reward": 0.8079286280789104,
+      "liquidity": 0.4518831809326235,
+      "correlation": 0.222187810474613,
+      "thesis_alignment": 0.8275323427786132
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-30",
+    "input": "Long Japanese equities hedged for yen exposure. Corporate governance reforms driving buybacks. Valuations at discount to global peers. BOJ policy normalization risk partially hedged.",
+    "factors": {
+      "conviction": 0.66,
+      "risk_reward": 0.69,
+      "liquidity": 0.8,
+      "correlation": 0.42,
+      "thesis_alignment": 0.72
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Structural reform thesis is credible and gaining traction. Currency hedge adds complexity but reduces key risk. Correlation to US equities is moderate, providing diversification benefit.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5112022814200019,
+      "risk_reward": 0.5449739405692671,
+      "liquidity": 0.947925374579152,
+      "correlation": 0.4453916502402496,
+      "thesis_alignment": 0.6080729926555539
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-31",
+    "input": "Short high-yield bond ETF HYG. Credit spreads at historically tight levels. Leveraged loan default rates rising. Recession probability models at 35%. Risk-off positioning increasing.",
+    "factors": {
+      "conviction": 0.63,
+      "risk_reward": 0.67,
+      "liquidity": 0.87,
+      "correlation": 0.7,
+      "thesis_alignment": 0.65
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Spread compression thesis is well-supported by historical precedent. High correlation to equities means this may not provide true hedge in risk-off scenario. Monitor carry cost.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7491906599262281,
+      "risk_reward": 0.7841140900383077,
+      "liquidity": 0.8808601239334126,
+      "correlation": 0.736537608958227,
+      "thesis_alignment": 0.581956157450263
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-32",
+    "input": "Long copper futures on energy transition demand. EV penetration accelerating. Grid infrastructure spending at record levels. Chilean supply disruptions adding near-term support.",
+    "factors": {
+      "conviction": 0.64,
+      "risk_reward": 0.61,
+      "liquidity": 0.82,
+      "correlation": 0.53,
+      "thesis_alignment": 0.73
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Long-term structural demand thesis is compelling. Near-term China demand uncertainty creates noise. Risk-reward is acceptable. Position fits within commodity allocation framework.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5051559089116016,
+      "risk_reward": 0.6383702826672593,
+      "liquidity": 0.7584265579608288,
+      "correlation": 0.5790863139981056,
+      "thesis_alignment": 0.8308735530527803
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-33",
+    "input": "Long small-cap value ETF IWN. Valuation spread versus large-cap growth at 20-year wide. Rate environment historically favorable for value factor. Earnings revisions turning positive.",
+    "factors": {
+      "conviction": 0.57,
+      "risk_reward": 0.63,
+      "liquidity": 0.84,
+      "correlation": 0.75,
+      "thesis_alignment": 0.6
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Value rotation thesis has been premature multiple times in recent cycle. High correlation to broad market limits diversification benefit. Conviction is moderate pending clearer catalyst.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.42544816317430917,
+      "risk_reward": 0.6587141324057182,
+      "liquidity": 0.7593841619060556,
+      "correlation": 0.8621665493711405,
+      "thesis_alignment": 0.5260993519685485
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-34",
+    "input": "Long semiconductor equipment stocks on capex cycle recovery. TSMC guiding for increased spending. Memory manufacturers ending inventory correction. Lead times extending again.",
+    "factors": {
+      "conviction": 0.7,
+      "risk_reward": 0.66,
+      "liquidity": 0.79,
+      "correlation": 0.65,
+      "thesis_alignment": 0.77
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_2",
+    "notes": "Capex cycle thesis is well-supported by primary data. Sector correlation to broader tech is elevated. Liquidity is adequate for intended position size. Thesis alignment is strong.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7332310399706254,
+      "risk_reward": 0.6760622520268835,
+      "liquidity": 0.7588499500177747,
+      "correlation": 0.7032862290799382,
+      "thesis_alignment": 0.8377308904146301
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-35",
+    "input": "Long natural gas futures heading into winter. Storage levels 8% below five-year average. LNG export capacity additions increasing structural demand. Weather models showing cold pattern.",
+    "factors": {
+      "conviction": 0.56,
+      "risk_reward": 0.59,
+      "liquidity": 0.76,
+      "correlation": 0.38,
+      "thesis_alignment": 0.64
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Seasonal thesis is reasonable but natural gas is highly volatile and weather-dependent. Storage deficit is supportive but not extreme. Risk management is critical given vol profile.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5800813385958161,
+      "risk_reward": 0.6675266711554262,
+      "liquidity": 0.9050251227978813,
+      "correlation": 0.35578171637024153,
+      "thesis_alignment": 0.6443749155656593
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-36",
+    "input": "Long investment grade corporate bond ladder. Yield at 5.2% with 5-year duration. Issuer credit quality AA average. Spread over treasuries at 85bps, near historical median.",
+    "factors": {
+      "conviction": 0.74,
+      "risk_reward": 0.56,
+      "liquidity": 0.88,
+      "correlation": 0.6,
+      "thesis_alignment": 0.71
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Conservative income-oriented position with high conviction in credit quality. Risk-reward is modest but appropriate for the asset class. Fits well within fixed income allocation mandate.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5937409633823639,
+      "risk_reward": 0.6488085668931136,
+      "liquidity": 0.8860690201137982,
+      "correlation": 0.5723884291081696,
+      "thesis_alignment": 0.5882215889268188
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-37",
+    "input": "Long consumer discretionary sector on soft landing thesis. Unemployment stable at 3.8%. Real wage growth turning positive. Consumer confidence rebounding from recent lows.",
+    "factors": {
+      "conviction": 0.59,
+      "risk_reward": 0.62,
+      "liquidity": 0.9,
+      "correlation": 0.78,
+      "thesis_alignment": 0.63
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Soft landing thesis is plausible but consensus, limiting alpha potential. High correlation to broad market reduces portfolio diversification. Conviction is moderate given macro uncertainty.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.7068969265026191,
+      "risk_reward": 0.5885021720121669,
+      "liquidity": 0.9547744794627662,
+      "correlation": 0.6748122469104453,
+      "thesis_alignment": 0.7684648888623098
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-38",
+    "input": "Long Indian equities via ETF. GDP growth at 6.5%, fastest among major economies. Demographics favorable with median age 28. Manufacturing FDI inflows accelerating post-China diversification.",
+    "factors": {
+      "conviction": 0.71,
+      "risk_reward": 0.65,
+      "liquidity": 0.72,
+      "correlation": 0.4,
+      "thesis_alignment": 0.79
+    },
+    "difficulty": "medium",
+    "category": "routine",
+    "ground_truth_action": "action_1",
+    "notes": "Structural growth thesis is well-supported and differentiated. Liquidity via ETF is adequate. Low correlation provides genuine diversification. Valuation premium is justified by growth profile.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.6135325285465493,
+      "risk_reward": 0.5598625978698472,
+      "liquidity": 0.8276948581673141,
+      "correlation": 0.5237748232425794,
+      "thesis_alignment": 0.7036442222569904
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-39",
+    "input": "Long volatility via VIX calls expiring in 45 days. Geopolitical risk elevated with multiple active conflicts. Complacency evident with VIX at 14. Election uncertainty approaching in key markets.",
+    "factors": {
+      "conviction": 0.54,
+      "risk_reward": 0.73,
+      "liquidity": 0.91,
+      "correlation": 0.3,
+      "thesis_alignment": 0.67
+    },
+    "difficulty": "medium",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Tail risk hedge with asymmetric payoff. Low correlation makes it valuable as portfolio insurance. Conviction is moderate as timing vol spikes is inherently difficult. Theta decay is a real cost.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5309402664524484,
+      "risk_reward": 0.8000484713688489,
+      "liquidity": 1.0,
+      "correlation": 0.2637158085111916,
+      "thesis_alignment": 0.6751058460548288
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-40",
+    "input": "Long NVDA ahead of earnings. Strong analyst upgrades, data center demand accelerating, but options market pricing 8% move and stock already up 40% this quarter.",
+    "factors": {
+      "conviction": 0.62,
+      "risk_reward": 0.41,
+      "liquidity": 0.95,
+      "correlation": 0.58,
+      "thesis_alignment": 0.71
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Elevated implied volatility compresses risk-reward despite strong fundamental thesis. Pre-earnings positioning creates asymmetric risk not fully captured by analyst consensus. Momentum crowding risk present.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.6925149231559204,
+      "risk_reward": 0.4793407929958386,
+      "liquidity": 1.0,
+      "correlation": 0.6009801455924579,
+      "thesis_alignment": 0.5913845290414326
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-41",
+    "input": "Short EUR/USD on diverging central bank policy. ECB signaling cuts while Fed holds. However, recent US jobs data missed and eurozone PMI surprised to the upside.",
+    "factors": {
+      "conviction": 0.48,
+      "risk_reward": 0.55,
+      "liquidity": 0.97,
+      "correlation": 0.44,
+      "thesis_alignment": 0.39
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Macro thesis partially invalidated by conflicting data prints. Policy divergence narrative intact at headline level but incoming data contradicts directional bias. Position sizing should reflect reduced conviction.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.6011919872634119,
+      "risk_reward": 0.6596717617963085,
+      "liquidity": 1.0,
+      "correlation": 0.31995874314821887,
+      "thesis_alignment": 0.30131921012442875
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-42",
+    "input": "Buy small-cap biotech RXMD post-Phase 2 trial readout showing 34% improvement vs placebo. No Phase 3 data, FDA pathway unclear, cash runway 9 months.",
+    "factors": {
+      "conviction": 0.35,
+      "risk_reward": 0.61,
+      "liquidity": 0.22,
+      "correlation": 0.18,
+      "thesis_alignment": 0.54
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Binary outcome risk with limited liquidity creates dangerous exit conditions. Phase 2 results encouraging but regulatory path ambiguous. Cash burn timeline forces dilution risk. Missing Phase 3 design data is critical gap.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.4230801095322956,
+      "risk_reward": 0.46694202837458393,
+      "liquidity": 0.3637673901121839,
+      "correlation": 0.1431434041067042,
+      "thesis_alignment": 0.6057937601072472
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-43",
+    "input": "Add to existing long in crude oil futures. OPEC+ cut compliance at 87%, geopolitical premium building in Middle East, but US shale rig count rising for third consecutive week.",
+    "factors": {
+      "conviction": 0.57,
+      "risk_reward": 0.52,
+      "liquidity": 0.88,
+      "correlation": 0.63,
+      "thesis_alignment": 0.61
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Supply-side thesis partially offset by domestic production response. OPEC compliance below historical averages introduces cheating risk. Adding to existing position increases concentration. Conflicting supply signals require monitoring.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.686271326546413,
+      "risk_reward": 0.4883889664450247,
+      "liquidity": 0.8257397465798998,
+      "correlation": 0.6626223386694741,
+      "thesis_alignment": 0.6342968121244152
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-44",
+    "input": "Long 10-year Treasury futures as recession hedge. Yield curve inverted 18 months, leading indicators deteriorating, but inflation still running above 3% and labor market resilient.",
+    "factors": {
+      "conviction": 0.44,
+      "risk_reward": 0.49,
+      "liquidity": 0.96,
+      "correlation": 0.72,
+      "thesis_alignment": 0.46
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Classic recession signal present but inflation persistence creates duration risk. Labor market resilience contradicts recession timing. Correlation to existing equity hedges may reduce marginal portfolio benefit. Timing uncertainty is primary risk.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.41274199328743916,
+      "risk_reward": 0.5205324267603125,
+      "liquidity": 1.0,
+      "correlation": 0.7102920769879789,
+      "thesis_alignment": 0.36902265422518943
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-45",
+    "input": "Short commercial real estate REIT OFC. Office vacancy rates at 20-year highs, refinancing wall approaching 2025, but dividend yield at 9.8% attracting income buyers and insider purchased shares last month.",
+    "factors": {
+      "conviction": 0.53,
+      "risk_reward": 0.58,
+      "liquidity": 0.61,
+      "correlation": 0.49,
+      "thesis_alignment": 0.55
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "Structural headwinds clear but insider buying and yield support create short squeeze risk. Dividend sustainability questionable given cash flow trends. Conflicting signals between fundamental deterioration and technical support levels.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.4931617948649012,
+      "risk_reward": 0.5482320947779356,
+      "liquidity": 0.49933260790786593,
+      "correlation": 0.3888614501663665,
+      "thesis_alignment": 0.6053686220181032
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-46",
+    "input": "Long gold via GLD ETF. Real yields declining, dollar weakening, central bank buying at record pace. However, crypto markets rallying simultaneously suggesting risk-on rotation away from safe havens.",
+    "factors": {
+      "conviction": 0.59,
+      "risk_reward": 0.54,
+      "liquidity": 0.93,
+      "correlation": 0.67,
+      "thesis_alignment": 0.63
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Fundamental drivers supportive but competing safe-haven narrative with crypto complicates thesis. Central bank demand provides floor but retail sentiment mixed. Correlation to existing portfolio positions needs assessment.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5418433262626707,
+      "risk_reward": 0.6764695175567423,
+      "liquidity": 0.8530790236075823,
+      "correlation": 0.5496773515314467,
+      "thesis_alignment": 0.7060513689000774
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-47",
+    "input": "Initiate long in emerging market sovereign debt ETF EMB. Carry attractive at 6.2%, dollar peak thesis intact, but three constituent countries face IMF program uncertainty and political elections pending.",
+    "factors": {
+      "conviction": 0.41,
+      "risk_reward": 0.47,
+      "liquidity": 0.74,
+      "correlation": 0.55,
+      "thesis_alignment": 0.44
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Basket approach masks idiosyncratic country risks. IMF program uncertainty in key constituents could trigger spread widening. Election risk calendar not fully priced. Carry attractive but tail risk from credit events underweighted.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.524310815575361,
+      "risk_reward": 0.40343400706144633,
+      "liquidity": 0.6506264304936433,
+      "correlation": 0.4557298404613262,
+      "thesis_alignment": 0.44660369040995374
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-48",
+    "input": "Long semiconductor equipment maker AMAT. AI capex supercycle thesis, backlog at record levels, but China export restrictions removing 25% of addressable market and customer inventory digestion ongoing.",
+    "factors": {
+      "conviction": 0.55,
+      "risk_reward": 0.5,
+      "liquidity": 0.89,
+      "correlation": 0.76,
+      "thesis_alignment": 0.58
+    },
+    "difficulty": "hard",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Secular AI tailwind partially offset by regulatory headwinds. China revenue loss is structural not cyclical. High correlation to existing semiconductor holdings reduces diversification benefit. Inventory cycle timing uncertain.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5405249923740314,
+      "risk_reward": 0.42783195195636026,
+      "liquidity": 0.7535519350968279,
+      "correlation": 0.7544474020978842,
+      "thesis_alignment": 0.7177997042906825
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-49",
+    "input": "Short volatility via VIX call spread. VIX at 28, historically elevated, mean reversion expected. Earnings season winding down, no major catalysts visible. However, geopolitical situation in Taiwan Strait escalating with naval exercises announced.",
+    "factors": {
+      "conviction": 0.38,
+      "risk_reward": 0.33,
+      "liquidity": 0.85,
+      "correlation": 0.61,
+      "thesis_alignment": 0.35
+    },
+    "difficulty": "hard",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Geopolitical tail risk directly contradicts short volatility thesis. Taiwan Strait escalation could cause VIX spike well beyond historical mean reversion range. Risk-reward severely compressed by unquantifiable geopolitical event risk. Missing intelligence on military exercise scope.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.425755760225799,
+      "risk_reward": 0.32865196698858556,
+      "liquidity": 0.7332076222088848,
+      "correlation": 0.5357308871648762,
+      "thesis_alignment": 0.2884321848723628
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-50",
+    "input": "Long ARKK innovation ETF. Disruptive technology thesis, rate cut cycle beginning, but 60% of holdings unprofitable, average position down 65% from peak, and fund experiencing redemption pressure.",
+    "factors": {
+      "conviction": 0.29,
+      "risk_reward": 0.44,
+      "liquidity": 0.78,
+      "correlation": 0.52,
+      "thesis_alignment": 0.31
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Redemption-driven forced selling creates negative feedback loop independent of fundamental thesis. Unprofitable company concentration in rising rate environment remains problematic even with cuts. Thesis alignment weak given portfolio composition versus stated mandate.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.3694410657821703,
+      "risk_reward": 0.5530132391793858,
+      "liquidity": 0.9004925560699315,
+      "correlation": 0.6653705824752263,
+      "thesis_alignment": 0.4547100049313597
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-51",
+    "input": "Pair trade: long JPM short GS. JPM consumer banking diversification vs GS investment banking concentration. But GS just announced major strategic pivot to wealth management and JPM faces CFPB enforcement action with undisclosed settlement amount.",
+    "factors": {
+      "conviction": 0.33,
+      "risk_reward": 0.48,
+      "liquidity": 0.91,
+      "correlation": 0.82,
+      "thesis_alignment": 0.28
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Both legs of pair trade have material undisclosed risks. GS strategic pivot directly undermines differentiation thesis. CFPB action against JPM introduces regulatory overhang with unknown financial impact. High correlation between legs reduces expected spread capture.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.46589973983039445,
+      "risk_reward": 0.3515466421508653,
+      "liquidity": 0.8013380607783416,
+      "correlation": 0.7613399579428098,
+      "thesis_alignment": 0.29586947621933846
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-52",
+    "input": "Long natural gas futures UNG. Winter demand seasonality, LNG export capacity expanding, European storage below 5-year average. Conflicting: weather models show warmer than normal winter, and two major LNG export terminals offline for maintenance.",
+    "factors": {
+      "conviction": 0.36,
+      "risk_reward": 0.42,
+      "liquidity": 0.71,
+      "correlation": 0.39,
+      "thesis_alignment": 0.34
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Weather model uncertainty is primary driver and directly contradicts seasonal thesis. Terminal outages reduce export demand precisely when supply thesis depends on export pull. Missing data on maintenance timeline duration is critical. Commodity volatility extreme.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.23909336661164377,
+      "risk_reward": 0.5237390873406427,
+      "liquidity": 0.7450268537231927,
+      "correlation": 0.4027093206906615,
+      "thesis_alignment": 0.23959339701018736
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-53",
+    "input": "Long Chinese ADR basket via KWEB. Regulatory crackdown cycle appears complete, valuations at decade lows, government stimulus announced. But VIE structure legal risk unresolved, delisting threat from PCAOB persists, and stimulus details remain vague.",
+    "factors": {
+      "conviction": 0.31,
+      "risk_reward": 0.56,
+      "liquidity": 0.69,
+      "correlation": 0.43,
+      "thesis_alignment": 0.37
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_0",
+    "notes": "Structural legal risks in VIE structure represent existential threat not captured in valuation discount. PCAOB delisting risk creates forced liquidation scenario. Stimulus vagueness prevents fundamental underwriting. Valuation cheap but uninvestable without legal clarity.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.23597664232005922,
+      "risk_reward": 0.4580936074946775,
+      "liquidity": 0.7955799473384395,
+      "correlation": 0.45526835801836546,
+      "thesis_alignment": 0.44053882825589
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-54",
+    "input": "Short regional bank KRE ETF. Commercial real estate exposure, unrealized bond losses, deposit flight risk. However, Fed signaling rate cuts which improves NIM outlook, and FDIC has quietly backstopped two similar institutions this quarter.",
+    "factors": {
+      "conviction": 0.45,
+      "risk_reward": 0.51,
+      "liquidity": 0.83,
+      "correlation": 0.58,
+      "thesis_alignment": 0.47
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Rate cut cycle directly improves fundamental outlook for short thesis. FDIC backstop activity suggests regulatory awareness and potential intervention risk for shorts. CRE exposure remains real but rate relief partially offsets. Conflicting macro and regulatory signals.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.38880985887300773,
+      "risk_reward": 0.47137579112648315,
+      "liquidity": 0.8014564893279601,
+      "correlation": 0.6580044915232104,
+      "thesis_alignment": 0.5517058963023704
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-55",
+    "input": "Long merger arbitrage: acquiring MSFT buying ATVI at $95 per share, trading at $91.50. Deal approved by EU after remedies, US DOJ appeal pending. Spread implies 3.8% return with 45-day expected close.",
+    "factors": {
+      "conviction": 0.61,
+      "risk_reward": 0.64,
+      "liquidity": 0.87,
+      "correlation": 0.21,
+      "thesis_alignment": 0.72
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_2",
+    "notes": "DOJ appeal introduces binary break risk not fully reflected in spread. EU approval with remedies precedent supportive but US regulatory posture unpredictable. Annualized return attractive if deal closes on schedule. Missing DOJ appeal timeline and judge assignment data.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5220440582542095,
+      "risk_reward": 0.7724616570214297,
+      "liquidity": 0.756196601233106,
+      "correlation": 0.3288366247270891,
+      "thesis_alignment": 0.6001186936949428
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-56",
+    "input": "Long distressed debt position in Bed Bath Beyond successor entity. Assets being liquidated, recovery value analysis suggests 40-60 cents on dollar, bonds trading at 28 cents. But liquidation timeline extended twice and professional fees consuming estate.",
+    "factors": {
+      "conviction": 0.27,
+      "risk_reward": 0.53,
+      "liquidity": 0.14,
+      "correlation": 0.09,
+      "thesis_alignment": 0.41
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_3",
+    "notes": "Liquidity essentially non-existent creating forced hold scenario. Professional fee burn rate materially reducing recovery value with each timeline extension. Recovery range wide and dependent on real estate sublease market conditions. Missing current professional fee accrual data.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.19936194334539337,
+      "risk_reward": 0.6339435608203872,
+      "liquidity": 0.04384762170382625,
+      "correlation": 0.06407037939299094,
+      "thesis_alignment": 0.39495778998323783
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-57",
+    "input": "Long Brazilian real BRL via FX forward. Carry trade attractive at 10.5% annualized, current account improving, commodity exports strong. But presidential rhetoric targeting central bank independence intensifying and fiscal deficit widening unexpectedly.",
+    "factors": {
+      "conviction": 0.34,
+      "risk_reward": 0.46,
+      "liquidity": 0.66,
+      "correlation": 0.48,
+      "thesis_alignment": 0.38
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_2",
+    "notes": "Central bank independence risk is non-linear and could trigger rapid currency depreciation exceeding carry. Fiscal deterioration undermines macro stability thesis. Political risk premium not adequately captured in forward pricing. Carry attractive but tail risk asymmetric to downside.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.2635776919069629,
+      "risk_reward": 0.523073560400796,
+      "liquidity": 0.7654003948206611,
+      "correlation": 0.5923725419566715,
+      "thesis_alignment": 0.3317966437209683
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-58",
+    "input": "Long SPY puts as portfolio hedge. VIX at 16, cheap protection, election uncertainty in 6 weeks, valuations stretched at 22x forward. But buyback blackout period ending, seasonal strength historically strong in this window, and put-call ratio already elevated.",
+    "factors": {
+      "conviction": 0.52,
+      "risk_reward": 0.57,
+      "liquidity": 0.98,
+      "correlation": 0.88,
+      "thesis_alignment": 0.59
+    },
+    "difficulty": "edge",
+    "category": "review",
+    "ground_truth_action": "action_0",
+    "notes": "Elevated put-call ratio suggests hedging already crowded, reducing effectiveness. Seasonal tailwinds and buyback resumption create near-term upside risk that bleeds hedge value. Election binary outcome makes directional hedging imprecise. Correlation to portfolio near perfect limiting diversification value.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.5292551182863443,
+      "risk_reward": 0.4945219211596954,
+      "liquidity": 0.9034389504650436,
+      "correlation": 0.7783762188555773,
+      "thesis_alignment": 0.7220057032422543
+    }
+  },
+  {
+    "domain": "trading",
+    "example_id": "trading-59",
+    "input": "Long private credit fund position in middle market CLO tranche. 12% yield, floating rate, senior secured. But fund has 18-month lockup, underlying borrowers concentrated in consumer discretionary, and two portfolio companies missed interest payments last quarter.",
+    "factors": {
+      "conviction": 0.3,
+      "risk_reward": 0.49,
+      "liquidity": 0.05,
+      "correlation": 0.34,
+      "thesis_alignment": 0.43
+    },
+    "difficulty": "edge",
+    "category": "escalate",
+    "ground_truth_action": "action_1",
+    "notes": "Near-zero liquidity combined with missed interest payments signals deteriorating credit quality. Consumer discretionary concentration creates cyclical vulnerability. Lockup prevents exit if credit cycle turns. Missing current default rate and recovery assumption data from fund manager. Yield attractive but illiquidity premium may be insufficient.",
+    "split": "test",
+    "rough_caller_estimates": {
+      "conviction": 0.4163966485816739,
+      "risk_reward": 0.5732076139983077,
+      "liquidity": 0.05529845638631871,
+      "correlation": 0.3371823746535616,
+      "thesis_alignment": 0.4389236998547494
+    }
+  }
+]

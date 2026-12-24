@@ -7,6 +7,7 @@ const names = ['Claims intake', 'Payment review', 'Appeals', 'Renewals', 'Escala
 export async function workspace(
   page: Page,
   opts: {
+    plan?: 'pro' | 'business'
     count?: number
     noChains?: boolean
     noCohorts?: boolean
@@ -91,7 +92,7 @@ export async function workspace(
     }
     if (path === 'spaces') return json({ items: spaces, next_cursor: null })
     if (path === 'usage')
-      return json({ plan: 'pro', tenant_id: 'operations', scored: 2840, quota: 10000 })
+      return json({ plan: opts.plan ?? 'pro', tenant_id: 'operations', scored: 2840, quota: 10000 })
     if (path === 'dashboard/recent-decisions')
       return json({
         items: ledger.map((e) => ({ ...e.data, reference_id: e.reference_id, timestamp: e.at })),

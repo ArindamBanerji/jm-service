@@ -184,7 +184,7 @@ async def create_tenant(payload: TenantCreate, request: Request) -> dict[str, st
 @router.post("/admin/set-tier")
 async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
     _operator(request, 401)
-    if payload.plan not in {"free", "starter", "pro", "scale", "enterprise"}:
+    if payload.plan not in {"free", "starter", "pro", "business", "enterprise"}:
         raise HTTPException(422, "Invalid plan")
     try:
         tenant_id = str(UUID(payload.tenant_id))
@@ -198,7 +198,8 @@ async def set_tier(payload: TierOverride, request: Request) -> dict[str, str]:
             raise HTTPException(404, "Tenant not found")
         previous_plan = await current_plan(session, tenant_id, datetime.now(timezone.utc))  # TIMING-SAFE: server-owned UTC timestamp
         await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id)
-                              .values(account_status="active", pending_plan=None, effective_at=None))
+                              .values(account_status="active", pending_plan=None, effective_at=None, paddle_cancel_at=None,
+                                      paddle_schedule_seen_at=datetime.now(timezone.utc)))
         await _record_plan(session, tenant_id, payload.plan)
         from jm_hosted.safety.audit import append
         await append(session, tenant_id, "OPERATOR_TIER_OVERRIDE")
@@ -266,14 +267,19 @@ async def usage(tenant_id: UUID, request: Request) -> dict[str, Any]:
 async def upgrade_options(tenant_id: UUID, request: Request) -> dict[str, Any]:
     _owner(request, tenant_id)
     return {"plans": {name: {"decision_limit": tier(name).decision_limit,
-                             "max_spaces": tier(name).max_spaces} for name in ("free", "starter", "pro", "enterprise")},
+                             "max_spaces": tier(name).max_spaces} for name in ("free", "starter", "pro", "business", "enterprise")},
             "plan_url": request.url.path.rsplit("/", 1)[0] + "/plan"}
 
 
 @router.post("/tenants/{tenant_id}/plan")
 async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) -> dict[str, str]:
+    return await _change_plan(tenant_id, payload, request)
+
+
+async def _change_plan(tenant_id: UUID, payload: PlanChange, request: Request,
+                       expected_subscription: str | None = None) -> dict[str, str]:
     _owner(request, tenant_id)
-    if payload.plan not in {"free", "starter", "pro", "scale"}:
+    if payload.plan not in {"free", "starter", "pro", "business"}:
         raise HTTPException(422, "Invalid self-service plan")
     now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     effective = datetime.combine(next_month(now.date()), datetime.min.time(), tzinfo=timezone.utc)
@@ -282,14 +288,19 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
         await session.execute(select(tenants.c.id).where(tenants.c.id == str(tenant_id)).with_for_update())
         account = (await session.execute(select(billing_accounts).where(billing_accounts.c.tenant_id == str(tenant_id))
                                          .with_for_update())).mappings().one()
-        if payload.plan in {"starter", "pro", "scale"} and account["paddle_subscription_id"]:
+        if expected_subscription and account["paddle_subscription_id"] != expected_subscription:
+            raise HTTPException(409, "Subscription changed. Refresh billing.")
+        if payload.plan in {"starter", "pro", "business"} and account["paddle_subscription_id"]:
             raise HTTPException(409, "Change the subscription price through the billing portal; signed confirmation is required")
         pending_checkout = account["account_status"] == "pending_checkout"
         if pending_checkout and account["pending_plan"] == payload.plan:
             return {"pending_plan": payload.plan, "effective_at": "after_signed_activation"}
         if (payload.plan == "free" and account["pending_plan"] == "free"
-                and account["paddle_subscription_id"] and account["effective_at"] is None):
-            return {"pending_plan": "free", "effective_at": "after_signed_cancellation"}
+                and account["paddle_subscription_id"]):
+            if account["paddle_cancel_at"] is not None:
+                return {"pending_plan": "free", "effective_at": account["paddle_cancel_at"].isoformat()}
+            if account["effective_at"] is None and expected_subscription is None:
+                return {"pending_plan": "free", "effective_at": "after_signed_cancellation"}
         transaction_id = account["checkout_transaction_id"]
         subscription_id = account["paddle_subscription_id"]
         if account["checkout_operation_id"] and not transaction_id:
@@ -304,31 +315,38 @@ async def change_plan(tenant_id: UUID, payload: PlanChange, request: Request) ->
             await _gateway(request).cancel_checkout(transaction_id)
         except (PaddleApiError, OSError):
             raise HTTPException(502, "Provider checkout cancellation awaiting confirmation") from None
+    confirmed_until = None
     if payload.plan == "free" and subscription_id:
         try:
-            await _gateway(request).cancel_subscription(subscription_id)
-        except (PaddleApiError, OSError):
+            confirmed_until = await _gateway(request).cancel_subscription(subscription_id)
+        except (PaddleApiError, OSError, ValueError):
             raise HTTPException(502, "Provider subscription cancellation awaiting confirmation") from None
     async with store.space_write() as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == str(tenant_id)).with_for_update())
         current = (await session.execute(select(billing_accounts).where(
             billing_accounts.c.tenant_id == str(tenant_id)).with_for_update())).mappings().one()
+        if (payload.plan == "free" and subscription_id and current["pending_plan"] == "free"
+                and current["paddle_cancel_at"] is not None and current["paddle_subscription_id"] == subscription_id):
+            return {"pending_plan": "free", "effective_at": current["paddle_cancel_at"].isoformat()}
         if (current["checkout_operation_id"] != previous or current["paddle_subscription_id"] != subscription_id
                 or current["account_status"] != account["account_status"]
-                or current["pending_plan"] != account["pending_plan"]):
+                or current["pending_plan"] != account["pending_plan"]
+                or current["paddle_schedule_seen_at"] != account["paddle_schedule_seen_at"]):
             raise HTTPException(409, "Billing state changed during plan request")
-        when = None
+        when = confirmed_until
         pending: str | None = payload.plan
-        if payload.plan in {"starter", "pro", "scale"}:
+        if payload.plan in {"starter", "pro", "business"}:
             status, timing = "pending_checkout", "after_signed_activation"
         elif subscription_id:
-            status, timing = current["account_status"], "after_signed_cancellation"
+            status = current["account_status"]
+            timing = confirmed_until.isoformat() if confirmed_until else "after_signed_cancellation"
         elif pending_checkout:
             pending, status, timing = None, "active", now.isoformat()
         else:
             when, status, timing = effective, current["account_status"], effective.isoformat()
         await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == str(tenant_id))
-            .values(pending_plan=pending, effective_at=when, account_status=status,
+            .values(pending_plan=pending, effective_at=when, paddle_cancel_at=confirmed_until, account_status=status,
+                    paddle_schedule_seen_at=now,
                     checkout_operation_id=None, checkout_transaction_id=None, checkout_url=None))
         from jm_hosted.safety.audit import append
         await append(session, str(tenant_id), "TIER_CHANGE")
@@ -358,7 +376,7 @@ async def issue_checkout(tenant_id: UUID, request: Request, *, expected_plan: st
             .where(tenants.c.id == str(tenant_id)).with_for_update())).mappings().one()
         if expected_plan and row["pending_plan"] != expected_plan:
             raise HTTPException(409, "Plan changed during checkout")
-        if row["pending_plan"] not in {"starter", "pro", "scale"} or row["account_status"] != "pending_checkout":
+        if row["pending_plan"] not in {"starter", "pro", "business"} or row["account_status"] != "pending_checkout":
             raise HTTPException(409, "No approved paid checkout")
         if row["checkout_transaction_id"] and row["checkout_url"]:
             return {"transaction_id": row["checkout_transaction_id"], "checkout_url": row["checkout_url"]}

@@ -54,7 +54,11 @@ def live_space(tmp_path: Path, recovery_postgres_url: str, api_environment: None
                 with httpx.Client(base_url=address[1] + "/jm/", trust_env=False, timeout=10) as client:
                     account = client.post("register", json={"email": f"{uuid4()}@example.test"})
                     account.raise_for_status()
-                    client.headers["Authorization"] = "Bearer " + account.json()["api_key"]
+                    owner = account.json()
+                    # The timestamp sweep issues more than ten requests in one minute.
+                    client.post("v1/admin/set-tier", headers={"Authorization": "Bearer " + env["OPERATOR_TOKEN"]},
+                                json={"tenant_id": owner["tenant_id"], "plan": "starter"}).raise_for_status()
+                    client.headers["Authorization"] = "Bearer " + owner["api_key"]
                     space = client.post("v1/spaces", json=sample_space_config)
                     space.raise_for_status()
                     yield client, "v1/spaces/" + space.json()["id"], url

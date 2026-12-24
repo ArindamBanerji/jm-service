@@ -19,7 +19,7 @@ from jm_hosted.auth import require_role, tenant_id
 from jm_hosted.db.models import chain_propagation_log as log, decision_chains as chains, spaces
 from jm_hosted.models import SpaceCreate, Wire
 
-router = APIRouter(dependencies=[Depends(gated("chaining"))], tags=["Decision chaining"])
+router = APIRouter(tags=["Decision chaining"])
 OUTCOME_FIELDS = {"outcome_quality", "confirmed"}
 
 
@@ -128,7 +128,8 @@ def public_chain(row: Any) -> dict[str, Any]:
                                     "propagation_mode", "created_at")}, "chain_id": row["id"]}
 
 
-@router.post("/spaces/{space_id}/chain", response_model=Chain, status_code=201)
+@router.post("/spaces/{space_id}/chain", response_model=Chain, status_code=201,
+             dependencies=[Depends(gated("chaining"))])
 async def create_chain(space_id: UUID, body: ChainIn, request: Request,
                        tenant: str = Depends(tenant_id)) -> Chain:
     async with connection(request, tenant, edit=True) as session:
@@ -205,7 +206,8 @@ async def history(space_id: UUID, request: Request, limit: int = Query(20, ge=1,
             **{k: e[k] for k in ("target_space_id", "propagated_at", "factors_written", "status", "error_detail")}) for e in rows])
 
 
-@router.delete("/spaces/{space_id}/chain/{chain_id}", status_code=204)
+@router.delete("/spaces/{space_id}/chain/{chain_id}", status_code=204,
+               dependencies=[Depends(gated("chaining"))])
 async def delete_chain(space_id: UUID, chain_id: UUID, request: Request, tenant: str = Depends(tenant_id)) -> Response:
     async with connection(request, tenant, edit=True) as session:
         await config(request, session, tenant, space_id)

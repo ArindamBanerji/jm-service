@@ -42,7 +42,7 @@ def test_new_month_pending_checkout_keeps_free_entitlement(db_client) -> None:
     assert response.json()["quota"] == 10_000
 
 
-@pytest.mark.parametrize("plan", ["pro", "scale"])
+@pytest.mark.parametrize("plan", ["starter", "pro", "business"])
 def test_paid_checkout_selects_price_and_scores_without_metering(db_client, monkeypatch, plan) -> None:
     from jm_hosted.db.models import checkout_intents
     tid, headers = tenant(db_client)
@@ -82,7 +82,8 @@ def test_free_space_cap_and_upgrade(db_client, monkeypatch) -> None:
     score(db_client, headers, created.json()["id"])
 
 
-@pytest.mark.parametrize("plan,cap", [("free", 10_000), ("pro", 500_000), ("scale", 500_000)])
+@pytest.mark.parametrize("plan,cap", [("free", 10_000), ("starter", 50_000), ("pro", 200_000),
+                                       ("business", 500_000)])
 def test_tier_last_score_replay_and_rejected_score_rollback(db_client, monkeypatch, plan, cap) -> None:
     from jm_hosted.db.models import decisions
     tid, headers = tenant(db_client)
@@ -125,7 +126,7 @@ def test_checkout_requires_approved_plan(db_client) -> None:
     assert db_client.post(f"/v1/tenants/{tid}/checkout", headers=headers).status_code == 409
 
 
-@pytest.mark.parametrize("plan,limit", [("free", 1), ("pro", 25), ("scale", 25)])
+@pytest.mark.parametrize("plan,limit", [("free", 1), ("starter", 5), ("pro", 15), ("business", 25)])
 def test_tier_space_creation_boundary(db_client, monkeypatch, plan, limit) -> None:
     from jm_hosted.db.models import spaces
     tid, headers = tenant(db_client)
@@ -145,7 +146,8 @@ def test_tier_space_creation_boundary(db_client, monkeypatch, plan, limit) -> No
     assert asyncio.run(count()) == limit
 
 
-@pytest.mark.parametrize("plan,cap,spaces", [("free", 10_000, 1), ("pro", 500_000, 25), ("scale", 500_000, 25)])
+@pytest.mark.parametrize("plan,cap,spaces", [("free", 10_000, 1), ("starter", 50_000, 5),
+                                              ("pro", 200_000, 15), ("business", 500_000, 25)])
 def test_admin_usage_exposes_flat_entitlements(db_client, monkeypatch, plan, cap, spaces) -> None:
     tid, headers = tenant(db_client)
     if plan != "free":
@@ -195,7 +197,8 @@ def _send_event(client, monkeypatch, event: dict, *, secret: str = "webhook-secr
 
 def _activate(client, monkeypatch, tid: str, headers: dict[str, str], gateway: FakePaddle, plan: str = "pro") -> None:
     monkeypatch.setenv("PADDLE_PRO_PRICE_ID", "pri_pro")
-    monkeypatch.setenv("PADDLE_SCALE_PRICE_ID", "pri_scale")
+    monkeypatch.setenv("PADDLE_STARTER_PRICE_ID", "pri_starter")
+    monkeypatch.setenv("PADDLE_BUSINESS_PRICE_ID", "pri_business")
     price = "pri_" + plan
     client.app.state.paddle_gateway = gateway
     requested = client.post(f"/v1/tenants/{tid}/plan", headers=headers, json={"plan": plan})
@@ -217,8 +220,9 @@ def _activate(client, monkeypatch, tid: str, headers: dict[str, str], gateway: F
 
 
 @pytest.mark.parametrize("name,price,cap,spaces", [
-    ("free", 0, 10_000, 1), ("pro", 1900, 500_000, 25),
-    ("scale", 4900, 500_000, 25),
+    ("free", 0, 10_000, 1), ("starter", 4_900, 50_000, 5),
+    ("pro", 14_900, 200_000, 15), ("business", 39_900, 500_000, 25),
+    ("enterprise", None, None, None),
 ])
 def test_tier_policy(name, price, cap, spaces) -> None:
     chosen = tier(name)
@@ -404,12 +408,12 @@ def test_subscription_updates_space_entitlement_before_first_monthly_score(db_cl
     db_client.portal.call(move_period)
     _activate(db_client, monkeypatch, tid, owner, FakePaddle(), "pro")
     usage_url = f"/v1/tenants/{tid}/usage"
-    assert db_client.get(usage_url, headers=owner).json()["max_spaces"] == 25
+    assert db_client.get(usage_url, headers=owner).json()["max_spaces"] == 15
     score(db_client, owner, first)
     event = {"event_id": str(uuid4()), "event_type": "subscription.updated",
              "occurred_at": (datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat(),
              "data": {"id": "sub_fixture", "customer_id": "ctm_fixture", "status": "active",
-                      "custom_data": {"tenant_id": tid}, "items": [{"price": {"id": "pri_scale"}}]}}
+                      "custom_data": {"tenant_id": tid}, "items": [{"price": {"id": "pri_business"}}]}}
     assert _send_event(db_client, monkeypatch, event).status_code == 200
     usage = db_client.get(usage_url, headers=owner).json()
     assert (usage["max_spaces"], usage["decisions_used"]) == (25, 1)

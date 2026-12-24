@@ -156,6 +156,7 @@ def test_int04_mismatched_transfer_geometry(work):
 
 
 def test_int05_chained_policy_alerts_are_local(work, monkeypatch):
+    set_plan(work.client, "tenant-a", "business")  # Multiple monitored cohorts.
     a, b = policies(work)
     work.link(a, b)
     work.open_gate(a)
@@ -202,6 +203,7 @@ def test_int06_full_expert_pipeline(work):
 
 
 def test_int07_scorer_switch_preserves_chain(work):
+    set_plan(work.client, "tenant-a", "business")  # GLVQ scorer selection.
     a, b = work.space("upstream"), work.space("downstream")
     work.link(a, b)
     work.open_gate(a)

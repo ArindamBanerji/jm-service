@@ -67,7 +67,7 @@ class MockJM:
     reject_timestamp: bool = False
 
     def gate(self) -> list[dict[str, Any]]:
-        graduated = len(self.evidence) == 50 and not self.force_closed
+        graduated = len(self.evidence) == 53 and not self.force_closed
         return [{"category": action, "status": "OPEN" if graduated and action == "escalate_to_finance" else "CLOSED"}
                 for action in ACTIONS]
 
@@ -367,7 +367,7 @@ def test_proof_table_and_reset(page: Page, jm: MockJM) -> None:
     expect(panel(page).locator(".gate")).to_have_text("CLOSED (0/50 verified)")
     assert ("DELETE", f"/spaces/{original}") in jm.events
     assert jm.events.count(("POST", "/spaces")) == 3
-    assert jm.space != original and not jm.receipts
+    assert jm.space != original and len(jm.receipts) == 20 and len(jm.evidence) == 3
     assert page.evaluate("expertDemo.state.scores.length + expertDemo.state.verifications.length") == 0
 
 
@@ -384,7 +384,7 @@ def test_errors_and_retry_controls(page: Page, jm: MockJM) -> None:
     jm.fail_next["score"] = [429, 429, 500, 0]
     panel(page).get_by_role("button", name="Score", exact=True).click()
     expect(page.get_by_role("alert")).to_contain_text("Rate limited")
-    assert jm.events.count(("POST", f"/spaces/{jm.space}/score")) == 2
+    assert jm.events.count(("POST", f"/spaces/{jm.space}/score")) == 22
     retry = page.get_by_role("button", name="Retry", exact=True)
     retry.click()
     expect(page.get_by_role("alert")).to_contain_text("API error")
@@ -410,11 +410,11 @@ def test_f1_score_first_insurance_case_and_verify(page: Page, jm: MockJM) -> Non
     expect(panel(page).locator("[data-slot=confidence]")).to_have_text("81% confidence")
     assert panel(page).locator(".ranking li").count() == 3
     expect(panel(page).locator("[data-op=override]")).to_be_hidden()
-    assert len(jm.receipts) == 1 and not jm.evidence
+    assert len(jm.receipts) == 21 and len(jm.evidence) == 3
     jm.reject_timestamp = True
     verify(page)
-    assert jm.events.count(("POST", f"/spaces/{jm.space}/verify")) == 2
-    assert next(iter(jm.evidence.values()))["receipt_id"] == next(iter(jm.receipts))
+    assert jm.events.count(("POST", f"/spaces/{jm.space}/verify")) == 5
+    assert next(reversed(jm.evidence.values()))["receipt_id"] == next(reversed(jm.receipts))
     expect(panel(page).locator("[data-slot=accuracy]")).to_have_text("100%")
 
 
@@ -429,8 +429,8 @@ def test_f2_override_case_8_and_recover_lost_response(page: Page, jm: MockJM) ->
     expect(panel(page).locator("[data-op=confirm]")).to_be_disabled()
     verify(page)
     expect(panel(page).locator(".note")).to_contain_text("Expert correction: 3.2x learning signal")
-    assert next(iter(jm.evidence.values()))["executed_action"] == "decline"
-    assert len(jm.evidence) == len(jm.receipts) == 1
+    assert next(reversed(jm.evidence.values()))["executed_action"] == "decline"
+    assert len(jm.evidence) == 4 and len(jm.receipts) == 21
 
 
 def test_f3_complete_all_insurance_cases(page: Page) -> None:
@@ -455,7 +455,7 @@ def test_f4_inherited_expertise_changes_at_handoff(page: Page) -> None:
 def test_f5_verify_okafor_override(page: Page, jm: MockJM) -> None:
     complete(page, 19, 19)
     expect(panel(page).locator(".note")).to_contain_text("The history pattern is the signal")
-    assert next(iter(jm.evidence.values()))["executed_action"] == "escalate"
+    assert next(reversed(jm.evidence.values()))["executed_action"] == "escalate"
 
 
 def test_f6_nair_sees_transferred_recommendation(page: Page) -> None:
@@ -482,7 +482,7 @@ def test_f7_procurement_gate_uses_live_category_status(page: Page, jm: MockJM) -
     expect(panel(page).locator(".gate")).to_have_text("OPEN (50/50 verified)")
     expect(panel(page).locator(".dot.open")).to_be_visible()
     expect(panel(page).locator(".celebrate")).to_have_text(page.evaluate("expertDemo.cases[49].override_note"))
-    assert len(jm.evidence) == 50
+    assert len(jm.evidence) == 53
     jump(page, 49)
     expect(panel(page).locator(".gate")).to_have_text("CLOSED (50/50 verified)")
 

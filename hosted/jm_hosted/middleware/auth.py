@@ -1,4 +1,4 @@
-"""Database API key authentication and fixed-minute rate limiting."""
+"""Database authentication, tenant admission and live credential scope checks."""
 # mypy: disable-error-code=type-arg
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ from fastapi.responses import JSONResponse, Response
 from dakshineshwari_common.auth import Principal as AuthenticatedKey, hash_key as hash_key, resolve_principal
 from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
 from jm_hosted.middleware.errors import database_error, limited
+from jm_hosted.middleware.tenant_rate import admit_tenant
 
-from jm_hosted.storage.postgres import InactiveKey, PostgresStore
+from jm_hosted.storage.postgres import PostgresStore, RotationExpired
 from jm_hosted.billing.metering import usage_snapshot
 from jm_hosted.middleware.fence import check as check_erasure_fence
 from jm_hosted.score_trace import LogBudget, timed
@@ -72,6 +73,9 @@ async def authenticate_fixture(request: Request) -> Response | None:
 async def authenticate(request: Request, store: PostgresStore, *, route_prefix: str = "") -> Response | None:
     try:
         return await _authenticate(request, store, route_prefix)
+    except RotationExpired:
+        return JSONResponse({"stage": "auth", "error": "key_rotated",
+                             "detail": "Key rotated. Use your new key."}, status_code=401)
     except (DBAPIError, PoolTimeout) as exc:
         return await database_error(request, exc)
     except ConnectionError:
@@ -81,6 +85,9 @@ async def authenticate(request: Request, store: PostgresStore, *, route_prefix: 
 
 async def _authenticate(request: Request, store: PostgresStore, route_prefix: str) -> Response | None:
     route_path = router_path(request, route_prefix)
+    if request.method in {"GET", "HEAD"} and request.scope["path"] in {
+            "/jm/pricing/api", "/jm/pricing/catalog", "/pricing/catalog"}:
+        return None
     if request.method in {"GET", "HEAD"} and re.fullmatch(
             r"/jm/dashboard(?:/?|/index\.html|/assets/[A-Za-z0-9_-]+\.(?:css|js))", request.scope["path"]):
         return None
@@ -118,12 +125,23 @@ async def _authenticate(request: Request, store: PostgresStore, route_prefix: st
             principal = await resolve_principal("Bearer " + token, request.app.state.settings.key_pepper, store)
     if principal is None:
         return JSONResponse({"stage": "auth", "error": "invalid_api_key", "detail": "Invalid API key"}, status_code=401)
-    rate_limit_exempt = configured
     now = datetime.now(timezone.utc)  # TIMING-SAFE: server-owned UTC timestamp
     async with store.sessions() as session:
         with timed("usage_snapshot"):
             key_id = principal.key_id if principal.role in {"scorer", "verifier"} else None
-            snapshot = await usage_snapshot(session, principal.tenant_id, now, credential_key_id=key_id)
+            limiter = request.app.state.tenant_limiter
+            month = now.date().replace(day=1)
+            cached = limiter.inherited_plan(principal.tenant_id, month)
+            snapshot = await usage_snapshot(session, principal.tenant_id, now, credential_key_id=key_id,
+                                            inherited_plan=cached)
+            if cached is None:
+                limiter.remember_plan(principal.tenant_id, month, snapshot.base_plan)
+        request.state.tenant_id = principal.tenant_id
+        request.state.plan = snapshot.plan
+        request.state.rate_limit_exempt = configured
+        rate_denial = admit_tenant(request)
+        if rate_denial is not None:
+            return rate_denial
         agent = snapshot.credential_agent
         if agent is not None:
             denial = JSONResponse({"stage": "auth", "error": "insufficient_scope",
@@ -158,24 +176,11 @@ async def _authenticate(request: Request, store: PostgresStore, route_prefix: st
                       "allowed_cidrs": list(cidrs)}
             logger.warning("%s", json.dumps(fields), extra=fields)
             return JSONResponse({"stage": "auth", "error": "ip_not_allowed", "detail": "Request IP not in tenant allowlist"}, status_code=403)
-    plan = snapshot.plan
     request.state.zdr = snapshot.zdr
-    request.state.plan = plan
     request.state.account_status = snapshot.account_status
-    maximum = {"free": 60, "starter": 600, "pro": 600, "scale": 3000, "enterprise": 3000}.get(plan, 60)
-    if not rate_limit_exempt:
-        try:
-            with timed("rate_limit"):
-                admitted = await store.rate_limit(principal.key_id, maximum, now)
-        except InactiveKey:
-            return JSONResponse({"stage": "auth", "error": "invalid_api_key", "detail": "Invalid API key"}, status_code=401)
-        if not admitted:
-            return limited("Rate limit exceeded", "rate_limited", 60, "auth")
     request.state.authenticated_key = principal
-    request.state.tenant_id = principal.tenant_id
     request.state.key_role = principal.role
     request.state.key_id = principal.key_id
-    request.state.rate_limit_exempt = rate_limit_exempt
     with timed("check_erasure_fence"):
         fenced = await check_erasure_fence(request)
     if fenced is not None:

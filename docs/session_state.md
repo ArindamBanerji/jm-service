@@ -5820,12 +5820,211 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - All 39 dedicated billing API tests passed on an isolated checkout. All 37 billing, dashboard and settings browser tests passed. Mypy passed on all 77 changed Python files on the isolated checkout. TypeScript, the production build, both API route mounts, Alembic head checks and Git whitespace checks passed. Paddle calls used a test gateway with signed webhook fixtures.
 - The local `ops-1-entitlements` branch is based on `0b2eeea`, whose committed migration head is 052. Its migration 054 follows 052. In the shared checkout, 054 follows the in-progress 053 Entity Memory migration, with 055 for gold labels. Both layouts have one head. Historical scan usage can be backfilled only for records still retained at migration time.
 
+## EXP-EXTRACTION — Extraction Layer Investigation
+
+Experiment: extraction_experiment_design_v6.md
+Date: 2026-12-22
+
+Phase 0 (EXP-EX-5): mean inter-annotator agreement was non-finite because one model omitted a factor object. Several edge cases exceeded the 0.15 flag threshold.
+Tolerance set to: 0.20 fallback, with task inherently ambiguous flagged.
+
+Phase 0.5 (EXP-EX-4): product value = CONTINUE experiments / DEFER production build.
+Rationale: no customer has requested text-in, while the Zapier/Make/n8n segment could benefit. A design-partner pilot is estimated at three to six months after a concrete request.
+
+Phase 1 (EXP-EX-2): max accuracy delta at 10% factor noise = -0.20pp.
+Phase 1 (EXP-CR-2): accuracy delta at 10% misroute = -6.40pp.
+Gate: KILL automatic extraction-and-routing under the design's >3pp misroute rule. The phase-gated run stopped before Phase 2.
+
+Phase 2 (EXP-EX-1): not run because the Phase 1 gate triggered.
+Phase 2 (EXP-CR-1): not run because the Phase 1 gate triggered.
+Qwen needed: no, deferred until routing safety is resolved.
+
+Phase 3 (EXP-SEC-1): not run because the Phase 1 gate triggered.
+Phase 3 (EXP-SEC-2): not run because the Phase 1 gate triggered.
+
+Phase 4 (EXP-DW-1): not run because the Phase 1 gate triggered.
+Phase 4 (EXP-DW-2): not run because the Phase 1 gate triggered.
+
+Phase 4.5 (EXP-OCD-1): not run because the Phase 1 gate triggered.
+Adapter value gap (growing vs removed): not measured.
+OCD motivation: deferred pending a safe extraction and routing path.
+True OCD Colab follow-up: no.
+
+Decisions:
+- Factor Extraction: KILL for the combined automatic path — factor noise alone stayed within 3pp, but routing corruption exceeded the end-to-end safety gate.
+- Category Routing: KILL — 10% random misrouting reduced accuracy by 6.40pp and 15% reduced it by 12.20pp.
+- Dream Enrichment: DEFER — not evaluated because the safety gate stopped the experiment.
+- OCD: deferred — no safe Phase 2 accuracy baseline exists.
+
+Files: experiments/extraction/*.py, artifacts/extraction/*
+GAE import path: gae.profile_scorer.ProfileScorer and gae.calibration.conservation_status
+GAE version: 0.9.0
+API models: claude-haiku-4-5-20251001, claude-sonnet-4-6, claude-opus-4-6
+Stopped at phase: 1
+
+## EXP-EXTRACTION-P2 — Extraction Layer Phase 2
+
+Experiment: extraction_experiment_design_v9.md
+Date: 2026-12-23
+Continuation of: EXP-EXTRACTION (Phase 1, Dec 22)
+
+Phase 2 (EXP-EX-1): Haiku 10-shot best = 56% overall factor-vector
+accuracy, with insurance 36%, procurement 56%, and trading 42%.
+Tolerance used: 0.20 from Phase 0.
+Sonnet run: yes. The requested `claude-sonnet-4-6-20250514` returned HTTP
+404, so the available `claude-sonnet-4-6` model was used. Its 10-shot
+accuracy was insurance 50%, procurement 44%, and trading 72%.
+
+Phase 2.5 hypothesis comparison:
+| Hypothesis | Decision Match |
+|---|---:|
+| H1 (factors, EXP-EX-7) | not run |
+| H2 (direct action, EXP-EX-8) | not run |
+| H3 (blend, EXP-EX-9) | not run |
+| H4 (retrieval, EXP-EX-10) | not run |
+Winner: none — the Phase 2 accuracy gate stopped the run before hypothesis testing.
+
+Phase 3 (EXP-SEC-1): not run because the Phase 2 accuracy gate fired.
+Phase 3 (EXP-SEC-2): not run because the Phase 2 accuracy gate fired.
+
+Phase 4 (EXP-DW-1): not run because the Phase 2 accuracy gate fired.
+Phase 4 (EXP-DW-2): not run because the Phase 2 accuracy gate fired.
+
+Phase 4.5 (EXP-OCD-1): not run because no winning few-shot hypothesis
+cleared Phase 2. Adapter value gap = not measured.
+OCD motivation: skipped pending a safe extraction accuracy baseline.
+
+Decisions:
+- Winning hypothesis: none — all Haiku domain scores were below 70% and
+  all fallback Sonnet domain scores were below 85%.
+- Factor Extraction: KILL — H1 could not clear the v9 accuracy gate.
+- Dream Enrichment: DEFER — later phases were correctly stopped by the gate.
+- OCD: skipped — no qualifying few-shot winner exists.
+- Architecture implication: do not advance any extraction hypothesis into
+  the learning loop; category routing remains caller-supplied and the
+  Phase 1 misrouting kill remains in force.
+
+Files: experiments/extraction/*.py, artifacts/extraction/*
+GAE version: 0.9.0 (`gae.profile_scorer.ProfileScorer`)
+API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
+Stopped at phase: 2
+
+## EXP-EXTRACTION-P2b — Extraction Layer Phase 2b (Pivot)
+
+Experiment: extraction_experiment_design_v10.md
+Date: 2026-12-23
+Continuation of: EXP-EXTRACTION-P2 (Phase 2, Dec 23)
+
+Context: Phase 2 killed few-shot continuous extraction (Haiku 36-56%,
+Sonnet 44-72% overall factor-vector accuracy). Phase 2b tested decision
+level scorer absorption, direct action classification, and discretized
+factor classification using the existing 150 test examples.
+
+EXP-EX-11 (decision match on existing data):
+| Domain | Per-factor/vector Acc | Decision Match | Top-2 Match |
+|---|---:|---:|---:|
+| Insurance | 50% (Sonnet) | 64% | 46% |
+| Procurement | 56% (Haiku) | 70% | 62% |
+| Trading | 72% (Sonnet) | 80% | 78% |
+| Overall | — | 71.3% | 62.0% |
+Assessment: confirmed dead for an automatic learning path; scorer geometry
+does not absorb enough extraction error.
+
+EXP-EX-8 (H2 direct action):
+| Model/Shot | Insurance | Procurement | Trading | Overall |
+|---|---:|---:|---:|---:|
+| Haiku 10-shot | 50% | 14% | 24% | 29.3% |
+| Sonnet 10-shot | 48% | 34% | 18% | 33.3% |
+| Best per domain | 50% | 34% | 24% | 36.0% |
+Assessment: not viable; action classification performed below the 70%
+floor in every domain except the best insurance result.
+
+EXP-EX-12 (H5 discretized):
+| Metric | Insurance | Procurement | Trading | Overall |
+|---|---:|---:|---:|---:|
+| Categorical accuracy, best 10-shot | 44.3% | 62.0% | 59.6% | 55.3% |
+| Decision match, best 10-shot | 48% | 64% | 64% | 58.7% |
+Assessment: not viable; four bins did not produce either the required
+categorical accuracy or decision match.
+
+Winning approach: none (fine-tuning needed). EXP-EX-11 was the highest
+decision-match result at 71.3%, still below the v10 75% gate.
+Recommendation: skip to fine-tuning (Phase 5). All prompt-based approaches
+are killed by the <75% decision-match rule. Phase 3 safety testing is not
+justified for a non-qualifying winner.
+
+Files: experiments/extraction/exp_ex{11,8,12}_*.py,
+experiments/extraction/pivot_common.py, experiments/extraction/compile_pivot.py;
+artifacts/extraction/ex{11,8,12}_*_results.json,
+artifacts/extraction/pivot_comparison.md
+GAE version: 0.9.0 (`gae.profile_scorer.ProfileScorer`)
+API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
+
+## 2026-12-23 — v3.8 sweep and production TB-1 exemption repair
+
+- Deployed commit `e371c6a8e953ac7a6c76f26ebd8979af036177ff` to Railway production from `origin/main`. Bare exemption prefixes now match the body of an authenticated JM key. Existing fully qualified entries retain their behavior. Eight new regression cases cover matches and near misses. Both mounts passed their admission checks. Railway keys and exemption settings were unchanged.
+- The existing TB-1 key failed preflight before the deployment and passed afterward. All 80 production TB-1 tests passed in 250.79 seconds. Post-run health returned HTTP 200. Fast mode retained its shared test space for cleanup on the next run.
+- Reviewed mount parity (201 versioned method/path pairs), the two migration branches merged at `056_merge_heads`, entity memory, modality, embeddings, drift, billing, and the static guides. Added the Drift Monitor to the dashboard, space detail and seeded Brain demo. Fixed per-category GLVQ checkpoint learning, drift restoration and reporting, free-tier background requests, expert prior seeding, and developer-guide paths. The report records the process-local drift window limitation.
+- Local verification: 141 product browser tests and 144 demo tests passed. All 28 space-detail/drift tests passed again against the final frontend. The legacy service suite passed 31/31. TypeScript, production build and mypy (115 Python files) passed. The final drift suite passed 18/18, including restoration of signed fractional outcomes in two tenants.
+- Full hosted suite against local PostgreSQL: 2,011 passed, 23 chaining fixture setup errors, one intentional skip. The outdated fixture saw a fourth space. After correction, 26/26 chaining tests passed. Across runs, 2,034 of the original 2,035 hosted cases passed, and the one skip delegates withdrawal recovery to the DLJ suite. The full invocation produced a JUnit report before its pytest process hung during teardown. The completed worker was stopped to let the disposable-service harness exit and clean up.
+- Captured and reviewed 228 Chromium PNGs (38 views at 375/768/1440 in both themes) under `jm-frontend/artifacts/v38-sweep/`. Findings and verification are in `docs/v38_sweep_report.md`. The production deployment contains the exemption hotfix and regression tests. The other sweep changes are in the local working tree.
+
+## 2026-12-23 — JM-OPS-2 account lifecycle
+
+- Registration queues a multipart SMTP welcome message after provisioning. The message shows the first ten and last four key characters and links to the quickstart, product, terms and privacy policy. Development mode logs the masked message. Delivery failure leaves the registered owner able to sign in.
+- Both applications expose owner key rotation and retention status under their existing versioned prefixes. Migration `057_account_rotation` supports independent 24-hour UTC deadlines for chained rotations. A transactional comparison of the current key hash allows one concurrent rotation to succeed. The stable key ID preserves grants, and revoking the current credential invalidates its grace aliases. Settings includes confirmation, one-time display and copy, a grace countdown, and retention details.
+- The daily sweep starts only with `RETENTION_ENFORCEMENT_ENABLED=true`. At 03:00 UTC it processes one tenant per transaction with a one-second pause between tenants. Free, Starter and Pro retain 30, 365 and 1,095 days respectively. Legacy Scale uses the Pro limit. Enterprise retains all decisions. Tenant-scoped SQLAlchemy statements delete expired decision receipts and associated outcomes while preserving entity memory and scorer centroids. A failure on one tenant allows the sweep to continue with the next.
+- Reviewed credential handling, registration error isolation, bound SQL parameters, concurrent rotation, chained expiry, revocation, tenant isolation and strict UTC cutoff comparisons. Verified the two application mounts. The focused account, registration, signup and admin suite passed 62 tests. The Settings Playwright suite passed 18 tests, including desktop and mobile rotation. Mypy passed on all 15 OPS-2 Python files. TypeScript, the production frontend build and git diff --check passed.
+- Additional auth, recovery, mount and migration checks initially had 42 passes, two skips and two rate-limit failures during a concurrent limiter change. Both failed cases passed individually on rerun after their limiter fixture changed. Verification used local services and simulated mail delivery. Deployment and activation of scheduled production deletion were outside this run.
+
 ## 2026-12-23 — LP-9 Enterprise Brain landing page v9
 
 - Replaced the local product landing page and preserved the interactive demo as `experiments/je-demo/brain_demo.html`. The v9 page embeds six v3.8 product screenshots, retains the eight approved v8 videos, and presents four modeled workflows. The GLVQ description distinguishes automatic detection from owner activation.
 - Starter and Pro display the approved $99/month and $299/month prices. Their calls to action open plan-specific sales inquiries pending Paddle provisioning. The scoring example uses the public registration route and the space-scoped score schema. The product router recognizes the landing page onboarding fragment.
 - The standalone page is 393,545 bytes. Six Playwright viewport/theme combinations and two existing demo regression tests passed. Twelve section screenshots are in `jm-frontend/artifacts/lp9/`. HTML5 parsing, text contrast, embedded image decoding, keyboard navigation, the built onboarding redirect, TypeScript and the Vite production build passed.
 - Of 25 external HTTP links, 24 returned 200, including all eight videos and seven competitor sources. ResearchGate returned 403 to the automated HTTP client; its indexed profile and the alternate founder page were verified. The requested quickstart alias returned 401, so the page uses the working public `/docs/quickstart.html`. The specified Terms and Privacy routes returned the RGI home page with HTTP 200 during verification. Their public hosting needs correction before launch.
+
+## 2026-12-23 — JM-OPS-3 per-tier admission and billing history
+
+- Both application mounts share one process-local, tenant-scoped sliding window. Limits are Free 10, Starter 100, Pro 1,000 and Enterprise 5,000 authenticated requests per rolling minute. Legacy Scale uses Pro. Verified exempt credentials bypass admission without consuming another credential's allowance. Limit, remaining and Unix reset headers are attached to metered responses, and admission denials include the tier, limit, retry interval and upgrade URL.
+- Reviewed admission races and cache boundaries. A lock protects pruning, counting and appending. A downgrade with a full window waits for enough entries to expire. The historical tier fallback is cached for 60 seconds per tenant and UTC month; current-month tier writes, scheduled cutoffs, key scope and CIDR policy are read live. Tests cover simultaneous callers, same-tenant keys, a different tenant, a live upgrade with a warm cache and a downgrade boundary.
+- Owner endpoints GET /v1/account/billing and POST /v1/account/cancel are also mounted under /jm/v1. Billing shows quota and usage, provider billing dates, and 12 months of scoped invoices. Invoice amounts are in currency minor units. Provider history is restricted to the account's Paddle customer and its linked subscriptions or checkout transactions. Missing credentials or provider failures preserve local account information. Provider dates and subscription-specific prices can be unavailable.
+- The Billing sidebar page supports 375px, confirmations, invoice links and the existing plan picker. PADDLE_CLIENT_SIDE_TOKEN enables Paddle's official browser checkout overlay with the server-issued transaction. The existing checkout URL is the fallback and subscribers use their existing Paddle portal. PADDLE_API_KEY stays server-side.
+- Reviewed recurring cancellation, retries and webhook order. The new 058_confirmed_cancellation migration distinguishes the confirmed Paddle cutoff from legacy local schedules, and records schedule observation time. Concurrent cancellation requests converge. Free accounts without subscriptions receive 409. An active subscription retains its plan until the confirmed cutoff even if the cancellation webhook is late. A newer signed portal resumption clears the cutoff, and an older event cannot undo it. The existing signed webhook and checkout reconciliation regression suites were included.
+- Verification: 145 focused backend tests passed (29 in the three new modules); 34 product Playwright tests passed (13 new), including the checkout overlay handoff. Three parallel browser cases initially timed out; all 34 passed in a serial rerun. Chromium network responses from a real loopback app showed ten successful free requests, followed by 429 with remaining zero, Retry-After and the reset epoch. mypy passed on all 21 task-modified Python files. TypeScript, the Vite build and git diff --check passed. On a disposable database, Alembic upgraded 057 → 058, downgraded, and upgraded again to the single head.
+- Verification used Paddle test doubles. The changes are local; Railway and live subscriptions were untouched. npm audit reported one moderate and one high advisory in the existing React Router dependency tree. OPS-3 added @paddle/paddle-js; the router versions in the lockfile were unchanged.
+
+## 2026-12-23 — Landing page screenshot refresh
+
+- Captured 156 Chromium JPEGs spanning 26 product, documentation and demo views at 375, 768 and 1440 CSS pixels in both themes, at device scale 2 and quality 85. The per-file inventory, dimensions, data sources and visual review notes are in `jm-frontend/artifacts/v39-screenshots/README.md`. The smallest JPEG is 74,795 bytes. Original JPEG image data was retained while stripping auxiliary metadata.
+- Seeded three named showcase spaces in the Railway test tenant and left them available for replay. Procurement has 60 decisions and 54 reported verifications across three subject identifiers and two categories. The chain propagated procurement factors through AP to treasury, the donor completed a transfer to AP, and the date-bounded policy and drift report have live data. The earlier TB-1 space was preserved.
+- Fixed the same-day chart axis, labeled the two correction outcomes in the ten-receipt demonstration, made those labels visible on mobile, and added a four-alert cohort example. The dispatcher, donor/recipient and treasury walkthroughs now summarize their actual API result. Added modeled Parts hold and DataOps views from the existing scenario descriptions.
+- Drift and policy use the current frontend with Railway responses. Entity Memory uses 36 signed local fixture outcomes because the Railway credential lacked an evidence signer. The billing and retention endpoints returned 404 on Railway, so Settings and Billing captures use the local UI and labeled sample data. The Swagger URL without a trailing slash worked. Its dark screenshots use Chromium automatic dark rendering.
+- Updated `experiments/je-demo/brain.html` with the eight requested selections and images for all four existing scenario tabs. The standalone file is 453,012 bytes with the new embedded JPEGs at 720 pixels and quality 65. Reviewed all viewport/theme combinations and corrected the mobile outcome clipping found during inspection.
+- Verification passed with 150 demo-suite tests, 21 hosted cohort browser tests, and all six enhanced landing-page variants. TypeScript, production build, image decoding, size and overflow checks, and git diff --check passed. Landing changes remain in the workspace.
+
+## 2026-12-23 — Landing pricing and OPS screenshot recapture
+
+- Updated every pricing card in `experiments/je-demo/brain.html` to the agreed five-tier structure: Free $0, Starter $49, Pro $149, Business $399 and Enterprise Custom. Free and Starter are labeled JM v1.0 scoring; Pro and Business are labeled Enterprise Brain; the Free card states availability through June 2027; and Business lists transfer, scavenging, drift, GLVQ and webhooks.
+- Added responsive five-column pricing layout behavior and updated `experiments/je-demo/tests/test_landing_v9.py` for five cards, new prices and the Free onboarding link.
+- Captured and visually reviewed the pricing section at device scale 2: `jm-frontend/artifacts/v39-screenshots/lp9/pricing-1440-light.png`, `pricing-1440-dark.png`, `pricing-375-light.png`, and `pricing-375-dark.png`. All five tiers and required prices are visible; the mobile layouts stack without clipping.
+- Railway account endpoints were attempted first; the current runner could not obtain a usable account response, so Settings and Billing were captured from the local UI with labeled sample retention/billing responses. The captures are `jm-frontend/artifacts/v39-screenshots/settings_page_1440_light.jpg`, `settings_page_375_dark.jpg`, `billing_page_1440_light.jpg`, and `billing_page_375_dark.jpg`. Settings shows API-key rotation and 1,095-day retention; Billing shows the Business plan, usage bars and invoice history.
+- No pricing-section screenshot was embedded in `brain.html` (the existing embedded image is the expandable billing preview), so no landing-page image replacement was needed. `brain.html` is 453,434 bytes, below the 500 KB limit.
+- Verification: `python -m pytest experiments/je-demo/tests/test_landing_v9.py -q` passed 6/6; all eight requested screenshots are non-empty with expected 2x pixel widths; old `$99` and `$299` occurrences are absent; and `git diff --check` passed.
+
+## 2026-12-23 — SWE-Decision STEP-0 Data Inspection
+
+- STEP-0 status: PASSED. Inspected all 500 rows in `datasets/swe_decision_routing_sample.json`; `datasets/step0.py` produced `datasets/step0_output.txt` and passed `python -m mypy datasets/step0.py --config-file pyproject.toml`.
+- Key findings: option IDs persist across rows; all eight IDs (`MODEL_A` through `MODEL_H`) recur, with `MODEL_A` and `MODEL_B` in all 500 rows. Option counts are only 2 (204 rows), 4 (172 rows), or 8 (124 rows). The loaded `target` field is a string containing a JSON object/dict of model IDs to probabilities, not a native dict or list. All observed `gold_label` values match an option ID.
+- Gold versus probability-implied labels disagree in 105/500 rows, a 21.0% disagreement rate. The first three disagreements are recorded in `datasets/step0_output.txt`.
+- Blockers: none identified.
+- Next step recommendation: parse the serialized `target` strings into probability mappings and investigate why gold labels differ from the maximum-probability implied label in the 105 disagreement rows before implementing routing evaluation logic.
+
+## 2026-12-23 — Five-tier hosted billing alignment
+
+- Updated the hosted JM billing catalog to Free, Starter, Pro, Business and Enterprise with exact prices of 0, 4,900, 14,900, 39,900 and Custom cents; decision limits of 10K, 50K, 200K, 500K and unlimited; space limits of 1, 5, 15, 25 and unlimited; and scan limits of 0, 5, 100, 100 and unlimited. Added the Business Paddle price ID and removed active Scale-plan references from the hosted JM billing surface, including migration `059_five_tier_pricing` for persisted legacy rows.
+- Updated the feature matrix and enforcement paths: Starter CSV/JE, Pro Entity Memory/chaining/policy/cohorts, Business drift/transfer/scavenging/GLVQ/webhooks, and Enterprise SSO/custom retention/dedicated support. Synchronized pricing API/page, frontend plan messaging, docs, rate limits, retention, scan budgets and regression expectations.
+- Verification: mypy passed for the 11 billing/gating/migration files; focused feature tests passed 16/16; migration tests passed 14 with 1 intentional skip; required focused suite passed 64 with 747 deselected; the frontend production build passed; and `git diff --check` reported only existing LF/CRLF normalization warnings.
 
 ## JM-UX-REVIEW: Enterprise Brain user journey
 - Date: 2026-12-24
@@ -5838,6 +6037,25 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: docs/session_state.md
 - Migrations: none
 - mypy: not applicable.
+
+
+## 2026-12-24 — JM-UI-OVERHAUL
+
+- Completed the public welcome and registration flow, onboarding template guidance, low-volume dashboard guidance, metric tooltips, Expert Panel empty state, Entity Memory deep link, scavenging tab and live spaces directory. Updated the sales contact and the public quickstart route.
+- The pricing dialog reads the hosted catalog, which derives prices and quotas from billing/tiers.py. Starter includes 5 spaces and chaining. Pro includes 15 spaces and Entity Memory. Business includes drift and scavenging. The landing-page cards and backend chaining gate match the clarified terms.
+- Corrected the readiness revision to match the existing 059_five_tier_pricing migration after the live demo browser check exposed a schema mismatch. This session added no migration.
+- Verification passed on the production frontend build, TypeScript and all 163 frontend Playwright tests, including five new visitor-flow tests. A separate 375px browser run registered a Free account against a fresh local database, created a space, scored and verified a decision, opened the early-use dashboard guidance and read all five plans. The welcome layout was visually reviewed at 375px and 1080px.
+- The focused root Python suite passed 64 tests. Registration, pricing, gating, combined routes, migrations and brain-engine checks passed 63 tests in total, with one PostgreSQL-only migration test skipped. Mypy passed for the three billing/catalog modules. The frontend contact-address scan and git diff --check passed.
+
+
+## JM-JOURNEY-REVIEW-V2 — Post-overhaul customer journey
+
+- Date: 2026-12-24. Reviewed the working tree at 7aeb6f7 plus the UI changes, all 29 frontend TypeScript/TSX sources, both demo entry points, and the local and public landing/pricing paths.
+- V2 grades: Discovery B, Registration C, Onboarding B, First value C, Daily use B, Expert workflow B, Scaling C, Administration B. Administration improved from C because the reviewed dialog reads the five-tier billing catalog.
+- Public release finding: a clean browser still showed the key-only prompt at the product root and onboarding destination. The public plan dialog showed two older tiers, the public catalog returned 401, and the extensionless quickstart returned 404. The welcome demo URL opened the marketing page. The public landing cards still disagreed with the reviewed Starter and Pro allowances and drift entitlement.
+- Decision: suitable for an assisted paid pilot with provisioned access. Hold public self-service sales until the visitor flow and purchase terms are verified together. Remaining product gaps include mailbox recovery in the UI, reload-safe onboarding, explaining recorded-only outcomes, and first-chain setup.
+- Verification: 13 focused local Playwright tests passed. Public checks were read-only. No production registration, payment, deployment or account changes were performed.
+- Report created: docs/design/ux_journey_review_v2.md. Session log updated. Review only, with no application changes or migrations. Mypy was not applicable.
 
 ## JM-DEMO-NAV: Shared demo navigation and guided walkthrough
 
@@ -5859,3 +6077,47 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Two authenticated flows per project require a usable demo tenant key. The public fields contained no usable credential. Set HF_DEMO_API_KEY for a dedicated demo tenant to exercise scoring and expert connection. The remaining two desktop skips are mobile-only checks.
 - Verification: Chromium installed, npx tsc --noEmit and git diff --check passed. Earlier selector issues around the Expert connection dropdown and shadow-root tab headings were corrected and passed live. No cold-start issue explained the final failures.
 - Files created: tests/hf-demo/{brain-demo.spec.ts,expert-demo.spec.ts,landing-page.spec.ts,cross-nav.spec.ts,suite.ts,playwright.config.ts,tsconfig.json,package.json,package-lock.json,.gitignore}. Modified: docs/session_state.md. Root and hosted suites outside scope. Migrations: none. Mypy: not applicable.
+
+## Enterprise Brain journey review v2 P1 fixes — 2026-12-24
+
+- Implemented mailbox recovery from the welcome and registration pages. Manual and emailed tokens use the existing hosted recovery routes. Confirmation stores the replacement owner key and opens the dashboard. The form explains revocation and handles network failures, throttling, and invalid or expired tokens.
+- Onboarding saves progress and the issued receipt in tab-scoped storage, validates the space against the authenticated workspace on reload, and clears the draft on completion or restart. Verification requires the observed action and reports the service's learned result, optional reason, and category gate link.
+- Eligible owners can create the first chain from the Chains tab, choose the recipient and factor mapping, and see the refreshed connection. The hosted route accepts POST /v1/spaces/{id}/chain. Compatibility preview has no hosted endpoint. The transfer and chain screens explain the two-space prerequisite.
+- Confirm Outcome records observed execution. Endorse gives guidance and leaves the receipt pending because the API has no endorsement operation. Missing factors explain a disabled correction. Dashboard cards link pending counts to the scoped review queues and label the cohort destination and category meter. Empty workspaces can reach Settings and Billing.
+- The welcome page uses the hosted brain demo when available and falls back to the hosted expert demo. Public checks returned HTTP 404 for brain_demo.html and HTTP 200 for expert.html. A public release and production mailbox delivery still need separate verification.
+- Added 11 Playwright cases across seven new specs. All 174 frontend cases passed across the full run and three serial timeout reruns. TypeScript, the production build, router mypy, and git diff --check passed. A separate browser smoke test against a disposable SQL database recovered a Starter key using captured email, confirmed revocation of the old key, created the first chain, and verified it after reload.
+- The hosted filter selected 276 cases. The full rerun passed 273 and skipped the DLJ withdrawal case covered in its own suite. The two outstanding cases passed separately on a database-backed feedback service and with a timestamp fixture provisioned for its request volume. Updated stale test allowances and provisioned the test plans required for multi-cohort alerts, GLVQ, webhooks, and concurrent verification. No schema migration or production deployment.
+
+## JM-UX-P2-FIXES — Finished product polish — 2026-12-24
+
+- Status: PASS. Added domain-specific onboarding factor labels, conservation-gate verification progress, hierarchical responsive breadcrumbs, and CSV export controls for spaces and the expert queue.
+- Key findings: each supplied template has six named labels; existing three-factor templates render only their matching first three labels. Gate progress uses a 20-verification floor, caps at 100%, and shows amber, yellow-green, or green status with actionable guidance. Breadcrumbs show Dashboard → Spaces → space → current tab on desktop and parent → current on mobile; onboarding and settings remain excluded. Decisions use the hosted CSV endpoint; verifications, corrections, and the current expert queue use a shared quoted client-side CSV converter.
+- Tests added: `test_factor_labels.spec.ts`, `test_gate_progress.spec.ts`, `test_breadcrumbs.spec.ts`, and `test_export.spec.ts`. The focused regression run passed 43 cases; the final full frontend run passed 177/180 cases. Three unrelated runner/page-load timeout failures passed immediately when rerun individually.
+- Verification: `npx tsc --noEmit`, `npm run build`, focused Playwright regressions, router mypy (50 files), and `git diff --check` passed. No blocker identified. Existing test expectations for the expanded breadcrumb hierarchy and dedicated gate progress bar were updated.
+- Next step: release these frontend changes with the current hosted API export entitlement and add a production smoke check for CSV downloads under each billing tier.
+
+## JM-VAL2-VAL3-FIXES — Dual-path learning, cold-start guidance, and chain creation pause — 2026-12-24
+
+- Status: PASS for the implemented code paths. Entity-backed receipts now retain the pre-personalization factor vector in `raw_factors` / `raw_factor_vector`; recommendations continue to use the entity-adjusted `factors`. Memory and durable verification use the raw receipt category for gate windows and the raw factors for centroid updates.
+- Added an Expert Panel warning only when the queue response includes an entity count below 10: “This entity has few decisions — recommendations may change as more evidence accumulates.” No extra frontend API call was introduced.
+- Disabled `Link Spaces` and `Create Chain` with the tooltip “Chain transfer is being redesigned. Use the API for manual space management.” Existing connections and propagation history remain readable.
+- Tests added: `hosted/tests/test_dual_path_learning.py`, `hosted/tests/test_dual_path_gate.py`, and `jm-frontend/tests/test_chain_creation_disabled.spec.ts`. The focused backend regression set passed 11 tests; the focused chain Playwright set passed 3 tests.
+- Verification: frontend `npm run build` passed; selected hosted mypy passed; full frontend Playwright passed 178/181, and the three timeout cases passed in a serial 43-case rerun. The requested hosted filtered run was limited by the test harness: deterministic cases hit the free-tier 10-request limiter, while RL-deep cases could not connect to their external local service. `git diff --check` passed.
+- No database migration was needed. The original `hosted/jm_hosted/scoring.py` path does not exist; the scoring implementation is split across `routers/score.py`, `routers/verify.py`, `storage/flows.py`, and `scoring/oracle.py`.
+- Next step: rerun the hosted filter with the test service running and a test plan exempt from the free-tier request limiter before release sign-off.
+
+## JM-PRODUCTION-P1-GAPS — Production testing fixes — 2026-12-24
+
+- Added pending counts to the Spaces table using each space's `total_decisions - verified` values. Positive counts link directly to that space's Expert Panel. The existing Dashboard card link remains available.
+- Added the Expert Panel's `oldest` queue sort option. The existing `Confirm Outcome` and `Endorse` actions were verified and retained.
+- Settings now shows Webhook configuration for every loaded plan. Free and Starter users see `Webhooks available on Pro and above`, while eligible plans retain endpoint configuration controls.
+- Confirmed Billing is already present in the Shell Manage navigation and routed in App.tsx.
+- Added public `/pricing/catalog` and `/jm/pricing/catalog` aliases alongside `/jm/pricing/api`, and allowed them through both authentication topologies. The catalog contains only the public tier fields.
+- Updated the Settings Playwright expectation and pricing tests. `npx tsc --noEmit`, `npm run build`, pricing tests 4/4, Settings Playwright tests 18/18, pricing mypy, and `git diff --check` passed. The requested hosted filtered suite completed with unrelated pre-existing rate-limit and tier-fixture failures in broader expert, scavenging, transfer, and webhook cases. No production deployment or account mutation was performed.
+
+## JM-CHAIN-READONLY-VISIBILITY — Chains visible on every tier — 2026-12-24
+
+- Status: PASS. Space Detail now includes the Chains tab for every tier, including Free, and loads chain connections for all owner spaces without a plan-based UI gate.
+- Chain creation remains unavailable in the UI. The tab shows the exact redesign notice: `Chain transfer is being redesigned based on validation results. Existing chains and history remain visible.` Existing connections and propagation history render read-only; no Link Spaces or Create Chain control is shown on the tab. The shared notice is also used by the retained disabled control component.
+- Hosted chain GET endpoints are now read-only-accessible to all tiers; POST and DELETE remain protected by the `chaining` entitlement. The Free-tier feature test now verifies an empty chain list is readable while paid-only feature checks remain gated.
+- Verification: frontend TypeScript check and production build passed; focused chain Playwright specs passed 3/3; hosted chain filter passed 86 tests with 2,021 deselected; requested mypy command exited cleanly with no applicable Python sources; `git diff --check` passed. No deployment or account mutation was performed.

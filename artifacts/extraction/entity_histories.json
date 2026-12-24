@@ -1,0 +1,2419 @@
+[
+  {
+    "entity_id": "ENT-001",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.8
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.6
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.71
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.4
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.63
+        },
+        "outcome_quality": 0.61
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.74
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-002",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.86
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.92
+        },
+        "outcome_quality": 0.91
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.3
+        },
+        "outcome_quality": 0.28
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.25
+        },
+        "outcome_quality": 0.22
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.38
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.33
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.3
+        },
+        "outcome_quality": 0.28
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.2
+        },
+        "outcome_quality": 0.18
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-003",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.59
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.81
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.84
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.92
+        },
+        "outcome_quality": 0.91
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.94
+        },
+        "outcome_quality": 0.93
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-004",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.42
+        },
+        "outcome_quality": 0.39
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.65
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.66
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.57
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.31
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.48
+        },
+        "outcome_quality": 0.44
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.37
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.33
+        },
+        "outcome_quality": 0.3
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.22
+        },
+        "outcome_quality": 0.19
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.18
+        },
+        "outcome_quality": 0.15
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-005",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.61
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.64
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.63
+        },
+        "outcome_quality": 0.62
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.64
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.66
+        },
+        "outcome_quality": 0.65
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.64
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.67
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.64
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.67
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-006",
+    "decisions": [
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.2
+        },
+        "outcome_quality": 0.18
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.22
+        },
+        "outcome_quality": 0.2
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.33
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.6
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.67
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.73
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.81
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.84
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.92
+        },
+        "outcome_quality": 0.91
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-007",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.84
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.84
+        },
+        "outcome_quality": 0.83
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.79
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.48
+        },
+        "outcome_quality": 0.45
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.81
+        },
+        "outcome_quality": 0.8
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.82
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.84
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.87
+        },
+        "outcome_quality": 0.86
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-008",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.5
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.35
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.42
+        },
+        "outcome_quality": 0.39
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.48
+        },
+        "outcome_quality": 0.46
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.5
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.56
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.6
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.3
+        },
+        "outcome_quality": 0.27
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.38
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-009",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.95
+        },
+        "outcome_quality": 0.94
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.94
+        },
+        "outcome_quality": 0.93
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.92
+        },
+        "outcome_quality": 0.91
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.89
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.87
+        },
+        "outcome_quality": 0.86
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-010",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.37
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.56
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.6
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.32
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.42
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.81
+        },
+        "outcome_quality": 0.8
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-011",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.82
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.78
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.76
+        },
+        "outcome_quality": 0.74
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.72
+        },
+        "outcome_quality": 0.7
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.42
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.57
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.47
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.42
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.28
+        },
+        "outcome_quality": 0.25
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.32
+        },
+        "outcome_quality": 0.29
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.28
+        },
+        "outcome_quality": 0.25
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.22
+        },
+        "outcome_quality": 0.19
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.15
+        },
+        "outcome_quality": 0.12
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-012",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.38
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.78
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.82
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.89
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.94
+        },
+        "outcome_quality": 0.93
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-013",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.72
+        },
+        "outcome_quality": 0.7
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.73
+        },
+        "outcome_quality": 0.71
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.71
+        },
+        "outcome_quality": 0.69
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.35
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.56
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.63
+        },
+        "outcome_quality": 0.61
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.72
+        },
+        "outcome_quality": 0.7
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.79
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.81
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.84
+        },
+        "outcome_quality": 0.83
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.89
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-014",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.79
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.77
+        },
+        "outcome_quality": 0.75
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.72
+        },
+        "outcome_quality": 0.7
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.64
+        },
+        "outcome_quality": 0.62
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.42
+        },
+        "outcome_quality": 0.39
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.48
+        },
+        "outcome_quality": 0.45
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.49
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.55
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.59
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.71
+        },
+        "outcome_quality": 0.69
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.77
+        },
+        "outcome_quality": 0.75
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.78
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.81
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-015",
+    "decisions": [
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.18
+        },
+        "outcome_quality": 0.15
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.2
+        },
+        "outcome_quality": 0.17
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.22
+        },
+        "outcome_quality": 0.19
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.3
+        },
+        "outcome_quality": 0.28
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.36
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.5
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.56
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.64
+        },
+        "outcome_quality": 0.62
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.82
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.89
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.94
+        },
+        "outcome_quality": 0.93
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.95
+        },
+        "outcome_quality": 0.94
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.96
+        },
+        "outcome_quality": 0.95
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-016",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.76
+        },
+        "outcome_quality": 0.74
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.71
+        },
+        "outcome_quality": 0.69
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.64
+        },
+        "outcome_quality": 0.62
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.56
+        },
+        "outcome_quality": 0.54
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.32
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.37
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.35
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.34
+        },
+        "outcome_quality": 0.31
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.25
+        },
+        "outcome_quality": 0.22
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.28
+        },
+        "outcome_quality": 0.25
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.22
+        },
+        "outcome_quality": 0.19
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.18
+        },
+        "outcome_quality": 0.15
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.12
+        },
+        "outcome_quality": 0.09
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-017",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.67
+        },
+        "outcome_quality": 0.65
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.69
+        },
+        "outcome_quality": 0.67
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.71
+        },
+        "outcome_quality": 0.69
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.73
+        },
+        "outcome_quality": 0.71
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.77
+        },
+        "outcome_quality": 0.75
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.81
+        },
+        "outcome_quality": 0.79
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.81
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.83
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.87
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.92
+        },
+        "outcome_quality": 0.91
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.93
+        },
+        "outcome_quality": 0.92
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.94
+        },
+        "outcome_quality": 0.93
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.95
+        },
+        "outcome_quality": 0.94
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.96
+        },
+        "outcome_quality": 0.95
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-018",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.8
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.78
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.75
+        },
+        "outcome_quality": 0.73
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.44
+        },
+        "outcome_quality": 0.41
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.81
+        },
+        "outcome_quality": 0.79
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.84
+        },
+        "outcome_quality": 0.82
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.86
+        },
+        "outcome_quality": 0.85
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.88
+        },
+        "outcome_quality": 0.87
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.91
+        },
+        "outcome_quality": 0.9
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.32
+        },
+        "outcome_quality": 0.29
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.62
+        },
+        "outcome_quality": 0.6
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.73
+        },
+        "outcome_quality": 0.71
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.78
+        },
+        "outcome_quality": 0.76
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.82
+        },
+        "outcome_quality": 0.8
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-019",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.58
+        },
+        "outcome_quality": 0.56
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.56
+        },
+        "outcome_quality": 0.54
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.54
+        },
+        "outcome_quality": 0.52
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.5
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.36
+        },
+        "outcome_quality": 0.33
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.42
+        },
+        "outcome_quality": 0.39
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.37
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.35
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.35
+        },
+        "outcome_quality": 0.32
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.25
+        },
+        "outcome_quality": 0.22
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.28
+        },
+        "outcome_quality": 0.25
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.25
+        },
+        "outcome_quality": 0.22
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.2
+        },
+        "outcome_quality": 0.17
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.14
+        },
+        "outcome_quality": 0.11
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.18
+        },
+        "outcome_quality": 0.15
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.15
+        },
+        "outcome_quality": 0.12
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.12
+        },
+        "outcome_quality": 0.09
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.08
+        },
+        "outcome_quality": 0.05
+      }
+    ]
+  },
+  {
+    "entity_id": "ENT-020",
+    "decisions": [
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.45
+        },
+        "outcome_quality": 0.43
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.55
+        },
+        "outcome_quality": 0.53
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.65
+        },
+        "outcome_quality": 0.63
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.7
+        },
+        "outcome_quality": 0.68
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.4
+        },
+        "outcome_quality": 0.37
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.52
+        },
+        "outcome_quality": 0.5
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.67
+        },
+        "outcome_quality": 0.65
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.72
+        },
+        "outcome_quality": 0.7
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.76
+        },
+        "outcome_quality": 0.74
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.8
+        },
+        "outcome_quality": 0.78
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.81
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.85
+        },
+        "outcome_quality": 0.84
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.87
+        },
+        "outcome_quality": 0.86
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.89
+        },
+        "outcome_quality": 0.88
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.9
+        },
+        "outcome_quality": 0.89
+      },
+      {
+        "category": "escalate",
+        "factors": {
+          "quality": 0.38
+        },
+        "outcome_quality": 0.35
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.5
+        },
+        "outcome_quality": 0.48
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.6
+        },
+        "outcome_quality": 0.58
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.68
+        },
+        "outcome_quality": 0.66
+      },
+      {
+        "category": "review",
+        "factors": {
+          "quality": 0.74
+        },
+        "outcome_quality": 0.72
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.79
+        },
+        "outcome_quality": 0.77
+      },
+      {
+        "category": "routine",
+        "factors": {
+          "quality": 0.83
+        },
+        "outcome_quality": 0.81
+      }
+    ]
+  }
+]

@@ -27,7 +27,7 @@ from jm_hosted.timing import server_now
 
 Job = dict[str, Any]
 ADAPTER_LIMITS = {"webhook": 5, "llm": 10}
-SCAN_LIMITS = {"free": 0, "starter": 5, "pro": 100, "scale": 100}
+SCAN_LIMITS = {"free": 0, "starter": 5, "pro": 100, "business": 100, "enterprise": None}
 MAINTENANCE = {"archive_old_jobs", "cleanup_stale_hints"}
 
 
@@ -40,14 +40,17 @@ async def reserve_budget(session: AsyncSession, tenant: str, period: date, tier:
     from jm_hosted.billing.tiers import next_month
 
     limit = SCAN_LIMITS.get(tier, 0)
-    if 0 < units <= limit:
+    if limit is None or 0 < units <= limit:
         stmt = upsert(session)(budgets).values(tenant_id=tenant, period=period, used=units)
+        update_values = {"used": budgets.c.used + units}
+        if limit is None:
+            stmt = stmt.on_conflict_do_update(index_elements=["tenant_id", "period"], set_=update_values)
+        else:
+            stmt = stmt.on_conflict_do_update(index_elements=["tenant_id", "period"],
+                                              set_=update_values,
+                                              where=budgets.c.used + units <= limit)
         used = await session.scalar(
-            stmt.on_conflict_do_update(
-                index_elements=["tenant_id", "period"],
-                set_={"used": budgets.c.used + units},
-                where=budgets.c.used + units <= limit,
-            ).returning(budgets.c.used)
+            stmt.returning(budgets.c.used)
         )
         if used is not None:
             return

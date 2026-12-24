@@ -144,7 +144,7 @@ test('queue shows recommendation, confidence and three strongest factors', async
   await expect(card.getByLabel('Tier PROPOSE')).toBeVisible()
   await expect(card).toContainText('86%')
   await expect(card.locator('dt')).toHaveText(['Completeness', 'Confidence', 'Exposure'])
-  await expect(card.getByRole('button', { name: 'Agree' })).toBeEnabled()
+  await expect(card.getByRole('button', { name: 'Confirm Outcome' })).toBeEnabled()
 })
 test('pending receipts paginate ten at a time', async ({ page }) => {
   await fixture(page, { count: 13 })
@@ -192,10 +192,10 @@ test('submit correction updates personal history and impact', async ({ page }) =
     },
   ])
 })
-test('agreement verifies the receipt and refreshes gate counts', async ({ page }) => {
+test('confirming an observed outcome verifies the receipt and refreshes gate counts', async ({ page }) => {
   const calls = await fixture(page)
   await open(page)
-  await queue(page).getByRole('button', { name: 'Agree' }).first().click()
+  await queue(page).getByRole('button', { name: 'Confirm Outcome' }).first().click()
   await expect(queue(page)).toContainText('Reviewed')
   await expect(page.getByRole('region', { name: 'Category gates' })).toContainText('7 verified')
   expect(calls.map((c) => c.endpoint)).toEqual(['verify'])
@@ -230,7 +230,7 @@ for (const operation of ['agree', 'correct'] as const)
   test('409 on ' + operation + ' marks already reviewed', async ({ page }) => {
     await fixture(page, { conflict: operation })
     await open(page)
-    if (operation === 'agree') await queue(page).getByRole('button', { name: 'Agree' }).first().click()
+    if (operation === 'agree') await queue(page).getByRole('button', { name: 'Confirm Outcome' }).first().click()
     else await submit(page)
     await expect(queue(page)).toContainText('Already reviewed')
     await expect(page.getByRole('alert')).toHaveCount(0)
@@ -238,9 +238,9 @@ for (const operation of ['agree', 'correct'] as const)
 test('non-final verification keeps the decision in the queue', async ({ page }) => {
   await fixture(page, { noLabel: true })
   await open(page)
-  await queue(page).getByRole('button', { name: 'Agree' }).first().click()
+  await queue(page).getByRole('button', { name: 'Confirm Outcome' }).first().click()
   await expect(page.getByText(/final outcome is still pending/)).toBeVisible()
-  await expect(queue(page).getByRole('button', { name: 'Agree' })).toHaveCount(2)
+  await expect(queue(page).getByRole('button', { name: 'Confirm Outcome' })).toHaveCount(2)
 })
 test('failed correction preserves draft', async ({ page }) => {
   await fixture(page, { reject: true })
@@ -266,13 +266,13 @@ test('filter and sort saved corrections', async ({ page }) => {
 test('empty queue and personal history', async ({ page }) => {
   await fixture(page, { empty: true })
   await open(page)
-  await expect(queue(page)).toContainText('No pending decisions.')
+  await expect(queue(page)).toContainText('No pending decisions in this space.')
   await expect(page.getByText(/No corrections yet. Review decisions above/)).toBeVisible()
 })
 test('dashboard to expert panel and back', async ({ page }) => {
   await fixture(page)
   await visit(page)
-  await page.locator('.space-card').first().getByRole('link').click()
+  await page.locator('.space-card').first().locator('.space-link').click()
   await page.locator('main').getByRole('link', { name: 'Expert Panel', exact: true }).click()
   await expect(page).toHaveURL(/spaces\/s1\/expert$/)
   await page.getByRole('link', { name: 'Back to Claims intake' }).click()
@@ -333,7 +333,7 @@ test('sort toggle reads newest and can restore uncertainty order', async ({ page
   await expect(first).toHaveAccessibleName('claim-301')
   await page.getByLabel('Review order').selectOption('uncertainty')
   await expect(first).toHaveAccessibleName('claim-299')
-  await first.getByRole('button', { name: 'Agree' }).click()
+  await first.getByRole('button', { name: 'Confirm Outcome' }).click()
   await expect(queue(page).getByText('Reviewed', { exact: true })).toBeVisible()
   await page.getByLabel('Review order').selectOption('newest')
   await expect(first).toHaveAccessibleName('claim-301')

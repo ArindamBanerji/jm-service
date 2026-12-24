@@ -57,12 +57,12 @@ def test_operator_set_tier_to_pro(db_client) -> None:
     assert db_client.get("/v1/usage", headers=headers).json()["quota"] == 500_000
 
 
-def test_operator_set_tier_to_scale(db_client) -> None:
+def test_operator_set_tier_to_business(db_client) -> None:
     tid, headers = tenant(db_client)
-    response = _operator_set_tier(db_client, tid, "scale")
+    response = _operator_set_tier(db_client, tid, "business")
     assert response.status_code == 200, response.text
     usage = db_client.get("/v1/usage", headers=headers).json()
-    assert usage["plan"] == "scale" and usage["quota"] == 500_000
+    assert usage["plan"] == "business" and usage["quota"] == 500_000
 
 
 def test_operator_set_tier_back_to_free(db_client) -> None:

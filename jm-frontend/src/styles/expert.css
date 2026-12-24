@@ -9,7 +9,9 @@
 .expert-receipt p,.expert-gate p { color:var(--fg-muted); font-size:13px; line-height:1.5; }
 .expert-receipt footer { border-top:1px solid var(--border); margin-top:15px; padding-top:12px; }
 .expert-receipt footer button { border:1px solid currentColor; padding:6px 12px; border-radius:6px; background:var(--bg-secondary); font-weight:600; }
-.agree,.reviewed { color:var(--success); }
+.expert-receipt footer .confirm-outcome { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.expert-receipt footer .endorse { background: transparent; color: var(--fg); }
+.reviewed { color:var(--success); }
 .correct,.marker-key { color:var(--accent-ink); }
 .expert-factors { display:flex; flex-wrap:wrap; gap:5px 12px; margin:12px 0; }
 .expert-factors div { display:flex; gap:5px; font-size:12px; }
@@ -48,3 +50,4 @@
 .queue-sort { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; }
 .queue-sort select { max-width:100%; font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--border); padding:6px; border-radius:5px; }
 .budget-warning { color:var(--warning); border-inline-start:3px solid currentColor; padding-inline-start:10px; overflow-wrap:anywhere; }
+.cold-start-warning { margin: 10px 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent); border-radius: 6px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); font-size: 13px; }

@@ -39,10 +39,12 @@ class UsageSnapshot:
     active_spaces: int
     zdr: bool = False
     credential_agent: str | None = None
+    base_plan: str = "free"
 
 
 async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
-                         *, include_spaces: bool = False, credential_key_id: str | None = None) -> UsageSnapshot:
+                         *, include_spaces: bool = False, credential_key_id: str | None = None,
+                         inherited_plan: str | None = None) -> UsageSnapshot:
     """Read policy and period counters from the same database snapshot."""
     month = now.date().replace(day=1)
     history = monthly_usage.alias("history")
@@ -52,10 +54,13 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
     effective = and_(billing_accounts.c.pending_plan.is_not(None),
                      billing_accounts.c.effective_at <= now,
                      or_(billing_accounts.c.paddle_subscription_id.is_(None),
-                         billing_accounts.c.pending_plan != "free"),
+                         billing_accounts.c.pending_plan != "free",
+                         billing_accounts.c.paddle_cancel_at == billing_accounts.c.effective_at),
                      billing_accounts.c.account_status != "pending_checkout")
-    plan = case((effective, billing_accounts.c.pending_plan), else_=func.coalesce(inherited, "free"))
-    query = select(plan.label("plan"), tenants.c.zdr, billing_accounts.c.account_status,
+    # Current-month writes and scheduled changes always override cached history.
+    base = func.coalesce(monthly_usage.c.plan, inherited_plan if inherited_plan is not None else inherited, "free")
+    plan = case((effective, billing_accounts.c.pending_plan), else_=base)
+    query = select(plan.label("plan"), base.label("base_plan"), tenants.c.zdr, billing_accounts.c.account_status,
                    billing_accounts.c.allowed_cidrs, monthly_usage.c.scored,
                    monthly_usage.c.verified).select_from(
         tenants.outerjoin(billing_accounts, billing_accounts.c.tenant_id == tenants.c.id)
@@ -80,7 +85,7 @@ async def usage_snapshot(session: AsyncSession, tenant_id: str, now: datetime,
         return UsageSnapshot("free", "active", 0, 0, (), 0)
     return UsageSnapshot(cast(PlanName, row["plan"]), row["account_status"] or "active", row["scored"] or 0,
                          row["verified"] or 0, tuple(row["allowed_cidrs"] or ()), row.get("active_spaces", 0), bool(row["zdr"]),
-                         row.get("credential_agent"))
+                         row.get("credential_agent"), row["base_plan"])
 
 
 async def current_plan(session: AsyncSession, tenant_id: str, now: datetime) -> str:

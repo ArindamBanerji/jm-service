@@ -12,6 +12,7 @@ test.beforeAll(async()=>{
     'import socket, uvicorn',
     'from jm_hosted.main import create_app',
     'app = create_app(in_memory=True)',
+    'app.state.settings.jm_rate_limit_exempt_keys.add("demo-owner-a")',
     's = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1], flush=True)',
     'uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False)).run(sockets=[s])',
   ].join('\n')
@@ -77,6 +78,7 @@ test('score result reports actual tier and distances',async({page})=>{
 test('full wizard records a real verified receipt and navigates to dashboard',async({page,request})=>{
   await create(page);await page.getByRole('button',{name:'Score',exact:true}).click()
   await page.getByRole('button',{name:'Continue to verification'}).click()
+  await page.getByLabel('What actually happened?').selectOption('approve')
   await page.getByRole('button',{name:'Verify',exact:true}).click()
   await expect(page.getByRole('heading',{name:'CONFIRM'})).toBeVisible()
   await expect(page.getByText(/^Learned: (true|false)/)).toBeVisible()

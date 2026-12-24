@@ -16,13 +16,17 @@ class PaddleConfig:
     webhook_secret: str
     environment: str
     free_price_id: str
+    starter_price_id: str
     pro_price_id: str
-    scale_price_id: str
+    business_price_id: str
+    enterprise_price_id: str
 
     def price_map(self) -> dict[str, str]:
-        """Configured Free, Pro and Scale catalog prices."""
+        """Configured prices for every supported catalog tier."""
         prices = {plan: price for plan, price in
-                  (("free", self.free_price_id), ("pro", self.pro_price_id), ("scale", self.scale_price_id)) if price}
+                  (("free", self.free_price_id), ("starter", self.starter_price_id),
+                   ("pro", self.pro_price_id), ("business", self.business_price_id),
+                   ("enterprise", self.enterprise_price_id)) if price}
         if len(set(prices.values())) != len(prices):
             raise ValueError("Paddle plan prices must be distinct")
         return prices

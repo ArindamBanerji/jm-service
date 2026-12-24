@@ -19,7 +19,10 @@
   const meter = g => `<label>Signal ${num(g.signal)} / threshold ${num(g.theta)}
     <progress max="${g.theta || 1}" value="${Math.min(g.signal, g.theta || 1)}"></progress></label>`;
   const styles = new URL("field-demos.css", document.currentScript.src).href;
-  let lastKey = "";
+  let lastKey = typeof API_KEY === "string" ? API_KEY : "";
+  document.addEventListener("jm-demo-key", () => {
+    lastKey = document.getElementById("api-key")?.value.trim() || "";
+  });
   class FieldDemo extends HTMLElement {
     connectedCallback() {
       if (this.shadowRoot) return;

@@ -65,6 +65,11 @@ function selector(s){
 function showStep(s){
   const st=s.list[s.step],done=s.results[s.step];
   const readable=done===undefined?"":Array.isArray(done)?done.slice(0,5).map(x=>x.category&&x.status?x.category+" · "+x.status+" · "+x.verified+" verified":x.recommendation?x.recommendation+" · "+percent(x.confidence,1)+" confidence":x.verdict||x.rep||x.status||x.chain_id).filter(Boolean).join(" / "):
+    done.donor && done.recipient && done.gate ?
+      `Linda: ${done.donor.recommendation} · Priya: ${done.recipient.recommendation} · ${done.gate[0].status} local gate` :
+    done.events && done.treasury_factors ?
+      `${done.events.length} verified handoffs · Treasury forecast confidence ${done.treasury_factors.forecast_confidence}` :
+    done.rep && typeof done.after==="number" ? `${done.rep} · ${percent(done.before,1)} → ${percent(done.after,1)} accuracy` :
     done.measured_regression?`rep_003 · ${percent(done.measured_regression.before,1)} → ${percent(done.measured_regression.after,1)}`:done.config?.name||done.verdict||done.recommendation||done.status||done.policy||done.receipt_id;
   panel(s).innerHTML=`<div class="eyeline">EB-0${s.index+1} · ${catalog[s.index][1]}</div>
     <article class="step"><small>Step ${s.step+1} of ${s.list.length}</small><progress max="${s.list.length}" value="${s.step+1}" aria-label="Scenario progress"></progress>

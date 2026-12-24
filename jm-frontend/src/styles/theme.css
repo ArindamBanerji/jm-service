@@ -191,6 +191,7 @@ h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.045em; line
   .drawer::backdrop { background: var(--overlay); }
   .drawer-close { margin-left: auto; }
   .tools { gap: 2px; }
+  .crumbs li:nth-child(-n+2) { display: none; }
   @keyframes slide-in { from { transform: translateX(-100%); } }
 }
 @media (prefers-reduced-motion: reduce) { .drawer[open] { animation: none; } }
@@ -201,3 +202,15 @@ progress.usage-critical { color: var(--danger); }
 .plan-dialog::backdrop { background: var(--overlay); }
 .plan-dialog dt { font-weight: 700; }
 .plan-dialog dd { margin: .25rem 0 1rem; }
+.public-entry { max-width: 68rem; margin: 0 auto; padding: clamp(1rem, 5vw, 4rem); }
+.welcome { overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: var(--bg-secondary); }
+.welcome-hero { padding: clamp(1.5rem, 5vw, 4rem); background: #142e27; color: #fff; }
+.welcome-hero h1 { margin: 0; color: #ffca77; font-size: clamp(2.25rem, 5vw, 4rem); letter-spacing: -.045em; line-height: 1.05; }
+.welcome-hero .tagline { max-width: 36em; margin: 1rem 0 0; font-size: clamp(1rem, 2vw, 1.3rem); line-height: 1.5; }
+.connect-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.welcome .option { min-width: 0; padding: clamp(1.25rem, 3vw, 2.5rem); }
+.welcome .key-form { max-width: none; align-content: start; }
+.welcome h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
+.welcome ul { margin: 0; padding: 0; list-style: none; }
+.welcome li { padding: .4rem 0; }
+.welcome .fine { color: var(--fg-muted); font-size: .875rem; }

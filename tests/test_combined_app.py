@@ -23,11 +23,13 @@ def test_brain_shell_and_docs_load_before_tenant_sign_in(monkeypatch, tmp_path) 
     async def check() -> None:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=combined_app.app),
                                      base_url="http://test") as client:
-            for path in ("/jm/brain/", "/jm/brain/spaces/test-id/expert"):
+            for path in ("/jm/brain/", "/jm/brain/spaces/test-id/expert", "/jm/brain/spaces/test-id/entities"):
                 response = await client.get(path)
                 assert response.status_code == 200
                 assert response.text == "<title>Enterprise Brain</title>"
             assert (await client.get("/jm/brain/assets/missing.js")).status_code == 404
+            assert (await client.get("/docs/quickstart")).headers["location"] == "/docs/quickstart.html"
+            assert (await client.get("/jm/pricing/api")).status_code == 200
             assert "/jm/openapi.json" in (await client.get("/jm/docs")).text
             assert "/jm/v1/spaces" in (await client.get("/jm/openapi.json")).json()["paths"]
             assert (await client.get("/jm/v1/spaces")).status_code == 401

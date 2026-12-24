@@ -46,6 +46,11 @@ def _validate_event(event: object) -> dict[str, Any]:
     check_strings(data, "id", "subscription_id", "transaction_id", "customer_id", "status")
     check_strings(mapping(data, "custom_data"), "tenant_id", "batch_id", "checkout_operation_id")
     check_strings(mapping(data, "checkout"), "url")
+    change = mapping(data, "scheduled_change")
+    if change.get("action") == "cancel":
+        if not isinstance(change.get("effective_at"), str):
+            raise ValueError("Missing cancellation date")
+        parse_timestamp(change["effective_at"])
     items = data.get("items", [])
     if not isinstance(items, list):
         raise ValueError("Invalid event items")
@@ -82,7 +87,7 @@ async def events(request: Request, tasks: BackgroundTasks) -> dict[str, bool]:
 
 
 class CheckoutRequest(BaseModel):
-    tier: Literal["starter", "pro"]
+    tier: Literal["starter", "pro", "business"]
 
 
 @router.post("/billing/checkout")
@@ -106,4 +111,8 @@ async def upgrade_checkout(payload: CheckoutRequest, request: Request,
         return {"checkout_url": portal["portal_url"]}
     await admin.change_plan(tid, admin.PlanChange(plan=payload.tier), request)
     result = await admin.issue_checkout(tid, request, expected_plan=payload.tier)
+    public_token = os.getenv("PADDLE_CLIENT_SIDE_TOKEN", "")
+    if public_token.startswith(("test_", "live_")) and result.get("transaction_id"):
+        return {"checkout_url": result["checkout_url"], "transaction_id": result["transaction_id"],
+                "client_side_token": public_token}
     return {"checkout_url": result["checkout_url"]}

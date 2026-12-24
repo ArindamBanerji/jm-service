@@ -15,6 +15,7 @@ main:has(.product) { align-items: start; padding: clamp(14px, 2.6vw, 42px); }
 @container (max-width: 540px) { .space-grid, .gate-grid { grid-template-columns: minmax(0, 1fr); } }
 .space-card { position: relative; display: grid; align-content: start; gap: 14px; }
 .space-link { display: flex; justify-content: space-between; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.space-card .review-link { position: relative; z-index: 1; justify-self: start; }
 .space-link span { color: var(--fg-muted); font-size: 16px; }
 .space-link::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
 .space-card:has(.space-link:hover), .create-card:hover { border-color: var(--accent-ink); }
@@ -69,6 +70,14 @@ main:has(.product) { align-items: start; padding: clamp(14px, 2.6vw, 42px); }
 .pager { justify-content: flex-end; margin-top: 14px; }
 .gate-card .config-list { margin: 16px 0; }
 .gate-card { background: var(--bg); }
+.gate-progress { display: grid; gap: 6px; margin: 16px 0 2px; }
+.gate-progress-bar { width: 100%; height: 12px; accent-color: var(--warning); }
+.gate-progress-bar.yellow-green { accent-color: #b6c94a; }
+.gate-progress-bar.green { accent-color: var(--success); }
+.gate-progress strong { font-size: 13px; }
+.gate-progress small { line-height: 1.45; }
+.export-controls { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.export-controls [role=alert] { color: var(--danger); font-size: 12px; }
 .workspace-modal { width: min(440px, 93vw); box-shadow: var(--shadow); }
 .workspace-modal::backdrop { background: var(--overlay); }
 .workspace-modal label { margin: 14px 0; }

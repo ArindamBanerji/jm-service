@@ -198,11 +198,11 @@ def test_plan_change_retires_checkout_superseded_by_operator(db_client, monkeypa
     base = f"/v1/tenants/{tid}"
     db_client.post(base + "/plan", headers=owner, json={"plan": "pro"}).raise_for_status()
     db_client.post(base + "/checkout", headers=owner).raise_for_status()
-    set_plan(db_client, tid, "scale")
+    set_plan(db_client, tid, "business")
     assert db_client.post(base + "/checkout", headers=owner).status_code == 409
     db_client.post(base + "/plan", headers=owner, json={"plan": "pro"}).raise_for_status()
     assert fake.calls[-1] == ("retire", "txn_checkout")
-    assert db_client.get("/v1/usage", headers=owner).json()["plan"] == "scale"
+    assert db_client.get("/v1/usage", headers=owner).json()["plan"] == "business"
 
 
 def test_unconfirmed_legacy_downgrade_waits_for_provider(db_client, monkeypatch):
@@ -233,7 +233,8 @@ def test_retried_provider_cancellation_checks_remote_state(monkeypatch, schedule
     error = _validation_error()
     api.subscriptions.cancel.side_effect = error
     api.subscriptions.get.return_value = SimpleNamespace(status=SubscriptionStatus.Active,
-        scheduled_change=SimpleNamespace(action=SubscriptionScheduledChangeAction.Cancel) if scheduled else None)
+        scheduled_change=SimpleNamespace(action=SubscriptionScheduledChangeAction.Cancel,
+            effective_at=datetime.now(timezone.utc)) if scheduled else None)
     monkeypatch.setattr(PaddleGateway, "client", property(lambda self: api))
     if scheduled:
         asyncio.run(gateway.cancel_subscription("sub_test"))

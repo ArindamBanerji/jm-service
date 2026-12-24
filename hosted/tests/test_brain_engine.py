@@ -97,7 +97,7 @@ def postgres_pilot(security_db: tuple[str, str, str], monkeypatch: pytest.Monkey
 
 def build_pilot(client: TestClient, migrated_url: str) -> Pilot:
     tid, headers = tenant(client)
-    set_plan(client, tid, "pro")
+    set_plan(client, tid, "business")
     app: Any = client.app
     app.state.entity_feature_tenants.add(tid)
     app.state.settings.brain_scan_tiers[tid] = "pro"

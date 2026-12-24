@@ -29,6 +29,7 @@ import {
 } from './ExpertImpact'
 import type { Space } from '../workspace'
 import { ExpertiseWorkspace } from './ExpertiseWorkspace'
+import { downloadCsv, exportFilename } from './exportCsv'
 import '../styles/expert.css'
 
 type Receipt = {
@@ -40,11 +41,12 @@ type Receipt = {
   category: string
   confidence: number
   entity_shifted?: boolean
+  entity_count?: number | null
   uncertainty_score?: number | null
-  factors: Record<string, number>
+  factors?: Record<string, number>
 }
 const factors = (r: Receipt) =>
-  Object.entries(r.factors).sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+  Object.entries(r.factors ?? {}).sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
 
 function CorrectionForm({
   receipt,
@@ -162,17 +164,20 @@ function CorrectionForm({
 
 function ReceiptCard({
   row,
-  onAgree,
+  onConfirm,
+  onEndorse,
   onCorrect,
   disabled,
   status,
 }: {
   row: Receipt
-  onAgree: () => void
+  onConfirm: () => void
+  onEndorse: () => void
   onCorrect: () => void
   disabled: boolean
   status?: string
 }) {
+  const factorValues = factors(row)
   const uncertainty = row.uncertainty_score
   const level = uncertainty == null ? 'Unknown' : uncertainty > 0.7 ? 'High' : uncertainty < 0.3 ? 'Low' : 'Medium'
   const tone = { High: 'danger', Medium: 'warning', Low: 'success', Unknown: 'neutral' }[level]
@@ -184,6 +189,9 @@ function ReceiptCard({
       </header>
       <h3>{row.reference_id}</h3>
       {row.entity_shifted && <span className="pill danger">Entity quality shift</span>}
+      {row.entity_count != null && row.entity_count < 10 && (
+        <p className="cold-start-warning" role="status">This entity has few decisions — recommendations may change as more evidence accumulates.</p>
+      )}
       <div className="recommendation">
         <span>Primary recommendation</span><strong>{row.action}</strong>
         <TierBadge tier={row.tier} />
@@ -195,7 +203,7 @@ function ReceiptCard({
         Confidence <b>{percent(row.confidence)}</b>
       </p>
       <dl className="expert-factors">
-        {factors(row)
+        {factorValues
           .slice(0, 3)
           .map(([k, v]) => (
             <div key={k}>
@@ -210,16 +218,22 @@ function ReceiptCard({
         </strong>
       ) : (
         <footer>
-          <button className="agree" onClick={onAgree} disabled={disabled}>
-            <span aria-hidden="true">✓</span> Agree
+          <button className="confirm-outcome" onClick={onConfirm} disabled={disabled}
+            title="I observed that this action was actually taken and the outcome matches.">
+            Confirm Outcome
+          </button>
+          <button className="endorse" onClick={onEndorse} disabled={disabled}
+            title="I agree with the recommendation but have not yet observed the outcome.">
+            Endorse
           </button>
           <button
             className="correct"
             onClick={onCorrect}
-            disabled={disabled || !Object.keys(row.factors).length}
+            disabled={disabled || !factorValues.length}
           >
             <span aria-hidden="true">✎</span> Correct
           </button>
+          {!factorValues.length && <small>Correction requires factor values. Score this decision through the API first.</small>}
         </footer>
       )}
     </article>
@@ -227,6 +241,7 @@ function ReceiptCard({
 }
 
 function Workspace({ space }: { space: Space }) {
+  const { usage } = useTenant()
   const base = spacePath(space.id),
     { request } = useApi(),
     reader = useReader()
@@ -313,7 +328,7 @@ function Workspace({ space }: { space: Space }) {
           refresh()
           return
         }
-        setNotice('Agreement recorded.')
+        setNotice('Observed outcome recorded.')
       }
       setDone({ row, status: 'Reviewed' })
       select(undefined)
@@ -347,6 +362,9 @@ function Workspace({ space }: { space: Space }) {
     setError('')
     select(row)
   }
+  function exportQueue() {
+    downloadCsv(exportFilename(space.config.name, 'queue'), queue.data?.items ?? [])
+  }
   return (
     <div className="product expert">
       <Link className="back" to={detailPath(space.id)}>
@@ -366,12 +384,13 @@ function Workspace({ space }: { space: Space }) {
       )}
       <div className="expert-columns">
         <ErrorBoundary>
-          <Panel title="Pending review queue">
+          <Panel title="Pending review queue" tools={<button className="quiet" onClick={exportQueue}>Export Queue (CSV)</button>}>
             <label className="queue-sort">
               Review order
               <select value={sort} disabled={busy} onChange={(event) => navigate(0, event.target.value)}>
                 <option value="uncertainty">Sort by uncertainty</option>
                 <option value="newest">Sort by newest</option>
+                <option value="oldest">Sort by oldest</option>
               </select>
             </label>
             {queue.data?.budget_warning && <p role="status" className="budget-warning">{queue.data.budget_warning}</p>}
@@ -381,7 +400,8 @@ function Workspace({ space }: { space: Space }) {
                 row={done.row}
                 status={done.status}
                 disabled
-                onAgree={() => {}}
+                onConfirm={() => {}}
+                onEndorse={() => {}}
                 onCorrect={() => {}}
               />
             )}
@@ -398,14 +418,15 @@ function Workspace({ space }: { space: Space }) {
                       key={row.receipt_id}
                       row={row}
                       disabled={busy}
-                      onAgree={() => void review(row)}
+                      onConfirm={() => void review(row)}
+                      onEndorse={() => setNotice('Use Confirm Outcome after observing the actual result.')}
                       onCorrect={() => correct(row)}
                     />
                   ))}
               </div>
             )}
             {queue.data?.items.length === 0 && (
-              <p>{page ? 'No more pending decisions.' : 'No pending decisions.'}</p>
+              <p>{page ? 'No more pending decisions.' : <>No pending decisions in this space. Score decisions via the API — they'll appear here for expert review, ordered by uncertainty. <a href="/jm/docs">API docs →</a></>}</p>
             )}
             {(page > 0 || queue.data?.has_more) && (
               <footer className="pager">
@@ -456,7 +477,9 @@ function Workspace({ space }: { space: Space }) {
           </ErrorBoundary>
         </aside>
       </div>
-      <ErrorBoundary><ExpertiseWorkspace base={base} actions={actions} revision={version}/></ErrorBoundary>
+      {usage?.plan && ['business', 'enterprise'].includes(usage.plan) && <ErrorBoundary>
+        <ExpertiseWorkspace base={base} actions={actions} revision={version}/>
+      </ErrorBoundary>}
       <ErrorBoundary>
         <CorrectionHistory history={history} actions={actions} />
       </ErrorBoundary>

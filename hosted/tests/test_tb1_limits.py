@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
-from jm_hosted.db.models import monthly_usage, rate_windows
+from jm_hosted.db.models import monthly_usage
 from tests.conftest import DeepClient, _deep_idempotency, score_one
 from tests.p3_helpers import space, tenant
 
@@ -56,13 +56,8 @@ def test_key_scoped_score_limits(db_client, monkeypatch, combined):
         assert blocked.status_code == 429 and blocked.json()["error"] == "decision_limit_reached"
 
         # Fill this window after exercising the monthly denial.
-        async def fill_minute():
-            async with state.store.sessions.begin() as session:
-                await session.execute(update(rate_windows).where(rate_windows.c.tenant_id == tid,
-                    rate_windows.c.minute == now.replace(second=0, microsecond=0))
-                    .values(used=60))
-
-        db_client.portal.call(fill_minute)
+        for _ in range(10):
+            state.tenant_limiter.check(tid, 10, False)
         limited = client.post(path, json=payload, headers={**ordinary, **_deep_idempotency()})
         assert limited.status_code == 429 and limited.json()["detail"] == "Rate limit exceeded"
         assert limited.json()["stage"] == "auth" and limited.json()["error"] == "rate_limited"
@@ -81,7 +76,7 @@ def test_key_scoped_score_limits(db_client, monkeypatch, combined):
     ([429, 201], False, [5]), ([429] * 4, False, [5] * 3), ([429], True, []),
 ])
 def test_tb1_retry_reuses_request(monkeypatch, statuses, monthly, waits):
-    sleeps = []
+    sleeps: list[float] = []
     monkeypatch.setattr("tests.conftest.time.sleep", sleeps.append)
     calls = []
     def handle(request):
@@ -98,7 +93,7 @@ def test_tb1_retry_reuses_request(monkeypatch, statuses, monthly, waits):
 
 @pytest.mark.parametrize(("fast", "local", "attempts"), [(True, False, 2), (False, False, 4), (True, True, 1)])
 def test_verify_retry_budget(fast, local, attempts, monkeypatch):
-    sleeps = []
+    sleeps: list[float] = []
     calls = []
     monkeypatch.setattr("tests.conftest.time.sleep", sleeps.append)
 
@@ -136,5 +131,5 @@ def test_reset_replay_is_bounded_and_requires_idempotent_score(path, key, attemp
 
     with DeepClient(base_url="https://test.invalid", transport=httpx.MockTransport(respond)) as api:
         with pytest.raises(httpx.ReadError):
-            api.post(f"/{path}", json={"case": 1}, headers=_deep_idempotency() if key else {})
+            api.post(f"/{path}", json={"case": 1}, headers=_deep_idempotency() if key else None)
     assert len(calls) == attempts

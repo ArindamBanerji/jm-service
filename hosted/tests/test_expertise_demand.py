@@ -35,6 +35,7 @@ def page(d: Desk, **params: Any) -> dict[str, Any]:
 
 
 def switch(d: Desk) -> None:
+    set_plan(d.client, d.tenant, "business")
     res = d.client.put(d.base, headers=d.headers, json={"scorer_type": "glvq"})
     assert res.status_code == 200, res.text
 

@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
       port: 5180,
       strictPort: true,
       proxy: target ? Object.fromEntries(
-        ['/jm/v1', '/jm/docs', '/jm/openapi.json'].map(path => [path, { target, changeOrigin: true }]),
+        ['/jm/v1', '/jm/register', '/jm/pricing/api', '/jm/docs', '/jm/openapi.json', '/docs/quickstart'].map(path => [path, { target, changeOrigin: true }]),
       ) : undefined,
     },
   }

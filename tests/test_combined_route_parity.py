@@ -35,6 +35,7 @@ def test_router_operation_parity():
 def client(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     state = create_app(in_memory=True).state
+    state.fixture_plans = {"tenant-a": "business"}
     state.entity_feature_tenants.add("tenant-a")
     monkeypatch.setattr(combined_app.app, "state", state)
     session = TestClient(combined_app.app, headers={"X-API-Key": "demo-owner-a"})
@@ -51,6 +52,8 @@ def space(client):
 
 
 def test_feature_routes(client, space):
+    # The hosted lifespan reinitializes shared state after the fixture sets it.
+    client.app.state.fixture_plans = {"tenant-a": "business"}
     for path in ("capital", "transfer", "counterfactual", "dashboard", "dashboard/timeline",
                  "dashboard/overview", "dashboard/accuracy-by-category", "dashboard/recent-decisions",
                  "dashboard/gate-timeline", "dream/status", "feedback", "entities"):

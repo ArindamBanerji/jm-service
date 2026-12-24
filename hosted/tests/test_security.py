@@ -232,7 +232,7 @@ async def test_sec4_pii_requests_leave_no_logs_responses_or_rows(
         async with store.sessions.begin() as session:
             await session.execute(monthly_usage.update()
                                   .where(monthly_usage.c.tenant_id.in_([w[0] for w in workers]))
-                                  .values(plan="scale"))
+                                  .values(plan="business"))
 
         async def exercise(start: int, tenant_id: str, space_id: str,
                            keys: tuple[str, str]) -> set[tuple[str, str]]:

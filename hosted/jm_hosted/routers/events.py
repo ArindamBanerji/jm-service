@@ -19,7 +19,7 @@ from jm_hosted.events import DEFAULT_MAPPING, EventNormalizer, inbox
 router = APIRouter()
 _MAX_EVENT_BYTES = 256 * 1024
 _IDEMPOTENCY_WINDOW = timedelta(hours=24)
-_RATE_LIMITS = {"free": 60, "pro": 600, "scale": 3000}
+_RATE_LIMITS = {"free": 10, "starter": 100, "pro": 1000, "business": 5000, "enterprise": 5000}
 
 
 def _state(request: Request, name: str, factory: Any) -> Any:
@@ -99,7 +99,7 @@ async def receive_event(
             response, request.state.replay = await inbox.receive(
                 session, tenant, payload, idempotency_key, digest, now,
                 None if getattr(request.state, "rate_limit_exempt", False) else
-                _RATE_LIMITS.get(getattr(request.state, "plan", "free"), 60))
+                _RATE_LIMITS.get(str(getattr(request.state, "plan", "free")).lower(), _RATE_LIMITS["free"]))
         return response
     lock: RLock = _state(request, "event_lock", RLock)
     with lock:

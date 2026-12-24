@@ -148,9 +148,42 @@ def test_category_present_only_on_one_side_is_safe() -> None:
     report = detector.check()
     assert set(report.by_category) == {"old", "new"}
     assert all(isfinite(item.psi) for item in report.by_category.values())
+    assert all(not item.alert and item.accuracy_delta == 0 for item in report.by_category.values())
 
 
 def test_history_limit_zero_is_empty_and_constructor_rejects_bad_window() -> None:
     with pytest.raises(ValueError):
         DriftDetector(window_size=0)
     assert DriftDetector().history(0) == []
+
+
+def test_restart_restores_recent_fractional_outcomes_for_each_space(db_client, monkeypatch) -> None:
+    import json
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from jm_hosted.drift import restore_from_store
+    from tests.p3_helpers import space, tenant
+    from tests.test_signed_evidence import _body, _claims
+
+    scopes = []
+    signing_key = Ed25519PrivateKey.generate()
+    for _ in range(2):
+        tenant_id, auth_headers = tenant(db_client)
+        space_id = space(db_client, auth_headers)
+        scopes.append((tenant_id, UUID(space_id)))
+        monkeypatch.setenv("JM_EVIDENCE_PUBLIC_KEYS", json.dumps({
+            tenant_id: {"fixture": {"v1": signing_key.public_key().public_bytes_raw().hex()}}
+        }))
+        for quality in (.1, .4, .7):
+            receipt = score_case(db_client, space_id, auth_headers, {
+                "reference": {"reference_id": "quality_case"}, "category": "routine", "factors": {"age": .5}
+            })
+            claims = _claims(tenant_id, space_id, receipt, "quality_case", "fixture")
+            claims.update(outcome_quality=quality, outcome_schema="quality_v1")
+            response = db_client.post(f"/v1/spaces/{space_id}/verify", headers=auth_headers,
+                                      json={**_body(signing_key, claims), "outcome_quality": quality})
+            assert response.status_code == 200, response.text
+
+    restored: dict = {}
+    db_client.portal.call(restore_from_store, db_client.app.state.store, restored, 2)
+    for scope in scopes:
+        assert [r.outcome for r in restored[scope].get_window()] == [.4, .7]

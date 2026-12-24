@@ -1,0 +1,30 @@
+Total rows: 500
+Column names: ['env', 'gold_label', 'id', 'objective', 'options', 'probability_implied_label', 'split', 'target', 'task']
+Option count distribution: {2: 204, 4: 172, 8: 124}
+Unique option ID count: 8
+First 20 sorted option IDs: ['MODEL_A', 'MODEL_B', 'MODEL_C', 'MODEL_D', 'MODEL_E', 'MODEL_F', 'MODEL_G', 'MODEL_H']
+Full sample row (fields truncated to 250 chars):
+{
+  "id": "routing:routing_ultra_a8532f42a701759324d5f94f6500783315124e228bed532ead066a8ad561fbd4",
+  "task": "routing",
+  "split": "test",
+  "env": "Question to route\nSubject: professional_law\n\nAt a metro station in the city, there is always significant construction going on, including a rebuild of the elevator shaft between the platform and the ground level. There is a sign warning \"this elev...",
+  "objective": "Choose which classifier the given question should be routed to, with the goal of picking the classifier that will assign the highest probability to the correct answer. Use the supplied past behavior of each classifier. Select a classifier option, ...",
+  "options": "[{\"id\": \"MODEL_A\", \"text\": \"Past behavior of routing option A (4 examples)\\n\\nReference example 1\\nSubject: professional_law\\nA state criminal law prohibits the publication of any description of the details of the execution of any prisoner who is ...",
+  "target": "{\"MODEL_A\":0.68,\"MODEL_B\":0.32}",
+  "gold_label": "MODEL_A",
+  "probability_implied_label": "MODEL_A"
+}
+Target field for first 5 rows (type and value truncated to 200 chars):
+  row 0: type=str; value={"MODEL_A":0.68,"MODEL_B":0.32}
+  row 1: type=str; value={"MODEL_A":0.61,"MODEL_B":0.39}
+  row 2: type=str; value={"MODEL_A":0.3561,"MODEL_B":0.6439}
+  row 3: type=str; value={"MODEL_A":0.38,"MODEL_B":0.62}
+  row 4: type=str; value={"MODEL_A":0.6,"MODEL_B":0.4}
+gold_label value distribution (top 20): [["MODEL_B", 138], ["MODEL_D", 105], ["MODEL_C", 102], ["MODEL_A", 91], ["MODEL_H", 40], ["MODEL_G", 24]]
+probability_implied_label value distribution (top 20): [["MODEL_B", 144], ["MODEL_A", 117], ["MODEL_D", 99], ["MODEL_C", 75], ["MODEL_H", 39], ["MODEL_G", 23], ["MODEL_F", 2], ["MODEL_E", 1]]
+Disagreement count: 105; rate: 0.210000
+Disagreement examples (up to 3):
+  example 1: gold_label='MODEL_A'; implied_label='MODEL_B'; target={"MODEL_A":0.3561,"MODEL_B":0.6439}
+  example 2: gold_label='MODEL_A'; implied_label='MODEL_B'; target={"MODEL_A":0.38,"MODEL_B":0.62}
+  example 3: gold_label='MODEL_A'; implied_label='MODEL_B'; target={"MODEL_A":0.47,"MODEL_B":0.53}

@@ -12,7 +12,9 @@ from jm_hosted.scoring.scorer_wrapper import Scorer, tensor
 
 
 def capture(scorer: Scorer, revision: int) -> dict[str, Any]:
-    return {"version": 2 if isinstance(scorer, GLVQScorer) else 1, "revision": revision, "mu": tensor(scorer).flatten(order="C").tolist(),
+    overrides = getattr(scorer, "_category_prototypes", {})
+    return {**({"category_prototypes": overrides} if overrides else {}),
+            "version": 2 if isinstance(scorer, GLVQScorer) else 1, "revision": revision, "mu": tensor(scorer).flatten(order="C").tolist(),
             "counts": scorer.counts.flatten(order="C").tolist(), "decision_count": scorer.decision_count,
             "verified_count": list(scorer._verified_count.values()),
             "correct_count": list(scorer._correct_count.values()),
@@ -39,6 +41,7 @@ def restore(scorer: Scorer, state: dict[str, Any], expected_mac: str,
     if mu.size != tensor(scorer).size or counts.size != scorer.counts.size or not np.isfinite(mu).all() or np.any((mu < 0) | (mu > 1)):
         raise ValueError("Checkpoint shape or values invalid")
     tensor(scorer)[:] = mu.reshape(tensor(scorer).shape, order="C")
+    setattr(scorer, "_category_prototypes", state.get("category_prototypes", {}))
     scorer.counts[:] = counts.reshape(scorer.counts.shape, order="C")
     scorer.decision_count = int(state["decision_count"])
     for name, target in (("verified_count", scorer._verified_count), ("correct_count", scorer._correct_count),

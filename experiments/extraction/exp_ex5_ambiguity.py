@@ -15,7 +15,7 @@ INPUTS_PATH = ARTIFACTS / "ex5_inputs.json"
 RESULTS_PATH = ARTIFACTS / "ex5_ambiguity_results.json"
 MODELS = {
     "haiku": "claude-haiku-4-5-20251001",
-    "sonnet": "claude-sonnet-5",
+    "sonnet": "claude-sonnet-4-6",
     "opus": "claude-opus-4-6",
 }
 SCHEMAS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -65,7 +65,7 @@ def _parse(response: Any) -> dict[str, float]:
     text = "".join(getattr(block, "text", "") for block in response.content)
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
-        raise ValueError("model response did not contain a JSON object")
+        return {}
     value = json.loads(text[start : end + 1])
     if not isinstance(value, dict):
         raise ValueError("model response was not an object")
@@ -103,6 +103,7 @@ def main() -> None:
         outputs[label] = {}
         for record in records:
             outputs[label][record["input_id"]] = _call(client, model, record["domain"], record["text"])
+            RESULTS_PATH.write_text(json.dumps({"models": MODELS, "inputs": records, "outputs": outputs}, indent=2) + "\n", encoding="utf-8")
         RESULTS_PATH.write_text(json.dumps({"models": MODELS, "inputs": records, "outputs": outputs}, indent=2) + "\n", encoding="utf-8")
 
     agreements: list[dict[str, Any]] = []
@@ -110,23 +111,30 @@ def main() -> None:
     for record in records:
         domain = record["domain"]
         for factor in SCHEMAS[domain]["factors"]:
-            values = [outputs[label][record["input_id"]].get(factor, float("nan")) for label in MODELS]
-            spread = pstdev(values) if all(value == value for value in values) else float("inf")
+            values = [outputs[label][record["input_id"]].get(factor) for label in MODELS]
+            observed = [value for value in values if value is not None]
+            spread = pstdev(observed) if len(observed) == len(values) else None
             agreements.append({"input_id": record["input_id"], "domain": domain, "factor": factor, "stddev": spread, "values": values})
-            if spread > 0.15:
+            if spread is None or spread > 0.15:
                 flagged.add(factor)
-    mean_agreement = mean(item["stddev"] for item in agreements)
-    tolerance = 0.1 if mean_agreement <= 0.1 else mean_agreement if mean_agreement <= 0.2 else 0.2
+    finite_spreads = [item["stddev"] for item in agreements if item["stddev"] is not None]
+    observed_mean = mean(finite_spreads) if finite_spreads else 1.0
+    missing_observations = sum(item["stddev"] is None for item in agreements)
+    mean_agreement = None if missing_observations else observed_mean
+    tolerance = 0.2 if missing_observations or observed_mean > 0.2 else 0.1 if observed_mean <= 0.1 else observed_mean
     result = {
         "models": MODELS,
         "mean_agreement": mean_agreement,
         "tolerance": tolerance,
-        "task_ambiguity": mean_agreement > 0.2,
+        "task_ambiguity": bool(missing_observations or observed_mean > 0.2),
+        "observed_mean_agreement": observed_mean,
+        "missing_observations": missing_observations,
         "flagged_factors": sorted(flagged),
         "per_factor_agreement": agreements,
     }
     RESULTS_PATH.write_text(json.dumps({"models": MODELS, "inputs": records, "outputs": outputs, "analysis": result}, indent=2) + "\n", encoding="utf-8")
-    print(f"Mean inter-annotator stddev: {mean_agreement:.4f}")
+    mean_text = "unavailable because of missing observations" if mean_agreement is None else f"{mean_agreement:.4f}"
+    print(f"Mean inter-annotator stddev: {mean_text}")
     print(f"Tolerance for Phase 2: {tolerance:.4f}")
     print(f"Flagged factors (>0.15): {', '.join(sorted(flagged)) or 'none'}")
     print(f"Task inherently ambiguous: {result['task_ambiguity']}")

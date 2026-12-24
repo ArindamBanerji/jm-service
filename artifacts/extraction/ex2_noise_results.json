@@ -1,0 +1,135 @@
+{
+  "gae_version": "0.9.0",
+  "seed": 42,
+  "decisions": 500,
+  "factors": 5,
+  "arms": [
+    {
+      "arm": "uniform",
+      "noise_rate": 0.05,
+      "centroid_drift": 0.03174971677875892,
+      "accuracy": 0.996,
+      "accuracy_delta_pp": -0.40000000000000036,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "realistic",
+      "noise_rate": 0.05,
+      "centroid_drift": 0.02809013226523601,
+      "accuracy": 1.0,
+      "accuracy_delta_pp": 0.0,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "uniform",
+      "noise_rate": 0.1,
+      "centroid_drift": 0.038237487579683045,
+      "accuracy": 0.998,
+      "accuracy_delta_pp": -0.20000000000000018,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "realistic",
+      "noise_rate": 0.1,
+      "centroid_drift": 0.028448404137172808,
+      "accuracy": 1.0,
+      "accuracy_delta_pp": 0.0,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "uniform",
+      "noise_rate": 0.15,
+      "centroid_drift": 0.05000164174572866,
+      "accuracy": 0.98,
+      "accuracy_delta_pp": -2.0000000000000018,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "realistic",
+      "noise_rate": 0.15,
+      "centroid_drift": 0.035586371265069416,
+      "accuracy": 1.0,
+      "accuracy_delta_pp": 0.0,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "uniform",
+      "noise_rate": 0.2,
+      "centroid_drift": 0.0468233725818414,
+      "accuracy": 0.98,
+      "accuracy_delta_pp": -2.0000000000000018,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "realistic",
+      "noise_rate": 0.2,
+      "centroid_drift": 0.033972721527701755,
+      "accuracy": 1.0,
+      "accuracy_delta_pp": 0.0,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    },
+    {
+      "arm": "mixed",
+      "noise_rate": 0.1,
+      "centroid_drift": 0.034145857644596725,
+      "accuracy": 0.998,
+      "accuracy_delta_pp": -0.20000000000000018,
+      "baseline_accuracy": 1.0,
+      "gate_closes": false,
+      "recovery_decisions": 50,
+      "ambiguous_factors": [
+        3,
+        1
+      ]
+    }
+  ],
+  "decision_rule": "At 10% noise, >3pp accuracy loss is KILL or shadow-only."
+}

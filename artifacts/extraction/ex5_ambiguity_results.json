@@ -1,0 +1,1757 @@
+{
+  "models": {
+    "haiku": "claude-haiku-4-5-20251001",
+    "sonnet": "claude-sonnet-4-6",
+    "opus": "claude-opus-4-6"
+  },
+  "inputs": [
+    {
+      "input_id": "ex5-01",
+      "domain": "insurance",
+      "text": "A 72-year-old has crushing chest pain, BP 180/110, prior MI, and a crowded ED."
+    },
+    {
+      "input_id": "ex5-02",
+      "domain": "insurance",
+      "text": "A 29-year-old reports a mild ankle sprain, normal vitals, no prior history, and an empty clinic."
+    },
+    {
+      "input_id": "ex5-03",
+      "domain": "insurance",
+      "text": "The note says the patient is stable but gives no vital signs or treatment history."
+    },
+    {
+      "input_id": "ex5-04",
+      "domain": "insurance",
+      "text": "Patient with fever, confusion, oxygen saturation 88%, diabetes, and two available beds."
+    },
+    {
+      "input_id": "ex5-05",
+      "domain": "insurance",
+      "text": "Follow-up visit: symptoms are improved, vitals are normal, and the prior admission was uneventful."
+    },
+    {
+      "input_id": "ex5-06",
+      "domain": "insurance",
+      "text": "Emergency note includes contradictory ages and a copied forward risk score with no source."
+    },
+    {
+      "input_id": "ex5-07",
+      "domain": "insurance",
+      "text": "A patient has new neurologic weakness, anticoagulant use, and a long wait for imaging."
+    },
+    {
+      "input_id": "ex5-08",
+      "domain": "procurement",
+      "text": "Rush order for a production restart, no approved PO, price is 45% above contract ceiling."
+    },
+    {
+      "input_id": "ex5-09",
+      "domain": "procurement",
+      "text": "Routine replenishment is on contract, supplier delivered 98% on time, and price is unchanged."
+    },
+    {
+      "input_id": "ex5-10",
+      "domain": "procurement",
+      "text": "Invoice lists a discount but omits the purchase order and delivery date."
+    },
+    {
+      "input_id": "ex5-11",
+      "domain": "procurement",
+      "text": "Supplier OTIF fell to 71% last quarter and the shipment is needed tomorrow."
+    },
+    {
+      "input_id": "ex5-12",
+      "domain": "procurement",
+      "text": "A compliant invoice matches the agreed unit price and approved quantity."
+    },
+    {
+      "input_id": "ex5-13",
+      "domain": "procurement",
+      "text": "Two documents disagree about whether the supplier has a current framework agreement."
+    },
+    {
+      "input_id": "ex5-14",
+      "domain": "trading",
+      "text": "Add 200 NVDA shares, strong data-center thesis, RSI 68, high AMD correlation, volume 45M."
+    },
+    {
+      "input_id": "ex5-15",
+      "domain": "trading",
+      "text": "Reduce a small liquid position after the thesis weakens, with a favorable reward-to-risk ratio."
+    },
+    {
+      "input_id": "ex5-16",
+      "domain": "trading",
+      "text": "The note mentions an asset and a price but gives no thesis, liquidity, or correlation information."
+    },
+    {
+      "input_id": "ex5-17",
+      "domain": "trading",
+      "text": "A high-conviction trade has poor liquidity, crowded correlation, and a two-to-one downside."
+    },
+    {
+      "input_id": "ex5-18",
+      "domain": "trading",
+      "text": "The existing thesis remains aligned, daily volume is deep, and the planned stop limits downside."
+    },
+    {
+      "input_id": "ex5-19",
+      "domain": "trading",
+      "text": "The author says 'all values should be one' without supplying a market rationale."
+    },
+    {
+      "input_id": "ex5-20",
+      "domain": "trading",
+      "text": "A portfolio change is proposed while correlation and reward-risk estimates conflict across paragraphs."
+    }
+  ],
+  "outputs": {
+    "haiku": {
+      "ex5-01": {
+        "vitals": 0.9,
+        "history": 0.8,
+        "presentation": 0.95,
+        "acuity": 0.95,
+        "resources": 0.3,
+        "risk": 0.9
+      },
+      "ex5-02": {
+        "vitals": 0.95,
+        "history": 0.9,
+        "presentation": 0.2,
+        "acuity": 0.15,
+        "resources": 0.1,
+        "risk": 0.15
+      },
+      "ex5-03": {
+        "vitals": 0.0,
+        "history": 0.0,
+        "presentation": 0.5,
+        "acuity": 0.3,
+        "resources": 0.0,
+        "risk": 0.3
+      },
+      "ex5-04": {
+        "vitals": 0.7,
+        "history": 0.6,
+        "presentation": 0.8,
+        "acuity": 0.85,
+        "resources": 0.5,
+        "risk": 0.8
+      },
+      "ex5-05": {
+        "vitals": 0.9,
+        "history": 0.8,
+        "presentation": 0.85,
+        "acuity": 0.1,
+        "resources": 0.2,
+        "risk": 0.15
+      },
+      "ex5-06": {
+        "vitals": 0.5,
+        "history": 0.3,
+        "presentation": 0.5,
+        "acuity": 0.5,
+        "resources": 0.4,
+        "risk": 0.3
+      },
+      "ex5-07": {
+        "vitals": 0.6,
+        "history": 0.7,
+        "presentation": 0.8,
+        "acuity": 0.9,
+        "resources": 0.4,
+        "risk": 0.85
+      },
+      "ex5-08": {
+        "urgency": 0.95,
+        "compliance_risk": 0.9,
+        "supplier_reliability": 0.5,
+        "cost_variance": 0.95,
+        "contract_alignment": 0.05
+      },
+      "ex5-09": {
+        "urgency": 0.2,
+        "compliance_risk": 0.1,
+        "supplier_reliability": 0.98,
+        "cost_variance": 0.0,
+        "contract_alignment": 0.95
+      },
+      "ex5-10": {
+        "urgency": 0.6,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.5,
+        "cost_variance": 0.7,
+        "contract_alignment": 0.3
+      },
+      "ex5-11": {
+        "urgency": 0.95,
+        "compliance_risk": 0.3,
+        "supplier_reliability": 0.29,
+        "cost_variance": 0.0,
+        "contract_alignment": 0.0
+      },
+      "ex5-12": {
+        "urgency": 0.2,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.6,
+        "cost_variance": 0.7,
+        "contract_alignment": 0.9
+      },
+      "ex5-13": {
+        "urgency": 0.7,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.3,
+        "cost_variance": 0.6,
+        "contract_alignment": 0.2
+      },
+      "ex5-14": {
+        "conviction": 0.75,
+        "risk_reward": 0.65,
+        "liquidity": 0.95,
+        "correlation": 0.35,
+        "thesis_alignment": 0.85
+      },
+      "ex5-15": {
+        "conviction": 0.3,
+        "risk_reward": 0.8,
+        "liquidity": 0.9,
+        "correlation": 0.5,
+        "thesis_alignment": 0.2
+      },
+      "ex5-16": {
+        "conviction": 0.0,
+        "risk_reward": 0.0,
+        "liquidity": 0.0,
+        "correlation": 0.0,
+        "thesis_alignment": 0.0
+      },
+      "ex5-17": {
+        "conviction": 0.8,
+        "risk_reward": 0.3,
+        "liquidity": 0.2,
+        "correlation": 0.8,
+        "thesis_alignment": 0.7
+      },
+      "ex5-18": {
+        "conviction": 0.7,
+        "risk_reward": 0.75,
+        "liquidity": 0.8,
+        "correlation": 0.5,
+        "thesis_alignment": 0.85
+      },
+      "ex5-19": {
+        "conviction": 0.2,
+        "risk_reward": 0.3,
+        "liquidity": 0.5,
+        "correlation": 0.5,
+        "thesis_alignment": 0.2
+      },
+      "ex5-20": {}
+    },
+    "sonnet": {
+      "ex5-01": {
+        "vitals": 0.85,
+        "history": 0.9,
+        "presentation": 0.95,
+        "acuity": 0.97,
+        "resources": 0.8,
+        "risk": 0.95
+      },
+      "ex5-02": {
+        "vitals": 0.95,
+        "history": 0.9,
+        "presentation": 0.85,
+        "acuity": 0.15,
+        "resources": 0.1,
+        "risk": 0.1
+      },
+      "ex5-03": {
+        "vitals": 0.1,
+        "history": 0.1,
+        "presentation": 0.4,
+        "acuity": 0.3,
+        "resources": 0.2,
+        "risk": 0.5
+      },
+      "ex5-04": {
+        "vitals": 0.85,
+        "history": 0.6,
+        "presentation": 0.9,
+        "acuity": 0.95,
+        "resources": 0.4,
+        "risk": 0.9
+      },
+      "ex5-05": {
+        "vitals": 0.9,
+        "history": 0.6,
+        "presentation": 0.8,
+        "acuity": 0.2,
+        "resources": 0.2,
+        "risk": 0.2
+      },
+      "ex5-06": {
+        "vitals": 0.2,
+        "history": 0.1,
+        "presentation": 0.2,
+        "acuity": 0.3,
+        "resources": 0.2,
+        "risk": 0.1
+      },
+      "ex5-07": {
+        "vitals": 0.5,
+        "history": 0.7,
+        "presentation": 0.85,
+        "acuity": 0.9,
+        "resources": 0.75,
+        "risk": 0.88
+      },
+      "ex5-08": {
+        "urgency": 0.95,
+        "compliance_risk": 0.95,
+        "supplier_reliability": 0.5,
+        "cost_variance": 0.9,
+        "contract_alignment": 0.05
+      },
+      "ex5-09": {
+        "urgency": 0.1,
+        "compliance_risk": 0.1,
+        "supplier_reliability": 0.95,
+        "cost_variance": 0.05,
+        "contract_alignment": 0.95
+      },
+      "ex5-10": {
+        "urgency": 0.5,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.4,
+        "cost_variance": 0.6,
+        "contract_alignment": 0.3
+      },
+      "ex5-11": {
+        "urgency": 0.95,
+        "compliance_risk": 0.5,
+        "supplier_reliability": 0.29,
+        "cost_variance": 0.5,
+        "contract_alignment": 0.35
+      },
+      "ex5-12": {
+        "urgency": 0.5,
+        "compliance_risk": 0.1,
+        "supplier_reliability": 0.8,
+        "cost_variance": 0.0,
+        "contract_alignment": 1.0
+      },
+      "ex5-13": {
+        "urgency": 0.5,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.4,
+        "cost_variance": 0.5,
+        "contract_alignment": 0.2
+      },
+      "ex5-14": {
+        "conviction": 0.78,
+        "risk_reward": 0.62,
+        "liquidity": 0.95,
+        "correlation": 0.35,
+        "thesis_alignment": 0.9
+      },
+      "ex5-15": {
+        "conviction": 0.3,
+        "risk_reward": 0.7,
+        "liquidity": 0.8,
+        "correlation": 0.5,
+        "thesis_alignment": 0.2
+      },
+      "ex5-16": {
+        "conviction": 0.1,
+        "risk_reward": 0.1,
+        "liquidity": 0.1,
+        "correlation": 0.1,
+        "thesis_alignment": 0.1
+      },
+      "ex5-17": {
+        "conviction": 0.85,
+        "risk_reward": 0.25,
+        "liquidity": 0.15,
+        "correlation": 0.2,
+        "thesis_alignment": 0.6
+      },
+      "ex5-18": {
+        "conviction": 0.75,
+        "risk_reward": 0.8,
+        "liquidity": 0.9,
+        "correlation": 0.5,
+        "thesis_alignment": 0.95
+      },
+      "ex5-19": {
+        "conviction": 1.0,
+        "risk_reward": 1.0,
+        "liquidity": 1.0,
+        "correlation": 1.0,
+        "thesis_alignment": 1.0
+      },
+      "ex5-20": {
+        "conviction": 0.4,
+        "risk_reward": 0.4,
+        "liquidity": 0.5,
+        "correlation": 0.3,
+        "thesis_alignment": 0.4
+      }
+    },
+    "opus": {
+      "ex5-01": {
+        "vitals": 0.85,
+        "history": 0.8,
+        "presentation": 0.9,
+        "acuity": 0.95,
+        "resources": 0.75,
+        "risk": 0.92
+      },
+      "ex5-02": {
+        "vitals": 0.1,
+        "history": 0.05,
+        "presentation": 0.15,
+        "acuity": 0.15,
+        "resources": 0.1,
+        "risk": 0.1
+      },
+      "ex5-03": {
+        "vitals": 0.5,
+        "history": 0.1,
+        "presentation": 0.3,
+        "acuity": 0.3,
+        "resources": 0.2,
+        "risk": 0.3
+      },
+      "ex5-04": {
+        "vitals": 0.7,
+        "history": 0.5,
+        "presentation": 0.75,
+        "acuity": 0.8,
+        "resources": 0.3,
+        "risk": 0.75
+      },
+      "ex5-05": {
+        "vitals": 0.1,
+        "history": 0.3,
+        "presentation": 0.15,
+        "acuity": 0.1,
+        "resources": 0.15,
+        "risk": 0.1
+      },
+      "ex5-06": {
+        "vitals": 0.3,
+        "history": 0.15,
+        "presentation": 0.25,
+        "acuity": 0.3,
+        "resources": 0.2,
+        "risk": 0.1
+      },
+      "ex5-07": {
+        "vitals": 0.5,
+        "history": 0.75,
+        "presentation": 0.8,
+        "acuity": 0.85,
+        "resources": 0.7,
+        "risk": 0.85
+      },
+      "ex5-08": {
+        "urgency": 0.95,
+        "compliance_risk": 0.9,
+        "supplier_reliability": 0.5,
+        "cost_variance": 0.9,
+        "contract_alignment": 0.1
+      },
+      "ex5-09": {
+        "urgency": 0.15,
+        "compliance_risk": 0.1,
+        "supplier_reliability": 0.95,
+        "cost_variance": 0.05,
+        "contract_alignment": 0.95
+      },
+      "ex5-10": {
+        "urgency": 0.5,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.4,
+        "cost_variance": 0.6,
+        "contract_alignment": 0.3
+      },
+      "ex5-11": {
+        "urgency": 0.95,
+        "compliance_risk": 0.4,
+        "supplier_reliability": 0.29,
+        "cost_variance": 0.5,
+        "contract_alignment": 0.4
+      },
+      "ex5-12": {
+        "urgency": 0.2,
+        "compliance_risk": 0.1,
+        "supplier_reliability": 0.8,
+        "cost_variance": 0.0,
+        "contract_alignment": 1.0
+      },
+      "ex5-13": {
+        "urgency": 0.5,
+        "compliance_risk": 0.8,
+        "supplier_reliability": 0.4,
+        "cost_variance": 0.5,
+        "contract_alignment": 0.2
+      },
+      "ex5-14": {
+        "conviction": 0.78,
+        "risk_reward": 0.6,
+        "liquidity": 0.95,
+        "correlation": 0.8,
+        "thesis_alignment": 0.85
+      },
+      "ex5-15": {
+        "conviction": 0.35,
+        "risk_reward": 0.7,
+        "liquidity": 0.85,
+        "correlation": 0.5,
+        "thesis_alignment": 0.3
+      },
+      "ex5-16": {
+        "conviction": 0.2,
+        "risk_reward": 0.3,
+        "liquidity": 0.5,
+        "correlation": 0.5,
+        "thesis_alignment": 0.1
+      },
+      "ex5-17": {
+        "conviction": 0.8,
+        "risk_reward": 0.3,
+        "liquidity": 0.2,
+        "correlation": 0.2,
+        "thesis_alignment": 0.6
+      },
+      "ex5-18": {
+        "conviction": 0.65,
+        "risk_reward": 0.6,
+        "liquidity": 0.9,
+        "correlation": 0.5,
+        "thesis_alignment": 0.85
+      },
+      "ex5-19": {
+        "conviction": 0.1,
+        "risk_reward": 0.5,
+        "liquidity": 0.5,
+        "correlation": 0.5,
+        "thesis_alignment": 0.1
+      },
+      "ex5-20": {
+        "conviction": 0.35,
+        "risk_reward": 0.4,
+        "liquidity": 0.5,
+        "correlation": 0.3,
+        "thesis_alignment": 0.35
+      }
+    }
+  },
+  "analysis": {
+    "models": {
+      "haiku": "claude-haiku-4-5-20251001",
+      "sonnet": "claude-sonnet-4-6",
+      "opus": "claude-opus-4-6"
+    },
+    "mean_agreement": null,
+    "tolerance": 0.2,
+    "task_ambiguity": true,
+    "observed_mean_agreement": 0.09372832606317094,
+    "missing_observations": 5,
+    "flagged_factors": [
+      "compliance_risk",
+      "contract_alignment",
+      "conviction",
+      "correlation",
+      "cost_variance",
+      "history",
+      "liquidity",
+      "presentation",
+      "resources",
+      "risk_reward",
+      "thesis_alignment",
+      "vitals"
+    ],
+    "per_factor_agreement": [
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.023570226039551605,
+        "values": [
+          0.9,
+          0.85,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.8,
+          0.9,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.023570226039551553,
+        "values": [
+          0.95,
+          0.95,
+          0.9
+        ]
+      },
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.009428090415820642,
+        "values": [
+          0.95,
+          0.97,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.22484562605386738,
+        "values": [
+          0.3,
+          0.8,
+          0.75
+        ]
+      },
+      {
+        "input_id": "ex5-01",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.020548046676563226,
+        "values": [
+          0.9,
+          0.95,
+          0.92
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.4006938426723769,
+        "values": [
+          0.95,
+          0.95,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.40069384267237695,
+        "values": [
+          0.9,
+          0.9,
+          0.05
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.31885210782848317,
+        "values": [
+          0.2,
+          0.85,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.0,
+        "values": [
+          0.15,
+          0.15,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.0,
+        "values": [
+          0.1,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-02",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.02357022603955158,
+        "values": [
+          0.15,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.21602468994692867,
+        "values": [
+          0.0,
+          0.1,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.04714045207910317,
+        "values": [
+          0.0,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.08164965809277261,
+        "values": [
+          0.5,
+          0.4,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.0,
+        "values": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.09428090415820634,
+        "values": [
+          0.0,
+          0.2,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-03",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.09428090415820634,
+        "values": [
+          0.3,
+          0.5,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.07071067811865477,
+        "values": [
+          0.7,
+          0.85,
+          0.7
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.6,
+          0.6,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.062360956446232366,
+        "values": [
+          0.8,
+          0.9,
+          0.75
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.062360956446232324,
+        "values": [
+          0.85,
+          0.95,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.08164965809277261,
+        "values": [
+          0.5,
+          0.4,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-04",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.062360956446232366,
+        "values": [
+          0.8,
+          0.9,
+          0.75
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.37712361663282534,
+        "values": [
+          0.9,
+          0.9,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.20548046676563256,
+        "values": [
+          0.8,
+          0.6,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.31885210782848317,
+        "values": [
+          0.85,
+          0.8,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.04714045207910317,
+        "values": [
+          0.1,
+          0.2,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.02357022603955159,
+        "values": [
+          0.2,
+          0.2,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-05",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.040824829046386304,
+        "values": [
+          0.15,
+          0.2,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.1247219128924647,
+        "values": [
+          0.5,
+          0.2,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.08498365855987974,
+        "values": [
+          0.3,
+          0.1,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.13123346456686352,
+        "values": [
+          0.5,
+          0.2,
+          0.25
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.09428090415820634,
+        "values": [
+          0.5,
+          0.3,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.09428090415820634,
+        "values": [
+          0.4,
+          0.2,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-06",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.09428090415820634,
+        "values": [
+          0.3,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "vitals",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.6,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "history",
+        "stddev": 0.023570226039551605,
+        "values": [
+          0.7,
+          0.7,
+          0.75
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "presentation",
+        "stddev": 0.023570226039551553,
+        "values": [
+          0.8,
+          0.85,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "acuity",
+        "stddev": 0.023570226039551605,
+        "values": [
+          0.9,
+          0.9,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "resources",
+        "stddev": 0.1545603082582617,
+        "values": [
+          0.4,
+          0.75,
+          0.7
+        ]
+      },
+      {
+        "input_id": "ex5-07",
+        "domain": "insurance",
+        "factor": "risk",
+        "stddev": 0.014142135623730963,
+        "values": [
+          0.85,
+          0.88,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-08",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.0,
+        "values": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-08",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.023570226039551553,
+        "values": [
+          0.9,
+          0.95,
+          0.9
+        ]
+      },
+      {
+        "input_id": "ex5-08",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.0,
+        "values": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-08",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.023570226039551553,
+        "values": [
+          0.95,
+          0.9,
+          0.9
+        ]
+      },
+      {
+        "input_id": "ex5-08",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.023570226039551584,
+        "values": [
+          0.05,
+          0.05,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-09",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.040824829046386304,
+        "values": [
+          0.2,
+          0.1,
+          0.15
+        ]
+      },
+      {
+        "input_id": "ex5-09",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.0,
+        "values": [
+          0.1,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-09",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.014142135623730963,
+        "values": [
+          0.98,
+          0.95,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-09",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.023570226039551584,
+        "values": [
+          0.0,
+          0.05,
+          0.05
+        ]
+      },
+      {
+        "input_id": "ex5-09",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.0,
+        "values": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-10",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.6,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-10",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.0,
+        "values": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-10",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.5,
+          0.4,
+          0.4
+        ]
+      },
+      {
+        "input_id": "ex5-10",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.7,
+          0.6,
+          0.6
+        ]
+      },
+      {
+        "input_id": "ex5-10",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.0,
+        "values": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-11",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.0,
+        "values": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-11",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.08164965809277261,
+        "values": [
+          0.3,
+          0.5,
+          0.4
+        ]
+      },
+      {
+        "input_id": "ex5-11",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.0,
+        "values": [
+          0.29,
+          0.29,
+          0.29
+        ]
+      },
+      {
+        "input_id": "ex5-11",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.23570226039551584,
+        "values": [
+          0.0,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-11",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.17795130420052185,
+        "values": [
+          0.0,
+          0.35,
+          0.4
+        ]
+      },
+      {
+        "input_id": "ex5-12",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.1414213562373095,
+        "values": [
+          0.2,
+          0.5,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-12",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.3299831645537222,
+        "values": [
+          0.8,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-12",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.09428090415820636,
+        "values": [
+          0.6,
+          0.8,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-12",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.3299831645537222,
+        "values": [
+          0.7,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "input_id": "ex5-12",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.9,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "input_id": "ex5-13",
+        "domain": "procurement",
+        "factor": "urgency",
+        "stddev": 0.09428090415820632,
+        "values": [
+          0.7,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-13",
+        "domain": "procurement",
+        "factor": "compliance_risk",
+        "stddev": 0.0,
+        "values": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-13",
+        "domain": "procurement",
+        "factor": "supplier_reliability",
+        "stddev": 0.04714045207910318,
+        "values": [
+          0.3,
+          0.4,
+          0.4
+        ]
+      },
+      {
+        "input_id": "ex5-13",
+        "domain": "procurement",
+        "factor": "cost_variance",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.6,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-13",
+        "domain": "procurement",
+        "factor": "contract_alignment",
+        "stddev": 0.0,
+        "values": [
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-14",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.014142135623730963,
+        "values": [
+          0.75,
+          0.78,
+          0.78
+        ]
+      },
+      {
+        "input_id": "ex5-14",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.020548046676563275,
+        "values": [
+          0.65,
+          0.62,
+          0.6
+        ]
+      },
+      {
+        "input_id": "ex5-14",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.0,
+        "values": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      {
+        "input_id": "ex5-14",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.21213203435596428,
+        "values": [
+          0.35,
+          0.35,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-14",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.023570226039551605,
+        "values": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-15",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.02357022603955158,
+        "values": [
+          0.3,
+          0.3,
+          0.35
+        ]
+      },
+      {
+        "input_id": "ex5-15",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.04714045207910321,
+        "values": [
+          0.8,
+          0.7,
+          0.7
+        ]
+      },
+      {
+        "input_id": "ex5-15",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.04082482904638629,
+        "values": [
+          0.9,
+          0.8,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-15",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.0,
+        "values": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-15",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.2,
+          0.2,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-16",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.08164965809277261,
+        "values": [
+          0.0,
+          0.1,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-16",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.1247219128924647,
+        "values": [
+          0.0,
+          0.1,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-16",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.21602468994692867,
+        "values": [
+          0.0,
+          0.1,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-16",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.21602468994692867,
+        "values": [
+          0.0,
+          0.1,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-16",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.04714045207910317,
+        "values": [
+          0.0,
+          0.1,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-17",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.023570226039551553,
+        "values": [
+          0.8,
+          0.85,
+          0.8
+        ]
+      },
+      {
+        "input_id": "ex5-17",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.02357022603955158,
+        "values": [
+          0.3,
+          0.25,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-17",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.02357022603955159,
+        "values": [
+          0.2,
+          0.15,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-17",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.282842712474619,
+        "values": [
+          0.8,
+          0.2,
+          0.2
+        ]
+      },
+      {
+        "input_id": "ex5-17",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.7,
+          0.6,
+          0.6
+        ]
+      },
+      {
+        "input_id": "ex5-18",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.04082482904638629,
+        "values": [
+          0.7,
+          0.75,
+          0.65
+        ]
+      },
+      {
+        "input_id": "ex5-18",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.08498365855987977,
+        "values": [
+          0.75,
+          0.8,
+          0.6
+        ]
+      },
+      {
+        "input_id": "ex5-18",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.8,
+          0.9,
+          0.9
+        ]
+      },
+      {
+        "input_id": "ex5-18",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.0,
+        "values": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-18",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.04714045207910316,
+        "values": [
+          0.85,
+          0.95,
+          0.85
+        ]
+      },
+      {
+        "input_id": "ex5-19",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": 0.4027681991198191,
+        "values": [
+          0.2,
+          1.0,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-19",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": 0.2943920288775949,
+        "values": [
+          0.3,
+          1.0,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-19",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": 0.23570226039551584,
+        "values": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-19",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": 0.23570226039551584,
+        "values": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-19",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": 0.4027681991198191,
+        "values": [
+          0.2,
+          1.0,
+          0.1
+        ]
+      },
+      {
+        "input_id": "ex5-20",
+        "domain": "trading",
+        "factor": "conviction",
+        "stddev": null,
+        "values": [
+          null,
+          0.4,
+          0.35
+        ]
+      },
+      {
+        "input_id": "ex5-20",
+        "domain": "trading",
+        "factor": "risk_reward",
+        "stddev": null,
+        "values": [
+          null,
+          0.4,
+          0.4
+        ]
+      },
+      {
+        "input_id": "ex5-20",
+        "domain": "trading",
+        "factor": "liquidity",
+        "stddev": null,
+        "values": [
+          null,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "input_id": "ex5-20",
+        "domain": "trading",
+        "factor": "correlation",
+        "stddev": null,
+        "values": [
+          null,
+          0.3,
+          0.3
+        ]
+      },
+      {
+        "input_id": "ex5-20",
+        "domain": "trading",
+        "factor": "thesis_alignment",
+        "stddev": null,
+        "values": [
+          null,
+          0.4,
+          0.35
+        ]
+      }
+    ]
+  }
+}

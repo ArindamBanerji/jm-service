@@ -6,10 +6,12 @@ from time import monotonic
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+import logging
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
+from jm_hosted.email import send_welcome
 from jm_hosted._typing import Request
 from jm_hosted.middleware.errors import limited
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +24,11 @@ from jm_hosted.routers.auth import EmailIn
 router = APIRouter()
 _WINDOW_SECONDS = 3600
 _MAX_ATTEMPTS = 5
+
+
+@router.get("/docs/quickstart", include_in_schema=False)
+async def welcome_quickstart() -> RedirectResponse:
+    return RedirectResponse("/docs/quickstart.html")
 
 
 class RegistrationOut(BaseModel):
@@ -66,8 +73,15 @@ async def _email_registered(request: Request, email: str) -> bool:
     return existing is not None
 
 
+def _welcome(email: str, masked: str, tenant: str) -> None:
+    try:
+        send_welcome(email, masked, tenant)
+    except Exception:
+        logging.getLogger(__name__).warning("Welcome email delivery failed")
+
+
 @router.post("/register", status_code=201, response_model=RegistrationOut)
-async def register(payload: EmailIn, request: Request, response: Response) -> RegistrationOut:
+async def register(payload: EmailIn, request: Request, response: Response, background: BackgroundTasks) -> RegistrationOut:
     if await _email_registered(request, payload.email):
         raise HTTPException(409, "email already registered")
     try:
@@ -75,6 +89,7 @@ async def register(payload: EmailIn, request: Request, response: Response) -> Re
     except IntegrityError:
         raise HTTPException(409, "email already registered") from None
     response.headers["Cache-Control"] = "no-store"
+    background.add_task(_welcome, payload.email, token[:10] + "…" + token[-4:], tenant_id)
     free = tier("free")
     assert free.decision_limit is not None and free.max_spaces is not None
     return RegistrationOut(api_key=token, tenant_id=UUID(tenant_id), tier="free",

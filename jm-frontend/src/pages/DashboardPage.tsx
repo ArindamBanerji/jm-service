@@ -27,6 +27,7 @@ function SpaceCard({ space }: { space: Space }) {
   const base = spacePath(space.id)
   const gate = useRead<Gates>(base + '/gate')
   const totals = useRead<Overview>(base + '/dashboard?summary_only=true')
+  const pending = totals.data ? Math.max(0, totals.data.total_decisions - totals.data.verified) : null
   return (
     <article className="space-card">
       <div className="space-label">
@@ -55,7 +56,7 @@ function SpaceCard({ space }: { space: Space }) {
               <dd>{fmt(totals.data.verified)}</dd>
             </div>
             <div>
-              <dt>Accuracy</dt>
+              <dt title="Percentage of verified decisions where the top-ranked action matched the expert's correction.">Accuracy</dt>
               <dd>
                 <Accuracy value={totals.data.accuracy} delta={totals.data.trend_7d} />
               </dd>
@@ -63,19 +64,22 @@ function SpaceCard({ space }: { space: Space }) {
           </dl>
         )
       )}
+      {pending !== null && (pending > 0
+        ? <Link className="review-link" to={detailPath(space.id) + '/expert'}>Pending review: {fmt(pending)}</Link>
+        : <span>Pending review: 0</span>)}
       {totals.error && <Failure retry={totals.retry} />}
       {gate.loading && <LoadingSkeleton variant="text" />}
       {gate.error && <Failure retry={gate.retry} />}
       {gate.data && (
         <>
-          <div className="tags">
+          <div className="tags" title="CLOSED = scoring but not yet learning. OPEN = enough verified evidence to update centroids.">
             {gate.data.categories.map((g) => (
               <span key={g.category}>
                 {g.category} <GateStatusBadge status={g.status} />
               </span>
             ))}
           </div>
-          {gate.data.categories[0] && <Meter gate={gate.data.categories[0]} />}
+          {gate.data.categories[0] && <div title="The mathematical gate that prevents learning from insufficient evidence."><small>{gate.data.categories[0].category} conservation</small><Meter gate={gate.data.categories[0]} /></div>}
         </>
       )}
     </article>
@@ -115,7 +119,7 @@ function CohortSummary({ spaces }: { spaces: Space[] }) {
   return (
     <Panel
       title="Cohort health"
-      tools={target && <Link to={detailPath(target.id) + '#cohorts'}>View all</Link>}
+      tools={target && <Link to={detailPath(target.id) + '#cohorts'}>View alerts for {target.config.name}</Link>}
     >
       {notices.failed && <Failure retry={notices.retry} />}
       {agents.rows.some((r) => r.error) && <Failure retry={agents.retry} />}
@@ -144,10 +148,12 @@ type Recent = {
 }
 function Activity({ spaces }: { spaces: Space[] }) {
   const [open, setOpen] = useState(true), [showAll, setShowAll] = useState(false)
+  const { usage } = useTenant()
+  const free = usage?.plan === 'free'
   const ledger = useReads<Ledger>(
-    open ? spaces.map((s) => spacePath(s.id) + '/ledger?newest_first=true&limit=20') : []
+    open && !free ? spaces.map((s) => spacePath(s.id) + '/ledger?newest_first=true&limit=20') : []
   )
-  const limited = spaces.filter((_, i) => {
+  const limited = !open ? [] : free ? spaces : spaces.filter((_, i) => {
     const e = ledger.rows[i]?.error
     return e instanceof ApiError && [403, 404].includes(e.status)
   })
@@ -253,8 +259,14 @@ function Activity({ spaces }: { spaces: Space[] }) {
     </Panel>
   )
 }
+import { MemorySummary } from './EntityMemoryPanel'
+import { DriftSummary } from './DriftPanel'
+
 export function DashboardPage() {
   const { spaces, usage, usageError, retry } = useTenant()
+  const summaries = useReads<Overview>(spaces.map(s => spacePath(s.id) + '/dashboard?summary_only=true'))
+  const needsGuidance = !summaries.loading && summaries.rows.every(row => row.data) &&
+    summaries.rows.reduce((sum, row) => sum + (row.data?.total_decisions ?? 0), 0) < 10
   const fraction = usage?.usage_pct ?? (usage?.quota ? usage.scored / usage.quota : 0)
   const usageClass = fraction >= .95 ? 'usage-critical' : fraction >= .8 ? 'usage-warning' : undefined
   return (
@@ -289,6 +301,10 @@ export function DashboardPage() {
         </section>
       ) : (
         <>
+          {needsGuidance && <Panel title="What next">
+            <p>Score your first decisions via the API or SDK, then verify the outcomes. The conservation gate opens when enough evidence accumulates.</p>
+            <div className="button-row"><a href="/docs/quickstart">Quickstart</a><a href="/jm/docs">API docs</a></div>
+          </Panel>}
           <section aria-label="Decision spaces">
             <header className="panel-head">
               <h2>
@@ -307,10 +323,16 @@ export function DashboardPage() {
             </div>
           </section>
           <ErrorBoundary>
-            {usage && usage.plan !== 'free' && <ChainMonitor spaces={spaces} />}
+            {usage?.plan && ['starter', 'pro', 'business', 'enterprise'].includes(usage.plan) && <ChainMonitor spaces={spaces} />}
           </ErrorBoundary>
           <ErrorBoundary>
-            {usage && usage.plan !== 'free' && <CohortSummary spaces={spaces} />}
+            {usage?.plan && ['pro', 'business', 'enterprise'].includes(usage.plan) && <CohortSummary spaces={spaces} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {usage?.plan && ['pro', 'business', 'enterprise'].includes(usage.plan) && <MemorySummary spaces={spaces}/>}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {usage?.plan && ['business','enterprise'].includes(usage.plan) && <DriftSummary spaces={spaces}/>}
           </ErrorBoundary>
           <ErrorBoundary>
             <Activity spaces={spaces} />

@@ -173,8 +173,8 @@ async def set_schedule(space_id: UUID, payload: DreamScheduleCreate, request: Re
                        tenant: str = Depends(tenant_id)) -> DreamSchedule:
     require_role(request, {"owner"})
     plan = await _plan(request, tenant)
-    if plan not in {"pro", "scale", "enterprise"} and payload.enabled:
-        raise HTTPException(403, "Dream schedules require Pro or Scale")
+    if plan not in {"pro", "business", "enterprise"} and payload.enabled:
+        raise HTTPException(403, "Dream schedules require Pro or Business")
     now = _now()
     if request.app.state.store is None:
         memory = _memory(request)
@@ -218,8 +218,8 @@ async def toggle_schedule(space_id: UUID, schedule_id: UUID, request: Request,
                           enabled: bool = Query(...), tenant: str = Depends(tenant_id)) -> DreamSchedule:
     require_role(request, {"owner"})
     plan = await _plan(request, tenant)
-    if enabled and plan not in {"pro", "scale", "enterprise"}:
-        raise HTTPException(403, "Dream schedules require Pro or Scale")
+    if enabled and plan not in {"pro", "business", "enterprise"}:
+        raise HTTPException(403, "Dream schedules require Pro or Business")
     now = _now()
     if request.app.state.store is None:
         row = _memory(request)["schedules"].get(schedule_id)

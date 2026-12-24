@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, useApi } from '../components/shared/ApiProvider'
+import { ApiError, useApi, writePreference } from '../components/shared/ApiProvider'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { CopyButton, CurrentKey, IntegrationGuides, post, useAdminSpaces } from './adminShared'
 
@@ -11,7 +11,7 @@ type Overview = { total_decisions:number; gate_status:'OPEN'|'CLOSED' }
 type Hook = {id:string; url:string; events:string[]; active:boolean; signing_secret?:string}
 const message = (e: unknown) => e instanceof Error ? e.message : 'Request failed'
 
-function Webhooks({ owner }: { owner:boolean }) {
+function Webhooks({ owner, enabled }: { owner:boolean; enabled:boolean }) {
   const { spaces } = useAdminSpaces()
   const { request } = useApi()
   const [chosen, select] = useState('')
@@ -25,6 +25,10 @@ function Webhooks({ owner }: { owner:boolean }) {
   const [secret,setSecret] = useState('')
   const [busy,setBusy] = useState(false)
   const [loaded,setLoaded] = useState('')
+  if (!enabled) return <section className="adm-card" aria-label="Webhook configuration">
+    <h2>Webhook configuration</h2>
+    <p>Webhooks available on Pro and above</p>
+  </section>
   useEffect(() => {
     const ac = new AbortController()
     setScope(null); setNotice(''); setLoaded(''); setSecret(''); setHooks([])
@@ -92,7 +96,9 @@ export function SettingsPage() {
   const { request,setApiKey } = useApi()
   const [usage,setUsage] = useState<Usage|null>(null)
   const [details,setDetails] = useState<Record<string,Overview>>({})
-  const [rotate,setRotate] = useState(false)
+  const [retention,setRetention] = useState<{retention_days:number|null;oldest_decision_date:string|null;decisions_at_risk:number;old_key_expires_at:string|null}|null>(null)
+  const [replacement,setReplacement] = useState('')
+  const [now,setNow] = useState(Date.now)
   const [error,setError] = useState('')
   const [usageError,setUsageError] = useState(false)
   const [confirm,setConfirm] = useState<{id:string;name:string}|null>(null)
@@ -101,8 +107,8 @@ export function SettingsPage() {
   useEffect(()=>{
     const ac = new AbortController()
     request<Usage>('usage?details=true',{signal:ac.signal}).then(value => setUsage(normalizeUsage(value))).catch(()=>{if(!ac.signal.aborted)setUsageError(true)})
-    // A read-only probe distinguishes an absent route from a POST-only route.
-    request('auth/rotate',{signal:ac.signal}).then(()=>setRotate(true)).catch(e=>{if(e instanceof ApiError && e.status === 405)setRotate(true)})
+    request<NonNullable<typeof retention>>('account/retention',{signal:ac.signal})
+      .then(value=>{if(!ac.signal.aborted)setRetention(value)}).catch(()=>{})
     return ()=>ac.abort()
   },[request])
   useEffect(()=>{
@@ -118,27 +124,44 @@ export function SettingsPage() {
   },[request,spaces])
   useEffect(()=>{if(confirm)dialog.current?.showModal();else dialog.current?.close()},[confirm])
   const owner = usage?.key_role === 'owner'
+  const expiry = Date.parse(retention?.old_key_expires_at || '')
+  useEffect(()=>{
+    if (!Number.isFinite(expiry)) return
+    const interval = window.setInterval(()=>setNow(Date.now()), 30_000)
+    return ()=>window.clearInterval(interval)
+  },[expiry])
+  function dismissReplacement() {
+    setApiKey(replacement)
+    setReplacement('')
+    setConfirm(null)
+  }
   async function perform() {
     if (!confirm || busy) return
     setBusy(true);setError('')
     try {
       if(confirm.id === 'rotate') {
-        const r = await request<{api_key:string}>('auth/rotate',{method:'POST'})
+        const r = await request<{api_key:string;old_key_expires_at:string}>('account/rotate-key',{method:'POST'})
         if (!r.api_key) throw new Error('The service did not return a replacement key.')
-        setApiKey(r.api_key)
+        writePreference('jm.brain.apiKey', r.api_key)
+        setReplacement(r.api_key)
+        setRetention(prev=>prev && {...prev,old_key_expires_at:r.old_key_expires_at})
+        return
       } else {
         await request('spaces/'+confirm.id,{method:'DELETE'})
         setSpaces(prev=>prev?.filter(s=>s.id!==confirm.id) ?? null);refresh()
       }
       setConfirm(null)
-    } catch(e) { if(confirm.id==='rotate' && e instanceof ApiError && e.status===404){setRotate(false);setConfirm(null)} setError(message(e)) }
+    } catch(e) { setError(message(e)) }
     finally {setBusy(false)}
   }
   const daily=usage?.daily, peak=Math.max(0,...(daily || []).map(d=>d.count))
   return <div className="adm-page"><header><h1>Settings</h1></header>
     <div className="adm-split"><section className="adm-card"><h2>API keys</h2>
       <p>Current key {usage?.key_role && <span className="pill neutral">{usage.key_role}</span>}</p><CurrentKey />
-      {owner && rotate && <button className="adm-button" onClick={()=>setConfirm({id:'rotate',name:'Rotate current API key?'})}>Rotate Key</button>}
+      {owner && <button className="adm-button" onClick={()=>{setError('');setConfirm({id:'rotate',name:'Rotate API Key?'})}}>Rotate API Key</button>}
+      {expiry > now && <p>Previous key expires in {Math.ceil((expiry-now)/60000)} minutes.</p>}
+      {owner && <><h3>Decision retention</h3>{retention ? <p>{retention.retention_days === null ? 'Unlimited' : retention.retention_days+' days'} · {retention.decisions_at_risk} decisions at risk
+        {retention.oldest_decision_date && ' · Oldest '+retention.oldest_decision_date}</p> : <p>Retention details unavailable</p>}</>}
     </section><section className="adm-card"><div className="adm-heading"><h2>Usage &amp; billing</h2>{usage?.plan && <span className="pill neutral adm-plan">{usage.plan}</span>}</div>
       {usage ? <><p>Decisions this month <strong>{usage.scored.toLocaleString()} / {usage.quota?.toLocaleString() ?? 'unlimited'}</strong></p>
         {usage.quota != null && <progress aria-label="Decisions this month" value={usage.scored} max={usage.quota}/>}
@@ -146,6 +169,7 @@ export function SettingsPage() {
           <svg role="img" aria-label={'Daily decisions, peak '+peak} viewBox="0 0 300 62" preserveAspectRatio="none"><line x1="0" x2="300" y1="60" y2="60" stroke="var(--border)"/>{daily.map((d,i)=><rect key={d.day} x={i*10+1} width="7" y={60-56*d.count/Math.max(1,peak)} height={56*d.count/Math.max(1,peak)} fill="currentColor"><title>{d.day+' · '+d.count}</title></rect>)}</svg>
           <div className="adm-axis"><small>{daily[0].day}</small><small>{daily[daily.length-1].day}</small></div></figure> : <p>Daily usage unavailable</p>}</> : <p>{usageError?'Usage unavailable':'Loading usage…'}</p>}
       <a href="#pricing">Upgrade</a>
+      {' · '}<Link to="/billing">Billing history</Link>
       {owner && usage?.tenant_id && usage.plan !== 'free' && <button className="quiet" onClick={async () => {
         try {
           const result = await request<{portal_url?: string; url?: string}>('tenants/' + usage.tenant_id + '/portal', {method: 'POST'})
@@ -163,11 +187,13 @@ export function SettingsPage() {
         <div className="adm-row">{details[s.id]?.gate_status && <GateStatusBadge status={details[s.id].gate_status}/>}
         {owner && <button className="adm-button" onClick={()=>{setError('');setConfirm({id:s.id,name:'Delete '+s.config.name+'?'})}}>Delete space</button>}</div></li>)}</ul>
     </section>
-    <Webhooks owner={owner}/><IntegrationGuides/>
-    <dialog className="adm-dialog" ref={dialog} aria-labelledby="adm-confirm" onCancel={e=>{if(busy)e.preventDefault();else setConfirm(null)}}>
-      <h2 id="adm-confirm">{confirm?.name}</h2><p>{confirm?.id==='rotate'?'Clients using this key will need the replacement.':'This removes the space from the workspace.'}</p>
+    {usage?.plan && <Webhooks owner={owner} enabled={['pro', 'business', 'enterprise'].includes(usage.plan)}/>}<IntegrationGuides/>
+    <dialog className="adm-dialog" ref={dialog} aria-labelledby="adm-confirm" onCancel={e=>{if(busy)e.preventDefault();else if(replacement)dismissReplacement();else setConfirm(null)}}>
+      <h2 id="adm-confirm">{replacement?'Your new API key':confirm?.name}</h2>
+      {replacement ? <><code style={{overflowWrap:'anywhere'}}>{replacement}</code><div className="adm-row"><CopyButton value={replacement} label="Copy new key"/><button onClick={dismissReplacement}>Done</button></div></> : <>
+      <p>{confirm?.id==='rotate'?'Your current key will stop working in 24 hours.':'This removes the space from the workspace.'}</p>
       <div className="adm-row"><button className="adm-button" autoFocus disabled={busy} onClick={()=>setConfirm(null)}>Cancel</button><button className="action" disabled={busy} onClick={perform}>Confirm</button></div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error}</p>}</>}
     </dialog>
   </div>
 }

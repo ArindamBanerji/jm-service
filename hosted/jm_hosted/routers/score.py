@@ -21,7 +21,7 @@ from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.contracts import IdempotencyKey
 from jm_hosted.models import ExplicitScoreIn, RoutedScore, RoutedScoreIn, Score, ScoreIn
 from jm_hosted.routers.spaces import memory_policy, resolve_policy
-from jm_hosted.scoring.scorer_wrapper import build_scorer, score_factors, vector
+from jm_hosted.scoring.scorer_wrapper import build_scorer, score_category, vector
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.gate import autonomy, category_gate
 from jm_hosted.storage import flows
@@ -86,6 +86,12 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
         request, tenant, space_id, payload.reference.reference_id, space.config)
     supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
     snapshot = None
+    raw_factors: np.ndarray | None = None
+    if supplied is not None:
+        try:
+            raw_factors = vector(space.config, supplied)
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Invalid factor values") from None
     persistent_entity_id = _persistent_uuid(payload.entity_id)
     memory_entity_id = None if persistent_entity_id is not None else (payload.entity_id if isinstance(payload.entity_id, str) else None)
     if persistent_entity_id is not None:
@@ -106,6 +112,8 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                                   provided_factors=supplied,
                                   map_definition=map_row.get("definition") if map_row else None,
                                   map_revision=map_row.get("revision") if map_row else None)
+        if raw_factors is not None:
+            snapshot = replace(snapshot, raw_factor_vector=tuple(float(x) for x in raw_factors))
     active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if persistent_entity_id is not None else None
     if payload.category not in space.config.categories:
         raise HTTPException(422, "Unknown category")
@@ -148,8 +156,8 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                                           "upgrade_url": "/jm/brain/#pricing"})
         scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
         category_index = space.config.categories.index(payload.category)
-        ranked = score_factors(scorer, factors, category_index)
-        cold = score_factors(build_scorer(space.config), factors, category_index)[0].action
+        ranked = score_category(scorer, factors, category_index, space.config)
+        cold = score_category(build_scorer(space.config), factors, category_index, space.config)[0].action
         entity_offset = 0.0
         entity_stats = None
         if memory_entity_id is not None:
@@ -189,6 +197,7 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                 entity_id=persistent_entity_id,
                 entity_memory_id=memory_entity_id,
                 snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
+                 raw_factors=tuple(float(x) for x in (raw_factors if raw_factors is not None else factors)),
                 agent_id=payload.agent_id, tenant_zdr=tenant in request.app.state.zdr_tenants,
                 brain_epoch=brain_epoch.epoch if brain_epoch else 0,
                 epoch=active_epoch.epoch if active_epoch is not None else 0)

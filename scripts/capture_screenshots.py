@@ -24,6 +24,8 @@ sys.path[:0] = [str(DEMO / "tests"), str(DEMO), str(ROOT / "hosted"), str(ROOT)]
 from demo_host import serve
 from fixtures.common import Api
 from seed_du34 import prepare
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from tests.test_signed_evidence import _body, _claims
 
 
 async def capture(page: Page, output: Path, label: str, only: list[str]) -> int:
@@ -37,7 +39,9 @@ async def capture(page: Page, output: Path, label: str, only: list[str]) -> int:
     for width in (375, 768, 1440):
         await page.set_viewport_size({"width": width, "height": 900})
         for theme in themes:
-            filename = f"{label}_{width}_{theme}.jpg"
+            sweep = output.name == "v38-sweep"
+            extension = "png" if sweep else "jpg"
+            filename = f"{label}_{width}_{theme}.{extension}"
             if only and not any(fnmatchcase(filename, pattern) for pattern in only):
                 continue
             await page.emulate_media(color_scheme=theme, reduced_motion="reduce")
@@ -46,8 +50,8 @@ async def capture(page: Page, output: Path, label: str, only: list[str]) -> int:
             )
             await page.screenshot(
                 path=output / filename,
-                quality=85,
-                type="jpeg",
+                quality=None if sweep else 85,
+                type="png" if sweep else "jpeg",
                 full_page=True,
                 animations="disabled",
             )
@@ -83,28 +87,29 @@ def seed_product(api: Api) -> str:
         path + "/chain",
         dict(target_space_id=target, factor_mapping={"Exposure": "Exposure"}),
     )
-    for i in range(28):
+    key = Ed25519PrivateKey.generate()
+    os.environ["JM_EVIDENCE_PUBLIC_KEYS"] = json.dumps({"tenant-a":{"nearest":{"v1":key.public_key().public_bytes_raw().hex()}}})
+    for i in range(108):
         row = api.call(
             "POST",
             path + "/score",
             dict(
                 reference={"reference_id": f"claim-{i:03d}"},
                 category="Claims",
-                factors={"Exposure": 0.2 + i / 100, "Complexity": 0.55},
+                entity_id="North Mill" if i != 102 else "East Forge",
+                factors={"Exposure": 0.2 + (i % 28) / 100, "Complexity": 0.55},
             ),
         )
-        if i < 23:
+        if i < 103:
+            quality = .92 if i < 52 else .42
+            claims = _claims("tenant-a", sid, row, f"claim-{i:03d}", "nearest")
+            claims.update(outcome_quality=quality, outcome_schema="quality_v1")
             api.call(
                 "POST",
                 path + "/verify",
-                dict(
-                    receipt_id=row["receipt_id"],
-                    executed_action=row["action"],
-                    observed_at=datetime.now(timezone.utc).isoformat(),
-                    evidence_id="expert",
-                ),
+                {**_body(key, claims), "outcome_quality":quality},
             )
-        elif i == 23:
+        elif i == 103:
             api.call(
                 "POST",
                 path + "/feedback",
@@ -147,14 +152,26 @@ async def product(page: Page, origin: str, api: Api, base: str, output: Path, on
         ("space_gate", f"spaces/{sid}#gate", "Conservation gates"),
         ("space_feedback", f"spaces/{sid}#feedback", "Feedback history"),
         ("space_chains", f"spaces/{sid}#chains", "Connections"),
+        ("space_entities", f"spaces/{sid}#entities", "Entities"),
+        ("space_drift", f"spaces/{sid}#drift", "Drift Monitor"),
+        ("space_transfers", f"spaces/{sid}#transfers", "Transfer readiness"),
+        ("space_cohorts", f"spaces/{sid}#cohorts", "Cohort alerts"),
         ("expert", f"spaces/{sid}/expert", "Pending review queue"),
         ("settings", "settings", "Usage & billing"),
     ]:
+        if label == "space_cohorts" and output.name == "v38-sweep":
+            dispatch = await asyncio.to_thread(prepare, api, "dispatch")
+            path = f"spaces/{dispatch['dispatch_id']}#cohorts"
         await page.goto(base + "/" + path, wait_until="networkidle")
         await expect(
             page.get_by_role("heading", name=ready, exact=True).first
         ).to_be_visible()
         total += await capture(page, output, label, only)
+        if label == "settings" and output.name == "v38-sweep":
+            await page.get_by_role("link", name="Upgrade", exact=True).click()
+            await expect(page.get_by_role("dialog")).to_be_visible()
+            total += await capture(page, output, "billing_upgrade", only)
+            await page.keyboard.press("Escape")
         if label == "expert":
             await page.get_by_role("button", name="Correct", exact=True).first.click()
             await expect(page.get_by_role("dialog")).to_be_visible()
@@ -193,12 +210,13 @@ async def demo(page: Page, origin: str, api: Api, html: Path, output: Path, only
         )
 
     await page.route(origin + "/capture/**", asset)
-    await asyncio.to_thread(prepare, api, "insurance")
-    await asyncio.to_thread(prepare, api, "dispatch")
     await page.goto(origin + "/capture/" + html.name, wait_until="domcontentloaded")
     await page.locator("#api-key").fill(api.key)
     await page.get_by_role("button", name="Connect", exact=True).first.click()
     await expect(page.locator("#status-text")).to_have_text("Connected")
+    await expect(page.locator("#space-info .metric").first).to_be_visible()
+    await asyncio.to_thread(prepare, api, "insurance")
+    await asyncio.to_thread(prepare, api, "dispatch")
     tabs = [
         ("setup", "setup"),
         ("feedback", "feedback"),
@@ -209,25 +227,47 @@ async def demo(page: Page, origin: str, api: Api, html: Path, output: Path, only
         ("scenarios", "scenarios"),
         ("comparison", "comparison"),
     ]
+    if output.name == "v38-sweep":
+        names = await page.locator("button.tab[data-tab]").evaluate_all("(tabs)=>tabs.map(t=>t.dataset.tab)")
+        tabs = [(name, name) for name in names]
     total = 0
     for i, (tab, label) in enumerate(tabs, 1):
+        prefix = "brain_" if output.name == "v38-sweep" else f"tab{i}_"
+        if only and not any(fnmatchcase(f"{prefix}{label}_{width}_{theme}.{ext}", pattern)
+                            for width in (375, 768, 1440) for theme in ("light", "dark")
+                            for ext in ("png", "jpg") for pattern in only):
+            continue
         await page.locator(f'[data-tab="{tab}"]').click()
         panel = page.locator("#panel-" + tab)
         await expect(panel).to_be_visible()
+        if output.name == "v38-sweep" and tab == "score":
+            await page.locator('[data-tab="setup"]').click()
+            await page.get_by_role("button", name="Run Full Demo", exact=False).click()
+            await page.wait_for_function("decisions.filter(d => d.verified).length >= 10", timeout=60000)
+        if output.name == "v38-sweep" and tab in ("gate", "capital"):
+            for button in await panel.get_by_role("button", name="Refresh", exact=True).all():
+                await button.click()
+            await expect(panel.locator("#gate-display" if tab == "gate" else "#capital-display")).not_to_be_empty()
+        if output.name == "v38-sweep" and tab == "feedback":
+            await panel.get_by_role("button", name="Run Feedback Learning Demo").click()
+            await expect(panel.locator("#fb-demo-result .metric, #fb-demo-result table, #fb-demo-result .metric-grid").first).to_be_visible(timeout=90000)
         if tab == "decision-chain":
             await page.locator("#du-load-chain").click()
             await expect(page.locator("#du-g-ap")).to_contain_text(
                 "OPEN", timeout=180000
             )
             await page.locator("#du-create").click()
-            await expect(page.locator("#du-active")).to_have_text("Chain active")
+            await expect(page.locator("#du-active")).to_have_text("Chain active", timeout=60000)
         if tab == "policy-switch":
             await page.locator("#du-load-policy").click()
             await expect(page.locator("#du-old-stats")).to_contain_text(
                 "200 verified", timeout=180000
             )
         if tab in ("scale-intelligence", "expertise-transfer"):
-            # The field demo automatically connects using the key entered in Setup.
+            await panel.scroll_into_view_if_needed()
+            if await panel.get_by_text("Connect to view the seeded workspace.").is_visible():
+                await panel.get_by_label("Demo tenant API key").fill(api.key)
+                await panel.get_by_role("button", name="Connect", exact=True).click()
             await expect(panel.locator(".body article").first).to_be_visible(
                 timeout=30000
             )
@@ -251,7 +291,7 @@ async def demo(page: Page, origin: str, api: Api, html: Path, output: Path, only
                 re.compile(r"Modeled impact · \$[1-9][0-9,]*$")
             )
             print(await panel.locator(".metrics").inner_text(), flush=True)
-        total += await capture(page, output, f"tab{i}_{label}", only)
+        total += await capture(page, output, prefix + label, only)
     return total
 
 
@@ -261,6 +301,8 @@ async def run(args: argparse.Namespace, origin: str, key: str) -> None:
         if args.target == "product"
         else DEMO / "artifacts/screenshots"
     )
+    if args.v38:
+        output = ROOT / "jm-frontend/artifacts/v38-sweep"
     output.mkdir(parents=True, exist_ok=True)
     api = Api(origin, key)
     try:
@@ -274,7 +316,14 @@ async def run(args: argparse.Namespace, origin: str, key: str) -> None:
                         path=args.chart_js, content_type="text/javascript"
                     ),
                 )
-            if args.target == "product":
+            if args.target == "docs":
+                n = 0
+                for name in ("quickstart", "api"):
+                    response = await page.goto(origin + "/docs/" + name + ".html")
+                    assert response and response.ok
+                    await expect(page.locator("h1")).to_be_visible()
+                    n += await capture(page, output, "docs_" + name, args.only)
+            elif args.target == "product":
                 n = await product(page, origin, api, args.base_url, output, args.only)
             else:
                 n = await demo(page, origin, api, args.html.resolve(), output, args.only)
@@ -286,7 +335,8 @@ async def run(args: argparse.Namespace, origin: str, key: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", choices=("product", "demo"), required=True)
+    parser.add_argument("--v38", action="store_true", help="Capture the release matrix as PNG")
+    parser.add_argument("--target", choices=("product", "demo", "docs"), required=True)
     parser.add_argument(
         "--base-url",
         default="",

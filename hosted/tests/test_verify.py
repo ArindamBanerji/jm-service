@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from typing import cast
 from jm_hosted.scoring.oracle import TrustedEvidence
+from tests.ops_helpers import set_plan
 from tests.p2_helpers import score_case, verify_case
 
 
@@ -120,6 +121,7 @@ def test_wrong_space_receipt_hidden(db_client: TestClient, migrated_url: str,
 
 
 def test_revision_once_on_admitted_update(client: TestClient, headers: dict, created_space: str, sample_score_input: dict) -> None:
+    set_plan(client, "tenant-a", "starter")
     scores = [score_case(client, created_space, headers, sample_score_input) for _ in range(20)]
     for item in scores[:-1]:
         body, _ = verify_case(client, created_space, headers, sample_score_input, item,

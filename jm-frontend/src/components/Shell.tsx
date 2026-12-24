@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { version } from '../../package.json'
 import { Icon, type IconName } from './Icon'
 import { TopBar } from './TopBar'
-import { ApiError, KeyPrompt, useApi } from './shared/ApiProvider'
+import { ApiError, KeyPrompt, RegistrationForm, useApi } from './shared/ApiProvider'
 import { ErrorBoundary } from './shared/ErrorBoundary'
 import { LoadingSkeleton } from './shared/LoadingSkeleton'
 import { AdminSpaces } from '../pages/adminShared'
@@ -48,10 +48,11 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       <div className="nav-divider" />
       <div className="group-label">Manage</div>
       {item('/settings', 'settings', 'Settings')}
+      {item('/billing', 'tenant', 'Billing')}
       <a className="nav-link" href="/jm/docs" target="_blank" rel="noopener noreferrer" title="API Docs" aria-label="API Docs">
         <Icon name="external" /><span className="nav-label">API Docs</span>
       </a>
-      <a className="nav-link" href="/docs/quickstart" title="Developer Docs" aria-label="Developer Docs">
+      <a className="nav-link" href="/docs/quickstart.html" title="Developer Docs" aria-label="Developer Docs">
         <Icon name="external" /><span className="nav-label">Developer Docs</span>
       </a>
     </nav>
@@ -79,14 +80,14 @@ export function Shell() {
   }, [])
   useEffect(() => { drawer.current?.close() }, [pathname])
   let content: ReactNode
-  if (!apiKey) content = <KeyPrompt />
+  if (!apiKey) return <main id="main" className="public-entry">{pathname === '/onboarding' ? <RegistrationForm /> : <KeyPrompt />}</main>
   else if (error) content = <section className="message" role="alert"><h1>Cannot reach JM API</h1>
     <p>{error instanceof ApiError && error.status === 401 ? 'Check your tenant API key.' : 'Try connecting to your workspace again.'}</p>
     <button className="action" onClick={retry}>Retry</button>
     <button className="text-btn" onClick={() => setApiKey('')}>Change API key</button>
   </section>
   else if (!spaces) content = <div className="message" role="status" aria-label="Loading workspace"><LoadingSkeleton variant="card" /></div>
-  else if (!spaces.length && pathname !== '/' && pathname !== '/onboarding') content = <Navigate to="/onboarding" replace />
+  else if (!spaces.length && /^\/spaces\/[^/]+/.test(pathname)) content = <Navigate to="/onboarding" replace />
   else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}><Outlet context={{ spaces, usage, usageError, retry }} /></AdminSpaces.Provider>
 
   return <div className="frame">
@@ -96,7 +97,7 @@ export function Shell() {
       <Sidebar spaces={spaces} usage={usage} close={() => drawer.current?.close()} />
     </dialog> : <aside className="sidebar"><Sidebar spaces={spaces} usage={usage} /></aside>}
     <div className="work-area">
-      <TopBar spaces={spaces} openMenu={() => drawer.current?.showModal()} />
+      <TopBar spaces={spaces} cohortAccess={!!usage?.plan && ['pro', 'business', 'enterprise'].includes(usage.plan)} openMenu={() => drawer.current?.showModal()} />
       <main id="main" tabIndex={-1}><ErrorBoundary key={pathname}>{createdSpace && <p className="adm-created" role="status">Created <Link to={'/spaces/' + createdSpace.id}>{createdSpace.config.name}</Link></p>}{content}</ErrorBoundary></main>
     </div>
   </div>

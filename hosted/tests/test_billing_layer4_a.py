@@ -61,7 +61,7 @@ def billing_client(monkeypatch: pytest.MonkeyPatch, recovery_postgres_url: str, 
     monkeypatch.setenv("OPERATOR_TOKEN", "test-operator")
     monkeypatch.setenv("ZDR_MASTER_KEY", "x" * 32)
     monkeypatch.setenv("PADDLE_PRO_PRICE_ID", "pri_pro")
-    monkeypatch.setenv("PADDLE_SCALE_PRICE_ID", "pri_scale")
+    monkeypatch.setenv("PADDLE_BUSINESS_PRICE_ID", "pri_business")
     monkeypatch.setenv("PADDLE_WEBHOOK_SECRET", "test-secret")
     try:
         command.upgrade(Config("alembic.ini"), "head")

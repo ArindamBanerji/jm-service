@@ -37,20 +37,27 @@ def router_path(request: Request, route_prefix: str) -> str:
 async def authenticate(request: Request, *, route_prefix: str = "") -> Response | None:
     """Admit one hosted request in either deployment topology."""
     from jm_hosted.middleware.auth import authenticate as database_auth, authenticate_fixture
+    from jm_hosted.middleware.tenant_rate import admit_tenant
     from jm_hosted.routers import health, register
 
-    # The static pricing page opens in a new tab without a tenant credential.
-    if request.method in {"GET", "HEAD"} and request.url.path == "/jm/pricing":
+    # These public static files can open in a new browser tab.
+    public_pages = {"/jm/pricing", "/jm/pricing/api", "/jm/pricing/catalog", "/pricing/catalog",
+                    "/docs/quickstart.html", "/docs/api.html",
+                    "/docs/langchain.html", "/docs/docs.css"}
+    if request.method in {"GET", "HEAD"} and (request.url.path in public_pages or
+            router_path(request, route_prefix) == "/docs/quickstart"):
         return None
     store = request.app.state.store
     if store is None and not request.app.state.in_memory:
         return health.configuration_response(request)
     if router_path(request, route_prefix) == "/register":
-        denial = register.enforce_rate_limit(request)
+        denial: Response | None = register.enforce_rate_limit(request)
         if denial is not None:
             return denial
     if store is None:
-        return await authenticate_fixture(request)
+        fixture_denial = await authenticate_fixture(request)
+        limit_denial = admit_tenant(request)
+        return fixture_denial if fixture_denial is not None else limit_denial
     return await database_auth(request, store, route_prefix=route_prefix)
 
 

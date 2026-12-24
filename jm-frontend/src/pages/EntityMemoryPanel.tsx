@@ -20,7 +20,7 @@ export function MemorySummary({ spaces }: { spaces: Space[] }) {
     ? <Failure retry={query.retry}/> : <>
     <p>{rows.length} {rows.length === 1 ? "entity" : "entities"} tracked {alerts > 0 && <span className="pill danger">{alerts} active {alerts === 1 ? "alert" : "alerts"}</span>}</p>
     <ol>{rows.sort((a,b) => b.row.count-a.row.count).slice(0,5).map(({row,space}) =>
-      <li key={space.id + '/' + row.entity_id}><Link to={detailPath(space.id)+'#entities'}>{row.entity_id}</Link> · {space.config.name} · {row.count} decisions</li>)}</ol>
+      <li key={space.id + '/' + row.entity_id}><Link to={detailPath(space.id)+'/entities'}>{row.entity_id}</Link> · {space.config.name} · {row.count} decisions</li>)}</ol>
   </>}</Panel>
 }
 

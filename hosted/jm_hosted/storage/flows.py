@@ -49,8 +49,8 @@ from jm_hosted.scoring.graduation import append_db_transition
 from jm_hosted.scoring.transfer import db_evidence_boundary, observe_db_opening
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import Issuance, autonomy, category_gate
-from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate
-from jm_hosted.scoring.scorer_wrapper import build_scorer, score_category, score_factors, tensor, vector
+from jm_hosted.scoring.oracle import Decision as OracleDecision, adjudicate, learning_category, learning_factors
+from jm_hosted.scoring.scorer_wrapper import build_scorer, learn_category, score_category, score_factors, tensor, vector
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.purge import lock_lifecycle
 from jm_hosted.billing.feature_gate import access_plan, gate as feature_gate
@@ -290,6 +290,7 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
     snapshot = open_snapshot(row.get("entity_snapshot"), tenant) if tenant is not None else None
     factors = tuple(snapshot.get("factor_vector", ())) if snapshot is not None else tuple(
         receipt_factors(row["factors"], str(row["tenant_id"]), str(row["receipt_id"])) or ())
+    raw_factors = tuple(snapshot.get("raw_factor_vector") or factors) if snapshot is not None else factors
     return OracleDecision(tenant=row["tenant_id"], space_id=UUID(row["space_id"]),
                           receipt_id=UUID(row["receipt_id"]), reference_id=row["reference_id"],
                           scored_at=row["scored_at"].replace(tzinfo=timezone.utc) if row["scored_at"].tzinfo is None else row["scored_at"],
@@ -299,6 +300,7 @@ def _decision(row: Any, tenant: str | None = None) -> OracleDecision:
                           entity_id=UUID(row["entity_id"]) if row.get("entity_id") else None,
                           entity_memory_id=row.get("entity_memory_id"),
                           snapshot_factors=factors if snapshot is not None else None,
+                           raw_factors=raw_factors,
                           agent_id=UUID(row["agent_id"]) if row.get("agent_id") else None,
                           epoch=int(row.get("epoch") or 0))
 
@@ -540,6 +542,12 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         incoming = {} if tenant_row["zdr"] or actor or not feature_gate.check(access_plan(request), "chaining") else await decision_chaining.db_inputs(
             session, tenant, space_id, payload.reference.reference_id, config)
         supplied = {**(payload.factors or {}), **incoming} if incoming else payload.factors
+        raw_factors: np.ndarray | None = None
+        if supplied is not None:
+            try:
+                raw_factors = vector(config, supplied)
+            except (TypeError, ValueError):
+                raise HTTPException(422, "Invalid factors") from None
         entity_snapshot = None
         cache_context: tuple[EntityCache, EntityCacheKey, int] | None = None
         if persistent_entity_id is not None:
@@ -557,6 +565,8 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             else:
                 entity_snapshot, cache_context = await _cached_entity_snapshot(
                     session, request, tenant, space_id, persistent_entity_id, payload.category, config, payload.factors)
+            if raw_factors is not None:
+                entity_snapshot = replace(entity_snapshot, raw_factor_vector=tuple(float(x) for x in raw_factors))
             factors = np.asarray(entity_snapshot.factor_vector, dtype=np.float64)
         else:
             if supplied is None:
@@ -565,6 +575,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 factors = vector(config, supplied)
             except (TypeError, ValueError):
                 raise HTTPException(422, "Invalid factors") from None
+            raw_factors = factors
         _score_debug(debug, started, "factors_ready")
         zdr = bool(tenant_row["zdr"])
         def request_digest(key_version: int) -> str:
@@ -752,6 +763,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         await session.execute(update(billing_accounts).where(
             billing_accounts.c.tenant_id == tenant, billing_accounts.c.pending_plan == plan,
             billing_accounts.c.effective_at <= now,
+            (billing_accounts.c.paddle_subscription_id.is_(None) | (billing_accounts.c.pending_plan != "free")),
             billing_accounts.c.account_status != "pending_checkout").values(pending_plan=None, effective_at=None))
         # A newly issued, still-unverified receipt can lower coverage or evict
         # verified evidence even when no verification is submitted.
@@ -864,14 +876,15 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             verdict, resolved = adjudicate(decision, evidence, payload.executed_action, now)
         except ValueError:
             raise HTTPException(422, "Evidence is not valid for this receipt") from None
+        raw_category = learning_category(decision)
         window_rows, finals, sources = await _gate_window(
-            session, tenant, space_id, decision.category,
+            session, tenant, space_id, raw_category,
             active_epoch_number)
         if verdict != "NO_LABEL":
             finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
-        forced_closed = await _durable_gate_closure(session, request, tenant, space_id, decision.category)
-        current_gate = category_gate(decision.category, window_rows, finals,
+        forced_closed = await _durable_gate_closure(session, request, tenant, space_id, raw_category)
+        current_gate = category_gate(raw_category, window_rows, finals,
                                      sources, forced_closed=forced_closed,
                                      empty_basis="attested" if space["evidence_policy"] == "attested_only"
                                      else "reported")
@@ -882,11 +895,11 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if actor:
             epoch_matches = (active_epoch_number==row["epoch"] and actor["status"]=="active"
                              and decision.category in actor["allowed_categories"])
-            window_rows, finals, sources = await _gate_window(session,tenant,space_id,decision.category,
+            window_rows, finals, sources = await _gate_window(session,tenant,space_id,raw_category,
                 row["epoch"],partition=partition_id,isolated=True)
             if verdict!="NO_LABEL":
                 finals[payload.receipt_id],sources[payload.receipt_id] = verdict,evidence_source
-            agent_gate = category_gate(decision.category, window_rows, finals, sources,
+            agent_gate = category_gate(raw_category, window_rows, finals, sources,
                                        forced_closed=forced_closed)
             if epoch_matches:
                 partition_row,_,agent_scorer = await partitions.partition(session,config,actor,active,
@@ -909,9 +922,9 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                     raise HTTPException(409, "Factor commitment mismatch")
                 factors = vector(config, payload.factors)
             else:
-                factors = np.asarray(decision.factors, dtype=np.float64)
+                factors = np.asarray(learning_factors(decision), dtype=np.float64)
             scorer = agent_scorer if partition_row else _scorer(space, tenant, _checkpoint_secret(settings, space))
-            scorer.update(factors, category_index=config.categories.index(decision.category),
+            learn_category(scorer, config, factors, category_index=config.categories.index(raw_category),
                           action_index=config.actions.index(decision.recommended_action),
                           correct=verdict == "CONFIRM",
                           gt_action_index=config.actions.index(resolved) if resolved is not None else None,
@@ -939,6 +952,7 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
                 quality = 1.0 if verdict == "CONFIRM" else 0.0
             drift_record = (quality, decision.category, row["entity_memory_id"])
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id, entity_alert=entity_alert,
+                                outcome_quality=payload.outcome_quality,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=revision, evidence_source=evidence_source)
         observation_id = str(uuid4())

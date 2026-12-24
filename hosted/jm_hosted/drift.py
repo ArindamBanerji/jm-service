@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from collections import deque
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -80,24 +80,30 @@ def population_stability_index(current: list[OutcomeRecord], baseline: list[Outc
 
 
 async def restore_from_store(store: Any, detectors: dict[tuple[str, Any], "DriftDetector"],
-                             limit: int = 100_000) -> None:
+                             limit: int = 2099) -> None:
     """Rebuild recent in-memory windows from durable final observations."""
-    from sqlalchemy import select
+    from sqlalchemy import func, select
     from jm_hosted.db.models import decisions, observations
 
-    query = (select(decisions.c.tenant_id, decisions.c.space_id, decisions.c.category,
-                    decisions.c.entity_memory_id, observations.c.verdict)
+    rank = func.row_number().over(partition_by=(decisions.c.tenant_id, decisions.c.space_id),
+                                  order_by=(observations.c.verified_at.desc(), observations.c.id.desc())).label("position")
+    recent = (select(decisions.c.tenant_id, decisions.c.space_id, decisions.c.category,
+                    decisions.c.entity_memory_id, observations.c.verdict, observations.c.response, rank)
              .join(observations, observations.c.receipt_id == decisions.c.receipt_id)
-             .where(observations.c.verdict.in_(("CONFIRM", "OVERRIDE")))
-             .order_by(observations.c.verified_at.desc()).limit(limit))
+             .where(observations.c.verdict.in_(("CONFIRM", "OVERRIDE"))).subquery())
+    query = select(recent).where(recent.c.position <= limit).order_by(
+        recent.c.tenant_id, recent.c.space_id, recent.c.position.desc())
     async with store.sessions() as session:
-        rows = (await session.execute(query)).mappings()
-        for row in reversed(list(rows)):
+        rows = (await session.stream(query.execution_options(yield_per=256))).mappings()
+        async for row in rows:
             tenant = str(row["tenant_id"])
             space_id = UUID(str(row["space_id"]))
             key = (tenant, space_id)
-            detector = detectors.setdefault(key, DriftDetector())
-            detector.update(1.0 if row["verdict"] == "CONFIRM" else 0.0,
+            if key not in detectors:
+                detectors[key] = DriftDetector()
+            detector = detectors[key]
+            quality = (row["response"] or {}).get("outcome_quality")
+            detector.update(float(row["verdict"] == "CONFIRM") if quality is None else quality,
                             str(row["category"]), row["entity_memory_id"])
 
 
@@ -111,8 +117,8 @@ class DriftDetector:
         self.window_size = int(window_size)
         self.psi_threshold = float(psi_threshold)
         self.accuracy_drop_threshold = float(accuracy_drop_threshold)
-        self._records: deque[OutcomeRecord] = deque(maxlen=self.window_size * 2)
-        self._history: deque[DriftReport] = deque(maxlen=100)
+        # 99 additional records let us reconstruct the preceding 99 checks on demand.
+        self._records: deque[OutcomeRecord] = deque(maxlen=self.window_size * 2 + 99)
 
     def update(self, outcome: float, category: str, entity_id: str | None = None) -> None:
         value = float(outcome)
@@ -121,7 +127,6 @@ class DriftDetector:
         if not category:
             raise ValueError("category must not be empty")
         self._records.append(OutcomeRecord(value, str(category), str(entity_id) if entity_id is not None else None))
-        self._history.append(self.check())
 
     def get_window(self) -> list[OutcomeRecord]:
         return list(self._records)[-self.window_size:]
@@ -129,37 +134,43 @@ class DriftDetector:
     def history(self, limit: int = 5) -> list[DriftReport]:
         if limit < 1:
             return []
-        return list(self._history)[-min(limit, 100):]
-
-    def _comparison(self) -> tuple[list[OutcomeRecord], list[OutcomeRecord]]:
         rows = list(self._records)
-        current = rows[-self.window_size:]
-        prior_end = max(0, len(rows) - self.window_size)
-        baseline = rows[max(0, prior_end - self.window_size):prior_end]
-        return current, baseline or current
+        return [self._report(rows[max(0, end - 2*self.window_size):end])
+                for end in range(max(1, len(rows)-min(limit,100)+1), len(rows)+1)]
 
     def _drift(self, current: list[OutcomeRecord], baseline: list[OutcomeRecord]) -> CategoryDrift:
         current_mean, baseline_mean = _mean(current), _mean(baseline)
-        delta = current_mean - baseline_mean
+        # A group entering or leaving the window has no comparable pair of means.
+        delta = current_mean - baseline_mean if current and baseline else 0.0
         psi = population_stability_index(current, baseline)
         return CategoryDrift(current_mean, baseline_mean, delta, psi,
                              delta < -self.accuracy_drop_threshold or psi > self.psi_threshold)
 
     def check(self) -> DriftReport:
-        current, baseline = self._comparison()
+        return self._report(list(self._records)[-2*self.window_size:])
+
+    def _report(self, rows: list[OutcomeRecord]) -> DriftReport:
+        current = rows[-self.window_size:]
+        baseline = rows[:-self.window_size] or current
         overall = self._drift(current, baseline)
-        categories = set(row.category for row in current) | set(row.category for row in baseline)
-        by_category: dict[str, CategoryDrift] = {}
-        for category in categories:
-            by_category[category] = self._drift([r for r in current if r.category == category],
-                                                [r for r in baseline if r.category == category])
-        entities = {row.entity_id for row in current + baseline if row.entity_id is not None}
+        def grouped(records: list[OutcomeRecord]) -> tuple[dict[str, list[OutcomeRecord]], dict[str, list[OutcomeRecord]]]:
+            categories: dict[str, list[OutcomeRecord]] = defaultdict(list)
+            entities: dict[str, list[OutcomeRecord]] = defaultdict(list)
+            for record in records:
+                categories[record.category].append(record)
+                if record.entity_id is not None:
+                    entities[record.entity_id].append(record)
+            return categories, entities
+
+        categories, entities = grouped(current)
+        prior_categories, prior_entities = grouped(baseline)
+        by_category = {name: self._drift(categories.get(name, []), prior_categories.get(name, []))
+                       for name in sorted(categories.keys() | prior_categories.keys())}
         ranked: list[EntityDrift] = []
-        for entity in entities:
-            drift = self._drift([r for r in current if r.entity_id == entity],
-                                [r for r in baseline if r.entity_id == entity])
+        for entity in entities.keys() | prior_entities.keys():
+            drift = self._drift(entities.get(entity, []), prior_entities.get(entity, []))
             ranked.append(EntityDrift(**drift.__dict__, entity_id=entity or ""))
-        ranked.sort(key=lambda item: (item.accuracy_delta, -item.psi))
+        ranked.sort(key=lambda item: (item.accuracy_delta, -item.psi, item.entity_id))
         return DriftReport(overall.overall_accuracy, overall.baseline_accuracy, overall.accuracy_delta,
                            overall.psi, overall.alert, by_category,
                            {item.entity_id: item for item in ranked[:10]})

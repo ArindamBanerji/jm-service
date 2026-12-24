@@ -68,7 +68,7 @@ test('gate cards display measured progress and verification floor', async ({ pag
   await visit(page, 'spaces/s1', '#gate')
   const cards = page.locator('.gate-card')
   await expect(cards).toHaveCount(2)
-  await expect(cards.nth(1).getByRole('progressbar')).toHaveAttribute('value', '0.25')
+  await expect(cards.nth(1).locator('.gate-progress-bar')).toHaveAttribute('value', '0.3')
   await expect(cards.nth(1)).toContainText('14 more verifications')
 })
 test('submit a correction and refresh history and totals', async ({ page }) => {

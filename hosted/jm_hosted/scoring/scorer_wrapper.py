@@ -68,23 +68,48 @@ def score_factors(scorer: Scorer, factors_vec: NDArray[np.float64], category_ind
     return [Ranked(action=scorer.actions[i], probability=float(result.probabilities[i]), distance=float(result.distances[i])) for i in order]
 
 
-def score_category(scorer: Scorer, factors_vec: NDArray[np.float64], category_index: int,
-                   config: SpaceCreate) -> list[Ranked]:
-    """Score one category with its optional GLVQ override.
-
-    The live checkpoint remains the existing space-wide tensor.  A category
-    override creates a deterministic GLVQ view from that category's current
-    action centroids, so switching does not invalidate persisted checkpoints.
-    """
+def category_view(scorer: Scorer, category_index: int, config: SpaceCreate) -> tuple[Scorer, int]:
+    """Resolve an override against the prototypes learned in this checkpoint."""
     if config.category_scorers.get(config.categories[category_index]) != "glvq" or isinstance(scorer, GLVQScorer):
-        return score_factors(scorer, factors_vec, category_index)
+        return scorer, category_index
     k = config.category_prototypes.get(config.categories[category_index], 3)
     centers = np.asarray(scorer.mu[category_index], dtype=np.float64)
-    prototypes = np.repeat(centers[:, None, :], k, axis=1)
-    view = GLVQScorer(prototypes=prototypes[None, ...], n_prototypes=k,
+    name = config.categories[category_index]
+    saved = getattr(scorer, "_category_prototypes", {}).get(name)
+    prototypes = np.asarray(saved) if saved is not None else np.array([])
+    if prototypes.shape != (1, len(config.actions), k, len(config.factors)):
+        prototypes = np.repeat(centers[:, None, :], k, axis=1)[None, ...]
+    view = GLVQScorer(prototypes=prototypes, n_prototypes=k,
                       categories=[config.categories[category_index]], actions=config.actions,
                       factors=config.factors)
-    return score_factors(view, factors_vec, 0)
+    return view, 0
+
+
+def score_category(scorer: Scorer, factors_vec: NDArray[np.float64], category_index: int,
+                   config: SpaceCreate) -> list[Ranked]:
+    view, axis = category_view(scorer, category_index, config)
+    return score_factors(view, factors_vec, axis)
+
+
+def learn_category(scorer: Scorer, config: SpaceCreate, factors: NDArray[np.float64],
+                   category_index: int, **evidence: Any) -> None:
+    view, axis = category_view(scorer, category_index, config)
+    if view is not scorer:
+        view.counts[axis] = scorer.counts[category_index]
+        view._paused_by_conservation = scorer._paused_by_conservation
+        view._frozen = scorer._frozen
+    view.update(factors, category_index=axis, **evidence)
+    if view is not scorer and isinstance(view, GLVQScorer):
+        scorer.counts[category_index] = view.counts[axis]
+        scorer.decision_count += view.decision_count
+        scorer._verified_count[category_index] += view._verified_count[axis]
+        scorer._correct_count[category_index] += view._correct_count[axis]
+        scorer._centroid_drift[category_index] = view._centroid_drift[axis]
+        scorer._applied_count += view._applied_count
+        scorer._gated_count += view._gated_count
+        states = dict(getattr(scorer, "_category_prototypes", {}))
+        states[config.categories[category_index]] = view.prototypes.tolist()
+        setattr(scorer, "_category_prototypes", states)
 
 def admit(alpha: float, q: float, verified: int) -> bool:
     if verified < 20:

@@ -22,6 +22,8 @@ for (const width of [375,1440]) {
     await expect(summary).toContainText('1 entity tracked')
     await expect(summary).toContainText('1 active alert')
     await summary.getByRole('link').click()
+    await expect(page).toHaveURL(/\/spaces\/s1\/entities$/)
+    await expect(page.getByRole('navigation', {name: 'Space sections'}).getByRole('link', {name: 'Entities'})).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button',{name:'North Mill'}).click()
     await expect(page.getByText(/Shrinkage weight 0.95/)).toContainText('Offset 0.120')
     await expect(page.getByRole('img',{name:/Quality trend/})).toBeVisible()

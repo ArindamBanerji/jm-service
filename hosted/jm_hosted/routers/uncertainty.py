@@ -61,8 +61,16 @@ class QueueEntry(Wire):
 
 class ReviewEntry(QueueEntry):
     entity_memory_id: str | None = None
+    entity_count: int | None = None
     tier: str
     confidence: float
+
+
+async def _entity_count(request: Request, space_id: UUID, entity_id: str | None) -> int | None:
+    if entity_id is None:
+        return None
+    stats = await request.app.state.entity_memory.get_stats(space_id, entity_id)
+    return stats.count if stats is not None else None
 
 
 class VerificationStats(Wire):
@@ -139,7 +147,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
                          offset: int = 0, expert_panel: bool = False,
                          sort: QueueSort = "uncertainty", include_act: bool = False) -> list[ReviewEntry]:
     if sort == "uncertainty" or minimum is not None:
-        gate.require(access_plan(request), "uncertainty_queue")
+        gate.require(access_plan(request), "verify")
     cfg = await _config(request, tenant, sid, category)
     state = request.app.state
     if state.store is None:
@@ -156,6 +164,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
                 candidates.sort(key=lambda row: row[2] if row[2] is not None else -1, reverse=True)
             return [ReviewEntry(receipt_id=s.receipt_id, reference_id=d.reference_id, category=s.category,
                                 entity_memory_id=d.entity_memory_id,
+                                entity_count=await _entity_count(request, sid, d.entity_memory_id),
                                 recommended_action=s.action, uncertainty_score=value,
                                 scored_at=d.scored_at, tier=s.tier, confidence=s.confidence,
                                 factors={} if d.tenant_zdr else dict(zip(cfg["factors"], d.factors)))
@@ -184,6 +193,7 @@ async def ranked_pending(request: Request, tenant: str, sid: UUID, *, limit: int
         rows = await session.execute(query.order_by(*order).offset(offset).limit(limit))
         return [ReviewEntry(receipt_id=row.receipt_id, reference_id=row.reference_id, category=row.category,
                             entity_memory_id=row.entity_memory_id,
+                            entity_count=await _entity_count(request, sid, row.entity_memory_id),
                             recommended_action=row.action, uncertainty_score=row.uncertainty,
                             scored_at=reviews.utc(row.scored_at), tier=row.tier, confidence=row.confidence,
                             factors=dict(zip(cfg["factors"], receipt_factors(row.factors, tenant, str(row.receipt_id)) or [])))

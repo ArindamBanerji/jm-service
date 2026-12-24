@@ -1,15 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 
-async function settings(page:Page, support=true) {
+async function settings(page:Page, support=true, plan='business') {
   let spaces=[{id:'claims',config:{name:'Claims review',effective_from:'2026-01-01'}},{id:'invoice',config:{name:'Invoice matching',effective_from:null}}]
   let hooks:{id:string;url:string;active:boolean;events:string[]}[]=[]
   const key='test-settings-1234'
   await page.route('**/jm/v1/**',async route=>{
     const req=route.request(), u=new URL(req.url()), path=u.pathname.split('/jm/v1/')[1]
-    if(req.headers()['x-api-key']!==key)return route.fulfill({status:401,json:{}})
+    if(![key,'replacement-9876'].includes(req.headers()['x-api-key']))return route.fulfill({status:401,json:{}})
+    if(path==='account/retention')return route.fulfill({json:{retention_days:1095,decisions_at_risk:3,
+      oldest_decision_date:'2023-12-01',old_key_expires_at:req.headers()['x-api-key']===key?null:new Date(Date.now()+86400000).toISOString()}})
+    if(path==='account/rotate-key' && req.method()==='POST')return route.fulfill({json:{
+      api_key:'replacement-9876',old_key_expires_at:new Date(Date.now()+86400000).toISOString()}})
     if(path==='spaces')return route.fulfill({json:{items:spaces,next_cursor:null}})
-    if(path==='usage')return route.fulfill({json:{tenant_id:'Operations',plan:'pro',key_role:'owner',space_limit:25,quota:500000,scored:1840,
+    if(path==='usage')return route.fulfill({json:{tenant_id:'Operations',plan,key_role:'owner',space_limit:25,quota:500000,scored:1840,
       daily:Array.from({length:30},(_,i)=>({day:'2026-11-'+String(i+1).padStart(2,'0'),count:28+(i*17)%80}))}})
     if(path.endsWith('/overview'))return route.fulfill({json:{total_decisions:1220,gate_status:'OPEN'}})
     if(path.endsWith('/cohorts/alerts'))return route.fulfill({json:{alerts:[]}})
@@ -33,23 +37,50 @@ async function add(page:Page) {
   await page.getByRole('button',{name:'Add webhook'}).click()
   await expect(page.getByText('https://events.example.org/jm',{exact:true})).toBeVisible()
 }
-test('current key is masked, role visible and unavailable rotation hidden',async({page})=>{
+test('current key is masked and owner can access rotation',async({page})=>{
   await settings(page);await expect(page.getByText('****…1234')).toBeVisible()
   await expect(page.getByText('owner',{exact:true})).toBeVisible()
   await expect(page.locator('main')).not.toContainText('test-settings-1234')
-  await expect(page.getByRole('button',{name:'Rotate Key'})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Rotate API Key'})).toBeVisible()
 })
+test('shows account retention and at-risk count',async({page})=>{
+  await settings(page)
+  await expect(page.getByText(/1095 days · 3 decisions at risk/)).toBeVisible()
+  await expect(page.getByText(/Oldest 2023-12-01/)).toBeVisible()
+})
+test('cancel keeps current credential',async({page})=>{
+  await settings(page)
+  await page.getByRole('button',{name:'Rotate API Key'}).click()
+  await expect(page.getByText('Your current key will stop working in 24 hours.')).toBeVisible()
+  await page.getByRole('button',{name:'Cancel'}).click()
+  await expect(page.getByText('****…1234')).toBeVisible()
+})
+for(const width of [375,1440]){
+  test('rotation and one-time display at '+width,async({page})=>{
+    await page.setViewportSize({width,height:900})
+    await settings(page)
+    await page.getByRole('button',{name:'Rotate API Key'}).click()
+    await page.getByRole('button',{name:'Confirm'}).click()
+    await expect(page.getByRole('dialog').getByText('replacement-9876')).toBeVisible()
+    await expect(page.getByRole('button',{name:'Copy new key'})).toBeVisible()
+    await page.getByRole('button',{name:'Done'}).click()
+    await expect(page.getByText('****…9876')).toBeVisible()
+    await expect(page.locator('main')).not.toContainText('replacement-9876')
+    await expect(page.getByText(/Previous key expires in/)).toBeVisible()
+  })
+}
 test('meter, thirty observed days and plan',async({page})=>{
   await settings(page);await expect(page.getByRole('progressbar',{name:'Decisions this month'})).toHaveAttribute('value','1840')
-  await expect(page.locator('.adm-plan')).toHaveText('pro')
+  await expect(page.locator('.adm-plan')).toHaveText('business')
   await expect(page.locator('figure svg rect')).toHaveCount(30)
 })
 test('space quota, dates, decisions and gates',async({page})=>{
   await settings(page);await expect(page.getByText('2 / 25 spaces')).toBeVisible()
   await expect(page.getByLabel('Gate OPEN')).toHaveCount(2);await expect(page.getByText(/2026-01-01/)).toBeVisible()
 })
-test('unsupported webhooks are hidden',async({page})=>{
-  await settings(page,false);await expect(page.getByRole('heading',{name:'Webhook configuration'})).toBeHidden()
+test('unsupported webhooks show their plan requirement',async({page})=>{
+  await settings(page,false,'free');await expect(page.getByRole('heading',{name:'Webhook configuration'})).toBeVisible()
+  await expect(page.getByText('Webhooks available on Pro and above')).toBeVisible()
 })
 test('guides expand and collapse',async({page})=>{
   await settings(page);await page.getByText('Python SDK',{exact:true}).click()

@@ -1,7 +1,7 @@
 """C6 plan names across usage, pending changes and metering snapshots.
 
 Recorded prices and quantities are preserved. Downgrade uses volume as the
-canonical legacy name for scale; the three former scale variants cannot be
+canonical legacy name for business; the three former business variants cannot be
 recovered after consolidation.
 """
 from alembic import op
@@ -12,7 +12,7 @@ down_revision = "010_self_serve_auth"
 branch_labels = None
 depends_on = None
 
-NEW_PLANS = "'free','pro','scale'"
+NEW_PLANS = "'free','pro','business'"
 OLD_PLANS = "'explorer','builder','volume','volume_full','enterprise'"
 PLAN_COLUMNS = (("monthly_usage", "plan"), ("billing_accounts", "pending_plan"),
                 ("meter_outbox", "plan"))
@@ -30,8 +30,8 @@ def upgrade() -> None:
     # Remove the old check before changing any persisted values.
     with op.batch_alter_table("monthly_usage") as batch:
         batch.drop_constraint("ck_usage_plan", type_="check")
-    _rename({"explorer": "free", "builder": "pro", "volume": "scale",
-             "volume_full": "scale", "enterprise": "scale"})
+    _rename({"explorer": "free", "builder": "pro", "volume": "business",
+             "volume_full": "business", "enterprise": "business"})
     with op.batch_alter_table("monthly_usage") as batch:
         batch.alter_column("plan", existing_type=sa.Text(), existing_nullable=False,
                            server_default=sa.text("'free'"))
@@ -50,7 +50,7 @@ def downgrade() -> None:
                               ("meter_outbox", "ck_meter_plan")):
         with op.batch_alter_table(table) as batch:
             batch.drop_constraint(constraint, type_="check")
-    _rename({"free": "explorer", "pro": "builder", "scale": "volume"})
+    _rename({"free": "explorer", "pro": "builder", "business": "volume"})
     with op.batch_alter_table("monthly_usage") as batch:
         batch.alter_column("plan", existing_type=sa.Text(), existing_nullable=False,
                            server_default=None)

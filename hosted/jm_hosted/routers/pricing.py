@@ -11,6 +11,8 @@ except ImportError:  # pragma: no cover - Python 3.12+ provides the stdlib type
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
+from jm_hosted.billing.tiers import TIERS, Plan
+
 
 class TierDetails(TypedDict):
     """Public fields exposed for one pricing tier."""
@@ -21,6 +23,7 @@ class TierDetails(TypedDict):
     price_cents: int | None
     decisions_per_month: int | None
     spaces: int | None
+    scans_per_month: int | None
     features: list[str]
     cta: str
     href: str
@@ -29,7 +32,7 @@ class TierDetails(TypedDict):
 
 router = APIRouter()
 
-_SALES_EMAIL = "mailto:hello@judgmentmemory.com"
+_SALES_EMAIL = "mailto:banerji.arindam@gmail.com"
 
 
 def _checkout_href(plan: str) -> str:
@@ -38,60 +41,30 @@ def _checkout_href(plan: str) -> str:
     configured = os.environ.get(key, "").strip()
     if configured.startswith(("https://", "http://")):
         return configured
-    return f"mailto:hello@judgmentmemory.com?subject=JM%20{plan}%20subscription"
+    return f"{_SALES_EMAIL}?subject=JM%20{plan}%20subscription"
 
 
 def _tier_catalog() -> tuple[TierDetails, ...]:
-    return (
-        {
-            "id": "free",
-            "name": "Free",
-            "price": "$0",
-            "price_cents": 0,
-            "decisions_per_month": 10_000,
-            "spaces": 1,
-            "features": ["Score decisions", "Verify outcomes", "Conservation gate", "Basic API"],
-            "cta": "Start Free",
-            "href": "/jm/docs",
-            "highlighted": False,
-        },
-        {
-            "id": "starter",
-            "name": "Starter",
-            "price": "See checkout",
-            "price_cents": None,
-            "decisions_per_month": 100_000,
-            "spaces": 10,
-            "features": ["Everything in Free", "Expert feedback", "Uncertainty queue", "Counterfactuals", "Webhooks"],
-            "cta": "Subscribe",
-            "href": _checkout_href("starter"),
-            "highlighted": False,
-        },
-        {
-            "id": "pro",
-            "name": "Pro",
-            "price": "$19/mo",
-            "price_cents": 1_900,
-            "decisions_per_month": 500_000,
-            "spaces": 25,
-            "features": ["Everything in Starter", "Drift detection", "Expertise transfer", "CSV and JSON export"],
-            "cta": "Subscribe",
-            "href": _checkout_href("pro"),
-            "highlighted": True,
-        },
-        {
-            "id": "enterprise",
-            "name": "Enterprise",
-            "price": "Custom",
-            "price_cents": None,
-            "decisions_per_month": None,
-            "spaces": None,
-            "features": ["Everything in Pro", "SSO", "SLA", "Dedicated support", "Custom integrations"],
-            "cta": "Contact Us",
-            "href": _SALES_EMAIL,
-            "highlighted": False,
-        },
-    )
+    features: dict[Plan, list[str]] = {
+        "free": ["Score decisions", "Verify outcomes", "Learn from outcomes", "Conservation gate"],
+        "starter": ["Everything in Free", "Decision chaining", "CSV export", "JE v1.0", "JE v2.0"],
+        "pro": ["Everything in Starter", "Entity Memory", "Expert panel", "Policy routing", "Cohort monitoring (1 rule)"],
+        "business": ["Everything in Pro", "Unlimited Entity Memory", "Drift detection", "Expertise transfer",
+                     "Scavenging", "GLVQ", "Webhooks", "Unlimited cohort monitoring"],
+        "enterprise": ["Everything in Business", "SSO", "Custom retention", "Dedicated support", "On-prem deployment"],
+    }
+    plans: list[TierDetails] = []
+    for name, entitlement in TIERS.items():
+        cents = entitlement.price_cents
+        price = "Custom" if cents is None else "$0" if cents == 0 else f"${cents / 100:g}/mo"
+        cta, href = ("Contact Us", _SALES_EMAIL) if name == "enterprise" else (
+            ("Start Free", "/jm/brain/#onboarding") if name == "free" else ("Subscribe", _checkout_href(name))
+        )
+        plans.append(TierDetails(id=name, name=name.title(), price=price, price_cents=cents,
+                                 decisions_per_month=entitlement.decision_limit, spaces=entitlement.max_spaces,
+                                 scans_per_month=entitlement.scans_limit, features=features[name],
+                                 cta=cta, href=href, highlighted=name == "pro"))
+    return tuple(plans)
 
 
 def _display(value: int | None, suffix: str = "") -> str:
@@ -115,6 +88,7 @@ def _render_page(tiers: tuple[TierDetails, ...]) -> str:
             f'<h2>{html.escape(tier["price"])}</h2>'
             f'<p class="tier-limit">{_display(tier["decisions_per_month"])} decisions / month</p>'
             f'<p class="tier-limit">{_display(tier["spaces"])} {"space" if tier["spaces"] == 1 else "spaces"}</p>'
+            f'<p class="tier-limit">{_display(tier["scans_per_month"])} expertise scans / month</p>'
             f'<ul class="feature-list">{_feature_list(tier["features"])}</ul>'
             f'<a class="cta" href="{html.escape(tier["href"], quote=True)}">{html.escape(tier["cta"])}</a>'
             "</article>"
@@ -126,22 +100,23 @@ def _render_page(tiers: tuple[TierDetails, ...]) -> str:
         for label, values in (
             ("Decisions / month", tuple(_display(tier["decisions_per_month"]) for tier in tiers)),
             ("Spaces", tuple(_display(tier["spaces"]) for tier in tiers)),
-            ("Entity Memory per space", ("—", "100 entities", "Unlimited", "Unlimited")),
-            ("Decision chaining", ("—", "Included", "Included", "Included")),
-            ("Policy routing", ("—", "Included", "Included", "Included")),
-            ("Cohort monitoring", ("—", "1 alert", "Included", "Included")),
-            ("Drift detection", ("—", "—", "Included", "Included")),
-            ("Expertise transfer", ("—", "—", "Included", "Included")),
-            ("Expertise scans / month", ("0", "5", "100", "Custom")),
-            ("Uncertainty queue", ("—", "Included", "Included", "Included")),
-            ("Data export", ("—", "CSV", "CSV and JSON", "Full")),
-            ("Integrations", ("Basic API", "Webhooks", "Connectors + MCP", "Custom")),
-            ("Support", ("Community", "Community", "Pro", "Dedicated")),
+            ("Entity Memory per space", ("—", "—", "100 entities", "Unlimited", "Unlimited")),
+            ("Decision chaining", ("—", "Included", "Included", "Included", "Included")),
+            ("Policy routing", ("—", "—", "Included", "Included", "Included")),
+            ("Cohort monitoring", ("—", "—", "1 rule", "Unlimited", "Unlimited")),
+            ("Drift detection", ("—", "—", "—", "Included", "Included")),
+            ("Expertise transfer", ("—", "—", "—", "Included", "Included")),
+            ("Scavenging", ("—", "—", "—", "Included", "Included")),
+            ("GLVQ", ("—", "—", "—", "Included", "Included")),
+            ("Expertise scans / month", tuple(_display(tier["scans_per_month"]) for tier in tiers)),
+            ("Data export", ("—", "CSV", "CSV", "CSV", "CSV")),
+            ("Webhooks", ("—", "—", "—", "Included", "Included")),
+            ("Support", ("Community", "Community", "Community", "Community", "Dedicated")),
         )
     )
     faqs = (
         ("What counts as a decision?", "Each score request counts as one decision. Verification and read-only queries do not consume your monthly decision allowance."),
-        ("Can I export my data?", "Starter includes CSV exports of decisions and outcomes. Pro and Enterprise also include JSON."),
+        ("Can I export my data?", "Starter and higher plans include CSV exports of decisions and outcomes."),
         ("What happens if I exceed my limit?", "Scoring pauses at your monthly limit and your existing data stays available. Upgrade before the next billing period to keep scoring."),
         ("Do you offer annual pricing?", "Yes. Contact us for annual Starter, Pro or Enterprise pricing and a plan matched to your volume."),
     )
@@ -162,7 +137,7 @@ def _render_page(tiers: tuple[TierDetails, ...]) -> str:
     .nav-link {{ color:var(--muted); text-decoration:none; font-weight:650; }} .hero {{ max-width:700px; margin:0 auto 52px; text-align:center; }}
     .eyebrow {{ margin:0 0 10px; color:var(--teal-dark); text-transform:uppercase; letter-spacing:.14em; font-size:.73rem; font-weight:800; }} h1 {{ margin:0; color:var(--navy); font-size:clamp(2.4rem,6vw,4.8rem); line-height:1.02; letter-spacing:-.07em; }}
     @media (prefers-color-scheme: dark) {{ h1 {{ color:#f1ffff; }} }} .hero p:last-child {{ margin:20px auto 0; color:var(--muted); font-size:1.15rem; max-width:580px; }}
-    .tiers {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; align-items:stretch; }} .tier-card {{ position:relative; display:flex; flex-direction:column; padding:28px 24px 24px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:0 12px 30px rgba(7,26,45,.06); }}
+    .tiers {{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; align-items:stretch; }} .tier-card {{ position:relative; display:flex; flex-direction:column; padding:28px 24px 24px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:0 12px 30px rgba(7,26,45,.06); }}
     .tier-card--featured {{ border:2px solid var(--teal); transform:translateY(-8px); }} .tier-badge {{ position:absolute; top:-14px; right:18px; padding:3px 10px; border-radius:999px; color:#062522; background:var(--teal); font-size:.72rem; font-weight:800; }}
     h2 {{ margin:4px 0 7px; color:var(--navy); font-size:2.15rem; letter-spacing:-.06em; }} @media (prefers-color-scheme: dark) {{ h2 {{ color:#f1ffff; }} }} .tier-limit {{ margin:0; color:var(--muted); font-size:.9rem; }}
     .feature-list {{ display:grid; gap:9px; min-height:154px; margin:24px 0; padding:0; list-style:none; color:var(--muted); font-size:.91rem; }} .feature-list li {{ display:flex; gap:8px; }} .feature-list span {{ color:var(--teal-dark); font-weight:900; }}
@@ -178,7 +153,7 @@ def _render_page(tiers: tuple[TierDetails, ...]) -> str:
   <main><section class="tiers" aria-label="Pricing tiers">{"".join(cards)}</section>
   <section class="section" aria-labelledby="compare-heading"><h2 id="compare-heading">Compare plans</h2><div class="table-wrap"><table><thead><tr><th scope="col">Capability</th>{"".join(f'<th scope="col">{html.escape(t["name"])}</th>' for t in tiers)}</tr></thead><tbody>{comparison_rows}</tbody></table></div></section>
   <section class="section faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Questions, answered.</h2>{faq_markup}</section>
-  <section class="footer-cta"><h2>Ready to make decisions compound?</h2><p>Bring your team’s judgment into the loop.</p><a href="mailto:hello@judgmentmemory.com">Talk to us →</a></section></main>
+  <section class="footer-cta"><h2>Ready to make decisions compound?</h2><p>Bring your team’s judgment into the loop.</p><a href="{_SALES_EMAIL}">Talk to us →</a></section></main>
 </div></body></html>'''
 
 
@@ -189,6 +164,8 @@ async def pricing_page() -> HTMLResponse:
 
 
 @router.get("/jm/pricing/api")
+@router.get("/jm/pricing/catalog")
+@router.get("/pricing/catalog")
 async def pricing_api() -> dict[str, list[TierDetails]]:
     """Return the current public pricing catalog for integrations."""
     return {"tiers": list(_tier_catalog())}

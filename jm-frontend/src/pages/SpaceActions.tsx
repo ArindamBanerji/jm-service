@@ -295,6 +295,7 @@ export function Transfers({ space, spaces }: { space: Space; spaces: Space[] }) 
           </button>
         }
       >
+        {spaces.length < 2 && <p>Create a second space to receive a transfer.</p>}
         {ready.loading && <LoadingSkeleton variant="card" />}
         {ready.error && <Failure retry={ready.retry} />}
         {ready.data && (

@@ -157,6 +157,17 @@ def test_regression_simulation(demo):
     expect(p.locator(".co-bar")).to_have_count(3)
 
 
+def test_example_alerts(demo):
+    page = demo()
+    page.locator("#co-example").click()
+    expect(page.locator("#co-badge")).to_have_text("4")
+    expect(page.locator(".co-alert")).to_have_count(4)
+    for label in ("Agent West", "Agent East", "Night shift", "New hires"):
+        expect(page.locator(".co-alert").filter(has_text=label)).to_have_count(1)
+    page.locator(".co-bar").filter(has_text="New hires").click()
+    expect(page.locator("#co-count")).to_contain_text("100 decisions · 20 verified")
+
+
 def test_category_filter(demo):
     p = demo()
     p.locator("#co-category").select_option("urgent")

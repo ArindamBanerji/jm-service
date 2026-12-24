@@ -24,10 +24,9 @@ from fastapi.staticfiles import StaticFiles
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "hosted"))
-from jm_hosted.billing.tiers import enforce_space_limit
 from jm_hosted.config import Settings
 from jm_hosted.main import create_app
-from jm_hosted.routers import score, spaces
+from jm_hosted.routers import score
 from tests.conftest import headers as hosted_owner_headers
 
 baseline = ContextVar("dispatch_baseline", default=False)
@@ -42,16 +41,16 @@ class IssuanceClock(datetime):
 
 @contextmanager
 def serve(port: int = 0, *, app_ready: Callable[[FastAPI], None] | None = None):
-    """Real JM routes, existing fixture owner, scale space allowance, historical issuance in EB-06."""
+    """Real JM routes, existing fixture owner, Business fixture plan, historical issuance in EB-06."""
     env = {"ZDR_MASTER_KEY": secrets.token_hex(32), "CURSOR_SIGNING_KEY": secrets.token_hex(32)}
-    with patch.dict(os.environ, env), patch.object(logging.getLogger("jm_hosted.telemetry"), "disabled", True), patch.object(score, "datetime", IssuanceClock), patch.object(
-        spaces, "enforce_space_limit", lambda plan, n: enforce_space_limit("scale", n)
-    ):
+    with patch.dict(os.environ, env), patch.object(logging.getLogger("jm_hosted.telemetry"), "disabled", True), patch.object(score, "datetime", IssuanceClock):
+        key = getattr(hosted_owner_headers, "__wrapped__")()["X-API-Key"]
         jm = create_app(in_memory=True, settings=Settings(jm_env="development", database_url="",
+                                                          jm_rate_limit_exempt_keys={key},
                                                           entity_features_enabled=True))
+        jm.state.fixture_plans = {"tenant-a": "business", "tenant-b": "business"}
         if app_ready is not None:
             app_ready(jm)
-        key = getattr(hosted_owner_headers, "__wrapped__")()["X-API-Key"]
         issued: Counter[str] = Counter()
 
         @jm.middleware("http")
@@ -73,6 +72,7 @@ def serve(port: int = 0, *, app_ready: Callable[[FastAPI], None] | None = None):
         app = FastAPI()
         dist = REPO / "jm-frontend" / "dist"
         if dist.is_dir():
+            app.mount("/docs", StaticFiles(directory=dist / "docs", html=True))
             app.mount("/jm/brain/assets", StaticFiles(directory=dist / "assets"))
 
             @app.get("/jm/brain/{path:path}")

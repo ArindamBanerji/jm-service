@@ -1,6 +1,6 @@
 # jm-service API reference
 
-All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning, public authentication routes, and the signed Paddle callback. `POST /register` is public and returns a new Free tenant's owner key once; behind the combined app its path is `/jm/register`. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Free, Pro and Scale have flat monthly subscriptions with decision and space limits.
+All `/v1` routes use `Authorization: Bearer <api-key>` except tenant provisioning, public authentication routes, and the signed Paddle callback. `POST /register` is public and returns a new Free tenant's owner key once; behind the combined app its path is `/jm/register`. Keys have `owner`, `scorer`, or `verifier` roles. The owner can manage spaces and webhooks; scorer keys can score; verifier keys can verify. Free, Starter, Pro, Business and Enterprise have the five-tier subscription structure with decision and space limits.
 
 The email supplied to `/register` is not verified. Treat it as an unverified account identifier; use the existing email-delivery registration flow when proof of mailbox ownership is required. The five-attempt hourly limit is per application process.
 
@@ -14,13 +14,13 @@ The email supplied to `/register` is not verified. Treat it as an unverified acc
 | POST | `/v1/spaces/{space_id}/score` | `ScoreIn` + `Idempotency-Key` → `Score` | scorer/owner; quota applies |
 | POST | `/v1/spaces/{space_id}/verify` | `VerifyIn` → `Verification` | verifier/owner |
 | GET | `/v1/spaces/{space_id}/gate` | — → `GateView` | all authenticated |
-| GET | `/v1/spaces/{space_id}/jev` | — → `Jev` | full analytics owner |
-| GET | `/v1/spaces/{space_id}/jev/report` | — → aggregate `Jev` | all authenticated |
+| GET | `/v1/spaces/{space_id}/jev` | — → `Jev` | Starter+ owner |
+| GET | `/v1/spaces/{space_id}/jev/report` | — → aggregate `Jev` | Starter+ authenticated |
 | GET | `/v1/spaces/{space_id}/ledger` | `limit=1..100`, optional cursor → `LedgerPage` | full analytics owner |
 | POST | `/v1/compat/systemone` | `CompatIn` + `Idempotency-Key` → `CompatOut` | authenticated; score quota |
 | GET | `/v1/usage` | — → `Usage` | all authenticated |
 | GET | `/v1/tenants/{tenant_id}/usage` | — → plan, decisions used/limit, spaces used/limit, reset time | owner |
-| POST | `/v1/tenants/{tenant_id}/plan` | `plan` is `free`, `pro`, or `scale` → pending plan | owner |
+| POST | `/v1/tenants/{tenant_id}/plan` | `plan` is `free`, `starter`, `pro`, or `business` → pending plan | owner |
 | POST | `/v1/tenants/{tenant_id}/checkout` | — → Paddle checkout URL | owner; approved paid plan |
 | POST | `/v1/spaces/{space_id}/webhooks` | `HookIn` → `HookCreated` | full analytics owner |
 | GET | `/v1/spaces/{space_id}/webhooks` | `PageQuery` → `HookPage` | full analytics owner |
@@ -111,7 +111,7 @@ The verifier reads the file on each unsigned sandbox verification. Publish chang
 
 ### Scoring and pagination
 
-Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Monthly decision limits are 10,000 on Free, 50,000 on Pro ($19/month), and 250,000 on Scale ($49/month). Active space limits per tenant are 1, 5, and 25 respectively. At capacity a new space returns `409`. An exact replay of an active configuration returns the existing space. Deleting a space releases its name and slot immediately, disables its webhooks, and retains prior decisions, usage and audit history. Recreating the same name returns a new ID. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. All API keys for a tenant share one UTC minute budget. Free allows 60 requests per minute, Pro 600, and Scale 3,000. A rate-limit `429` includes `Retry-After`.
+Scores and compat calls require one stable UUID `Idempotency-Key` across retries. A conflicting reuse is `409`. Monthly decision limits are 10,000 on Free, 50,000 on Starter ($49/month), 200,000 on Pro ($149/month), and 500,000 on Business ($399/month). Enterprise is unlimited by default. Active space limits per tenant are 1, 5, 15, 25 and unlimited respectively. At capacity a new space returns `409`. An exact replay of an active configuration returns the existing space. Deleting a space releases its name and slot immediately, disables its webhooks, and retains prior decisions, usage and audit history. Recreating the same name returns a new ID. Decisions over the monthly cap return `429` with `error: decision_limit_reached`, plan, limit, and upgrade URL. All API keys for a tenant share one UTC minute budget. Free, Starter, Pro, Business and Enterprise allow 10, 100, 1,000, 5,000 and 5,000 requests per minute respectively. A rate-limit `429` includes `Retry-After`.
 
 Ledger cursors are opaque base64/HMAC tokens bound to tenant, space, filters, last sort key, and an upper watermark. Results sort ascending by `(at,event_id,kind)`. The default limit is 50 and the maximum is 100. For ZDR decisions, `factors` is omitted from ledger JSON rather than returned as `null`.
 

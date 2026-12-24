@@ -1,0 +1,64 @@
+{
+  "experiment": "EXP-EX-11",
+  "seed": 42,
+  "training_decisions": 200,
+  "domains": {
+    "insurance": {
+      "model": "claude-sonnet-4-6",
+      "phase2_factor_accuracy": 0.86,
+      "examples": 50,
+      "valid_extractions": 50,
+      "missing_extractions": 0,
+      "decision_match": 0.64,
+      "top2_match": 0.46,
+      "mean_absolute_factor_delta": 0.11299999999999999,
+      "worst_single_factor_delta": 0.49000000000000005,
+      "flip_factor_counts": {
+        "history": 5,
+        "acuity": 5,
+        "resources": 4,
+        "risk": 3,
+        "vitals": 1,
+        "presentation": 0
+      }
+    },
+    "procurement": {
+      "model": "claude-haiku-4-5-20251001",
+      "phase2_factor_accuracy": 0.864,
+      "examples": 50,
+      "valid_extractions": 50,
+      "missing_extractions": 0,
+      "decision_match": 0.7,
+      "top2_match": 0.62,
+      "mean_absolute_factor_delta": 0.113,
+      "worst_single_factor_delta": 0.64,
+      "flip_factor_counts": {
+        "urgency": 5,
+        "cost_variance": 5,
+        "supplier_reliability": 3,
+        "contract_alignment": 2,
+        "compliance_risk": 0
+      }
+    },
+    "trading": {
+      "model": "claude-sonnet-4-6",
+      "phase2_factor_accuracy": 0.916,
+      "examples": 50,
+      "valid_extractions": 50,
+      "missing_extractions": 0,
+      "decision_match": 0.8,
+      "top2_match": 0.78,
+      "mean_absolute_factor_delta": 0.09144,
+      "worst_single_factor_delta": 0.3,
+      "flip_factor_counts": {
+        "conviction": 5,
+        "correlation": 4,
+        "thesis_alignment": 1,
+        "risk_reward": 0,
+        "liquidity": 0
+      }
+    }
+  },
+  "overall_decision_match": 0.7133333333333334,
+  "overall_top2_match": 0.62
+}

@@ -44,7 +44,7 @@ def test_plans_roles_and_foreign_space(db_client: TestClient, engine: Engine) ->
     for name in ("free",):
         _plan(engine, tid, name)
         assert db_client.get(url, headers=owner).status_code == 403
-    for name in ("pro", "scale"):
+    for name in ("pro", "business"):
         _plan(engine, tid, name)
         assert db_client.get(url, headers=owner).json() == {"items": [], "next_cursor": None}
     for role in ("scorer", "verifier"):

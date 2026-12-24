@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { Link, useNavigate } from 'react-router-dom'
+
 const keySlot = 'jm.brain.apiKey'
 const baseUrl = (import.meta.env.VITE_API_BASE || '/jm/v1').replace(/\/$/, '')
 
@@ -32,7 +34,7 @@ type Api = {
   request: <T>(path: string, init?: RequestInit) => Promise<T>
 }
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly detail?: string) { super('Request failed (' + status + ')') }
+  constructor(readonly status: number, readonly detail?: string) { super(detail || 'Request failed (' + status + ')') }
 }
 
 const Context = createContext<Api | null>(null)
@@ -70,7 +72,10 @@ export function ApiProvider({ children }: { children: ReactNode }) {
         const body = await response.json().catch(() => null)
         if (typeof body?.detail === 'string') detail = body.detail
         const denial = typeof body?.detail === 'object' && body.detail ? body.detail : body
-        if (denial?.upgrade_url && (response.status === 403 || response.status === 429)) {
+        if (denial?.error === 'rate_limited') {
+          const retry = Number(response.headers.get('Retry-After'))
+          detail = retry > 0 ? 'Request limit reached. Try again in ' + retry + ' seconds.' : 'Request limit reached. Please try again shortly.'
+        } else if (denial?.upgrade_url && (response.status === 403 || response.status === 429)) {
           const feature = String(denial.feature || 'This allowance').replaceAll('_', ' ')
           setPricing(denial.required_tier ? feature + ' requires ' + denial.required_tier : 'Monthly decision limit reached')
         }
@@ -79,13 +84,28 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     }
     return response.status === 204 ? undefined as T : response.json()
   }, [apiKey])
-  async function checkout(tier: 'starter' | 'pro') {
+  async function checkout(tier: 'starter' | 'pro' | 'business') {
     setBusy(true)
     setBillingMessage('')
     try {
-      const data = await request<{checkout_url: string | null; message?: string}>('billing/checkout', {
+      const data = await request<{checkout_url: string | null; message?: string; transaction_id?: string;
+        client_side_token?: string}>('billing/checkout', {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tier}),
       })
+      if (data.transaction_id && data.client_side_token) {
+        try {
+          const { initializePaddle } = await import('@paddle/paddle-js')
+          const paddle = await initializePaddle({token: data.client_side_token,
+            environment: data.client_side_token.startsWith('test_') ? 'sandbox' : 'production'})
+          if (paddle) {
+            paddle.Checkout.open({transactionId: data.transaction_id, settings: {displayMode:'overlay'}})
+            dialog.current?.close()
+            return
+          }
+        } catch {
+          // The hosted checkout can still open when an extension blocks the SDK.
+        }
+      }
       if (data.checkout_url && new URL(data.checkout_url).protocol === 'https:') location.assign(data.checkout_url)
       else setBillingMessage(data.message || 'Contact sales')
     } catch (e) { setBillingMessage(e instanceof ApiError && e.detail ? e.detail : 'Checkout unavailable. Please retry.') }
@@ -94,12 +114,11 @@ export function ApiProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{ baseUrl, apiKey, setApiKey, request }}>{children}
     {pricing && <dialog ref={dialog} onClose={closePricing} aria-labelledby="billing-title" className="plan-dialog">
       <h2 id="billing-title">{pricing}</h2>
-      <dl><dt>Starter</dt><dd>100,000 decisions, 10 spaces, entity memory and CSV export.</dd>
-      <dt>Pro</dt><dd>500,000 decisions, 25 spaces, drift detection, transfer and JSON export.</dd></dl>
-      <div className="button-row">{(['starter','pro'] as const).map(tier =>
-        <button key={tier} disabled={busy} onClick={() => void checkout(tier)}>Choose {tier}</button>)}
+      <PlanCatalog />
+      <div className="button-row">{(['starter','pro','business'] as const).map(tier =>
+        <button key={tier} disabled={busy || !apiKey} onClick={() => void checkout(tier)}>Choose {tier}</button>)}
         <button onClick={() => dialog.current?.close()}>Close</button></div>
-      <p role="status">{billingMessage}</p>{billingMessage === 'Contact sales' && <a href="mailto:hello@judgmentmemory.com">Email sales</a>}
+      <p role="status">{billingMessage}</p>{billingMessage === 'Contact sales' && <a href="mailto:banerji.arindam@gmail.com">Email sales</a>}
     </dialog>}
   </Context.Provider>
 }
@@ -110,14 +129,112 @@ export function useApi() {
   return api
 }
 
+type PublicPlan = {
+  id: string; name: string; price: string; decisions_per_month: number | null
+  spaces: number | null; features: string[]
+}
+
+function PlanCatalog() {
+  const [plans, setPlans] = useState<PublicPlan[]>([])
+  const [failed, setFailed] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setFailed(false)
+    async function load() {
+      const url = new URL('/jm/pricing/api', new URL(baseUrl, location.origin))
+      const response = await fetch(url, {signal: controller.signal})
+      if (!response.ok) throw Error('Pricing unavailable')
+      const { tiers } = await response.json()
+      if (!Array.isArray(tiers) || !tiers.length) throw Error('Missing plans')
+      if (!controller.signal.aborted) setPlans(tiers)
+    }
+    load().catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [attempt])
+  if (failed) return <p role="alert">Plan details are unavailable. <button onClick={() => retry(n => n + 1)}>Retry</button></p>
+  if (!plans.length) return <p>Loading plans…</p>
+  return <dl>{plans.map(plan => <div key={plan.id}>
+    <dt>{plan.name} · {plan.price}</dt>
+    <dd>{plan.decisions_per_month?.toLocaleString() ?? 'Unlimited'} decisions/month · {plan.spaces ?? 'Unlimited'} {plan.spaces === 1 ? 'space' : 'spaces'}.
+      {' '}{plan.features.join(', ')}.</dd>
+  </div>)}</dl>
+}
+
 export function KeyPrompt() {
   const { setApiKey } = useApi()
   const [value, setValue] = useState('')
-  return <form className="message key-form" onSubmit={e => { e.preventDefault(); setApiKey(value) }}>
-    <h1>Connect your workspace</h1>
-    <label htmlFor="tenant-key">Tenant API key</label>
-    <input id="tenant-key" type="password" autoComplete="off" value={value}
-      onChange={e => setValue(e.target.value)} required />
-    <button className="action" disabled={!value.trim()}>Connect</button>
-  </form>
+  const demoHost = 'https://abanerji-rgi-demo.static.hf.space'
+  const [demoUrl, setDemoUrl] = useState(demoHost + '/expert.html')
+  useEffect(() => {
+    const controller = new AbortController()
+    const url = demoHost + '/brain_demo.html'
+    fetch(url, {method: 'HEAD', signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer'})
+      .then(response => { if (response.ok && !controller.signal.aborted) setDemoUrl(url) })
+      .catch(() => { /* Keep the published expert demo when the preferred page is unavailable. */ })
+    return () => controller.abort()
+  }, [])
+  return <section className="welcome">
+    <header className="welcome-hero"><h1>Enterprise Brain</h1>
+      <p className="tagline">Turn accumulated expertise into a persistent, programmable software asset.</p>
+    </header>
+    <div className="connect-options">
+      <form className="option key-form" onSubmit={e => { e.preventDefault(); setApiKey(value) }}>
+        <h2>Already have a key?</h2>
+        <label htmlFor="tenant-key">Tenant API key</label>
+        <input id="tenant-key" type="password" autoComplete="off" value={value}
+          onChange={e => setValue(e.target.value)} required />
+        <button className="action" disabled={!value.trim()}>Connect</button>
+        <Link to="/recover">Lost your key?</Link>
+      </form>
+      <section className="option"><h2>New to Enterprise Brain?</h2>
+        <ul>
+          <li><a href="/jm/brain/#onboarding">Register for a free account →</a></li>
+          <li><a href={demoUrl}>Try the interactive demo →</a></li>
+          <li><a href="/docs/quickstart">Read the quickstart →</a></li>
+        </ul>
+        <p className="fine">Free tier: 10,000 decisions/month. No credit card.</p>
+      </section>
+    </div>
+  </section>
+}
+
+export function RegistrationForm() {
+  const navigate = useNavigate()
+  const { baseUrl, setApiKey } = useApi()
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function register() {
+    setBusy(true)
+    setError('')
+    try {
+      const endpoint = new URL(baseUrl + '/../register', location.origin)
+      const response = await fetch(endpoint, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: email.trim() }), redirect: 'error',
+      })
+      if (response.status === 409) throw Error('This email already has a workspace. Connect with your tenant API key.')
+      if (response.status === 429) throw Error('Too many registration attempts. Please try again later.')
+      if (!response.ok) throw Error('Registration is unavailable. Please try again.')
+      const data = await response.json()
+      if (typeof data.api_key !== 'string' || !data.api_key.trim()) throw Error('The registration response is missing your key.')
+      navigate('/onboarding', {replace: true, state: {registered: true}})
+      setApiKey(data.api_key)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not register. Please try again.')
+    } finally { setBusy(false) }
+  }
+  return <section className="welcome">
+    <header className="welcome-hero"><h1>Register for Enterprise Brain</h1>
+      <p className="tagline">Your free workspace includes 10,000 decisions per month and one decision space.</p></header>
+    <form className="option key-form" onSubmit={e => { e.preventDefault(); if (!busy) void register() }}>
+      <label htmlFor="signup-email">Email address</label>
+      <input id="signup-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      <button className="action" disabled={busy}>{busy ? 'Creating workspace…' : 'Create free account'}</button>
+      {error && <p role="alert">{error}</p>}
+      <a href="/jm/brain/">Connect with an existing key</a>
+      <Link to="/recover" state={{email}}>Lost your key?</Link>
+    </form>
+  </section>
 }

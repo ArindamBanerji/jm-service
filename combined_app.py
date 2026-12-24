@@ -20,8 +20,9 @@ from starlette.datastructures import Headers
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
+from jm_hosted.routers import account_billing
 from jm_hosted.main import app as jm_app
-from jm_hosted.routers import data_export
+from jm_hosted.routers import account, data_export
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -83,7 +84,8 @@ class CombinedApp(FastAPI):
     def build_middleware_stack(self) -> ASGIApp:
         return JMCORS(super().build_middleware_stack(), allow_origins=self.state.settings.cors_origins,
                       allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
-                      allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key", "Prefer"])
+                      allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key", "Prefer"],
+                      expose_headers=["Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"])
 
 
 app = CombinedApp(title=jm_app.title, version=jm_app.version, lifespan=combined_lifespan,
@@ -124,6 +126,7 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         trace(f"HANDLING after=call_next status={response.status_code}")
     else:
         response = denial
+    response.headers.update(getattr(request.state, "rate_headers", {}))
     if getattr(request.state, "replay", False) and response.status_code == 201:
         response.status_code = 200
     fields = {
@@ -215,7 +218,9 @@ app.include_router(compat.router, prefix="/jm/v1")
 app.include_router(admin.router, prefix="/jm/v1")
 app.include_router(auth.router, prefix="/jm/v1")
 app.include_router(billing.router, prefix="/jm/v1")
+app.include_router(account_billing.router, prefix="/jm/v1")
 app.include_router(usage.router, prefix="/jm/v1")
+app.include_router(account.router, prefix="/jm/v1")
 app.include_router(data_export.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
@@ -224,6 +229,8 @@ app.include_router(dashboard.router, prefix="/jm/v1/dashboard")
 dashboard_dist = os.path.join(os.path.dirname(__file__), "hosted", "jm_hosted", "dashboard", "dist")
 if os.path.isdir(dashboard_dist):
     app.mount("/jm/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="jm-dashboard")
+
+app.add_api_route("/docs/quickstart", register.welcome_quickstart, include_in_schema=False)
 
 docs_dist = Path(__file__).resolve().parent / "jm-frontend" / "dist" / "docs"
 if docs_dist.is_dir():

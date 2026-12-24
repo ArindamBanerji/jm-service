@@ -17,6 +17,7 @@ from jm_hosted.db.models import expertise_scans
 from jm_hosted.routers import expertise_scan
 from jm_hosted.scoring.expertise_extraction import FieldValue
 from jm_hosted.storage.flows import engine_version
+from tests.ops_helpers import set_plan
 from tests.test_expertise_policy import Desk, expertise_desk as expertise_desk
 
 
@@ -84,6 +85,7 @@ def expertise_pilot(desk: Desk) -> Pilot:
 
 
 def configure_pilot(desk: Desk) -> Pilot:
+    set_plan(desk.client, desk.tenant, "business")
     p = Pilot(desk, str(uuid4()), str(uuid4()))
     space = desk.client.get("/v1/spaces", headers=desk.headers).json()["items"][0]
     config = space["config"]

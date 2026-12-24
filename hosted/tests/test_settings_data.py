@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 
+from tests.ops_helpers import set_plan
 from tests.test_policy_routing import api, create, score
 from tests.test_webhooks import create as subscribe, public_dns
 
@@ -10,12 +11,14 @@ def test_usage_detail_is_optional_and_tenant_scoped(api):
     score(api, None, "/v1/spaces/" + space["id"] + "/score").raise_for_status()
     assert "daily" not in client.get("/v1/usage", headers=auth).json()
     data = client.get("/v1/usage?details=true", headers=auth).json()
-    assert data["key_role"] == "owner" and data["space_limit"] == data["spaces_limit"] == 25
+    assert data["key_role"] == "owner" and data["space_limit"] == data["spaces_limit"] == 15
     assert len(data["daily"]) == 30 and sum(r["count"] for r in data["daily"]) == 1
     assert date.fromisoformat(data["daily"][-1]["day"]) == datetime.now(timezone.utc).date()
 
 
 def test_signed_test_event_only_for_active_owned_subscription(client, headers, created_space, monkeypatch):
+    set_plan(client, "tenant-a", "business")
+    set_plan(client, "tenant-b", "business")
     public_dns(monkeypatch)
     item = subscribe(client, headers, created_space)
     path = f"/v1/spaces/{created_space}/webhooks/{item['id']}"

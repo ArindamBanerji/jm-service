@@ -1,0 +1,47 @@
+{
+  "gae_version": "0.9.0",
+  "seed": 42,
+  "decisions": 500,
+  "conditions": [
+    {
+      "misroute_rate": 0.05,
+      "accuracy": 0.962,
+      "accuracy_delta_pp": -3.8000000000000034,
+      "centroid_drift": 0.041989566771341656,
+      "per_category_drift": [
+        0.012134164525999448,
+        0.016863721379364056,
+        0.03648973376362338
+      ],
+      "cross_contamination": false,
+      "gate_closes": false
+    },
+    {
+      "misroute_rate": 0.1,
+      "accuracy": 0.936,
+      "accuracy_delta_pp": -6.399999999999995,
+      "centroid_drift": 0.05336571955588828,
+      "per_category_drift": [
+        0.021455216345552187,
+        0.02750751615922849,
+        0.04038453008310299
+      ],
+      "cross_contamination": false,
+      "gate_closes": false
+    },
+    {
+      "misroute_rate": 0.15,
+      "accuracy": 0.878,
+      "accuracy_delta_pp": -12.2,
+      "centroid_drift": 0.10972522866855221,
+      "per_category_drift": [
+        0.05272323866301875,
+        0.07460329774136097,
+        0.06078020958636356
+      ],
+      "cross_contamination": true,
+      "gate_closes": false
+    }
+  ],
+  "decision_rule": "At 10% misroute, >3pp accuracy loss is KILL for auto-routing."
+}

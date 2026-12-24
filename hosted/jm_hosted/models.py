@@ -11,7 +11,7 @@ from typing import Self
 from pydantic import model_validator, AwareDatetime, PrivateAttr, BaseModel, ConfigDict, Field, HttpUrl, Json
 
 Unit = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
-PlanName = Literal["free", "starter", "pro", "enterprise", "scale"]
+PlanName = Literal["free", "starter", "pro", "business", "enterprise"]
 EvidencePolicy = Literal["reported", "attested_only"]
 EvidenceSource = Literal["reported", "attested"]
 Verdict = Literal["CONFIRM", "OVERRIDE", "NO_LABEL"]
@@ -182,6 +182,7 @@ class RoutedSpace(Space):
 
 
 class Verification(Wire):
+    outcome_quality: Unit | None = None
     entity_alert: dict[str, Any] | None = None
     receipt_id: UUID
     evidence_id: Name

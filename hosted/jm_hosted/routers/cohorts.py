@@ -213,7 +213,7 @@ async def alerts(
     rows = await history(request, tenant, space_id, now, category=category)
     alerts = active_alerts(rows, now, settings.jm_cohort_drop_pp, settings.jm_cohort_stale_days,
                           settings.jm_cohort_baseline_days)
-    return {"alerts": alerts[:1] if access_plan(request) == "starter" else alerts}
+    return {"alerts": alerts[:1] if access_plan(request) == "pro" else alerts}
 
 
 @router.get("/{agent_id}")

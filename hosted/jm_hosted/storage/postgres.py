@@ -28,6 +28,10 @@ from jm_hosted.storage.schema import jm_schema
 from jm_hosted.conservation.schema import policy as conservation_policy
 
 
+class RotationExpired(LookupError):
+    """The presented key has completed its rotation grace period."""
+
+
 class InactiveKey(LookupError):
     """The key was revoked or erased after principal lookup."""
 
@@ -206,7 +210,7 @@ class PostgresStore:
                     plan="free", scored=0, verified=0, unit_usd=0))
             active = (await session.execute(select(api_keys.c.id).where(
                 api_keys.c.tenant_id == tenant_id, api_keys.c.role == "owner",
-                api_keys.c.revoked_at.is_(None)).limit(1))).scalar_one_or_none()
+                api_keys.c.rotation_parent_id.is_(None), api_keys.c.revoked_at.is_(None)).limit(1))).scalar_one_or_none()
             if active is not None:
                 return tenant_id, None, created
             if self.journal is not None and await self.journal.requested(tenant_id):
@@ -228,7 +232,7 @@ class PostgresStore:
                 .returning(tenants.c.id))
             if reservation is None or await session.scalar(select(api_keys.c.id).where(
                     api_keys.c.tenant_id == tenant_id, api_keys.c.role == "owner",
-                    api_keys.c.revoked_at.is_(None)).limit(1)):
+                    api_keys.c.rotation_parent_id.is_(None), api_keys.c.revoked_at.is_(None)).limit(1)):
                 return False
             activated = await session.scalar(update(api_keys).where(api_keys.c.id == key_id,
                 api_keys.c.tenant_id == tenant_id, api_keys.c.revoked_at >= cutoff)
@@ -295,6 +299,17 @@ class PostgresStore:
         async with self.sessions() as session:
             row = cast(Mapping[str, Any] | None, (await session.execute(select(api_keys).where(api_keys.c.key_hash == key_hash,
                                                                  api_keys.c.revoked_at.is_(None)))).mappings().first())
+            if row is not None and (expiry := row.get("rotation_expires_at")) is not None:
+                if expiry.tzinfo is None:
+                    expiry = expiry.replace(tzinfo=timezone.utc)
+                if expiry <= datetime.now(timezone.utc):
+                    raise RotationExpired
+                # Preserve key-scoped grants and honor recovery or revocation of the current key.
+                parent = (await session.execute(select(api_keys).where(
+                    api_keys.c.id == row["rotation_parent_id"], api_keys.c.tenant_id == row["tenant_id"],
+                    api_keys.c.revoked_at.is_(None), api_keys.c.rotation_parent_id.is_(None)
+                ))).mappings().first()
+                row = dict(parent) if parent is not None else None
         if row is not None and self.journal is not None and await self.journal.requested(str(row["tenant_id"])):
             return None
         return row

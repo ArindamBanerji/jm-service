@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-import asyncio
-from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import insert
 
-from jm_hosted.db.models import rate_windows
 from jm_hosted.middleware.auth import hash_key
 from tests.p3_helpers import tenant, space
 
@@ -70,12 +66,9 @@ def test_http_rate_limit(db_client) -> None:
 
 
 def _fill_rate_window(client: TestClient, tenant_id: str) -> None:
-    async def fill() -> None:
-        store = cast(Any, client.app).state.store
-        async with store.sessions.begin() as session:
-            await session.execute(insert(rate_windows).values(
-                tenant_id=tenant_id, minute=datetime.now(timezone.utc).replace(second=0, microsecond=0), used=60))
-    asyncio.run(fill())
+    limiter = cast(Any, client.app).state.tenant_limiter
+    for _ in range(10):
+        limiter.check(tenant_id, 10, False)
 
 
 def test_exempt_key_no_rate_limit(db_client) -> None:

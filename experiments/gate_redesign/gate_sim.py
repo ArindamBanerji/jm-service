@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
-from scipy.stats import t
+from scipy.stats import t  # type: ignore[import]
 
 HERE = Path(__file__).resolve().parent
 SEGMENTS, HORIZON, WINDOW, SUPPORT = 100, 1000, 100, 20
@@ -193,7 +193,7 @@ def simulate(trial: Trial, mask: np.ndarray, method: str, ratio: int) -> dict:
     parents = [Counts() for _ in range(10)]
     volumes = Volumes(SEGMENTS)
     was_open = [False] * SEGMENTS
-    first = {}
+    first: dict[int, int] = {}
     transitions = []
     credits_spent = 0.
     for step, segment in enumerate(trial.segments, start=1):
@@ -216,7 +216,7 @@ def simulate(trial: Trial, mask: np.ndarray, method: str, ratio: int) -> dict:
     # Evaluation is the only consumer of latent accuracy after label generation.
     cutoff = ratio / (1 + ratio)
     false = sum(int(trial.truth[s] < cutoff) for s in transitions)
-    true_sum = sum(float(trial.truth[s]) for s in first)
+    true_sum = sum((float(trial.truth[s]) for s in first), 0.0)
     return dict(starvation_rate=1 - len(first) / SEGMENTS,
                 false_unlock_rate=ratio_or_none(false, len(transitions)),
                 mean_time_to_open=ratio_or_none(sum(first.values()), len(first)),

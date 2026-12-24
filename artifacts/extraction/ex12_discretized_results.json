@@ -1,0 +1,3542 @@
+{
+  "experiment": "EXP-EX-12",
+  "seed": 42,
+  "bin_centers": {
+    "low": 0.125,
+    "medium": 0.375,
+    "high": 0.625,
+    "critical": 0.875
+  },
+  "models": {
+    "claude-haiku-4-5-20251001": {
+      "insurance": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.36,
+          "categorical_vector_accuracy": 0.0,
+          "decision_match": 0.34,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 44,
+          "rescued_per_factor": {
+            "vitals": 7,
+            "history": 13,
+            "presentation": 3,
+            "acuity": 7,
+            "resources": 2,
+            "risk": 12
+          }
+        },
+        "examples": [
+          {
+            "example_id": "insurance-10",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-11",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-12",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-13",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-14",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-15",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-16",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-17",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-18",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-19",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-20",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-21",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-22",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-23",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-24",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-25",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-26",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-27",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-28",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-29",
+            "prediction": {
+              "vitals": "medium",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-30",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-31",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-32",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-33",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-34",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-35",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-36",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-37",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-38",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-39",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-40",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-41",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-42",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-43",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-44",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-45",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-46",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-47",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-48",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-49",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-50",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-51",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "critical",
+              "resources": "high",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-52",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-53",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-54",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-55",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-56",
+            "prediction": {
+              "vitals": "low",
+              "history": "critical",
+              "presentation": "low",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-57",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "critical",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-58",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "low",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-59",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          }
+        ]
+      },
+      "procurement": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.62,
+          "categorical_vector_accuracy": 0.1,
+          "decision_match": 0.58,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 36,
+          "rescued_per_factor": {
+            "urgency": 7,
+            "compliance_risk": 9,
+            "supplier_reliability": 4,
+            "cost_variance": 12,
+            "contract_alignment": 4
+          }
+        },
+        "examples": [
+          {
+            "example_id": "procurement-10",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-11",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-12",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-13",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-14",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-15",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-16",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-17",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-18",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-19",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-20",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-21",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "medium",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-22",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-23",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-24",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-25",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-26",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-27",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-28",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-29",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "high",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-30",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-31",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-32",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-33",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-34",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-35",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-36",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-37",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-38",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-39",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-40",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "high",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-41",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-42",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-43",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-44",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "high",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-45",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-46",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-47",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-48",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-49",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "critical",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-50",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "critical",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-51",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-52",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-53",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-54",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "critical",
+              "supplier_reliability": "medium",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-55",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "critical",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-56",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-57",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-58",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "critical",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-59",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "high",
+              "cost_variance": "critical",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          }
+        ]
+      },
+      "trading": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.596,
+          "categorical_vector_accuracy": 0.1,
+          "decision_match": 0.64,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 38,
+          "rescued_per_factor": {
+            "conviction": 11,
+            "risk_reward": 8,
+            "liquidity": 2,
+            "correlation": 6,
+            "thesis_alignment": 11
+          }
+        },
+        "examples": [
+          {
+            "example_id": "trading-10",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-11",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-12",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-13",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-14",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-15",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-16",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-17",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-18",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-19",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-20",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-21",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-22",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-23",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-24",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-25",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "critical",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-26",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-27",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-28",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-29",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "critical",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-30",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "medium",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-31",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-32",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-33",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-34",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-35",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-36",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-37",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-38",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-39",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-40",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "critical",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-41",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-42",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "low",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-43",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-44",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-45",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-46",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-47",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-48",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-49",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "low",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-50",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "low",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-51",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-52",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-53",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-54",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-55",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-56",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "low",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-57",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-58",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-59",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "low",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          }
+        ]
+      }
+    },
+    "claude-sonnet-4-6": {
+      "insurance": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.44333333333333336,
+          "categorical_vector_accuracy": 0.12,
+          "decision_match": 0.48,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 52,
+          "rescued_per_factor": {
+            "vitals": 4,
+            "history": 14,
+            "presentation": 6,
+            "acuity": 10,
+            "resources": 10,
+            "risk": 8
+          }
+        },
+        "examples": [
+          {
+            "example_id": "insurance-10",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-11",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-12",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-13",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-14",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-15",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-16",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-17",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-18",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-19",
+            "prediction": {
+              "vitals": "medium",
+              "history": "critical",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "high",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-20",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-21",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-22",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-23",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-24",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-25",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-26",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-27",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-28",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-29",
+            "prediction": {
+              "vitals": "medium",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-30",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-31",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-32",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-33",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-34",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-35",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-36",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "high",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-37",
+            "prediction": {
+              "vitals": "low",
+              "history": "critical",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-38",
+            "prediction": {
+              "vitals": "critical",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-39",
+            "prediction": {
+              "vitals": "high",
+              "history": "critical",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-40",
+            "prediction": {
+              "vitals": "medium",
+              "history": "medium",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "low",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-41",
+            "prediction": {
+              "vitals": "high",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-42",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-43",
+            "prediction": {
+              "vitals": "high",
+              "history": "critical",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "high",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-44",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-45",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-46",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-47",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-48",
+            "prediction": {
+              "vitals": "medium",
+              "history": "high",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-49",
+            "prediction": {
+              "vitals": "medium",
+              "history": "critical",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "critical",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-50",
+            "prediction": {
+              "vitals": "low",
+              "history": "medium",
+              "presentation": "medium",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-51",
+            "prediction": {
+              "vitals": "high",
+              "history": "critical",
+              "presentation": "critical",
+              "acuity": "high",
+              "resources": "critical",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-52",
+            "prediction": {
+              "vitals": "medium",
+              "history": "low",
+              "presentation": "high",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-53",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "high",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-54",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-55",
+            "prediction": {
+              "vitals": "low",
+              "history": "low",
+              "presentation": "low",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-56",
+            "prediction": {
+              "vitals": "low",
+              "history": "critical",
+              "presentation": "medium",
+              "acuity": "high",
+              "resources": "high",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-57",
+            "prediction": {
+              "vitals": "low",
+              "history": "critical",
+              "presentation": "high",
+              "acuity": "high",
+              "resources": "critical",
+              "risk": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-58",
+            "prediction": {
+              "vitals": "low",
+              "history": "critical",
+              "presentation": "medium",
+              "acuity": "medium",
+              "resources": "medium",
+              "risk": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "insurance-59",
+            "prediction": {
+              "vitals": "low",
+              "history": "high",
+              "presentation": "low",
+              "acuity": "low",
+              "resources": "medium",
+              "risk": "medium"
+            },
+            "error": null
+          }
+        ]
+      },
+      "procurement": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.62,
+          "categorical_vector_accuracy": 0.14,
+          "decision_match": 0.64,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 47,
+          "rescued_per_factor": {
+            "urgency": 9,
+            "compliance_risk": 11,
+            "supplier_reliability": 4,
+            "cost_variance": 15,
+            "contract_alignment": 8
+          }
+        },
+        "examples": [
+          {
+            "example_id": "procurement-10",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-11",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-12",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-13",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-14",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-15",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-16",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-17",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "low",
+              "cost_variance": "medium",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-18",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-19",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-20",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-21",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "medium",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-22",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-23",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "medium",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-24",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-25",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-26",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-27",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-28",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-29",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-30",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-31",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-32",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-33",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-34",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-35",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "medium",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-36",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-37",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "medium",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-38",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "low",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-39",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "low",
+              "supplier_reliability": "critical",
+              "cost_variance": "low",
+              "contract_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-40",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "medium",
+              "supplier_reliability": "critical",
+              "cost_variance": "medium",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-41",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-42",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-43",
+            "prediction": {
+              "urgency": "critical",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-44",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "critical",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-45",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "low",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-46",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "low",
+              "supplier_reliability": "high",
+              "cost_variance": "medium",
+              "contract_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-47",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-48",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-49",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "medium",
+              "supplier_reliability": "critical",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-50",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "critical",
+              "supplier_reliability": "low",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-51",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "high",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-52",
+            "prediction": {
+              "urgency": "medium",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "medium",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-53",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-54",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "critical",
+              "supplier_reliability": "low",
+              "cost_variance": "critical",
+              "contract_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-55",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "low",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-56",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-57",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-58",
+            "prediction": {
+              "urgency": "low",
+              "compliance_risk": "high",
+              "supplier_reliability": "medium",
+              "cost_variance": "low",
+              "contract_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "procurement-59",
+            "prediction": {
+              "urgency": "high",
+              "compliance_risk": "high",
+              "supplier_reliability": "high",
+              "cost_variance": "high",
+              "contract_alignment": "low"
+            },
+            "error": null
+          }
+        ]
+      },
+      "trading": {
+        "summary": {
+          "examples": 50,
+          "categorical_accuracy": 0.54,
+          "categorical_vector_accuracy": 0.06,
+          "decision_match": 0.6,
+          "parse_failures": 0,
+          "continuous_wrong_discrete_correct": 32,
+          "rescued_per_factor": {
+            "conviction": 8,
+            "risk_reward": 5,
+            "liquidity": 4,
+            "correlation": 6,
+            "thesis_alignment": 9
+          }
+        },
+        "examples": [
+          {
+            "example_id": "trading-10",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-11",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-12",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-13",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-14",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-15",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-16",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-17",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "medium",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-18",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "low",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-19",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-20",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-21",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "medium",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-22",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-23",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-24",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-25",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "critical",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-26",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-27",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-28",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-29",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "critical",
+              "liquidity": "low",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-30",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-31",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-32",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-33",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-34",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-35",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-36",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-37",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-38",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-39",
+            "prediction": {
+              "conviction": "critical",
+              "risk_reward": "critical",
+              "liquidity": "high",
+              "correlation": "low",
+              "thesis_alignment": "critical"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-40",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "critical",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-41",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-42",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "low",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-43",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-44",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-45",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-46",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "high",
+              "liquidity": "critical",
+              "correlation": "medium",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-47",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-48",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-49",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-50",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "low",
+              "liquidity": "medium",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-51",
+            "prediction": {
+              "conviction": "low",
+              "risk_reward": "low",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "low"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-52",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-53",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "medium",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-54",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "high",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-55",
+            "prediction": {
+              "conviction": "high",
+              "risk_reward": "medium",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "high"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-56",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "high",
+              "liquidity": "low",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-57",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "medium",
+              "correlation": "low",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-58",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "critical",
+              "correlation": "high",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          },
+          {
+            "example_id": "trading-59",
+            "prediction": {
+              "conviction": "medium",
+              "risk_reward": "medium",
+              "liquidity": "low",
+              "correlation": "medium",
+              "thesis_alignment": "medium"
+            },
+            "error": null
+          }
+        ]
+      }
+    }
+  },
+  "haiku_10_shot": {
+    "insurance": 0.36,
+    "procurement": 0.62,
+    "trading": 0.596
+  },
+  "sonnet_10_shot": {
+    "insurance": 0.44333333333333336,
+    "procurement": 0.62,
+    "trading": 0.54
+  }
+}

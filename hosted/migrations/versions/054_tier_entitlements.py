@@ -18,7 +18,7 @@ def _constraints(plans: str) -> None:
 
 
 def upgrade() -> None:
-    _constraints("'free','starter','pro','scale','enterprise'")
+    _constraints("'free','starter','pro','business','enterprise'")
     op.create_index("decisions_memory_subject", "decisions", ["space_id", "entity_memory_id"],
                     sqlite_where=sa.text("entity_memory_id IS NOT NULL"),
                     postgresql_where=sa.text("entity_memory_id IS NOT NULL"))
@@ -40,6 +40,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    _constraints("'free','pro','scale'")
+    _constraints("'free','pro','business'")
     op.drop_column("monthly_usage", "scans")
     op.drop_index("decisions_memory_subject", table_name="decisions")

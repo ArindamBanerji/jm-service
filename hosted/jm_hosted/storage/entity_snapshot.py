@@ -35,11 +35,13 @@ class EntitySnapshot:
     metadata: dict[str, Any]
     dependencies: tuple[tuple[str, str, int], ...] = ()
     linked: bool = False
+    raw_factor_vector: tuple[float, ...] | None = None
 
     def as_payload(self) -> dict[str, Any]:
         return {"entity_id": str(self.entity_id), "entity_revision": self.entity_revision,
                 "map_revision": self.map_revision, "factor_vector": list(self.factor_vector),
-                "state": self.state, "metadata": self.metadata, "dependencies": self.dependencies}
+                "state": self.state, "metadata": self.metadata, "dependencies": self.dependencies,
+                "raw_factor_vector": list(self.raw_factor_vector) if self.raw_factor_vector is not None else None}
 
 
 def _decode(value: Any, tenant: str, context: str) -> dict[str, Any]:

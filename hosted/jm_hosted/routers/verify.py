@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
-from typing import cast
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import numpy as np
@@ -21,8 +21,8 @@ from jm_hosted.brain import JMBrain
 from jm_hosted.models import Verification, VerifyIn
 from jm_hosted.scoring.evidence import resolve_evidence
 from jm_hosted.scoring.gate import category_gate
-from jm_hosted.scoring.oracle import Decision, adjudicate
-from jm_hosted.scoring.scorer_wrapper import build_scorer
+from jm_hosted.scoring.oracle import Decision, adjudicate, learning_category, learning_factors
+from jm_hosted.scoring.scorer_wrapper import build_scorer, learn_category
 from jm_hosted.storage import decision_chaining, flows
 from jm_hosted.routers.entities import _append_memory_event
 from jm_hosted.storage.entity_hooks import create_memory_hook
@@ -32,6 +32,17 @@ from jm_hosted.scoring.graduation import record_gate_transition
 from jm_hosted.drift import DriftDetector
 
 router = APIRouter()
+
+
+def _learn_decision(scorer: Any, config: Any, decision: Decision, verdict: str,
+                    resolved: str | None) -> None:
+    """Apply shared learning with the raw category/vector from the receipt."""
+    learn_category(scorer, config, np.asarray(learning_factors(decision), dtype=np.float64),
+                   category_index=config.categories.index(learning_category(decision)),
+                   action_index=config.actions.index(decision.recommended_action),
+                   correct=verdict == "CONFIRM",
+                   gt_action_index=config.actions.index(resolved) if resolved is not None else None,
+                   confidence=decision.confidence)
 
 
 @router.post("/spaces/{space_id}/verify", response_model=Verification)
@@ -94,24 +105,20 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             candidate_finals[payload.receipt_id] = verdict
             sources[payload.receipt_id] = evidence_source
         scoped = memory_gate_decisions(request.app.state, tenant, space_id)
-        current_gate = category_gate(decision.category, scoped, candidate_finals, sources,
-                                     forced_closed=(tenant, space_id, decision.category) in request.app.state.regime_closed or
+        raw_category = learning_category(decision)
+        current_gate = category_gate(raw_category, scoped, candidate_finals, sources,
+                                     forced_closed=(tenant, space_id, raw_category) in request.app.state.regime_closed or
                                      not request.app.state.qualification_engine.gate_allowed(tenant, space_id),
                                      empty_basis="attested" if space.evidence_policy == "attested_only"
                                      else "reported")
-        window = sorted((d for d in scoped if d.category == decision.category),
+        window = sorted((d for d in scoped if d.category == raw_category),
                         key=lambda d: (d.scored_at, d.receipt_id))[-100:]
         active_epoch = request.app.state.entity_epochs.active(tenant, space_id) if decision.entity_id is not None else None
         epoch_matches = decision.entity_id is None or (active_epoch is not None and decision.epoch == active_epoch.epoch)
         learned = verdict != "NO_LABEL" and decision in window and current_gate.status == "OPEN" and epoch_matches
         if learned:
             scorer = request.app.state.scorers.setdefault((tenant, space_id), build_scorer(space.config))
-            scorer.update(np.asarray(decision.factors, dtype=np.float64),
-                          category_index=space.config.categories.index(decision.category),
-                          action_index=space.config.actions.index(decision.recommended_action),
-                          correct=verdict == "CONFIRM",
-                          gt_action_index=space.config.actions.index(resolved) if resolved is not None else None,
-                          confidence=decision.confidence)
+            _learn_decision(scorer, space.config, decision, verdict, resolved)
             space.revision += 1
         if verdict != "NO_LABEL":
             request.app.state.finals[payload.receipt_id] = verdict
@@ -129,6 +136,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                 quality = 1.0 if verdict == "CONFIRM" else 0.0
             detector.update(quality, decision.category, decision.entity_memory_id)
         response = Verification(receipt_id=payload.receipt_id, evidence_id=payload.evidence_id, entity_alert=entity_alert,
+                                outcome_quality=payload.outcome_quality,
                                 verdict=verdict, resolved_action=resolved, gate=current_gate,
                                 learned=learned, revision=space.revision, evidence_source=evidence_source)
         await decision_chaining.propagate(request, None, tenant, space.config, decision, payload, response)

@@ -5,7 +5,7 @@ import { readPreference, writePreference } from './shared/ApiProvider'
 import type { Space } from '../workspace'
 import { useSpaceAlerts } from '../pages/data'
 
-type Props = { spaces: Space[] | null; openMenu: () => void }
+type Props = { spaces: Space[] | null; cohortAccess: boolean; openMenu: () => void }
 
 function useTheme() {
   const [preference, setPreference] = useState(() => readPreference('jm.brain.theme'))
@@ -22,19 +22,30 @@ function useTheme() {
   return { theme, next, toggle: () => { writePreference('jm.brain.theme', next); setPreference(next) } }
 }
 
-const titles: Record<string, string> = {
-  spaces: 'Spaces', expert: 'Expert Panel', settings: 'Settings', onboarding: 'Onboarding',
+const titles: Record<string, string> = { expert: 'Expert Panel', billing: 'Billing' }
+const tabs: Record<string, string> = {
+  overview: 'Overview', decisions: 'Decisions', gate: 'Gate', feedback: 'Feedback', chains: 'Chains',
+  transfers: 'Transfers', entities: 'Entities', drift: 'Drift', scavenging: 'Expertise', cohorts: 'Cohorts',
 }
 function Breadcrumbs({ spaces }: Pick<Props, 'spaces'>) {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+  if (pathname === '/onboarding' || pathname === '/settings') return null
   const detail = matchPath('/spaces/:id/*', pathname)
-  const crumbs = [{ title: 'Dashboard', path: '/' }]
-  if (detail) {
+  const crumbs: { title: string; path: string }[] = [{ title: 'Dashboard', path: '/' }]
+  if (pathname === '/spaces') {
+    crumbs.push({ title: 'Spaces', path: '/spaces' })
+  } else if (detail) {
     const id = detail.params.id!
-    crumbs.push({ title: spaces?.find(s => s.id === id)?.config.name ?? id, path: '/spaces/' + encodeURIComponent(id) })
-    if (detail.params['*']) crumbs.push({ title: detail.params['*'] === 'expert' ? 'Expert' : 'Page not found', path: pathname })
+    const spacePath = '/spaces/' + encodeURIComponent(id)
+    crumbs.push({ title: 'Spaces', path: '/spaces' })
+    crumbs.push({ title: spaces?.find(s => s.id === id)?.config.name ?? id, path: spacePath })
+    const current = detail.params['*'] === 'expert'
+      ? 'Expert Panel'
+      : tabs[hash.slice(1) || detail.params['*'] || 'overview']
+    if (current) crumbs.push({ title: current, path: pathname + hash })
   } else if (pathname !== '/') {
-    crumbs.push({ title: titles[pathname.replace(/^\/|\/$/g, '')] ?? 'Page not found', path: pathname })
+    const title = titles[pathname.replace(/^\/|\/$/g, '')]
+    if (title) crumbs.push({ title, path: pathname })
   }
   return <nav aria-label="Breadcrumb" className="crumbs"><ol>
     {crumbs.map(({ title, path }, i) => <li key={path}>
@@ -44,9 +55,9 @@ function Breadcrumbs({ spaces }: Pick<Props, 'spaces'>) {
   </ol></nav>
 }
 
-export function TopBar({ spaces, openMenu }: Props) {
+export function TopBar({ spaces, cohortAccess, openMenu }: Props) {
   const { theme, next, toggle } = useTheme()
-  const notices = useSpaceAlerts(spaces ?? [])
+  const notices = useSpaceAlerts(cohortAccess ? spaces ?? [] : [])
   const alerts = notices.available ? notices.alerts : null
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)

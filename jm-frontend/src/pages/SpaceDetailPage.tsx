@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { useApi } from '../components/shared/ApiProvider'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 import type { Space } from '../workspace'
 import { Accuracy, Failure, Meter, Panel, Range } from './panels'
 import {
+  detailPath,
+  chainRedesignMessage,
   formatFactorName,
   fmt,
   percent,
@@ -19,11 +22,13 @@ import {
   type Overview,
   type Point,
   type Chain,
+  type RecordEvent,
 } from './data'
 import { Decisions } from './Decisions'
 import { Feedback, Transfers } from './SpaceActions'
 import { alertDelta } from './data'
 import type { CohortAlert } from '../workspace'
+import { downloadCsv, downloadCsvText, exportFilename, type CsvRow } from './exportCsv'
 
 function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boolean }) {
   const ordered = [...points].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
@@ -33,9 +38,14 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
   const max = Math.max(1, ...series.flatMap((s) => s.map((v) => v ?? 0)))
   if (!series.some((s) => s.some((n) => n != null)))
     return <p className="minor">No measured history yet.</p>
-  const times = ordered.map((p) => Date.parse(p.timestamp)),
-    span = times[times.length - 1] - times[0]
-  const x = (i: number) => 8 + 484 * (span ? (times[i] - times[0]) / span : 0)
+  const times = ordered.map((p) => Date.parse(p.timestamp))
+  const first = new Date(times[0]), last = new Date(times[times.length - 1])
+  const sameDay = first.toISOString().slice(0, 10) === last.toISOString().slice(0, 10)
+  const start = sameDay ? Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), first.getUTCDate()) : first.getTime()
+  const end = sameDay ? start + 86400000 : last.getTime()
+  const x = (i: number) => 8 + 484 * (times[i] - start) / (end - start)
+  const date = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'})
+  const windowLabel = sameDay ? date.format(first) + ' · 00:00–24:00 UTC' : date.formatRange(first, last) + ' UTC'
   const y = (n: number) => 94 - (84 * n) / max
   return (
     <figure className={accuracy ? 'spark' : 'chart'}>
@@ -70,8 +80,7 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
         ))}
       </svg>
       <figcaption>
-        {accuracy ? 'Accuracy' : `Signal ━ ${ordered.at(-1)?.signal?.toFixed(2) ?? '—'}   Threshold ┄ ${ordered.at(-1)?.theta_min?.toFixed(2) ?? '—'}`} · {stamp(ordered[0].timestamp)} –{' '}
-        {stamp(ordered.at(-1)?.timestamp)}
+        {accuracy ? 'Accuracy' : `Signal ━ ${ordered.at(-1)?.signal?.toFixed(2) ?? '—'}   Threshold ┄ ${ordered.at(-1)?.theta_min?.toFixed(2) ?? '—'}`} · {windowLabel}
       </figcaption>
     </figure>
   )
@@ -189,6 +198,7 @@ function OverviewTab({ space }: { space: Space }) {
 }
 function GateTab({ id }: { id: string }) {
   const r = useRead<Gates>(spacePath(id) + '/gate')
+  const verificationFloor = 20
   return (
     <Panel title="Conservation gates">
       {r.loading && <LoadingSkeleton variant="card" />}
@@ -201,6 +211,18 @@ function GateTab({ id }: { id: string }) {
               <GateStatusBadge status={g.status} />
             </header>
             <Meter gate={g} />
+            {(() => {
+              const ratio = Math.min(1, Math.max(0, g.verified / verificationFloor))
+              const tone = ratio < 0.5 ? 'amber' : ratio < 1 ? 'yellow-green' : 'green'
+              const open = g.status === 'OPEN' || ratio >= 1
+              return <div className="gate-progress">
+                <progress className={'gate-progress-bar ' + tone} value={ratio} max={1} aria-label={g.category + ' verification progress'} />
+                <strong>{open ? `Gate open — ${fmt(g.verified)} verified` : `${fmt(g.verified)} / ${verificationFloor} verified`}</strong>
+                <small>{open
+                  ? 'Conservation gate open — new verifications update scoring'
+                  : `Need ${verificationFloor - g.verified} more verified outcomes in this category to unlock learning`}</small>
+              </div>
+            })()}
             <dl className="config-list">
               {Object.entries({
                 Verified: fmt(g.verified),
@@ -216,8 +238,8 @@ function GateTab({ id }: { id: string }) {
             </dl>
             {g.status === 'CLOSED' && (
               <small>
-                {g.verified < 20
-                  ? 'Needs at least ' + (20 - g.verified) + ' more verifications.'
+                {g.verified < verificationFloor
+                  ? 'Needs at least ' + (verificationFloor - g.verified) + ' more verifications.'
                   : 'Verification floor met. Gate remains closed.'}
               </small>
             )}
@@ -226,6 +248,51 @@ function GateTab({ id }: { id: string }) {
       </div>
     </Panel>
   )
+}
+
+type ExportChoice = 'decisions' | 'verifications' | 'corrections'
+function ExportControls({ space }: { space: Space }) {
+  const { apiKey, baseUrl, request } = useApi()
+  const [choice, setChoice] = useState<ExportChoice>('decisions')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function exportData() {
+    setBusy(true)
+    setError('')
+    try {
+      const filename = exportFilename(space.config.name, choice)
+      if (choice === 'decisions') {
+        const response = await fetch(`${baseUrl}/${spacePath(space.id)}/export?format=csv`, {
+          headers: { 'X-API-Key': apiKey, Accept: 'text/csv' },
+        })
+        if (!response.ok) throw Error('Export failed (' + response.status + ')')
+        downloadCsvText(filename, await response.text())
+      } else if (choice === 'verifications') {
+        const ledger = await request<{ items: RecordEvent[] }>(spacePath(space.id) + '/ledger?newest_first=true&limit=1000')
+        const rows: CsvRow[] = ledger.items
+          .filter((event) => event.kind === 'verification')
+          .map((event) => ({ event_id: event.event_id, at: event.at, reference_id: event.reference_id, ...event.data }))
+        downloadCsv(filename, rows)
+      } else {
+        const history = await request<{ items: CsvRow[] }>(spacePath(space.id) + '/feedback/history')
+        downloadCsv(filename, history.items)
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Export failed. Please retry.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <div className="export-controls">
+    <label className="sr-only" htmlFor="space-export-type">Export type</label>
+    <select id="space-export-type" aria-label="Export type" value={choice} disabled={busy} onChange={(e) => setChoice(e.target.value as ExportChoice)}>
+      <option value="decisions">Decisions (CSV)</option>
+      <option value="verifications">Verifications (CSV)</option>
+      <option value="corrections">Expert Corrections (CSV)</option>
+    </select>
+    <button className="quiet" disabled={busy} onClick={() => void exportData()}>{busy ? 'Exporting…' : 'Export'}</button>
+    {error && <span role="alert">{error}</span>}
+  </div>
 }
 function Chains({ id, chains, spaces }: { id: string; chains: Chain[]; spaces: Space[] }) {
   const incoming = chains.filter((c) => c.target_space_id === id),
@@ -344,26 +411,30 @@ function Cohorts({ id }: { id: string }) {
   )
 }
 import { EntityMemoryPanel } from './EntityMemoryPanel'
+import { ExpertiseWorkspace } from './ExpertiseWorkspace'
+import { DriftPanel } from './DriftPanel'
 
-export function SpaceDetailPage() {
+export function SpaceDetailPage({ section }: { section?: 'entities' }) {
   const { id = '' } = useParams(),
     { hash } = useLocation(),
-    { spaces } = useTenant()
+    { spaces, usage } = useTenant()
   const space = spaces.find((s) => s.id === id)
+  const hasPro = !!usage?.plan && ['pro', 'business', 'enterprise'].includes(usage.plan)
   const chains = useChains(spaces)
-  const linked = chains.chains.some((c) => c.source_space_id === id || c.target_space_id === id)
-  const alerts = useRead<{ alerts: CohortAlert[] }>(space ? spacePath(id) + '/cohorts/alerts' : null)
+  const alerts = useRead<{ alerts: CohortAlert[] }>(space && hasPro ? spacePath(id) + '/cohorts/alerts' : null)
   const tabs = [
     'overview',
     'decisions',
     'gate',
     'feedback',
-    ...(linked || hash === '#chains' ? ['chains'] : []),
+    'chains',
     'transfers',
     'entities',
+    'drift',
+    ...(usage?.plan && ['business', 'enterprise'].includes(usage.plan) ? ['scavenging'] : []),
     ...(alerts.data || hash === '#cohorts' ? ['cohorts'] : []),
   ]
-  const tab = tabs.includes(hash.slice(1)) ? hash.slice(1) : 'overview'
+  const tab = section ?? (tabs.includes(hash.slice(1)) ? hash.slice(1) : 'overview')
   if (!space)
     return (
       <section className="message">
@@ -378,12 +449,12 @@ export function SpaceDetailPage() {
       </Link>
       <header className="page-heading">
         <h1>{space.config.name}</h1>
-        <div className="button-row"><Range space={space} /><Link className="action" to={'/' + spacePath(id) + '/expert'}>Expert Panel</Link></div>
+        <div className="button-row"><Range space={space} /><ExportControls space={space} /><Link className="action" to={'/' + spacePath(id) + '/expert'}>Expert Panel <span aria-hidden="true">→</span></Link></div>
       </header>
       <nav className="space-tabs" aria-label="Space sections">
         {tabs.map((t) => (
-          <Link key={t} to={'#' + t} aria-current={t === tab ? 'page' : undefined}>
-            {t}
+          <Link key={t} to={detailPath(id) + (t === 'entities' ? '/entities' : '#' + t)} aria-current={t === tab ? 'page' : undefined}>
+            {t === 'entities' ? 'Entities' : t}
           </Link>
         ))}
       </nav>
@@ -396,13 +467,19 @@ export function SpaceDetailPage() {
           <Decisions space={space} />
         ) : tab === 'feedback' ? (
           <Feedback space={space} />
+        ) : tab === 'drift' ? (
+          <DriftPanel id={id}/>
+        ) : tab === 'scavenging' ? (
+          <><p>Extract candidate expertise from historical evidence and review each hint before using it.</p>
+            <ExpertiseWorkspace base={spacePath(id)} actions={space.config.actions ?? []} revision={0}/></>
         ) : tab === 'entities' ? (
           <EntityMemoryPanel id={id} />
         ) : tab === 'chains' ? (
-          <>
-            {chains.failed && <Failure retry={chains.retry} />}
-            <Chains id={id} spaces={spaces} chains={chains.chains} />
-          </>
+          <Panel title="Decision chaining">
+            <p>{chainRedesignMessage}</p>
+            {chains.loading ? <LoadingSkeleton variant="card" /> : chains.failed ? <Failure retry={chains.retry} /> :
+              <Chains id={id} spaces={spaces} chains={chains.chains} />}
+          </Panel>
         ) : tab === 'cohorts' ? (
           <Cohorts id={id} />
         ) : (

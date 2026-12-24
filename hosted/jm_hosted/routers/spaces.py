@@ -42,6 +42,8 @@ class TransferApplyIn(TransferValidateIn):
 async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:
     if payload.effective_from is not None or payload.effective_until is not None:
         feature_gate.require(access_plan(request), "policy_routing")
+    if payload.scorer_type == "glvq" or "glvq" in payload.category_scorers.values():
+        feature_gate.require(access_plan(request), "glvq")
     if request.app.state.store is not None:
         require_role(request, {"owner"})
     if payload.brain and payload.brain.enabled:
@@ -77,6 +79,8 @@ async def update_scorer(space_id: UUID, payload: ScorerUpdate, request: Request,
                         tenant: str = Depends(tenant_id)) -> ScorerUpdateResult:
     """Select the scorer. Changing its active geometry starts a new evidence window."""
     require_role(request, {"owner"})
+    if payload.scorer_type == "glvq":
+        feature_gate.require(access_plan(request), "glvq")
     state = request.app.state
     if state.store is not None:
         return await flows.change_scorer(state.store, tenant, space_id, payload, request)

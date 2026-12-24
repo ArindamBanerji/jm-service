@@ -19,7 +19,7 @@ async function fixture(page: Page, options: Fixture = {}) {
       } })
     }
     if (url.pathname.endsWith('/usage'))
-      return route.fulfill({ json: { tenant_id: 'northstar', scored: 1840, quota: 10000 } })
+      return route.fulfill({ json: { tenant_id: 'northstar', plan: 'pro', scored: 1840, quota: 10000 } })
     if (url.pathname.endsWith('/cohorts/alerts') && !options.missingAlerts)
       return route.fulfill({ json: { alerts: [{
         alert_type: 'accuracy_drop', agent_id: 'agent-1', category: 'review', detected_at: '2026-12-20T12:00:00Z',
@@ -47,7 +47,7 @@ test('shell, identity, navigation, usage and dashboard breadcrumb', async ({ pag
   await expect(page).not.toHaveURL(/key=/)
 })
 
-for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces — coming in JM-UI-2'],
+for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces'],
   ['Expert Panel', 'Expert Panel'], ['Settings', 'Settings']]) {
   test('navigate to ' + link, async ({ page }) => {
     await fixture(page)
@@ -57,7 +57,7 @@ for (const [link, expected] of [['Dashboard', home], ['Spaces', 'Spaces — comi
     await page.keyboard.press('Enter')
     await expect(heading(page, expected)).toBeVisible()
     await expect(target).toHaveAttribute('aria-current', 'page')
-    if (expected.includes('coming in')) await expect(page.getByRole('img', { name: /placeholder/ })).toBeVisible()
+    if (link === 'Spaces') await expect(page.getByRole('table').getByRole('link', {name: 'Service operations'})).toBeVisible()
   })
 }
 
@@ -75,7 +75,7 @@ test('deep link, named breadcrumbs, and parent navigation', async ({ page }) => 
   await visit(page, 'spaces/test-id/expert')
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect(heading(page, 'Expert Panel')).toBeVisible()
-  await expect(crumbs.locator('li')).toHaveText(['Dashboard', 'Service operations', 'Expert'])
+  await expect(crumbs.locator('li')).toHaveText(['Dashboard', 'Spaces', 'Service operations', 'Expert Panel'])
   await crumbs.getByRole('link', { name: 'Service operations' }).click()
   await page.reload()
   await expect(heading(page, 'Service operations')).toBeVisible()

@@ -22,7 +22,8 @@ def set_plan(client, tid, plan):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("plan,limit", [("free", 60), ("pro", 600), ("scale", 3000)])
+@pytest.mark.parametrize("plan,limit", [("free", 10), ("starter", 100), ("pro", 1000),
+                                         ("business", 5000), ("enterprise", 5000)])
 def test_shared_last_slot_across_keys(db_client, monkeypatch, plan, limit):
     from jm_hosted.middleware import auth
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -51,7 +52,7 @@ def test_shared_last_slot_across_keys(db_client, monkeypatch, plan, limit):
 @pytest.mark.parametrize("past_due", [False, True])
 def test_effective_policy_across_all_views(db_client, past_due, monkeypatch):
     tid, owner = tenant(db_client)
-    set_plan(db_client, tid, "pro")
+    set_plan(db_client, tid, "business")
     sid = space(db_client, owner)
     public_dns(monkeypatch)
     hook = create(db_client, owner, sid)
@@ -62,7 +63,7 @@ def test_effective_policy_across_all_views(db_client, past_due, monkeypatch):
                       dict(pending_plan="free", effective_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
             await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tid).values(**values))
     db_client.portal.call(change)
-    plan = "pro" if past_due else "free"
+    plan = "business" if past_due else "free"
     assert db_client.get("/v1/usage", headers=owner).json()["plan"] == plan
     admin = db_client.get(f"/v1/tenants/{tid}/usage", headers=owner).json()
     assert (admin["plan"], admin["spaces_used"]) == (plan, 1)
@@ -70,7 +71,7 @@ def test_effective_policy_across_all_views(db_client, past_due, monkeypatch):
     assert db_client.get(base + "/jev", headers=owner).status_code == (200 if past_due else 403)
     for suffix in ("/ledger", "/webhooks"):
         assert db_client.get(base + suffix, headers=owner).status_code == (402 if past_due else 403)
-    assert db_client.get(base + "/jev/report", headers=owner).status_code == 200
+    assert db_client.get(base + "/jev/report", headers=owner).status_code == (200 if past_due else 403)
     assert db_client.delete(base + "/webhooks/" + hook["id"], headers=owner).status_code == 200
 
 

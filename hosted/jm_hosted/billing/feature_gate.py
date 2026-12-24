@@ -1,4 +1,4 @@
-"""Entitlements for authenticated JM requests. Scale is the legacy Pro subscription."""
+"""Entitlements for authenticated JM requests."""
 from collections.abc import Awaitable, Callable
 
 from fastapi import Depends, HTTPException
@@ -10,10 +10,17 @@ PRICING = "/jm/brain/#pricing"
 
 
 class FeatureGate:
-    _starter = {"entity_memory", "chaining", "policy_routing", "cohorts", "scavenging",
-                "uncertainty_queue", "export_csv"}
-    _pro = _starter | {"drift", "transfer", "export_json"}
-    TIER_FEATURES: dict[str, set[str]] = {"free": set(), "starter": _starter, "pro": _pro, "enterprise": _pro}
+    _free = {"score", "verify", "learn", "conservation_gate"}
+    _starter = _free | {"export_csv", "je_v1", "je_v2", "chaining"}
+    _pro = _starter | {"entity_memory", "policy_routing", "cohorts"}
+    _business = _pro | {"drift", "transfer", "scavenging", "glvq", "webhooks"}
+    TIER_FEATURES: dict[str, set[str]] = {
+        "free": _free,
+        "starter": _starter,
+        "pro": _pro,
+        "business": _business,
+        "enterprise": _business | {"sso", "custom_retention", "dedicated_support"},
+    }
 
     def check(self, tenant_tier: str, feature: str) -> bool:
         return feature in self.TIER_FEATURES.get(canonical(tenant_tier), set())
@@ -26,12 +33,11 @@ class FeatureGate:
                                      "upgrade_url": PRICING})
 
     def entity_limit(self, tenant_tier: str) -> int | None:
-        return {"starter": 100, "pro": None, "enterprise": None}.get(canonical(tenant_tier), 0)
+        return {"pro": 100, "business": None, "enterprise": None}.get(canonical(tenant_tier), 0)
 
 
 def canonical(plan: str) -> str:
-    name = plan.strip().lower()
-    return "pro" if name == "scale" else name
+    return plan.strip().lower()
 
 
 def access_plan(request: Request) -> str:

@@ -312,6 +312,7 @@ async def pending_reviews(space_id: UUID, request: Request, tenant: str = Depend
             shifted.add(eid)
     items = [dict(receipt_id=r.receipt_id, reference_id=r.reference_id, category=r.category,
                   entity_shifted=r.entity_memory_id in shifted,
+                  entity_count=r.entity_count,
                   timestamp=r.scored_at, action=r.recommended_action, tier=r.tier, factors=r.factors,
                   uncertainty_score=r.uncertainty_score, confidence=r.confidence) for r in rows[:limit]]
     budget = await rolling_budget(request, tenant, space_id)

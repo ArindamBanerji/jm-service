@@ -14,6 +14,7 @@ import type { Space, Usage, CohortAlert } from '../workspace'
 
 export const spacePath = (id: string) => 'spaces/' + encodeURIComponent(id)
 export const detailPath = (id: string) => '/' + spacePath(id)
+export const chainRedesignMessage = 'Chain transfer is being redesigned based on validation results. Existing chains and history remain visible.'
 export type Workspace = { spaces: Space[]; usage: Usage | null; usageError: boolean; retry: () => void }
 export const useTenant = () => useOutletContext<Workspace>()
 type Entry = { result: Promise<unknown>; expires: number }

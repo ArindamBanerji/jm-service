@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, PositiveInt, TypeAdapter
 from datetime import date, timedelta
 from typing import Literal, cast
 
-Plan = Literal["free", "starter", "pro", "enterprise", "scale"]
+Plan = Literal["free", "starter", "pro", "business", "enterprise"]
 
 
 @dataclass(frozen=True)
@@ -25,10 +25,10 @@ class Entitlement:
 
 TIERS: dict[Plan, Entitlement] = {
     "free": Entitlement(0, 10_000, 1, "PADDLE_FREE_PRICE_ID"),
-    "starter": Entitlement(None, 100_000, 10, "PADDLE_STARTER_PRICE_ID", 5),
+    "starter": Entitlement(4_900, 50_000, 5, "PADDLE_STARTER_PRICE_ID", 5),
+    "pro": Entitlement(14_900, 200_000, 15, "PADDLE_PRO_PRICE_ID", 100),
+    "business": Entitlement(39_900, 500_000, 25, "PADDLE_BUSINESS_PRICE_ID", 100),
     "enterprise": Entitlement(None, None, None, "PADDLE_ENTERPRISE_PRICE_ID", None),
-    "pro": Entitlement(1900, 500_000, 25, "PADDLE_PRO_PRICE_ID", 100),
-    "scale": Entitlement(4900, 500_000, 25, "PADDLE_SCALE_PRICE_ID", 100),
 }
 
 
