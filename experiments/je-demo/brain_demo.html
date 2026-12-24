@@ -2608,11 +2608,21 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
     tab.scrollIntoView({block:'nearest',inline:'nearest'});
     renderSample(tab.dataset.tab);
   }, true);
-  function openSample() { end(); mode(true); tabs[1].click(); }
+  function openSample() { end(); mode(true); visit(0); byId('tour-next').focus({preventScroll:true}); }
   byId('use-sample').onclick = openSample;
   byId('exit-sample').onclick = () => {end(); mode(false); tabs[0].click(); byId('api-key').focus()};
   byId('tour-start').onclick = () => {if (!spaceId) mode(true); visit(0); byId('tour-next').focus({preventScroll:true})};
-  function finish() {end(); document.querySelector('#tabs .active')?.focus({preventScroll:true})}
+  function finish() {
+    end();
+    const toast = document.createElement('div');
+    toast.className = 'tour-tip';
+    toast.setAttribute('role','status');
+    toast.textContent = 'Tour complete — you\u2019ve seen the full decision loop. Explore any tab, or connect your own API key on Setup.';
+    toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:91;padding:12px 20px;border-radius:8px;max-width:calc(100% - 32px);text-align:center';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 6000);
+    document.querySelector('#tabs .active')?.focus({preventScroll:true});
+  }
   byId('tour-next').onclick = () => step === 5 ? finish() : visit(step+1);
   byId('tour-end').onclick = finish;
   document.addEventListener('keydown',event => {if (event.key === 'Escape' && step >= 0) finish()});
