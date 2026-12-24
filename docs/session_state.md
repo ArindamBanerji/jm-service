@@ -5849,3 +5849,13 @@ Reviewed the hosted implementation, SDK, design specs and public vendor sources 
 - Files modified: experiments/je-demo/{index.html,brain_demo.html,expert.html,brain.html}, experiments/je-demo/tests/test_landing_v9.py and docs/session_state.md.
 - File created: experiments/je-demo/tests/test_demo_navigation.py.
 - Root and hosted suites: outside this demo-only change. Migrations: none. Mypy: not applicable.
+
+## JM-HF-DEMO-TESTS: Live Hugging Face visitor journeys
+
+- Date: 2026-12-24. Suite implementation complete. Live acceptance status: FAIL.
+- Added four Playwright specs under tests/hf-demo with an isolated npm package, lockfile, Chromium config, shared helpers and TypeScript config. All requests went to the published pages and their real dependencies. Re-read the specs and checked selectors, viewport gating, retries and condition-based waits.
+- Final combined run: 72 cases, 59 passed, 7 failed, 6 skipped. Independent 375px repeat: 36 cases, 30 passed, 4 failed, 2 skipped. Retries reproduced the failures. All twelve named Brain tab spot checks passed and the navigation flow traversed all 21 deployed tabs on both viewports.
+- Live gaps: Use demo data opens the sample Score screen without starting the guided tour. Finish tour closes the bar without a completion message. The JE index serves its older navigation. Pricing at 375px shows two columns, with Free and Starter on the same row. All three landing demo links returned HTTP 200 and reached their intended demos.
+- Two authenticated flows per project require a usable demo tenant key. The public fields contained no usable credential. Set HF_DEMO_API_KEY for a dedicated demo tenant to exercise scoring and expert connection. The remaining two desktop skips are mobile-only checks.
+- Verification: Chromium installed, npx tsc --noEmit and git diff --check passed. Earlier selector issues around the Expert connection dropdown and shadow-root tab headings were corrected and passed live. No cold-start issue explained the final failures.
+- Files created: tests/hf-demo/{brain-demo.spec.ts,expert-demo.spec.ts,landing-page.spec.ts,cross-nav.spec.ts,suite.ts,playwright.config.ts,tsconfig.json,package.json,package-lock.json,.gitignore}. Modified: docs/session_state.md. Root and hosted suites outside scope. Migrations: none. Mypy: not applicable.
