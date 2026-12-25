@@ -6254,3 +6254,23 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - Remote verification: `main` was aligned with `origin/main` before the work; the new commits were pushed after verification. The expected CDK-R06 (`834fcba`) and CDK-R07 (`584e378`) commits were already present in remote history.
 - Verification: targeted pytest passed 520 tests with 371 deselected; mypy passed for `scripts/seed_expertise_journey.py` and `fixtures/expertise_journey/truth_generator.py`; the requested `hosted/jm_hosted/seed_expertise_journey.py` path does not exist. `git diff --check` was clean for committed changes.
 - The pre-existing stash was inspected and a pop was attempted. It conflicts with newer hosted/auth/scoring implementations, so current versions were retained and the stash remains available for recovery. Four unrelated debug files remain untracked and were left untouched.
+
+## EB journey tests, live screenshots and CDK E2E — 2026-12-25
+
+- Added `tests/test_expertise_journey.py` with eight requests-based contract checks. The empty-space lifecycle passed against Railway; the seven mature-space checks intentionally skip when TB-1 does not expose `enterprise-brain-demo` or any space with at least 150 verified decisions. The tests use the hosted contract accurately: `propagated_factors` is on Score and `learned` is on Verify.
+- Added `scripts/capture_journey_screenshots.py`. It authenticates the live UI with TB-1, creates and deletes a disposable empty space, scores a new entity using the selected space's actual axes, and writes eight metadata-stripped JPEGs under `experiments/je-demo/screenshots_journey_v2/`. All outputs are 1440×900 and below 50 KB. Because the live tenant lacks the seeded mature space, the script selected the most verified available space and emitted a warning rather than fabricating mature-state evidence.
+- Added `tests/cdk/test_cdk_demo_e2e.py` with a local HTTP server, 8 spot tests and 4 flow tests. Updated `experiments/cdk/cdk_demo.html` with an explicit theme toggle, Previous tour navigation, and a score-result action for expanded bookings.
+- Verification: combined CDK/live journey pytest passed 13 tests with 7 expected skips; the CDK suite passed 12/12 independently; mypy passed for all three new Python files; screenshot dimensions and size checks passed; `git diff --check` passed with the repository's existing line-ending warning only. Final line-by-line review covered every new Python file and the entire modified CDK HTML.
+
+## CDK scenario gaps — 2026-12-25
+
+- Monthly Ledger details all 42 synthetic repair orders. A verified correct show earns service revenue when the advisor confirmed the booking. A verified correct no-show saves $45. The ledger distinguishes the net dollar result from the accuracy-based monthly projection.
+- Appointments supports two-booking comparisons across all six factors. The seven-stop tour visits Dollar Accountability after Fleet View and finishes with Recall.
+- Chromium exercised all six tabs at 1440px in light mode and 375px in dark mode. Checks covered selection and deselection, seven tour stops, all 42 verifications, the five-booking streak and independently calculated totals. Full verification yielded $4,158 attributed, $225 saved and a modeled net of −$362. The HTML is 39,143 bytes. The CDK frontend TypeScript check passed. Older tests still expect five tabs and six stops.
+
+## EB-TOUR-GAPS — 2026-12-25
+
+- Status: PASS. Extended the Enterprise Brain tour from seven to nine stops with navigation-only Decision Chaining (`decision-chain`) and Policy Switching (`policy-switch`) stops. The counter and finish action now use 9 stops.
+- Added a one-time unguided visitor hint below the tab bar. It uses existing design tokens, hides when the tour starts, and remains hidden after dismissal/completion.
+- Replaced stale HF hostnames with `abanerji-rgi-demo-v2.hf.space` across the demo HTML set, including archived landing variants. `brain.html` has two HF links and both now point to v2; `brain_demo.html` and `expert.html` have no stale HF references.
+- Added `experiments/je-demo/tests/test_tour_gaps.py`. Desktop and 375px Chromium checks passed 2/2, covering all nine active tabs, finish-button placement, hint visibility, page errors, and horizontal overflow. `git diff --check` passed for the changed demo files.

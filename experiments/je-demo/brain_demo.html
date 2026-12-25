@@ -282,6 +282,7 @@ header.jm-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;
   </div>
   <button class="tab-scroll" id="tab-scroll-right" type="button" aria-label="Scroll tabs right" hidden>›</button>
   </div>
+  <p id="tour-hint" class="tour-hint">New here? <button type="button" class="btn btn-sm" id="tour-hint-start">Take the guided tour</button> to see the expertise journey in 9 steps.</p>
 
   <section class="panel" id="panel-drift">
     <h2>Drift Monitor</h2><p>Seeded claims review · two windows of 1,000 verified decisions</p>
@@ -2541,6 +2542,8 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
 .sample-mode #tabs .tab:not(.sample-tab),.sample-mode .panel.active:not(#panel-drift),.sample-mode .status-bar{display:none}
 #tour-bar button,#tour-start,#use-sample,#exit-sample,#sample-card button{min-height:44px}
 #tabs .tab{scroll-margin-top:110px}
+.tour-hint{text-align:center;color:var(--muted);font-size:.85rem;margin:.5rem 0}
+.tour-hint .btn{color:var(--accent);padding:2px 6px;min-height:32px}
 </style>
 <script>
 </script>
@@ -2570,7 +2573,9 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
     ['entity-memory','A New Entity Arrives',"A supplier you’ve never seen before. Without fleet expertise, cold accuracy would be 72%. Watch what happens."],
     ['feedback','Expert Weighs In','An expert reviews the highest-uncertainty decision and confirms the outcome. The system updates immediately.'],
     ['drift','Drift Detected','Input patterns shift. PSI detects the change early. When accuracy drops, the gate closes. After re-verification, it reopens. The system protects itself.'],
-    ['capital','The System Got Smarter','Every decision compounds. Every verification teaches. Every entity inherits. This is Judgment Memory.']
+    ['capital','The System Got Smarter','Every decision compounds. Every verification teaches. Every entity inherits. This is Judgment Memory.'],
+    ['decision-chain','One Correction, Three Ledgers','A warehouse supervisor corrects a carton weight. The correction propagates through receiving, inventory, and accounts payable — each verified independently. One fix. Three ledgers. Zero re-entry.'],
+    ['policy-switch','Quarter Boundary','The controller changes routing rules at the quarter. Late journals go to the old policy. New journals start a fresh space with its own gate. Each policy earns its own accuracy, its own centroids, its own conservation threshold.']
   ];
   const tabs = steps.map(([id]) => document.querySelector('#tabs [data-tab="'+id+'"]'));
   tabs.forEach(t => t.classList.add('sample-tab'));
@@ -2656,8 +2661,8 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
     document.body.classList.add('touring');document.body.classList.toggle('live-score',!sample&&i===1);
     const act=i<2?'Act 1 · Setup':i===2?'Act 2 · Accumulate':'Act 3 · Use';
     tip.innerHTML='<small class="act">'+act+'</small> '+(sample?steps[i][2]:'Connected workspace · '+steps[i][1]);
-    $('tour-step').textContent='Step '+(i+1)+' of 7 — '+steps[i][1];prev.disabled=i===0;
-    $('tour-next').textContent=i===6?'Finish tour':'Next →';
+    $('tour-step').textContent='Step '+(i+1)+' of 9 — '+steps[i][1];prev.disabled=i===0;
+    $('tour-next').textContent=i===8?'Finish tour':'Next →';
     tip.hidden=$('tour-bar').hidden=card.hidden=false;
     if(sample && i===2){jump.hidden=false;card.hidden=true;timer=setTimeout(()=>{jump.hidden=true;card.hidden=false;replay(i)},450)}
     else if(sample){if(i===3)scored=true;replay(i)}
@@ -2668,12 +2673,13 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
     if(sample){event.stopPropagation();const i=tabs.indexOf(t);if(i>=0)visit(i)}
     else if(step>=0)end();
   },true);
-  function start(){confirmed=scored=false;visit(0);$('tour-next').focus({preventScroll:true})}
+  function start(){$('tour-hint').hidden=true;confirmed=scored=false;visit(0);$('tour-next').focus({preventScroll:true})}
   $('use-sample').onclick=()=>{mode(true);start()};
   $('exit-sample').onclick=()=>{mode(false);end();tabs[0].click();$('api-key').focus()};
   $('tour-start').onclick=()=>{mode(!spaceId||sample);start()};
+  $('tour-hint-start').onclick=()=>{$('tour-start').click()};
   function finish(){end();if(sample){card.hidden=false;card.insertAdjacentHTML('afterbegin','<p role="status">Tour complete · Explore another stop or return to live setup.</p>')}tabs.find(t=>t.classList.contains('active'))?.focus({preventScroll:true})}
-  $('tour-next').onclick=()=>step===6?finish():visit(step+1);
+  $('tour-next').onclick=()=>step===8?finish():visit(step+1);
   prev.onclick=()=>visit(step-1);
   $('tour-end').onclick=finish;
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&step>=0)finish()});
