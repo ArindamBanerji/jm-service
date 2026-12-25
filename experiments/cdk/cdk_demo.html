@@ -228,7 +228,7 @@ function monthlyLedger(){
   const meanValue=n?serviceTotal/n:0;
   const metrics=[['Total decisions',monthVolume],['Verified',n],['Attributed revenue',money.format(revenue)],['Avoided waste',money.format(saved)],['Counterfactual credit',money.format(expected)],['Net lift',money.format(revenue+saved-expected)]];
   return '<h2>Monthly Ledger</h2><div class="box"><h3>December 2026 · Honda Dallas</h3><p>Modeled dollars · verified repair orders only</p><dl class="totals">'+metrics.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl><p>Net lift subtracts expected credit from attributed revenue and bay savings. The baseline assumes 60% show and 40% no-show on the same bookings with the same advisor actions.</p>'+
-    (n?'<p>Without scoring, random assignment loses ~'+money.format(0.40*meanValue*monthVolume)+'/month in service value at a 60% show rate. Verified prediction accuracy is '+pct(hits,n)+'. At 42 bookings, the accuracy-based monthly lift estimate is '+money.format((accuracy-.60)*meanValue*monthVolume)+' (accuracy difference × average verified service value × bookings).</p>':'<p>Verify a repair order in End of Day Verification to estimate monthly lift.</p>')+'</div>'+
+    (n>=10?'<p>Without scoring, random assignment loses ~'+money.format(0.40*meanValue*monthVolume)+'/month in service value at a 60% show rate. Verified prediction accuracy is '+pct(hits,n)+'. At 42 bookings, the accuracy-based monthly lift estimate is '+money.format((accuracy-.60)*meanValue*monthVolume)+' (accuracy difference × average verified service value × bookings).</p>':n?'<p>Verified prediction accuracy is '+pct(hits,n)+'. Verify at least 10 outcomes to estimate monthly lift ('+n+'/10).</p>':'<p>Verify a repair order in End of Day Verification to estimate monthly lift.</p>')+'</div>'+
     (streak<0?'':'<p class="box ledger-streak">'+rows[streak].time+'–'+rows[streak+4].time+' · 5 consecutive correct predictions · $0 wasted · This is what compounding looks like.</p>')+
     '<div class="table-scroll ledger-scroll" tabindex="0" role="region" aria-label="Monthly ledger entries"><table><thead><tr>'+['Time','Customer','Service','Predicted','Actual (RO)','Service $','Attribution'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+entries.map((entry,i)=>'<tr'+(streak>=0 && i>=streak && i<streak+5?' class="ledger-streak"':'')+'>'+entry+'</tr>').join('')+'</tbody></table></div>';
 }
@@ -313,6 +313,8 @@ render();
 </script>
 </body>
 </html>
+
+
 
 
 
