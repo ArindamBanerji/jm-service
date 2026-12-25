@@ -6106,6 +6106,29 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - No database migration was needed. The original `hosted/jm_hosted/scoring.py` path does not exist; the scoring implementation is split across `routers/score.py`, `routers/verify.py`, `storage/flows.py`, and `scoring/oracle.py`.
 - Next step: rerun the hosted filter with the test service running and a test plan exempt from the free-tier request limiter before release sign-off.
 
+## CDK-R04-EB — Capacity economics and Expert Panel verification — 2026-12-24
+
+- Status: PASS. Added `experiments/cdk/capacity_economics.py` with recovered-appointment-only attribution, $0.02 per scored decision cost, net impact, ROI, traceable monthly ledgers, fleet ranking, quarterly projection, and an explicitly modeled before/after baseline-treatment comparison.
+- Recovered revenue requires all three conditions: JM predicted `at_risk` or `likely_no_show`, an intervention was applied, and the customer showed. Correct `will_show` predictions and risk predictions without intervention do not receive revenue attribution. ROI is recovered revenue divided by JM cost, never divided by revenue.
+- Added `experiments/cdk/expert_verification.py` for uncertainty-descending queue order, 5% coverage warnings, EB default eta values (0.05 endorse and 0.01 override), a 42-appointment day, top-10 advisor review, 7/3 endorse-override split, batch ground truth, per-tier accuracy, and gate status.
+- Added `experiments/cdk/expert_simulation.py` for 30-day verification across five rooftops and a separate 60-day modeled baseline/treatment economics window. Generated `artifacts/cdk/economics_v1/economics_v1.json`, a 24-rooftop fleet ranking, and five compressed JPEG charts under `artifacts/cdk/economics_v1/charts/`.
+- Tests added under `tests/cdk/`: 26 capacity/economics and Expert Panel cases covering attribution, cost/ROI, ledger traceability, rollups, projection, modeled labels, queue ordering, coverage, eta updates, batch verification, tiers, gates, simulation, and chart rendering. New tests: 26 passed. Requested filtered command (`-k "economics or expert or cdk_dollar"`): 36 passed, 822 deselected.
+- Verification: exact requested mypy command passed for all three new modules; `git diff --check` passed. Every function in the three new files was reviewed line by line. All chart titles and numeric economics outputs carry `MODELED`; the baseline/treatment output includes the non-randomized-study caveat.
+- The prompt-referenced `hosted/jm_hosted/expert.py` does not exist in this checkout. The relevant platform implementation is `hosted/jm_hosted/routers/uncertainty.py` plus the verification router; the CDK simulation follows that uncertainty-first queue contract.
+- Blockers: none for this modeled demo layer. This remains a synthetic before/after illustration, not a randomized holdout or validated dealer ROI study.
+
+## CDK-R05-EB — Recall regime break and drift detection — 2026-12-24
+
+- Status: PASS. Added `experiments/cdk/recall_drift.py` for the CDK-09 22-day synthetic timeline and `experiments/cdk/modality_check.py` for the GLVQ population check.
+- Dual-signal contract is explicit: PSI is computed only from input factor distributions and fires on day 7 for the recall population; rolling accuracy is a separate outcome signal, begins degrading on day 8, and is the only signal allowed to close the gate. The recall gate closes on day 11 after 18 new verified outcomes and reopens on day 22 only after accuracy exceeds 75% and 20 new outcomes have verified. The other five categories have stable PSI and remain OPEN throughout.
+- During closure, recall decisions are explicitly marked `unverified`, `advisor_reviewed`, `outcome_verified`, and `centroid_updated`; this models continued learning without automated recall decisions. All accuracy outputs and chart labels are tagged `SIMULATED`.
+- Added three gate strategies: manual close, accuracy-only, and dual-signal. PSI is marked as an early warning and never closes the gate by itself. The dual-signal path reduces modeled automated decisions during degradation by accelerating verification after the PSI watch alert.
+- Modality results: steady-state categories are unimodal; the synthetic recall flood is bimodal and switches to two prototypes. The output caveat labels this as a simulated heuristic requiring pilot-scale GLVQ validation.
+- Generated `artifacts/cdk/recall_drift_v1/recall_drift_v1.json`, `modality_check.json`, and four compressed JPEG charts under `artifacts/cdk/recall_drift_v1/charts/`.
+- Tests: 26 new CDK recall/drift/modality tests passed. Requested `-k "recall or drift or cdk_gate"` passed 39 tests; requested `-k "drift"` passed 29 tests. Mypy passed for both new modules and `git diff --check` passed.
+- The prompt-referenced `hosted/jm_hosted/scoring.py` does not exist in this checkout. Existing hosted drift implementation is in `hosted/jm_hosted/drift.py` and `hosted/jm_hosted/routers/drift.py`; the CDK simulation deliberately keeps its factor PSI separate from that outcome-window implementation.
+- Blockers: none for the synthetic demo. Production PSI binning, rolling-window size, accuracy threshold, and GLVQ modality criteria remain pilot configuration decisions.
+
 ## JM-PRODUCTION-P1-GAPS — Production testing fixes — 2026-12-24
 
 - Added pending counts to the Spaces table using each space's `total_decisions - verified` values. Positive counts link directly to that space's Expert Panel. The existing Dashboard card link remains available.
@@ -6121,3 +6144,106 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - Chain creation remains unavailable in the UI. The tab shows the exact redesign notice: `Chain transfer is being redesigned based on validation results. Existing chains and history remain visible.` Existing connections and propagation history render read-only; no Link Spaces or Create Chain control is shown on the tab. The shared notice is also used by the retained disabled control component.
 - Hosted chain GET endpoints are now read-only-accessible to all tiers; POST and DELETE remain protected by the `chaining` entitlement. The Free-tier feature test now verifies an empty chain list is readable while paid-only feature checks remain gated.
 - Verification: frontend TypeScript check and production build passed; focused chain Playwright specs passed 3/3; hosted chain filter passed 86 tests with 2,021 deselected; requested mypy command exited cleanly with no applicable Python sources; `git diff --check` passed. No deployment or account mutation was performed.
+
+## Screenshot review fixes — 2026-12-24
+
+- Workspace and section failures offer friendly recovery states. A transient workspace refresh failure preserves the loaded page. The expert correction panels retry independently after five seconds. Billing shows placeholders during initial loading and labels the last successful plan when a refresh fails. The billing cache is scoped to the authenticated workspace.
+- Space Detail gives the six legacy factor keys in enterprise-brain-demo domain-specific display aliases. The sidebar shortens the tenant ID and supports clipboard copying. Settings displays the full ID.
+- Browser checks exercised five pages at 375, 768 and 1440 pixels in both themes, including request counts across resize and color-scheme changes. The full frontend run passed 186 of 189. All three failures passed in the final serial run of 105 tests. TypeScript, the production build, both requested router mypy checks and git diff --check passed.
+- The hosted billing/expert/dashboard filter finished with 247 passed, 84 failed and 18 setup errors. Failures included transfer entitlement mismatches and hosted browser fixtures waiting for North desk. Hosted verification is still open. The changes were tested locally.
+
+## Fable screenshot fixes — 2026-12-24
+
+- Added a shared `retry-button` style (`white-space: nowrap; min-width: 60px`) and applied it to all user-facing Retry controls, including shared data failures, error boundaries, workspace recovery, plan catalog, and expertise demand.
+- Updated `jm_product_journey_tests_v21.py` Stage 8 and Stage 9 to use fresh browser contexts at 375×812 and 768×1024 dark mode, respectively, before connecting and capturing authenticated screenshots.
+- Final verification passed: TypeScript, production build, Settings Playwright tests (18/18), mypy command, retry-rule grep, viewport/theme-fetch scan, and `git diff --check`. No deployment or account mutation was performed.
+
+## CDK-R03-EB — Fleet priors via Entity Memory — 2026-12-24
+
+- Run `python -m experiments.cdk.fleet_experiment` to reproduce the seed-42 experiment and three JPEG charts under `artifacts/cdk/fleet_transfer_v1/`. The experiment pools verified moments, seeds a fixed scorer prior and shares the hosted shrinkage calculation. The acquisition begins with zero local counts. Local evidence takes the majority at the sixth outcome in every volume tier.
+- Across the first 10, 20 and 50 acquisition bookings, fleet-seeded versus neutral prediction hits were 7/6, 14/13 and 40/38 respectively. After the month-three pattern change the cumulative totals reached 158/200 and 156/200.
+- Replayed R02 with 22 donors, verified November histories, and three paired December seeds. Bayshore selected the earlier appointment offer (98.48% attendance) and Ridgeline selected extra confirmation (97.90%). Both modeled monthly revenue intervals exclude zero. The archived Bayshore lead is `appointment_lead_time`, which conflicts with the requested `time_slot_risk` assertion.
+- Verification passed for all 21 new experiment tests, 11 hosted Entity Memory tests, mypy with a fresh cache, JPEG decoding and git diff --check. The broader fleet/transfer/CDK filter had 165 passes and three legacy live-adapter failures. A local rehearsal isolated the failures to SDK response validation rejecting five fields on an HTTP 201 hosted score response.
+
+## Expertise-in-Use design validation — 2026-12-24
+
+- Preserved the original v3 design and added inline Astra-validated findings for all five gaps, a risks review and six dependency-ordered work orders estimated at 25 engineering hours. The consolidated implementation prompt is in `docs/design/jm_eb_expertise_use_design_v3.md`.
+- Corrected the score provenance, configured cold baseline, existing entity detail, 100-issuance dashboard trend and paired JEV contracts. The plan uses indexed verification events for lifetime and rolling accuracy, signed synthetic quality for the demo seeder, and local replay for HF.
+- Documentation review only. Mypy 1.4.1 is available, the requested source searches completed, all 89 cited source ranges resolved and git diff --check passed.
+
+## Expertise-in-Use Prompt B — Verification-time accuracy trajectory — 2026-12-24
+
+- Work order 3 passed. The shared features router exposes the space-scoped accuracy history in both applications. Each final receipt contributes once in verification-time and receipt-ID order. The SQL read computes cumulative and trailing 50-label windows before sampling, including partial windows and both endpoints.
+- Space Overview now offers cumulative and rolling views with a verified-count axis, point tooltips and an accessible table. The chart uses the scoped 30-second reader and supports independent retry. Expert review invalidates its cache entry. The conservation timeline retains its score-time contract.
+- Five history tests, nine dashboard regression tests and all 20 space-detail Playwright tests passed. Memory and migrated SQLite produced identical results for 104 finals at five sampling limits. Mypy, TypeScript, the production build and the whitespace check passed.
+- A local PostgreSQL EXPLAIN ANALYZE used temporary synthetic tables with 100,000 final observations and 200,000 ledger events. The plan used ledger_snapshot and decisions_expertise_subject, scanned observations, windowed the target space’s 25,000 finals and returned 200 points in 117 ms. The final cumulative and rolling counts matched the fixture. The existing indexes were sufficient for this workload.
+
+## Expertise-in-Use Prompt A — SDK parity and signed demo spaces — 2026-12-24
+
+- Strict SDK Score decoding accepts the five current hosted fields and loads older saved payloads. A hosted-response round trip and a legacy payload regression cover both contracts. The multi-service CDK rehearsal uses a local Pro budget.
+- The two-space seeder defaults to read-only local preflight. Explicit writes use a target-bound journal, replayable score and signed verification requests, and measured gate, entity and JEV checks. This checkout uses the recent-decisions dashboard route as the fallback for a missing decisions-list route. In-memory JEV now reads the issued recommended action correctly.
+- An isolated local hosted run produced 200 scores and 150 attested finals in the mature space, with four of nine categories open and 50 quality observations per subject. The early space produced 30 scores, 10 attested finals and nine closed categories. The redacted export at `artifacts/expertise_journey/summary.json` reports 88% mature learned and cold accuracy (zero paired lift). Completed reruns performed only reads. A test interrupted between scoring and verification resumed with identical signed evidence.
+- Verification passed for 54 SDK, 11 CDK adapter, five seeder, 23 hosted score/memory and five JEV tests. Both requested mypy checks and git diff --check passed.
+
+## Expertise-in-Use Prompt C — Receipt Provenance + Paired JEV — 2026-12-24
+
+- Status: PASS. Added `jm-frontend/src/components/shared/EntityMemoryProvenance.tsx` and `LearnedVsCold.tsx`.
+- Full ledger score receipts render only their saved `entity_offset`, `entity_count`, and `entity_stats` snapshot. Recent-only fallback rows, legacy rows without memory fields, and the unkeyed onboarding score omit provenance. Positive history with a zero offset remains visible and says `No confidence adjustment`.
+- Entity detail terminology now uses `quality-bearing observations` and `n/(n+κ)`, including the validated `at n=47, κ=5: 90.4% local` example.
+- Overview JEV comparison consumes `/jev`, labels `Learned space scorer` and `Configured starting scorer`, displays paired sample, issued coverage, missing pairs, and signed measured percentage-point delta. Negative deltas render as valid results; no improvement claim is made. Free/denied plans hide the panel, empty evidence reports insufficient verified decisions, and other read errors use the standard Retry control.
+- Tests added/updated in `jm-frontend/tests/entity-memory.spec.ts`, `onboarding.spec.ts`, `space-detail.spec.ts`, and the shared workspace fixture.
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; requested Playwright set passed 42/42; `python -m pytest hosted/tests/test_jev.py -q --timeout=120` passed 5/5; `git diff --check` passed with only existing line-ending warnings.
+- Mandatory line-by-line audit completed for both new components: provenance is snapshot-only, zero offset is visible, missing/legacy fields are null-safe, JEV negative deltas are signed and measured, and unavailable plans are hidden.
+
+## Expertise Journey UI Polish — three missing moments — 2026-12-24
+
+- Status: PASS. Dashboard space cards reuse the parent-level summary reads, show muted per-space accuracy, and say `Collecting data` below 10 verified decisions. No duplicate per-card summary fetches remain; the existing per-space gate reads are unchanged.
+- Entity provenance now receives the space-level verified count. A supported zero-observation snapshot shows `New entity — scoring from your team's accumulated expertise` when the space has verified evidence, or `New entity — no prior expertise yet` otherwise. Unsupported/legacy snapshots remain null-safe and hidden.
+- Overview now derives up to three recent gate changes from consecutive conservation-history `gate_status` snapshots, filters to the last seven days, and uses green OPEN / amber CLOSED styling. Messages include category, verified count when supplied/derivable, accuracy, and relative age; no-transition and stale-transition states remain hidden.
+- Tests added/updated in `jm-frontend/tests/dashboard.spec.ts`, `entity-memory.spec.ts`, `space-detail.spec.ts`, and `workspace-fixture.ts`.
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; requested Dashboard + Space Detail Playwright tests passed 48/48; related Entity Memory + Onboarding tests passed 20/20; `git diff --check` passed with only existing line-ending warnings.
+- Mandatory line-by-line audit completed for modified DashboardPage, EntityMemoryProvenance, and SpaceDetailPage. Confirmed parent summary reuse avoids duplicate accuracy calls, fleet messaging uses `spaceVerified`, transition derivation compares per-category statuses chronologically, caps at three, and excludes events older than seven days.
+
+## Expertise Journey Fixture Tuning — 2026-12-25
+
+- Status: BLOCKED by the requested fixture-only constraint.
+- The current `scripts/seed_expertise_journey.py` reads only `early_noise_every`, `later_noise_every`, and `switch_after` from `truth`. It generates every factor vector as uniform `[0.2, 0.2]` or `[0.8, 0.8]`, derives truth from one periodic toggle, and never reads category tiers, category-specific rules, or entity overrides. Entity quality is sent only as verification metadata.
+- The existing artifact measures the current mature journey at 150 paired finals with 88% cold accuracy, 88% learned accuracy, and 0 percentage-point paired lift. The current seed regression passed 5/5. Fixture-only changes cannot express the requested threshold and entity-dependent truth model or reach the 81–83% learned target while retaining the unchanged seeder.
+- `hosted/tests/test_fixture_tuning.py` does not exist. The requested `git diff --check` could not run because Git could not read the user-level `.gitconfig`, an environment issue unrelated to this task.
+- No fixture or seeder changes were made. Completing the requested numbers requires permission to extend the seeder to consume the new fixture rules, or a pre-existing seeder interface that supports those rules.
+
+## CDK-R06-EB — Landing Page v10 — 2026-12-25
+
+- Status: PASS. Added `experiments/cdk/cdk_landing_v10.html`, a self-contained CDK Fixed Operations landing page following the JM landing-page token pattern. It includes the five-layer EB architecture, R03 fleet transfer, R04 economics, R05 recall/self-bounding, all five approved scenario summaries, CDK engine pricing, pilot/licensing CTA, and Terms/Privacy/API footer links.
+- Embedded the measured Wave 1 charts as three recompressed, metadata-stripped JPEG data URLs (400 px maximum width, quality 70): R03 convergence, R04 fleet ROI, and R05 gate timeline. R03 copy reports the measured 7/10 vs 6/10 decision-10 comparison; R04 is labeled MODELED; R05 is labeled SIMULATED with PSI day 7, gate close day 11, and reopen day 22.
+- Added `tests/cdk/test_landing_v10.py` covering HTML structure and size, JPEG/alt-text validity, required sections and scenario titles, absolute external links, and responsive/dark-theme CSS tokens.
+- Verification: focused CDK landing tests passed 5/5; local Playwright smoke checks passed at 1440 px light, 375 px light, and 768 px dark with all images loaded, all five sections present, and no horizontal overflow; `git diff --check` passed with existing line-ending warnings only. Final source audit verified the page is 63,064 bytes, contains three embedded charts and five scenario CTAs, excludes EB SaaS tier pricing, and retains the required responsive/dark-mode tokens.
+
+## CDK-R07-EB — Interactive Fixed Ops demo — 2026-12-25
+
+- Built `experiments/cdk/cdk_demo.html` as a standalone, 29,387-byte offline replay. The morning desk shows the first 18 of 42 synthetic seed-42 bookings. Advisors can inspect customer histories, verify repair-order outcomes once, compare five opening fleet snapshots and replay the six-category R05 recall timeline.
+- The six-stop tour guides one verification and plays the recall scenario. The CDK page runs entirely in the browser. The footer identifies the linked Brain Demo as the destination for live API use.
+
+## SDK adapter compatibility with hosted Score — 2026-12-25
+
+- Status: PASS. `experiments/cdk/live_adapter.py` has no separate response model: `HostedDemo` inherits `JMClient`, whose `score()` validates through `jm_sdk.models.Score`.
+- The SDK `Score` accepts all current hosted fields: `uncertainty_score`, `propagated_factors`, `entity_offset`, `entity_count`, and `entity_stats`. The latter three have backward-compatible defaults, while legacy responses without any of the five fields still parse.
+- Added `test_adapter_accepts_entity_memory_fields` and `test_adapter_parses_legacy_response_without_entity_fields` in `tests/cdk/test_live_adapter.py`. Also type-safe-cast the existing in-memory fixture-plan hook used by the multi-service rehearsal.
+- Mandatory response-model audit read the hosted `Score`, SDK `Score`, and `HostedDemo`/adapter score call path line by line. Confirmed current fields are validated before adapter use and legacy defaults do not break adapter behavior.
+- Verification: `tests/cdk/test_live_adapter.py` passed 13/13; `sdk/tests/test_client.py` passed 54/54; requested mypy check passed; `git diff --check` passed with existing line-ending warnings only.
+- Registered `tests/cdk/cdk-demo.spec.ts` in the root Playwright configuration. All 15 tests passed against a loopback server on port 8888, including a 375px dark viewport and tour completion. Inspected the mobile day-11 rendering. Both HF demo navigation destinations returned HTTP 200.
+
+## Expertise Journey Fixture Tuning — 2026-12-25
+
+- Status: PASS. Updated `fixtures/expertise_journey/v1.json` with three tiers, six-factor category rules, a deterministic category schedule and an Alder/Warranty entity override. Added `fixtures/expertise_journey/truth_generator.py` and updated `scripts/seed_expertise_journey.py` to generate category-dependent factors and rule-based signed outcomes while preserving resumability, idempotency, two spaces and the existing CLI.
+- Local hosted measurement for the mature space produced 200 scored and 150 verified decisions. Cold accuracy was 108/150 = 72.00%. Learned accuracy was 124/150 = 82.67%. JEV paired lift was 16/150 = +10.67pp.
+- Open gates were exactly `routine`, `renewal`, `invoice` and `dispatch`, each with 30 verified outcomes and 80% learned accuracy. `warranty`, `appeal` and `expedite` remained closed at 10 verified outcomes each. `recall` and `exception` remained closed with five scored and zero final outcomes each. The early space produced 30 scored, 10 verified and zero open gates.
+- Added eight tuning tests covering tier gate states, target accuracy ranges, JEV lift, entity-specific truth, seed-42 determinism and legacy seed counts. `hosted/tests/test_fixture_tuning.py` passed 8/8. The original `hosted/tests/test_expertise_journey_seed.py` passed 5/5. Mypy passed for the seeder and truth generator.
+- The direct `git diff --check` command was affected by the repository's existing CRLF and user-level Git configuration. A targeted check of the files changed for this task was clean. The full command output also included unrelated pre-existing line-ending warnings across the dirty worktree.
+
+## EB-D — Expertise journey tour and landing gallery — 2026-12-25
+
+- The Brain Demo has seven forward/back stops in three acts. Its offline mature snapshot uses the tuned seed totals of 200 scored, 150 verified, 124 correct and four open gates. The intermediate curve, demonstration category names, supplier confidence example and complaint timeline are illustrative. Confirmation updates the replay once. The connected tour reads the selected space's dashboard, gates, accuracy history, receipts, pending queue and timeline.
+- Captured four live TB-1 product views for frames 1, 2, 5 and 7. The API created the temporary Journey Preview space and confirmed deletion with HTTP 204 after the empty-space capture. The first live receipt shows raw factors and ranked actions. Its detail omits the learned flag. The tenant listed four existing spaces and none was enterprise-brain-demo. Frames 3, 4 and 6 retain the approved Guided tour replay labels for recapture after deployment. A first-time entity has a zero hosted entity offset and can use accumulated space expertise immediately.
+- Saved seven 1440×900 JPEGs under experiments/je-demo/screenshots_journey. All are below 50,000 bytes. The landing page is 491,478 bytes and its seven embedded thumbnails each decoded at 720px on mobile. JPEG quality was reduced where necessary to meet the file budgets.
+- Eight filtered Python tests and eight desktop/mobile tour and gate checks passed. The seven-stop offline Chromium walkthrough confirmed an outcome and returned to API-key setup. The HF test package TypeScript check, mypy on scripts/seed_expertise_journey.py and git diff --check passed. The static pages were verified locally.
