@@ -1,0 +1,2194 @@
+{
+  "seed": 42,
+  "evidence": "SIMULATED",
+  "kappa": 5.0,
+  "acquisition": "prestige-subaru-phoenix",
+  "factors": [
+    "prior_show_rate",
+    "confirmation_status",
+    "days_since_last_visit",
+    "appointment_lead_time",
+    "time_slot_risk",
+    "service_value"
+  ],
+  "categories": [
+    "maintenance",
+    "repair",
+    "recall",
+    "warranty",
+    "diagnostic",
+    "tire_service"
+  ],
+  "actions": [
+    "will_show",
+    "at_risk",
+    "likely_no_show"
+  ],
+  "convergence_definition": "Days estimated for six verified outcomes at uniform volume over 30 days.",
+  "r02_protocol": "Freeze November entity contrasts after shrinking toward 22 month-one donors. Apply the leading factor's intervention to each paired December booking.",
+  "accuracy_definition": "Prequential workflow miss detection: at_risk and likely_no_show flag a miss.",
+  "priors": {
+    "prior_show_rate": {
+      "count": 3308,
+      "sum": 1802.690097609676,
+      "sum_sq": 1239.8403857941328,
+      "mean": 0.5449486389388379,
+      "variance": 0.07783158121923184
+    },
+    "confirmation_status": {
+      "count": 3308,
+      "sum": 1713.3611117859684,
+      "sum_sq": 1155.9556298691227,
+      "mean": 0.5179447133573061,
+      "variance": 0.08117572549806046
+    },
+    "days_since_last_visit": {
+      "count": 3308,
+      "sum": 1650.007212531877,
+      "sum_sq": 1101.547291396141,
+      "mean": 0.49879299048726633,
+      "variance": 0.08420050167225138
+    },
+    "appointment_lead_time": {
+      "count": 3308,
+      "sum": 1591.623678905279,
+      "sum_sq": 1048.5606831023485,
+      "mean": 0.48114379652517497,
+      "variance": 0.08547787895843309
+    },
+    "time_slot_risk": {
+      "count": 3308,
+      "sum": 1536.0185913262815,
+      "sum_sq": 1002.1292602782859,
+      "mean": 0.464334519747969,
+      "variance": 0.08733458444705111
+    },
+    "service_value": {
+      "count": 3308,
+      "sum": 1452.526292731633,
+      "sum_sq": 928.9588458200071,
+      "mean": 0.4390950098946895,
+      "variance": 0.08801747247300909
+    },
+    "miss_prior_show_rate": {
+      "count": 3308,
+      "sum": 501.10338698180414,
+      "sum_sq": 304.8145600008735,
+      "mean": 0.15148228143343534,
+      "variance": 0.06919778588477878
+    },
+    "miss_confirmation_status": {
+      "count": 3308,
+      "sum": 374.23288969416785,
+      "sum_sq": 192.62749291600736,
+      "mean": 0.11312965226546791,
+      "variance": 0.045432483748066785
+    },
+    "miss_days_since_last_visit": {
+      "count": 3308,
+      "sum": 568.7597581359988,
+      "sum_sq": 380.29264121386234,
+      "mean": 0.1719346306336151,
+      "variance": 0.08539998255123492
+    },
+    "miss_appointment_lead_time": {
+      "count": 3308,
+      "sum": 538.6961346426962,
+      "sum_sq": 352.02665719151986,
+      "mean": 0.16284647359210888,
+      "variance": 0.07989779060678866
+    },
+    "miss_time_slot_risk": {
+      "count": 3308,
+      "sum": 733.2600367410754,
+      "sum_sq": 552.724376615679,
+      "mean": 0.2216626471405911,
+      "variance": 0.11795284638127121
+    },
+    "miss_service_value": {
+      "count": 3308,
+      "sum": 510.855321615453,
+      "sum_sq": 325.925611347911,
+      "mean": 0.15443026651011277,
+      "variance": 0.07467777747361765
+    },
+    "miss": {
+      "count": 3308,
+      "sum": 1123.0,
+      "sum_sq": 1123.0,
+      "mean": 0.3394800483675937,
+      "variance": 0.22423334512792994
+    }
+  },
+  "rooftops": [
+    {
+      "entity_id": "prestige-honda-dallas",
+      "verified": 612,
+      "volume": 204,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.8823529411764706,
+      "divergence": [
+        -0.03486936673243768,
+        -0.013421071202005752,
+        -0.0076058297044837575,
+        0.014158592898337652,
+        0.0358497700725276,
+        0.07018616648604198
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-reno",
+      "verified": 636,
+      "volume": 212,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.8490566037735849,
+      "divergence": [
+        -0.044072492568472676,
+        -0.003351431181366271,
+        -0.0005286196352329853,
+        0.02675615765062933,
+        0.026701591763479082,
+        0.03725265303916481
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-boston",
+      "verified": 660,
+      "volume": 220,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.8181818181818182,
+      "divergence": [
+        -0.03826114261839664,
+        -0.01186533885673291,
+        0.0033660788073410775,
+        0.029855287424701227,
+        0.035481877932370065,
+        0.05779365652976326
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-tampa",
+      "verified": 684,
+      "volume": 228,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.7894736842105263,
+      "divergence": [
+        -0.029501859043258083,
+        -0.009986718482316026,
+        -0.006019359518084133,
+        0.0007292679791147672,
+        0.02876407929049185,
+        0.03728065205913911
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-salem",
+      "verified": 708,
+      "volume": 236,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.7627118644067796,
+      "divergence": [
+        -0.005494384131360275,
+        -0.0026581815171830003,
+        0.0029972271491255364,
+        0.01780330558068821,
+        0.03224140321531527,
+        0.037204894904220465
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-austin",
+      "verified": 732,
+      "volume": 244,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.7377049180327869,
+      "divergence": [
+        -0.02900931799354245,
+        0.002314978025835246,
+        0.00832828985341183,
+        0.009813649170675953,
+        0.01135757202975013,
+        0.01452161179200756
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-denver",
+      "verified": 756,
+      "volume": 252,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.7142857142857143,
+      "divergence": [
+        -0.014317788269934573,
+        -0.010840640143660707,
+        -0.0090111139661041,
+        0.015022763586120036,
+        0.008179685727433605,
+        0.028243112860905917
+      ]
+    },
+    {
+      "entity_id": "prestige-honda-miami",
+      "verified": 780,
+      "volume": 260,
+      "tier": "high",
+      "first_local_majority": 6,
+      "days_to_majority": 0.6923076923076923,
+      "divergence": [
+        -0.012961943500689133,
+        0.0027733058107173303,
+        0.015355512354155665,
+        -0.0025421495847559594,
+        -0.012012880845014673,
+        -0.009395693630555702
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-dallas",
+      "verified": 267,
+      "volume": 89,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 2.0224719101123596,
+      "divergence": [
+        -0.0007442392032656064,
+        0.01428252761649218,
+        0.021873067113792777,
+        0.003196702189066203,
+        0.006059794256041806,
+        -0.0027271757795623297
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-reno",
+      "verified": 303,
+      "volume": 101,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.7821782178217822,
+      "divergence": [
+        -0.0183403488546926,
+        -0.004661004161580551,
+        -0.015878966268857708,
+        0.013243189939406819,
+        -0.005959088309712868,
+        -0.010768375942733832
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-boston",
+      "verified": 339,
+      "volume": 113,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.592920353982301,
+      "divergence": [
+        0.010496953379115492,
+        -0.022757598994025796,
+        0.010910435718865297,
+        -0.006919633608119979,
+        -0.022615754314240677,
+        0.0003802550529592996
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-tampa",
+      "verified": 375,
+      "volume": 125,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.44,
+      "divergence": [
+        0.012820545914227321,
+        0.002928451904328888,
+        0.021111120337320988,
+        -4.646269017605231e-05,
+        -0.023010958720371677,
+        -0.033976409940405405
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-salem",
+      "verified": 411,
+      "volume": 137,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.313868613138686,
+      "divergence": [
+        0.01300784167006197,
+        -0.016124897596702437,
+        -0.010706515037418485,
+        -0.03974118519741249,
+        -0.014554562510738445,
+        -0.026687721619853444
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-austin",
+      "verified": 447,
+      "volume": 149,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.2080536912751678,
+      "divergence": [
+        0.014827714214547538,
+        -0.0028205912399461575,
+        0.014850509641686327,
+        -0.023103761811322343,
+        -0.02716226524496007,
+        -0.022129613106160406
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-denver",
+      "verified": 483,
+      "volume": 161,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.1180124223602483,
+      "divergence": [
+        0.04163193102945628,
+        0.0018669246495016667,
+        -0.012598019859643983,
+        -0.015759877979377113,
+        -0.02969725376292226,
+        -0.047043670715089414
+      ]
+    },
+    {
+      "entity_id": "prestige-toyota-miami",
+      "verified": 519,
+      "volume": 173,
+      "tier": "medium",
+      "first_local_majority": 6,
+      "days_to_majority": 1.0404624277456647,
+      "divergence": [
+        0.04008292555323001,
+        0.007789552469791738,
+        -0.008448457738662596,
+        -0.022850716759646506,
+        -0.029008644155399554,
+        -0.03362652002037009
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-dallas",
+      "verified": 78,
+      "volume": 26,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 6.923076923076923,
+      "divergence": [
+        0.03197520079699945,
+        0.0007955395223686601,
+        -0.02687184935913356,
+        0.00211324554272857,
+        0.06468523583947833,
+        -0.05757137057841466
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-reno",
+      "verified": 99,
+      "volume": 33,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 5.454545454545454,
+      "divergence": [
+        0.05608952725172878,
+        -0.015363131531761498,
+        0.010905433210257276,
+        -0.020651615937618495,
+        -0.05362531104528584,
+        -0.0645935429809979
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-boston",
+      "verified": 120,
+      "volume": 40,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 4.5,
+      "divergence": [
+        0.052646799522807264,
+        0.03935276457516779,
+        0.012486789687345068,
+        -0.007405860607714199,
+        -0.04349493973373453,
+        -0.09819975724926483
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-tampa",
+      "verified": 141,
+      "volume": 47,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 3.8297872340425534,
+      "divergence": [
+        0.08269570214266453,
+        0.015352902297202431,
+        -0.018103942383607574,
+        -0.051896079358940306,
+        -0.03998110591006088,
+        -0.07759580978669578
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-salem",
+      "verified": 162,
+      "volume": 54,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 3.3333333333333335,
+      "divergence": [
+        0.07371532855329588,
+        0.04652217581931051,
+        -0.010086342186900077,
+        -0.06040803909917225,
+        -0.03015174166845702,
+        -0.07044334744170488
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-austin",
+      "verified": 183,
+      "volume": 61,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 2.9508196721311477,
+      "divergence": [
+        0.056374761576266086,
+        0.022081042648683713,
+        0.0055124699355191265,
+        -0.02146368600469456,
+        -0.04371562831284542,
+        -0.09510415847060677
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-denver",
+      "verified": 204,
+      "volume": 68,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 2.6470588235294117,
+      "divergence": [
+        0.07031005622445796,
+        0.04728982437231832,
+        -0.002071816651762537,
+        -0.016669096978294162,
+        -0.05163570583933452,
+        -0.07587082259231565
+      ]
+    },
+    {
+      "entity_id": "prestige-ford-miami",
+      "verified": 225,
+      "volume": 75,
+      "tier": "low",
+      "first_local_majority": 6,
+      "days_to_majority": 2.4,
+      "divergence": [
+        0.10106235815480724,
+        0.052148530033717444,
+        -0.03462433842052326,
+        -0.01874774816974778,
+        -0.05077677369881045,
+        -0.11441124823184784
+      ]
+    }
+  ],
+  "months": [
+    {
+      "month": 1,
+      "incumbent_bookings": 3308,
+      "incumbent_accuracy": 0.8606408706166868
+    },
+    {
+      "month": 2,
+      "incumbent_bookings": 3308,
+      "incumbent_accuracy": 0.9156590084643289,
+      "acquisition_factor_contrast": [
+        0.11920571598858354,
+        0.4642055873397584,
+        -0.08074452873976568,
+        0.0851898910876478,
+        0.019369195743729917,
+        0.08512044561610271
+      ]
+    },
+    {
+      "month": 3,
+      "incumbent_bookings": 3308,
+      "incumbent_accuracy": 0.9283555018137848,
+      "acquisition_factor_contrast": [
+        0.068111405405893,
+        0.2915400176213642,
+        -0.03190496190690428,
+        0.011358452746731973,
+        -0.227764843235857,
+        0.07692336649292641
+      ]
+    }
+  ],
+  "series": [
+    {
+      "decision": 1,
+      "month": 2,
+      "fleet_hits": 1,
+      "fleet": 1.0,
+      "neutral_hits": 0,
+      "neutral": 0.0
+    },
+    {
+      "decision": 2,
+      "month": 2,
+      "fleet_hits": 2,
+      "fleet": 1.0,
+      "neutral_hits": 1,
+      "neutral": 0.5
+    },
+    {
+      "decision": 3,
+      "month": 2,
+      "fleet_hits": 2,
+      "fleet": 0.6666666666666666,
+      "neutral_hits": 1,
+      "neutral": 0.3333333333333333
+    },
+    {
+      "decision": 4,
+      "month": 2,
+      "fleet_hits": 3,
+      "fleet": 0.75,
+      "neutral_hits": 2,
+      "neutral": 0.5
+    },
+    {
+      "decision": 5,
+      "month": 2,
+      "fleet_hits": 4,
+      "fleet": 0.8,
+      "neutral_hits": 3,
+      "neutral": 0.6
+    },
+    {
+      "decision": 6,
+      "month": 2,
+      "fleet_hits": 5,
+      "fleet": 0.8333333333333334,
+      "neutral_hits": 4,
+      "neutral": 0.6666666666666666
+    },
+    {
+      "decision": 7,
+      "month": 2,
+      "fleet_hits": 5,
+      "fleet": 0.7142857142857143,
+      "neutral_hits": 4,
+      "neutral": 0.5714285714285714
+    },
+    {
+      "decision": 8,
+      "month": 2,
+      "fleet_hits": 6,
+      "fleet": 0.75,
+      "neutral_hits": 5,
+      "neutral": 0.625
+    },
+    {
+      "decision": 9,
+      "month": 2,
+      "fleet_hits": 7,
+      "fleet": 0.7777777777777778,
+      "neutral_hits": 6,
+      "neutral": 0.6666666666666666
+    },
+    {
+      "decision": 10,
+      "month": 2,
+      "fleet_hits": 7,
+      "fleet": 0.7,
+      "neutral_hits": 6,
+      "neutral": 0.6
+    },
+    {
+      "decision": 11,
+      "month": 2,
+      "fleet_hits": 8,
+      "fleet": 0.7272727272727273,
+      "neutral_hits": 7,
+      "neutral": 0.6363636363636364
+    },
+    {
+      "decision": 12,
+      "month": 2,
+      "fleet_hits": 9,
+      "fleet": 0.75,
+      "neutral_hits": 8,
+      "neutral": 0.6666666666666666
+    },
+    {
+      "decision": 13,
+      "month": 2,
+      "fleet_hits": 10,
+      "fleet": 0.7692307692307693,
+      "neutral_hits": 9,
+      "neutral": 0.6923076923076923
+    },
+    {
+      "decision": 14,
+      "month": 2,
+      "fleet_hits": 11,
+      "fleet": 0.7857142857142857,
+      "neutral_hits": 10,
+      "neutral": 0.7142857142857143
+    },
+    {
+      "decision": 15,
+      "month": 2,
+      "fleet_hits": 12,
+      "fleet": 0.8,
+      "neutral_hits": 11,
+      "neutral": 0.7333333333333333
+    },
+    {
+      "decision": 16,
+      "month": 2,
+      "fleet_hits": 12,
+      "fleet": 0.75,
+      "neutral_hits": 11,
+      "neutral": 0.6875
+    },
+    {
+      "decision": 17,
+      "month": 2,
+      "fleet_hits": 13,
+      "fleet": 0.7647058823529411,
+      "neutral_hits": 12,
+      "neutral": 0.7058823529411765
+    },
+    {
+      "decision": 18,
+      "month": 2,
+      "fleet_hits": 13,
+      "fleet": 0.7222222222222222,
+      "neutral_hits": 12,
+      "neutral": 0.6666666666666666
+    },
+    {
+      "decision": 19,
+      "month": 2,
+      "fleet_hits": 14,
+      "fleet": 0.7368421052631579,
+      "neutral_hits": 13,
+      "neutral": 0.6842105263157895
+    },
+    {
+      "decision": 20,
+      "month": 2,
+      "fleet_hits": 14,
+      "fleet": 0.7,
+      "neutral_hits": 13,
+      "neutral": 0.65
+    },
+    {
+      "decision": 21,
+      "month": 2,
+      "fleet_hits": 15,
+      "fleet": 0.7142857142857143,
+      "neutral_hits": 14,
+      "neutral": 0.6666666666666666
+    },
+    {
+      "decision": 22,
+      "month": 2,
+      "fleet_hits": 16,
+      "fleet": 0.7272727272727273,
+      "neutral_hits": 15,
+      "neutral": 0.6818181818181818
+    },
+    {
+      "decision": 23,
+      "month": 2,
+      "fleet_hits": 17,
+      "fleet": 0.7391304347826086,
+      "neutral_hits": 16,
+      "neutral": 0.6956521739130435
+    },
+    {
+      "decision": 24,
+      "month": 2,
+      "fleet_hits": 18,
+      "fleet": 0.75,
+      "neutral_hits": 17,
+      "neutral": 0.7083333333333334
+    },
+    {
+      "decision": 25,
+      "month": 2,
+      "fleet_hits": 18,
+      "fleet": 0.72,
+      "neutral_hits": 17,
+      "neutral": 0.68
+    },
+    {
+      "decision": 26,
+      "month": 2,
+      "fleet_hits": 19,
+      "fleet": 0.7307692307692307,
+      "neutral_hits": 18,
+      "neutral": 0.6923076923076923
+    },
+    {
+      "decision": 27,
+      "month": 2,
+      "fleet_hits": 20,
+      "fleet": 0.7407407407407407,
+      "neutral_hits": 19,
+      "neutral": 0.7037037037037037
+    },
+    {
+      "decision": 28,
+      "month": 2,
+      "fleet_hits": 21,
+      "fleet": 0.75,
+      "neutral_hits": 20,
+      "neutral": 0.7142857142857143
+    },
+    {
+      "decision": 29,
+      "month": 2,
+      "fleet_hits": 22,
+      "fleet": 0.7586206896551724,
+      "neutral_hits": 21,
+      "neutral": 0.7241379310344828
+    },
+    {
+      "decision": 30,
+      "month": 2,
+      "fleet_hits": 23,
+      "fleet": 0.7666666666666667,
+      "neutral_hits": 22,
+      "neutral": 0.7333333333333333
+    },
+    {
+      "decision": 31,
+      "month": 2,
+      "fleet_hits": 24,
+      "fleet": 0.7741935483870968,
+      "neutral_hits": 23,
+      "neutral": 0.7419354838709677
+    },
+    {
+      "decision": 32,
+      "month": 2,
+      "fleet_hits": 25,
+      "fleet": 0.78125,
+      "neutral_hits": 24,
+      "neutral": 0.75
+    },
+    {
+      "decision": 33,
+      "month": 2,
+      "fleet_hits": 26,
+      "fleet": 0.7878787878787878,
+      "neutral_hits": 25,
+      "neutral": 0.7575757575757576
+    },
+    {
+      "decision": 34,
+      "month": 2,
+      "fleet_hits": 27,
+      "fleet": 0.7941176470588235,
+      "neutral_hits": 26,
+      "neutral": 0.7647058823529411
+    },
+    {
+      "decision": 35,
+      "month": 2,
+      "fleet_hits": 28,
+      "fleet": 0.8,
+      "neutral_hits": 26,
+      "neutral": 0.7428571428571429
+    },
+    {
+      "decision": 36,
+      "month": 2,
+      "fleet_hits": 28,
+      "fleet": 0.7777777777777778,
+      "neutral_hits": 26,
+      "neutral": 0.7222222222222222
+    },
+    {
+      "decision": 37,
+      "month": 2,
+      "fleet_hits": 29,
+      "fleet": 0.7837837837837838,
+      "neutral_hits": 27,
+      "neutral": 0.7297297297297297
+    },
+    {
+      "decision": 38,
+      "month": 2,
+      "fleet_hits": 30,
+      "fleet": 0.7894736842105263,
+      "neutral_hits": 28,
+      "neutral": 0.7368421052631579
+    },
+    {
+      "decision": 39,
+      "month": 2,
+      "fleet_hits": 31,
+      "fleet": 0.7948717948717948,
+      "neutral_hits": 29,
+      "neutral": 0.7435897435897436
+    },
+    {
+      "decision": 40,
+      "month": 2,
+      "fleet_hits": 32,
+      "fleet": 0.8,
+      "neutral_hits": 30,
+      "neutral": 0.75
+    },
+    {
+      "decision": 41,
+      "month": 2,
+      "fleet_hits": 33,
+      "fleet": 0.8048780487804879,
+      "neutral_hits": 31,
+      "neutral": 0.7560975609756098
+    },
+    {
+      "decision": 42,
+      "month": 2,
+      "fleet_hits": 34,
+      "fleet": 0.8095238095238095,
+      "neutral_hits": 32,
+      "neutral": 0.7619047619047619
+    },
+    {
+      "decision": 43,
+      "month": 2,
+      "fleet_hits": 35,
+      "fleet": 0.813953488372093,
+      "neutral_hits": 33,
+      "neutral": 0.7674418604651163
+    },
+    {
+      "decision": 44,
+      "month": 2,
+      "fleet_hits": 36,
+      "fleet": 0.8181818181818182,
+      "neutral_hits": 34,
+      "neutral": 0.7727272727272727
+    },
+    {
+      "decision": 45,
+      "month": 2,
+      "fleet_hits": 36,
+      "fleet": 0.8,
+      "neutral_hits": 34,
+      "neutral": 0.7555555555555555
+    },
+    {
+      "decision": 46,
+      "month": 2,
+      "fleet_hits": 36,
+      "fleet": 0.782608695652174,
+      "neutral_hits": 34,
+      "neutral": 0.7391304347826086
+    },
+    {
+      "decision": 47,
+      "month": 2,
+      "fleet_hits": 37,
+      "fleet": 0.7872340425531915,
+      "neutral_hits": 35,
+      "neutral": 0.7446808510638298
+    },
+    {
+      "decision": 48,
+      "month": 2,
+      "fleet_hits": 38,
+      "fleet": 0.7916666666666666,
+      "neutral_hits": 36,
+      "neutral": 0.75
+    },
+    {
+      "decision": 49,
+      "month": 2,
+      "fleet_hits": 39,
+      "fleet": 0.7959183673469388,
+      "neutral_hits": 37,
+      "neutral": 0.7551020408163265
+    },
+    {
+      "decision": 50,
+      "month": 2,
+      "fleet_hits": 40,
+      "fleet": 0.8,
+      "neutral_hits": 38,
+      "neutral": 0.76
+    },
+    {
+      "decision": 51,
+      "month": 2,
+      "fleet_hits": 41,
+      "fleet": 0.803921568627451,
+      "neutral_hits": 39,
+      "neutral": 0.7647058823529411
+    },
+    {
+      "decision": 52,
+      "month": 2,
+      "fleet_hits": 42,
+      "fleet": 0.8076923076923077,
+      "neutral_hits": 40,
+      "neutral": 0.7692307692307693
+    },
+    {
+      "decision": 53,
+      "month": 2,
+      "fleet_hits": 42,
+      "fleet": 0.7924528301886793,
+      "neutral_hits": 40,
+      "neutral": 0.7547169811320755
+    },
+    {
+      "decision": 54,
+      "month": 2,
+      "fleet_hits": 43,
+      "fleet": 0.7962962962962963,
+      "neutral_hits": 41,
+      "neutral": 0.7592592592592593
+    },
+    {
+      "decision": 55,
+      "month": 2,
+      "fleet_hits": 44,
+      "fleet": 0.8,
+      "neutral_hits": 42,
+      "neutral": 0.7636363636363637
+    },
+    {
+      "decision": 56,
+      "month": 2,
+      "fleet_hits": 45,
+      "fleet": 0.8035714285714286,
+      "neutral_hits": 43,
+      "neutral": 0.7678571428571429
+    },
+    {
+      "decision": 57,
+      "month": 2,
+      "fleet_hits": 46,
+      "fleet": 0.8070175438596491,
+      "neutral_hits": 44,
+      "neutral": 0.7719298245614035
+    },
+    {
+      "decision": 58,
+      "month": 2,
+      "fleet_hits": 47,
+      "fleet": 0.8103448275862069,
+      "neutral_hits": 45,
+      "neutral": 0.7758620689655172
+    },
+    {
+      "decision": 59,
+      "month": 2,
+      "fleet_hits": 48,
+      "fleet": 0.8135593220338984,
+      "neutral_hits": 46,
+      "neutral": 0.7796610169491526
+    },
+    {
+      "decision": 60,
+      "month": 2,
+      "fleet_hits": 48,
+      "fleet": 0.8,
+      "neutral_hits": 46,
+      "neutral": 0.7666666666666667
+    },
+    {
+      "decision": 61,
+      "month": 2,
+      "fleet_hits": 49,
+      "fleet": 0.8032786885245902,
+      "neutral_hits": 47,
+      "neutral": 0.7704918032786885
+    },
+    {
+      "decision": 62,
+      "month": 2,
+      "fleet_hits": 50,
+      "fleet": 0.8064516129032258,
+      "neutral_hits": 48,
+      "neutral": 0.7741935483870968
+    },
+    {
+      "decision": 63,
+      "month": 2,
+      "fleet_hits": 51,
+      "fleet": 0.8095238095238095,
+      "neutral_hits": 49,
+      "neutral": 0.7777777777777778
+    },
+    {
+      "decision": 64,
+      "month": 2,
+      "fleet_hits": 52,
+      "fleet": 0.8125,
+      "neutral_hits": 50,
+      "neutral": 0.78125
+    },
+    {
+      "decision": 65,
+      "month": 2,
+      "fleet_hits": 53,
+      "fleet": 0.8153846153846154,
+      "neutral_hits": 51,
+      "neutral": 0.7846153846153846
+    },
+    {
+      "decision": 66,
+      "month": 2,
+      "fleet_hits": 54,
+      "fleet": 0.8181818181818182,
+      "neutral_hits": 52,
+      "neutral": 0.7878787878787878
+    },
+    {
+      "decision": 67,
+      "month": 2,
+      "fleet_hits": 55,
+      "fleet": 0.8208955223880597,
+      "neutral_hits": 53,
+      "neutral": 0.7910447761194029
+    },
+    {
+      "decision": 68,
+      "month": 2,
+      "fleet_hits": 56,
+      "fleet": 0.8235294117647058,
+      "neutral_hits": 54,
+      "neutral": 0.7941176470588235
+    },
+    {
+      "decision": 69,
+      "month": 2,
+      "fleet_hits": 57,
+      "fleet": 0.8260869565217391,
+      "neutral_hits": 55,
+      "neutral": 0.7971014492753623
+    },
+    {
+      "decision": 70,
+      "month": 2,
+      "fleet_hits": 58,
+      "fleet": 0.8285714285714286,
+      "neutral_hits": 56,
+      "neutral": 0.8
+    },
+    {
+      "decision": 71,
+      "month": 2,
+      "fleet_hits": 59,
+      "fleet": 0.8309859154929577,
+      "neutral_hits": 57,
+      "neutral": 0.8028169014084507
+    },
+    {
+      "decision": 72,
+      "month": 2,
+      "fleet_hits": 60,
+      "fleet": 0.8333333333333334,
+      "neutral_hits": 58,
+      "neutral": 0.8055555555555556
+    },
+    {
+      "decision": 73,
+      "month": 2,
+      "fleet_hits": 61,
+      "fleet": 0.8356164383561644,
+      "neutral_hits": 59,
+      "neutral": 0.8082191780821918
+    },
+    {
+      "decision": 74,
+      "month": 2,
+      "fleet_hits": 62,
+      "fleet": 0.8378378378378378,
+      "neutral_hits": 60,
+      "neutral": 0.8108108108108109
+    },
+    {
+      "decision": 75,
+      "month": 2,
+      "fleet_hits": 63,
+      "fleet": 0.84,
+      "neutral_hits": 61,
+      "neutral": 0.8133333333333334
+    },
+    {
+      "decision": 76,
+      "month": 2,
+      "fleet_hits": 64,
+      "fleet": 0.8421052631578947,
+      "neutral_hits": 62,
+      "neutral": 0.8157894736842105
+    },
+    {
+      "decision": 77,
+      "month": 2,
+      "fleet_hits": 65,
+      "fleet": 0.8441558441558441,
+      "neutral_hits": 63,
+      "neutral": 0.8181818181818182
+    },
+    {
+      "decision": 78,
+      "month": 2,
+      "fleet_hits": 65,
+      "fleet": 0.8333333333333334,
+      "neutral_hits": 63,
+      "neutral": 0.8076923076923077
+    },
+    {
+      "decision": 79,
+      "month": 2,
+      "fleet_hits": 66,
+      "fleet": 0.8354430379746836,
+      "neutral_hits": 64,
+      "neutral": 0.810126582278481
+    },
+    {
+      "decision": 80,
+      "month": 2,
+      "fleet_hits": 67,
+      "fleet": 0.8375,
+      "neutral_hits": 65,
+      "neutral": 0.8125
+    },
+    {
+      "decision": 81,
+      "month": 2,
+      "fleet_hits": 68,
+      "fleet": 0.8395061728395061,
+      "neutral_hits": 66,
+      "neutral": 0.8148148148148148
+    },
+    {
+      "decision": 82,
+      "month": 2,
+      "fleet_hits": 69,
+      "fleet": 0.8414634146341463,
+      "neutral_hits": 67,
+      "neutral": 0.8170731707317073
+    },
+    {
+      "decision": 83,
+      "month": 2,
+      "fleet_hits": 70,
+      "fleet": 0.8433734939759037,
+      "neutral_hits": 68,
+      "neutral": 0.8192771084337349
+    },
+    {
+      "decision": 84,
+      "month": 2,
+      "fleet_hits": 71,
+      "fleet": 0.8452380952380952,
+      "neutral_hits": 69,
+      "neutral": 0.8214285714285714
+    },
+    {
+      "decision": 85,
+      "month": 2,
+      "fleet_hits": 72,
+      "fleet": 0.8470588235294118,
+      "neutral_hits": 70,
+      "neutral": 0.8235294117647058
+    },
+    {
+      "decision": 86,
+      "month": 2,
+      "fleet_hits": 73,
+      "fleet": 0.8488372093023255,
+      "neutral_hits": 71,
+      "neutral": 0.8255813953488372
+    },
+    {
+      "decision": 87,
+      "month": 2,
+      "fleet_hits": 74,
+      "fleet": 0.8505747126436781,
+      "neutral_hits": 72,
+      "neutral": 0.8275862068965517
+    },
+    {
+      "decision": 88,
+      "month": 2,
+      "fleet_hits": 75,
+      "fleet": 0.8522727272727273,
+      "neutral_hits": 73,
+      "neutral": 0.8295454545454546
+    },
+    {
+      "decision": 89,
+      "month": 2,
+      "fleet_hits": 76,
+      "fleet": 0.8539325842696629,
+      "neutral_hits": 74,
+      "neutral": 0.8314606741573034
+    },
+    {
+      "decision": 90,
+      "month": 2,
+      "fleet_hits": 77,
+      "fleet": 0.8555555555555555,
+      "neutral_hits": 75,
+      "neutral": 0.8333333333333334
+    },
+    {
+      "decision": 91,
+      "month": 2,
+      "fleet_hits": 78,
+      "fleet": 0.8571428571428571,
+      "neutral_hits": 76,
+      "neutral": 0.8351648351648352
+    },
+    {
+      "decision": 92,
+      "month": 2,
+      "fleet_hits": 79,
+      "fleet": 0.8586956521739131,
+      "neutral_hits": 77,
+      "neutral": 0.8369565217391305
+    },
+    {
+      "decision": 93,
+      "month": 2,
+      "fleet_hits": 80,
+      "fleet": 0.8602150537634409,
+      "neutral_hits": 78,
+      "neutral": 0.8387096774193549
+    },
+    {
+      "decision": 94,
+      "month": 2,
+      "fleet_hits": 81,
+      "fleet": 0.8617021276595744,
+      "neutral_hits": 79,
+      "neutral": 0.8404255319148937
+    },
+    {
+      "decision": 95,
+      "month": 2,
+      "fleet_hits": 82,
+      "fleet": 0.8631578947368421,
+      "neutral_hits": 80,
+      "neutral": 0.8421052631578947
+    },
+    {
+      "decision": 96,
+      "month": 2,
+      "fleet_hits": 83,
+      "fleet": 0.8645833333333334,
+      "neutral_hits": 81,
+      "neutral": 0.84375
+    },
+    {
+      "decision": 97,
+      "month": 2,
+      "fleet_hits": 84,
+      "fleet": 0.865979381443299,
+      "neutral_hits": 82,
+      "neutral": 0.845360824742268
+    },
+    {
+      "decision": 98,
+      "month": 2,
+      "fleet_hits": 85,
+      "fleet": 0.8673469387755102,
+      "neutral_hits": 83,
+      "neutral": 0.8469387755102041
+    },
+    {
+      "decision": 99,
+      "month": 2,
+      "fleet_hits": 86,
+      "fleet": 0.8686868686868687,
+      "neutral_hits": 84,
+      "neutral": 0.8484848484848485
+    },
+    {
+      "decision": 100,
+      "month": 2,
+      "fleet_hits": 87,
+      "fleet": 0.87,
+      "neutral_hits": 85,
+      "neutral": 0.85
+    },
+    {
+      "decision": 101,
+      "month": 3,
+      "fleet_hits": 87,
+      "fleet": 0.8613861386138614,
+      "neutral_hits": 85,
+      "neutral": 0.8415841584158416
+    },
+    {
+      "decision": 102,
+      "month": 3,
+      "fleet_hits": 87,
+      "fleet": 0.8529411764705882,
+      "neutral_hits": 85,
+      "neutral": 0.8333333333333334
+    },
+    {
+      "decision": 103,
+      "month": 3,
+      "fleet_hits": 88,
+      "fleet": 0.8543689320388349,
+      "neutral_hits": 86,
+      "neutral": 0.8349514563106796
+    },
+    {
+      "decision": 104,
+      "month": 3,
+      "fleet_hits": 88,
+      "fleet": 0.8461538461538461,
+      "neutral_hits": 86,
+      "neutral": 0.8269230769230769
+    },
+    {
+      "decision": 105,
+      "month": 3,
+      "fleet_hits": 89,
+      "fleet": 0.8476190476190476,
+      "neutral_hits": 87,
+      "neutral": 0.8285714285714286
+    },
+    {
+      "decision": 106,
+      "month": 3,
+      "fleet_hits": 90,
+      "fleet": 0.8490566037735849,
+      "neutral_hits": 88,
+      "neutral": 0.8301886792452831
+    },
+    {
+      "decision": 107,
+      "month": 3,
+      "fleet_hits": 90,
+      "fleet": 0.8411214953271028,
+      "neutral_hits": 88,
+      "neutral": 0.822429906542056
+    },
+    {
+      "decision": 108,
+      "month": 3,
+      "fleet_hits": 91,
+      "fleet": 0.8425925925925926,
+      "neutral_hits": 89,
+      "neutral": 0.8240740740740741
+    },
+    {
+      "decision": 109,
+      "month": 3,
+      "fleet_hits": 91,
+      "fleet": 0.8348623853211009,
+      "neutral_hits": 89,
+      "neutral": 0.8165137614678899
+    },
+    {
+      "decision": 110,
+      "month": 3,
+      "fleet_hits": 91,
+      "fleet": 0.8272727272727273,
+      "neutral_hits": 89,
+      "neutral": 0.8090909090909091
+    },
+    {
+      "decision": 111,
+      "month": 3,
+      "fleet_hits": 92,
+      "fleet": 0.8288288288288288,
+      "neutral_hits": 90,
+      "neutral": 0.8108108108108109
+    },
+    {
+      "decision": 112,
+      "month": 3,
+      "fleet_hits": 93,
+      "fleet": 0.8303571428571429,
+      "neutral_hits": 91,
+      "neutral": 0.8125
+    },
+    {
+      "decision": 113,
+      "month": 3,
+      "fleet_hits": 93,
+      "fleet": 0.8230088495575221,
+      "neutral_hits": 91,
+      "neutral": 0.8053097345132744
+    },
+    {
+      "decision": 114,
+      "month": 3,
+      "fleet_hits": 93,
+      "fleet": 0.8157894736842105,
+      "neutral_hits": 91,
+      "neutral": 0.7982456140350878
+    },
+    {
+      "decision": 115,
+      "month": 3,
+      "fleet_hits": 94,
+      "fleet": 0.8173913043478261,
+      "neutral_hits": 92,
+      "neutral": 0.8
+    },
+    {
+      "decision": 116,
+      "month": 3,
+      "fleet_hits": 95,
+      "fleet": 0.8189655172413793,
+      "neutral_hits": 93,
+      "neutral": 0.8017241379310345
+    },
+    {
+      "decision": 117,
+      "month": 3,
+      "fleet_hits": 95,
+      "fleet": 0.811965811965812,
+      "neutral_hits": 93,
+      "neutral": 0.7948717948717948
+    },
+    {
+      "decision": 118,
+      "month": 3,
+      "fleet_hits": 95,
+      "fleet": 0.8050847457627118,
+      "neutral_hits": 93,
+      "neutral": 0.788135593220339
+    },
+    {
+      "decision": 119,
+      "month": 3,
+      "fleet_hits": 96,
+      "fleet": 0.8067226890756303,
+      "neutral_hits": 94,
+      "neutral": 0.7899159663865546
+    },
+    {
+      "decision": 120,
+      "month": 3,
+      "fleet_hits": 97,
+      "fleet": 0.8083333333333333,
+      "neutral_hits": 95,
+      "neutral": 0.7916666666666666
+    },
+    {
+      "decision": 121,
+      "month": 3,
+      "fleet_hits": 98,
+      "fleet": 0.8099173553719008,
+      "neutral_hits": 96,
+      "neutral": 0.7933884297520661
+    },
+    {
+      "decision": 122,
+      "month": 3,
+      "fleet_hits": 98,
+      "fleet": 0.8032786885245902,
+      "neutral_hits": 96,
+      "neutral": 0.7868852459016393
+    },
+    {
+      "decision": 123,
+      "month": 3,
+      "fleet_hits": 99,
+      "fleet": 0.8048780487804879,
+      "neutral_hits": 97,
+      "neutral": 0.7886178861788617
+    },
+    {
+      "decision": 124,
+      "month": 3,
+      "fleet_hits": 100,
+      "fleet": 0.8064516129032258,
+      "neutral_hits": 98,
+      "neutral": 0.7903225806451613
+    },
+    {
+      "decision": 125,
+      "month": 3,
+      "fleet_hits": 101,
+      "fleet": 0.808,
+      "neutral_hits": 99,
+      "neutral": 0.792
+    },
+    {
+      "decision": 126,
+      "month": 3,
+      "fleet_hits": 102,
+      "fleet": 0.8095238095238095,
+      "neutral_hits": 100,
+      "neutral": 0.7936507936507936
+    },
+    {
+      "decision": 127,
+      "month": 3,
+      "fleet_hits": 103,
+      "fleet": 0.8110236220472441,
+      "neutral_hits": 101,
+      "neutral": 0.7952755905511811
+    },
+    {
+      "decision": 128,
+      "month": 3,
+      "fleet_hits": 104,
+      "fleet": 0.8125,
+      "neutral_hits": 102,
+      "neutral": 0.796875
+    },
+    {
+      "decision": 129,
+      "month": 3,
+      "fleet_hits": 105,
+      "fleet": 0.813953488372093,
+      "neutral_hits": 103,
+      "neutral": 0.7984496124031008
+    },
+    {
+      "decision": 130,
+      "month": 3,
+      "fleet_hits": 105,
+      "fleet": 0.8076923076923077,
+      "neutral_hits": 103,
+      "neutral": 0.7923076923076923
+    },
+    {
+      "decision": 131,
+      "month": 3,
+      "fleet_hits": 106,
+      "fleet": 0.8091603053435115,
+      "neutral_hits": 104,
+      "neutral": 0.7938931297709924
+    },
+    {
+      "decision": 132,
+      "month": 3,
+      "fleet_hits": 107,
+      "fleet": 0.8106060606060606,
+      "neutral_hits": 105,
+      "neutral": 0.7954545454545454
+    },
+    {
+      "decision": 133,
+      "month": 3,
+      "fleet_hits": 107,
+      "fleet": 0.8045112781954887,
+      "neutral_hits": 105,
+      "neutral": 0.7894736842105263
+    },
+    {
+      "decision": 134,
+      "month": 3,
+      "fleet_hits": 108,
+      "fleet": 0.8059701492537313,
+      "neutral_hits": 106,
+      "neutral": 0.7910447761194029
+    },
+    {
+      "decision": 135,
+      "month": 3,
+      "fleet_hits": 109,
+      "fleet": 0.8074074074074075,
+      "neutral_hits": 107,
+      "neutral": 0.7925925925925926
+    },
+    {
+      "decision": 136,
+      "month": 3,
+      "fleet_hits": 110,
+      "fleet": 0.8088235294117647,
+      "neutral_hits": 108,
+      "neutral": 0.7941176470588235
+    },
+    {
+      "decision": 137,
+      "month": 3,
+      "fleet_hits": 111,
+      "fleet": 0.8102189781021898,
+      "neutral_hits": 109,
+      "neutral": 0.7956204379562044
+    },
+    {
+      "decision": 138,
+      "month": 3,
+      "fleet_hits": 112,
+      "fleet": 0.8115942028985508,
+      "neutral_hits": 110,
+      "neutral": 0.7971014492753623
+    },
+    {
+      "decision": 139,
+      "month": 3,
+      "fleet_hits": 113,
+      "fleet": 0.8129496402877698,
+      "neutral_hits": 111,
+      "neutral": 0.7985611510791367
+    },
+    {
+      "decision": 140,
+      "month": 3,
+      "fleet_hits": 113,
+      "fleet": 0.8071428571428572,
+      "neutral_hits": 111,
+      "neutral": 0.7928571428571428
+    },
+    {
+      "decision": 141,
+      "month": 3,
+      "fleet_hits": 114,
+      "fleet": 0.8085106382978723,
+      "neutral_hits": 112,
+      "neutral": 0.7943262411347518
+    },
+    {
+      "decision": 142,
+      "month": 3,
+      "fleet_hits": 114,
+      "fleet": 0.8028169014084507,
+      "neutral_hits": 112,
+      "neutral": 0.7887323943661971
+    },
+    {
+      "decision": 143,
+      "month": 3,
+      "fleet_hits": 114,
+      "fleet": 0.7972027972027972,
+      "neutral_hits": 112,
+      "neutral": 0.7832167832167832
+    },
+    {
+      "decision": 144,
+      "month": 3,
+      "fleet_hits": 115,
+      "fleet": 0.7986111111111112,
+      "neutral_hits": 113,
+      "neutral": 0.7847222222222222
+    },
+    {
+      "decision": 145,
+      "month": 3,
+      "fleet_hits": 116,
+      "fleet": 0.8,
+      "neutral_hits": 114,
+      "neutral": 0.7862068965517242
+    },
+    {
+      "decision": 146,
+      "month": 3,
+      "fleet_hits": 117,
+      "fleet": 0.8013698630136986,
+      "neutral_hits": 115,
+      "neutral": 0.7876712328767124
+    },
+    {
+      "decision": 147,
+      "month": 3,
+      "fleet_hits": 117,
+      "fleet": 0.7959183673469388,
+      "neutral_hits": 115,
+      "neutral": 0.782312925170068
+    },
+    {
+      "decision": 148,
+      "month": 3,
+      "fleet_hits": 118,
+      "fleet": 0.7972972972972973,
+      "neutral_hits": 116,
+      "neutral": 0.7837837837837838
+    },
+    {
+      "decision": 149,
+      "month": 3,
+      "fleet_hits": 119,
+      "fleet": 0.7986577181208053,
+      "neutral_hits": 117,
+      "neutral": 0.785234899328859
+    },
+    {
+      "decision": 150,
+      "month": 3,
+      "fleet_hits": 119,
+      "fleet": 0.7933333333333333,
+      "neutral_hits": 117,
+      "neutral": 0.78
+    },
+    {
+      "decision": 151,
+      "month": 3,
+      "fleet_hits": 120,
+      "fleet": 0.7947019867549668,
+      "neutral_hits": 118,
+      "neutral": 0.7814569536423841
+    },
+    {
+      "decision": 152,
+      "month": 3,
+      "fleet_hits": 121,
+      "fleet": 0.7960526315789473,
+      "neutral_hits": 119,
+      "neutral": 0.7828947368421053
+    },
+    {
+      "decision": 153,
+      "month": 3,
+      "fleet_hits": 121,
+      "fleet": 0.7908496732026143,
+      "neutral_hits": 119,
+      "neutral": 0.7777777777777778
+    },
+    {
+      "decision": 154,
+      "month": 3,
+      "fleet_hits": 121,
+      "fleet": 0.7857142857142857,
+      "neutral_hits": 119,
+      "neutral": 0.7727272727272727
+    },
+    {
+      "decision": 155,
+      "month": 3,
+      "fleet_hits": 122,
+      "fleet": 0.7870967741935484,
+      "neutral_hits": 120,
+      "neutral": 0.7741935483870968
+    },
+    {
+      "decision": 156,
+      "month": 3,
+      "fleet_hits": 123,
+      "fleet": 0.7884615384615384,
+      "neutral_hits": 121,
+      "neutral": 0.7756410256410257
+    },
+    {
+      "decision": 157,
+      "month": 3,
+      "fleet_hits": 123,
+      "fleet": 0.7834394904458599,
+      "neutral_hits": 121,
+      "neutral": 0.7707006369426752
+    },
+    {
+      "decision": 158,
+      "month": 3,
+      "fleet_hits": 124,
+      "fleet": 0.7848101265822784,
+      "neutral_hits": 122,
+      "neutral": 0.7721518987341772
+    },
+    {
+      "decision": 159,
+      "month": 3,
+      "fleet_hits": 125,
+      "fleet": 0.7861635220125787,
+      "neutral_hits": 123,
+      "neutral": 0.7735849056603774
+    },
+    {
+      "decision": 160,
+      "month": 3,
+      "fleet_hits": 126,
+      "fleet": 0.7875,
+      "neutral_hits": 124,
+      "neutral": 0.775
+    },
+    {
+      "decision": 161,
+      "month": 3,
+      "fleet_hits": 126,
+      "fleet": 0.782608695652174,
+      "neutral_hits": 124,
+      "neutral": 0.7701863354037267
+    },
+    {
+      "decision": 162,
+      "month": 3,
+      "fleet_hits": 126,
+      "fleet": 0.7777777777777778,
+      "neutral_hits": 124,
+      "neutral": 0.7654320987654321
+    },
+    {
+      "decision": 163,
+      "month": 3,
+      "fleet_hits": 127,
+      "fleet": 0.7791411042944786,
+      "neutral_hits": 125,
+      "neutral": 0.7668711656441718
+    },
+    {
+      "decision": 164,
+      "month": 3,
+      "fleet_hits": 128,
+      "fleet": 0.7804878048780488,
+      "neutral_hits": 126,
+      "neutral": 0.7682926829268293
+    },
+    {
+      "decision": 165,
+      "month": 3,
+      "fleet_hits": 129,
+      "fleet": 0.7818181818181819,
+      "neutral_hits": 127,
+      "neutral": 0.7696969696969697
+    },
+    {
+      "decision": 166,
+      "month": 3,
+      "fleet_hits": 129,
+      "fleet": 0.7771084337349398,
+      "neutral_hits": 127,
+      "neutral": 0.7650602409638554
+    },
+    {
+      "decision": 167,
+      "month": 3,
+      "fleet_hits": 130,
+      "fleet": 0.7784431137724551,
+      "neutral_hits": 128,
+      "neutral": 0.7664670658682635
+    },
+    {
+      "decision": 168,
+      "month": 3,
+      "fleet_hits": 130,
+      "fleet": 0.7738095238095238,
+      "neutral_hits": 128,
+      "neutral": 0.7619047619047619
+    },
+    {
+      "decision": 169,
+      "month": 3,
+      "fleet_hits": 131,
+      "fleet": 0.7751479289940828,
+      "neutral_hits": 129,
+      "neutral": 0.7633136094674556
+    },
+    {
+      "decision": 170,
+      "month": 3,
+      "fleet_hits": 132,
+      "fleet": 0.7764705882352941,
+      "neutral_hits": 130,
+      "neutral": 0.7647058823529411
+    },
+    {
+      "decision": 171,
+      "month": 3,
+      "fleet_hits": 132,
+      "fleet": 0.7719298245614035,
+      "neutral_hits": 130,
+      "neutral": 0.7602339181286549
+    },
+    {
+      "decision": 172,
+      "month": 3,
+      "fleet_hits": 133,
+      "fleet": 0.7732558139534884,
+      "neutral_hits": 131,
+      "neutral": 0.7616279069767442
+    },
+    {
+      "decision": 173,
+      "month": 3,
+      "fleet_hits": 133,
+      "fleet": 0.7687861271676301,
+      "neutral_hits": 131,
+      "neutral": 0.7572254335260116
+    },
+    {
+      "decision": 174,
+      "month": 3,
+      "fleet_hits": 134,
+      "fleet": 0.7701149425287356,
+      "neutral_hits": 132,
+      "neutral": 0.7586206896551724
+    },
+    {
+      "decision": 175,
+      "month": 3,
+      "fleet_hits": 135,
+      "fleet": 0.7714285714285715,
+      "neutral_hits": 133,
+      "neutral": 0.76
+    },
+    {
+      "decision": 176,
+      "month": 3,
+      "fleet_hits": 136,
+      "fleet": 0.7727272727272727,
+      "neutral_hits": 134,
+      "neutral": 0.7613636363636364
+    },
+    {
+      "decision": 177,
+      "month": 3,
+      "fleet_hits": 137,
+      "fleet": 0.7740112994350282,
+      "neutral_hits": 135,
+      "neutral": 0.7627118644067796
+    },
+    {
+      "decision": 178,
+      "month": 3,
+      "fleet_hits": 138,
+      "fleet": 0.7752808988764045,
+      "neutral_hits": 136,
+      "neutral": 0.7640449438202247
+    },
+    {
+      "decision": 179,
+      "month": 3,
+      "fleet_hits": 139,
+      "fleet": 0.776536312849162,
+      "neutral_hits": 137,
+      "neutral": 0.7653631284916201
+    },
+    {
+      "decision": 180,
+      "month": 3,
+      "fleet_hits": 139,
+      "fleet": 0.7722222222222223,
+      "neutral_hits": 137,
+      "neutral": 0.7611111111111111
+    },
+    {
+      "decision": 181,
+      "month": 3,
+      "fleet_hits": 140,
+      "fleet": 0.7734806629834254,
+      "neutral_hits": 138,
+      "neutral": 0.7624309392265194
+    },
+    {
+      "decision": 182,
+      "month": 3,
+      "fleet_hits": 141,
+      "fleet": 0.7747252747252747,
+      "neutral_hits": 139,
+      "neutral": 0.7637362637362637
+    },
+    {
+      "decision": 183,
+      "month": 3,
+      "fleet_hits": 142,
+      "fleet": 0.7759562841530054,
+      "neutral_hits": 140,
+      "neutral": 0.7650273224043715
+    },
+    {
+      "decision": 184,
+      "month": 3,
+      "fleet_hits": 142,
+      "fleet": 0.7717391304347826,
+      "neutral_hits": 140,
+      "neutral": 0.7608695652173914
+    },
+    {
+      "decision": 185,
+      "month": 3,
+      "fleet_hits": 143,
+      "fleet": 0.772972972972973,
+      "neutral_hits": 141,
+      "neutral": 0.7621621621621621
+    },
+    {
+      "decision": 186,
+      "month": 3,
+      "fleet_hits": 144,
+      "fleet": 0.7741935483870968,
+      "neutral_hits": 142,
+      "neutral": 0.7634408602150538
+    },
+    {
+      "decision": 187,
+      "month": 3,
+      "fleet_hits": 145,
+      "fleet": 0.7754010695187166,
+      "neutral_hits": 143,
+      "neutral": 0.7647058823529411
+    },
+    {
+      "decision": 188,
+      "month": 3,
+      "fleet_hits": 146,
+      "fleet": 0.776595744680851,
+      "neutral_hits": 144,
+      "neutral": 0.7659574468085106
+    },
+    {
+      "decision": 189,
+      "month": 3,
+      "fleet_hits": 147,
+      "fleet": 0.7777777777777778,
+      "neutral_hits": 145,
+      "neutral": 0.7671957671957672
+    },
+    {
+      "decision": 190,
+      "month": 3,
+      "fleet_hits": 148,
+      "fleet": 0.7789473684210526,
+      "neutral_hits": 146,
+      "neutral": 0.7684210526315789
+    },
+    {
+      "decision": 191,
+      "month": 3,
+      "fleet_hits": 149,
+      "fleet": 0.7801047120418848,
+      "neutral_hits": 147,
+      "neutral": 0.7696335078534031
+    },
+    {
+      "decision": 192,
+      "month": 3,
+      "fleet_hits": 150,
+      "fleet": 0.78125,
+      "neutral_hits": 148,
+      "neutral": 0.7708333333333334
+    },
+    {
+      "decision": 193,
+      "month": 3,
+      "fleet_hits": 151,
+      "fleet": 0.7823834196891192,
+      "neutral_hits": 149,
+      "neutral": 0.772020725388601
+    },
+    {
+      "decision": 194,
+      "month": 3,
+      "fleet_hits": 152,
+      "fleet": 0.7835051546391752,
+      "neutral_hits": 150,
+      "neutral": 0.7731958762886598
+    },
+    {
+      "decision": 195,
+      "month": 3,
+      "fleet_hits": 153,
+      "fleet": 0.7846153846153846,
+      "neutral_hits": 151,
+      "neutral": 0.7743589743589744
+    },
+    {
+      "decision": 196,
+      "month": 3,
+      "fleet_hits": 154,
+      "fleet": 0.7857142857142857,
+      "neutral_hits": 152,
+      "neutral": 0.7755102040816326
+    },
+    {
+      "decision": 197,
+      "month": 3,
+      "fleet_hits": 155,
+      "fleet": 0.7868020304568528,
+      "neutral_hits": 153,
+      "neutral": 0.7766497461928934
+    },
+    {
+      "decision": 198,
+      "month": 3,
+      "fleet_hits": 156,
+      "fleet": 0.7878787878787878,
+      "neutral_hits": 154,
+      "neutral": 0.7777777777777778
+    },
+    {
+      "decision": 199,
+      "month": 3,
+      "fleet_hits": 157,
+      "fleet": 0.7889447236180904,
+      "neutral_hits": 155,
+      "neutral": 0.7788944723618091
+    },
+    {
+      "decision": 200,
+      "month": 3,
+      "fleet_hits": 158,
+      "fleet": 0.79,
+      "neutral_hits": 156,
+      "neutral": 0.78
+    }
+  ],
+  "checkpoints": [
+    {
+      "decision": 10,
+      "month": 2,
+      "fleet_hits": 7,
+      "fleet": 0.7,
+      "neutral_hits": 6,
+      "neutral": 0.6
+    },
+    {
+      "decision": 20,
+      "month": 2,
+      "fleet_hits": 14,
+      "fleet": 0.7,
+      "neutral_hits": 13,
+      "neutral": 0.65
+    },
+    {
+      "decision": 50,
+      "month": 2,
+      "fleet_hits": 40,
+      "fleet": 0.8,
+      "neutral_hits": 38,
+      "neutral": 0.76
+    }
+  ],
+  "r02": {
+    "bayshore": {
+      "top_factor": "appointment_lead_time",
+      "strategy": "offer_better_slot",
+      "attendance": 0.9847619047619047,
+      "monthly_modeled_revenue_ci95": [
+        10641.066903659972,
+        14552.229667915797
+      ],
+      "bookings": 1050,
+      "workflow_prediction_accuracy": 0.7476190476190476
+    },
+    "ridgeline": {
+      "top_factor": "confirmation_status",
+      "strategy": "extra_confirm",
+      "attendance": 0.979047619047619,
+      "monthly_modeled_revenue_ci95": [
+        9535.697794035912,
+        13282.953161679929
+      ],
+      "bookings": 1050,
+      "workflow_prediction_accuracy": 0.7819047619047619
+    }
+  }
+}

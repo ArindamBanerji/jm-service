@@ -1,0 +1,146 @@
+{
+  "categories": {
+    "diagnostic": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "diagnostic",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0199,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "diagnostic",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0284,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": false
+    },
+    "maintenance": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "maintenance",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0506,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "maintenance",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.013,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": false
+    },
+    "recall": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "recall",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.5611,
+        "modality": "bimodal",
+        "prototype_count": 2,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "recall",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.03,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": true
+    },
+    "repair": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "repair",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0135,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "repair",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0231,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": false
+    },
+    "tire_service": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "tire_service",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0163,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "tire_service",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0162,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": false
+    },
+    "warranty": {
+      "evidence": "SIMULATED",
+      "label": "SIMULATED",
+      "recall_flood": {
+        "category": "warranty",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0225,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 40
+      },
+      "steady_state": {
+        "category": "warranty",
+        "evidence": "SIMULATED",
+        "label": "SIMULATED",
+        "largest_projection_gap": 0.0139,
+        "modality": "unimodal",
+        "prototype_count": 1,
+        "sample_count": 36
+      },
+      "switched_to_multi_prototype": false
+    }
+  },
+  "caveat": "SIMULATED modality heuristic; pilot-scale GLVQ validation remains required",
+  "evidence": "SIMULATED",
+  "label": "SIMULATED",
+  "scenario": "CDK-09"
+}

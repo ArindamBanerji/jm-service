@@ -1,10 +1,12 @@
-"""EX-6: bootstrap a fresh AIVA scorer from four independently trained dealers."""
+"""CDK rooftop transfer experiments: EX-6 centroid transfer and R03 Entity Memory."""
 
 from __future__ import annotations
 
 import hashlib
 import heapq
 import json
+import math
+from dataclasses import dataclass, field
 from importlib.metadata import version
 from collections.abc import Sequence
 from pathlib import Path
@@ -15,12 +17,111 @@ from gae.profile_scorer import ProfileScorer
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from jm_hosted.entity_memory import EntityMemoryStore, EntityStats, relative_offset
+
+from .fixed_ops.contracts import CATEGORIES, FACTORS
 from .generate import generate, write_json
 from .replay import Arm, Receipt, Row, WINDOW
 from .run import ROOT, digest, estimates
 
 SOURCES = ("honda_dallas", "bmw_scottsdale", "rural_chevy", "ford_midsize")
 TARGET = "new_toyota"
+
+# Each verified booking supplies one observation to every scalar memory channel.
+# E[X], E[miss * X] and P(miss) recover both class centroids, even when one
+# rooftop has no local examples of a class. All channels have the same n.
+FACTOR_NAMES = FACTORS["attendance"]
+RISK_ACTIONS = ("will_show", "at_risk", "likely_no_show")
+CHANNELS = (*FACTOR_NAMES, *("miss_" + f for f in FACTOR_NAMES), "miss")
+NEUTRAL = dict(zip(CHANNELS, [0.5] * 6 + [0.25] * 6 + [0.5], strict=True))
+
+
+@dataclass
+class RooftopMemory:
+    entity_id: str
+    memory: EntityMemoryStore = field(default_factory=lambda: EntityMemoryStore(None))
+    stats: dict[str, EntityStats] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.stats = {key: EntityStats(self.entity_id, 0, 0, 0, 0, 0, 0) for key in CHANNELS}
+
+    async def verify(self, factors: Sequence[float], missed: bool) -> None:
+        if len(factors) != len(FACTOR_NAMES) or not all(0 <= x <= 1 for x in factors):
+            raise ValueError("Expected six normalized appointment factors")
+        values = [*factors, *(x * missed for x in factors), float(missed)]
+        for key, value in zip(CHANNELS, values, strict=True):
+            self.stats[key] = await self.memory.update(key, self.entity_id, value)
+
+
+def create_cold_start_rooftop(entity_store: dict[str, RooftopMemory], rooftop_id: str) -> RooftopMemory:
+    if not rooftop_id or rooftop_id in entity_store:
+        raise ValueError("Expected a new rooftop ID")
+    rooftop = RooftopMemory(rooftop_id)
+    entity_store[rooftop_id] = rooftop
+    return rooftop
+
+
+@dataclass(frozen=True)
+class FleetMoment:
+    count: int
+    sum: float
+    sum_sq: float
+
+    @property
+    def mean(self) -> float:
+        return self.sum / self.count
+
+    @property
+    def variance(self) -> float:
+        return max(0.0, self.sum_sq / self.count - self.mean ** 2)
+
+
+def compute_fleet_priors(entity_store: dict[str, RooftopMemory],
+                         rooftop_ids: Sequence[str]) -> dict[str, FleetMoment]:
+    if not rooftop_ids or len(set(rooftop_ids)) != len(rooftop_ids):
+        raise ValueError("Expected distinct donor rooftops")
+    priors = {}
+    for key in CHANNELS:
+        rows = [entity_store[eid].stats[key] for eid in rooftop_ids]
+        moment = FleetMoment(sum(r.count for r in rows), math.fsum(r.sum for r in rows),
+                             math.fsum(r.sum_sq for r in rows))
+        if not moment.count:
+            raise ValueError("Fleet has no verified bookings")
+        priors[key] = moment
+    return priors
+
+
+class AttendanceScorer:
+    """Nearest outcome centroid using fleet-shrunk booking moments."""
+
+    def __init__(self) -> None:
+        self.global_mean = NEUTRAL.copy()
+
+    def posterior(self, rooftop: RooftopMemory, key: str) -> float:
+        prior = self.global_mean[key]
+        row = rooftop.stats[key]
+        return prior + relative_offset(row.count, row.sum, prior, rooftop.memory.kappa)
+
+    def centroids(self, rooftop: RooftopMemory) -> tuple[np.ndarray, np.ndarray]:
+        overall = np.array([self.posterior(rooftop, f) for f in FACTOR_NAMES])
+        joint = np.array([self.posterior(rooftop, "miss_" + f) for f in FACTOR_NAMES])
+        miss = self.posterior(rooftop, "miss")
+        return ((overall - joint) / (1 - miss) if miss < 1 else overall,
+                joint / miss if miss > 0 else overall)
+
+    def score(self, rooftop: RooftopMemory, category: str, factors: Sequence[float]) -> str:
+        if (category not in CATEGORIES or len(factors) != len(FACTOR_NAMES)
+                or not all(0 <= x <= 1 for x in factors)):
+            raise ValueError("Invalid appointment")
+        show, miss = self.centroids(rooftop)
+        # Positive projection lies on the miss side of the equal-distance plane.
+        margin = float(np.dot(np.asarray(factors) - (show + miss) / 2, miss - show))
+        return RISK_ACTIONS[2 if margin > 0.04 else 1 if margin > 0 else 0]
+
+
+def seed_global_mean(scorer: AttendanceScorer, fleet_priors: dict[str, FleetMoment]) -> None:
+    scorer.global_mean = {key: fleet_priors[key].mean for key in CHANNELS}
+
 
 
 def fresh(schema: Row, prior: np.ndarray | None = None) -> Arm:
