@@ -9,6 +9,8 @@
 <style>
 :root{color-scheme:light;--paper:#f7f6ef;--card:#fffefa;--text:#18312b;--muted:#50645b;--rule:#ccd3c8;--wash:#e2ece4;--good:#226645;--watch:#835400;--bad:#a43731;--brand:#183b31;--gold:#ffcd80}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#101d18;--card:#192a22;--text:#eef4e9;--muted:#b8c9bc;--rule:#455c50;--wash:#293e31;--good:#8bdba9;--watch:#ffd492;--bad:#ffa69e}}
+html[data-theme="light"]{color-scheme:light;--paper:#f7f6ef;--card:#fffefa;--text:#18312b;--muted:#50645b;--rule:#ccd3c8;--wash:#e2ece4;--good:#226645;--watch:#835400;--bad:#a43731;--brand:#183b31;--gold:#ffcd80}
+html[data-theme="dark"]{color-scheme:dark;--paper:#101d18;--card:#192a22;--text:#eef4e9;--muted:#b8c9bc;--rule:#455c50;--wash:#293e31;--good:#8bdba9;--watch:#ffd492;--bad:#ffa69e;--brand:#0b1713;--gold:#ffd492}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 .wrap{width:min(1140px,calc(100% - 32px));margin:auto}nav,.actions,footer .wrap{display:flex;gap:.8rem 1.3rem;align-items:center;flex-wrap:wrap}
 nav{padding:.8rem 0}a{color:inherit}nav a{text-decoration:none;padding:.35rem 0}nav [aria-current]{border-bottom:3px solid var(--good);font-weight:750}
@@ -18,6 +20,13 @@ button,select{font:inherit;border:1px solid var(--rule);border-radius:6px;backgr
 section{padding:1.6rem 0}summary{cursor:pointer}details,.box,.row,.store{border:1px solid var(--rule);background:var(--card);padding:.85rem 1rem;border-radius:8px;margin:.45rem 0}details[open]{border-color:var(--good)}summary span{display:inline-block;margin:0 .7rem .15rem 0}.badge{font:700 .76rem/1.8 monospace;padding:0 .45rem;border:1px solid currentColor;border-radius:4px}.good{color:var(--good)}.watch{color:var(--watch)}.bad{color:var(--bad)}.muted,small{color:var(--muted)}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:1rem}.factor{display:grid;grid-template-columns:1fr 6rem 3rem;align-items:center;gap:.4rem;margin:.35rem 0}meter{width:100%}.row,.store{display:flex;gap:.7rem;align-items:center;justify-content:space-between;flex-wrap:wrap}.store{width:100%;text-align:left}.store[aria-pressed=true]{border-color:var(--good);background:var(--wash)}svg{display:block;width:min(100%,400px);height:auto;color:var(--good)}.track{margin:.65rem 0}.cells{display:grid;grid-template-columns:repeat(22,1fr);gap:2px}.cells i{height:14px;background:var(--rule)}.cells .open{background:var(--good)}.cells .closed{background:var(--bad)}
 #guide{position:sticky;bottom:.5rem;z-index:1;background:var(--brand);color:white;padding:1rem;border-radius:8px;margin:1rem 0}.highlight{outline:2px solid #b97b2d}.flash{animation:alert .6s ease-in-out 2 alternate}@keyframes alert{to{background:var(--wash)}}@media(prefers-reduced-motion:reduce){.flash{animation:none}}
 footer{border-top:1px solid var(--rule);padding:1.5rem 0}input[type=range]{width:min(20rem,100%)}@media(max-width:600px){nav{gap:.7rem;font-size:.85rem}.factor{grid-template-columns:1fr 4rem 2.5rem}header{padding:1.4rem 0}.row{align-items:start}.tabs button{min-height:44px}}
+.table-scroll{max-width:100%;overflow:auto;border:1px solid var(--rule);border-radius:8px;background:var(--card)}
+.ledger-scroll{max-height:29rem}.table-scroll table{border-collapse:separate;border-spacing:0;width:100%;text-align:left}
+.table-scroll th,.table-scroll td{padding:.5rem .65rem;border-bottom:1px solid var(--rule);vertical-align:top}
+.table-scroll thead th{background:var(--wash);position:sticky;top:0}
+.ledger-streak{background:var(--wash)}.comparison-choice{display:block;padding:.4rem 0}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:1rem}
+.totals dd{margin:0;font-weight:bold;font-size:1.25rem}
 </style>
 </head>
 <body>
@@ -29,10 +38,10 @@ footer{border-top:1px solid var(--rule);padding:1.5rem 0}input[type=range]{width
 </nav>
 <header><div class="wrap"><p class="label">Honda Dallas · Advisor workspace</p>
 <h1>Fixed operations service desk</h1><p>A synthetic service day for the CDK Fixed Operations Suite. Explore 42 bookings from morning intake through repair-order verification.</p>
-<div class="actions"><button class="primary" id="start">Take the guided tour</button><button id="sample">Use demo data</button><span id="mode" role="status">Demo data active · Offline</span></div></div></header>
+<div class="actions"><button class="primary" id="start">Take the guided tour</button><button id="sample">Use demo data</button><button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button><span id="mode" role="status">Demo data active · Offline</span></div></div></header>
 <main class="wrap"><div id="tabs" class="tabs" role="tablist" aria-label="Service desk views"></div>
 <section id="panel" role="tabpanel"></section>
-<aside id="guide" hidden aria-label="Guided tour"><p id="tip" role="status"></p><button id="next">Next →</button> <button id="skip">Skip tour</button></aside></main>
+<aside id="guide" hidden aria-label="Guided tour"><p id="tip" role="status"></p><button id="prev">← Previous</button> <button id="next">Next →</button> <button id="skip">Skip tour</button></aside></main>
 <footer><div class="wrap"><span>Brain Demo live mode: Live against dlj.dakshineshwari.net/jm — every call hits the real API</span>
 <a href="https://rgi.dakshineshwari.net/">RGI Platform</a><a href="cdk_landing_v10.html">CDK Landing Page</a><a href="https://rgi.dakshineshwari.net/research/jm-architecture">Architecture</a></div></footer>
 <!-- Fixed synthetic sample, LCG seed 42. Customer aliases are combinations of invented names. -->
@@ -40,48 +49,48 @@ footer{border-top:1px solid var(--rule);padding:1.5rem 0}input[type=range]{width
 {
   "seed": 42,
   "rows": [
-    {"name":"Ari Larkspur","time":"07:00","category":0,"factors":[80,50,4,9,19,44],"visits":[[14,3,1,1],[28,2,0,1],[49,5,1,1],[62,3,0,0],[77,5,1,1],[85,3,1,1],[104,0,1,1],[112,0,1,1],[132,4,1,1],[145,4,1,1]],"miss":8,"top":0,"show":true},
-    {"name":"Ari Silverfern","time":"07:15","category":1,"factors":[74,100,5,94,57,92],"visits":[[18,4,1,0],[30,0,1,0],[49,5,0,1],[60,2,1,0],[77,0,1,1],[87,4,1,0],[102,0,1,1],[117,2,0,0],[131,5,1,1],[146,2,0,0],[158,3,1,1],[173,2,0,0],[188,5,1,0],[199,1,1,1],[217,1,1,1],[226,2,0,1],[240,2,1,1],[257,3,1,0],[269,2,1,0]],"miss":31,"top":1,"show":false},
-    {"name":"Ari Briarfield","time":"07:30","category":2,"factors":[80,50,5,35,57,57],"visits":[[18,3,1,1],[33,4,1,1],[47,0,1,1],[62,5,0,1],[72,3,1,1],[86,4,1,0],[104,4,1,1],[116,5,1,1],[132,0,1,1],[141,4,0,1]],"miss":32,"top":0,"show":false},
-    {"name":"Ari Sunvale","time":"07:45","category":3,"factors":[77,100,5,67,60,11],"visits":[[18,0,0,0],[30,1,1,1],[49,4,1,1],[61,1,1,1],[74,3,1,1],[86,0,1,0],[100,2,1,1],[118,1,1,1],[128,4,1,1],[145,1,1,1],[160,5,0,1],[172,4,0,1],[182,4,1,1]],"miss":18,"top":1,"show":true},
-    {"name":"Ari Elmreach","time":"08:00","category":4,"factors":[56,0,6,73,27,25],"visits":[[21,0,0,1],[35,4,0,0],[48,5,1,1],[56,4,1,1],[74,5,1,1],[87,4,1,1],[102,1,0,1],[113,4,1,0],[127,0,1,1],[143,2,0,0],[160,1,1,1],[170,4,1,0],[189,4,0,1],[197,1,1,1],[216,2,0,1],[227,5,0,1]],"miss":61,"top":1,"show":true},
-    {"name":"Ari Reedbrook","time":"08:15","category":5,"factors":[89,0,4,54,30,97],"visits":[[14,4,0,0],[33,1,1,1],[48,2,1,1],[57,0,1,1],[77,1,1,1],[88,1,1,1],[103,3,1,0],[113,4,1,0],[126,4,1,1],[146,2,1,0],[155,2,1,0],[169,0,0,1],[184,2,1,1],[199,3,1,0],[214,0,1,0],[227,1,1,1],[244,5,1,1],[254,2,1,1]],"miss":48,"top":1,"show":false},
-    {"name":"Jules Larkspur","time":"08:30","category":0,"factors":[75,100,5,21,92,30],"visits":[[19,4,1,1],[33,1,1,1],[44,5,1,1],[58,3,0,0],[70,4,0,1],[87,3,1,0],[98,3,1,1],[114,2,1,0]],"miss":20,"top":1,"show":true},
-    {"name":"Jules Silverfern","time":"08:45","category":1,"factors":[73,100,5,88,77,25],"visits":[[20,4,1,1],[30,0,0,1],[46,2,1,1],[62,0,1,1],[71,5,1,1],[86,3,0,0],[104,0,1,1],[117,2,1,0],[128,4,1,0],[140,3,1,0],[154,5,0,1]],"miss":33,"top":1,"show":true},
-    {"name":"Jules Briarfield","time":"09:00","category":2,"factors":[75,50,5,96,36,51],"visits":[[18,3,1,1],[29,3,1,1],[49,1,0,1],[62,5,1,1],[72,4,1,1],[90,2,1,1],[101,2,0,1],[115,2,1,0]],"miss":42,"top":3,"show":false},
-    {"name":"Jules Sunvale","time":"09:15","category":3,"factors":[65,100,5,75,73,50],"visits":[[17,3,0,0],[33,5,0,1],[49,3,1,1],[59,4,1,0],[74,5,0,1],[84,4,0,1],[105,1,1,0],[119,1,0,1],[129,2,0,1],[141,1,1,1],[161,1,1,1],[172,5,1,1],[186,0,1,0],[202,0,1,1],[210,3,1,1],[230,2,1,1],[239,5,1,0]],"miss":33,"top":1,"show":true},
-    {"name":"Jules Elmreach","time":"09:30","category":4,"factors":[75,50,5,80,45,84],"visits":[[20,1,0,1],[29,1,1,1],[46,5,0,0],[57,2,1,1],[75,2,1,1],[87,4,1,1],[101,2,1,1],[119,5,1,1],[126,1,1,0],[142,1,1,0],[157,1,0,1],[172,1,1,1]],"miss":44,"top":0,"show":true},
-    {"name":"Jules Reedbrook","time":"09:45","category":5,"factors":[78,100,5,66,25,78],"visits":[[19,1,1,0],[32,2,1,0],[44,4,1,1],[63,1,1,1],[72,1,1,1],[89,5,1,0],[102,0,1,1],[119,3,1,1],[127,4,0,1],[142,3,1,1],[157,0,0,0],[171,5,1,1],[186,0,1,0],[202,4,0,1],[217,3,1,1],[226,2,1,0],[239,5,0,1],[252,5,1,1],[266,4,0,1],[284,4,1,1],[294,4,1,1],[309,0,1,0],[323,4,1,1]],"miss":8,"top":1,"show":true},
-    {"name":"Kit Larkspur","time":"10:00","category":0,"factors":[83,50,5,42,48,48],"visits":[[17,0,1,1],[35,2,1,0],[49,5,1,1],[62,2,1,0],[73,0,1,0],[88,3,1,0],[102,0,1,1],[117,0,1,0],[131,2,1,0],[140,5,1,1],[155,5,0,0],[169,2,1,0],[189,1,1,1],[196,1,0,0],[217,0,1,1],[229,0,1,1],[240,0,1,1],[259,0,0,1],[268,4,1,0],[283,1,1,1],[295,3,1,0],[311,4,0,1],[329,5,1,1]],"miss":28,"top":0,"show":true},
-    {"name":"Kit Silverfern","time":"10:15","category":1,"factors":[78,100,5,80,26,63],"visits":[[17,1,1,1],[35,3,0,0],[48,4,0,1],[62,2,1,1],[75,1,1,0],[84,0,1,0],[102,2,1,1],[119,0,1,1],[128,2,1,1]],"miss":10,"top":1,"show":true},
-    {"name":"Kit Briarfield","time":"10:30","category":2,"factors":[100,50,6,53,46,57],"visits":[[21,3,1,0],[32,2,1,1],[45,0,1,1],[56,5,1,1],[73,1,1,0],[87,3,1,0]],"miss":24,"top":0,"show":true},
-    {"name":"Kit Sunvale","time":"10:45","category":3,"factors":[81,50,5,63,63,92],"visits":[[17,5,0,0],[33,1,1,1],[45,3,1,1],[56,1,1,1],[77,0,1,1],[86,5,1,1],[104,0,1,1],[119,0,1,0],[132,1,1,1],[143,1,0,1],[156,2,1,1],[170,5,1,1],[187,2,1,0],[202,0,1,1],[213,2,0,0],[225,3,1,1]],"miss":45,"top":0,"show":true},
-    {"name":"Kit Elmreach","time":"11:00","category":4,"factors":[83,50,5,21,13,97],"visits":[[18,5,1,1],[29,3,1,1],[49,1,1,0],[61,1,0,1],[76,5,1,1],[90,4,0,1],[105,4,1,1],[114,1,1,0],[128,0,1,1],[140,4,1,0],[157,1,1,0],[168,3,1,1]],"miss":11,"top":4,"show":true},
-    {"name":"Kit Reedbrook","time":"11:15","category":5,"factors":[78,100,4,0,68,16],"visits":[[14,3,1,1],[32,3,1,1],[47,4,1,1],[57,1,0,0],[76,3,1,1],[84,3,1,1],[98,2,1,1],[119,2,1,0],[133,3,0,1]],"miss":8,"top":1,"show":true},
-    {"name":"Remy Larkspur","time":"11:30","category":0,"factors":[100,50,5,93,1,86],"visits":[[17,3,1,1],[33,2,1,1],[49,1,1,0],[63,2,1,0],[70,1,1,0],[86,3,1,1],[101,3,1,1],[119,5,1,1],[131,1,1,0]],"miss":18,"top":0,"show":false},
-    {"name":"Remy Silverfern","time":"11:45","category":1,"factors":[100,0,6,68,40,56],"visits":[[21,5,1,1],[33,3,1,1],[45,5,1,1],[56,5,1,1],[75,0,1,0],[85,4,1,1],[100,0,1,0],[114,2,1,0],[128,1,1,1],[140,0,1,1],[158,5,1,0],[175,2,1,0],[182,0,1,0],[203,4,1,1],[210,2,1,1]],"miss":48,"top":1,"show":true},
-    {"name":"Remy Briarfield","time":"12:00","category":2,"factors":[57,0,4,38,13,64],"visits":[[15,5,0,0],[34,3,1,0],[49,2,1,0],[62,4,1,0],[73,1,0,0],[90,3,0,1],[100,5,0,1],[117,1,0,1],[133,3,1,1],[146,3,1,1],[156,1,1,1],[172,4,0,1],[186,5,1,1],[198,2,1,0]],"miss":48,"top":1,"show":false},
-    {"name":"Remy Sunvale","time":"12:15","category":3,"factors":[100,100,5,59,37,37],"visits":[[19,1,1,1],[30,5,1,1],[43,0,1,1],[61,4,1,0],[71,0,1,0],[90,5,1,1],[98,5,1,1],[117,5,1,1],[131,0,1,1],[141,5,1,1]],"miss":8,"top":1,"show":false},
-    {"name":"Remy Elmreach","time":"12:30","category":4,"factors":[88,0,4,71,41,35],"visits":[[16,2,1,1],[28,4,1,1],[44,0,1,0],[59,1,1,1],[71,2,1,0],[91,2,1,1],[99,5,1,0],[116,5,1,1],[129,5,1,0],[141,2,1,1],[158,2,0,1],[172,4,1,1],[184,4,0,0],[202,3,1,1],[215,4,1,0],[226,1,1,1],[244,4,1,1]],"miss":53,"top":1,"show":false},
-    {"name":"Remy Reedbrook","time":"12:45","category":5,"factors":[57,100,4,64,40,58],"visits":[[16,3,1,1],[30,1,0,1],[45,2,1,1],[61,5,1,0],[75,3,0,1],[90,2,1,1],[98,5,0,1]],"miss":20,"top":1,"show":true},
-    {"name":"Sam Larkspur","time":"13:00","category":0,"factors":[69,0,4,97,46,93],"visits":[[16,5,0,0],[30,1,1,1],[43,0,1,1],[59,2,1,1],[73,3,1,1],[85,4,1,0],[99,5,0,0],[116,2,1,1],[132,3,0,0],[147,1,1,1],[156,2,1,1],[175,4,1,1],[189,5,0,0]],"miss":75,"top":1,"show":false},
-    {"name":"Sam Silverfern","time":"13:15","category":1,"factors":[92,50,4,99,42,68],"visits":[[16,5,1,1],[29,0,1,1],[42,5,1,1],[62,0,1,1],[74,1,1,1],[90,4,1,1],[100,0,1,0],[117,3,1,1],[127,2,1,0],[147,5,1,1],[161,0,0,1],[169,4,1,1]],"miss":39,"top":0,"show":true},
-    {"name":"Sam Briarfield","time":"13:30","category":2,"factors":[57,100,4,43,2,70],"visits":[[14,0,1,0],[33,1,1,1],[44,1,0,1],[56,0,1,1],[73,4,0,1],[85,4,0,0],[98,0,1,0]],"miss":8,"top":1,"show":true},
-    {"name":"Sam Sunvale","time":"13:45","category":3,"factors":[88,100,4,27,76,58],"visits":[[14,0,1,1],[28,4,1,0],[45,5,1,1],[63,0,1,1],[71,1,0,1],[86,3,1,1],[100,5,1,1],[117,2,1,1],[132,0,1,0],[145,5,0,1],[159,0,1,0],[170,3,1,1],[187,4,1,0],[196,0,1,1],[216,5,1,1],[225,5,1,1]],"miss":12,"top":1,"show":true},
-    {"name":"Sam Elmreach","time":"14:00","category":4,"factors":[68,0,4,62,82,3],"visits":[[14,5,1,1],[29,5,0,0],[47,3,1,1],[61,4,0,1],[75,0,1,1],[88,5,1,0],[105,5,0,1],[116,5,0,0],[128,2,1,1],[145,4,1,1],[161,5,0,0],[174,3,1,1],[187,4,1,1],[197,1,1,0],[212,3,1,1],[228,5,0,0],[242,1,1,1],[252,5,1,0],[268,2,1,1]],"miss":74,"top":1,"show":false},
-    {"name":"Sam Reedbrook","time":"14:15","category":5,"factors":[75,50,4,39,25,68],"visits":[[15,5,1,1],[28,5,1,1],[46,3,1,0],[57,3,1,1],[76,2,1,1],[85,1,0,1],[98,3,1,0],[113,3,0,1]],"miss":23,"top":0,"show":true},
-    {"name":"Fin Larkspur","time":"14:30","category":0,"factors":[86,0,4,29,44,60],"visits":[[15,5,1,1],[31,2,1,1],[47,4,1,1],[57,4,1,0],[73,5,1,1],[88,0,0,0],[104,1,1,0],[114,4,1,0],[127,0,0,0],[141,0,1,0],[157,1,1,0],[172,1,1,0],[187,4,1,0],[201,0,1,1]],"miss":45,"top":1,"show":true},
-    {"name":"Fin Silverfern","time":"14:45","category":1,"factors":[77,50,5,70,10,54],"visits":[[17,5,1,1],[28,1,1,1],[47,3,0,1],[61,1,0,1],[76,2,1,1],[87,2,1,0],[98,2,1,0],[118,5,1,0],[131,4,0,1],[142,4,1,0],[159,5,1,1],[175,3,1,1],[188,2,1,1],[201,1,0,1],[211,0,1,1],[224,5,1,1],[242,5,1,0],[258,2,1,0],[269,3,1,1],[285,1,0,0],[299,0,1,1],[308,2,1,1]],"miss":23,"top":4,"show":false},
-    {"name":"Fin Briarfield","time":"15:00","category":2,"factors":[100,0,5,89,2,15],"visits":[[19,4,1,1],[29,0,1,0],[44,1,1,1],[60,5,1,1],[77,1,1,1],[89,3,1,1],[100,0,1,1],[119,5,1,1]],"miss":35,"top":1,"show":true},
-    {"name":"Fin Sunvale","time":"15:15","category":3,"factors":[83,100,4,69,15,28],"visits":[[16,5,1,1],[29,3,0,1],[42,5,1,0],[57,3,1,0],[75,5,1,1],[85,1,1,0]],"miss":8,"top":1,"show":true},
-    {"name":"Fin Elmreach","time":"15:30","category":4,"factors":[76,0,5,83,19,39],"visits":[[20,0,0,1],[30,5,1,1],[44,2,1,1],[59,2,1,1],[76,1,1,0],[84,0,0,1],[101,2,1,0],[116,2,0,1],[131,4,1,1],[145,3,1,1],[157,3,1,1],[169,4,1,0],[187,4,1,1],[197,0,1,1],[215,0,1,1],[226,1,0,1],[240,1,1,1]],"miss":53,"top":1,"show":false},
-    {"name":"Fin Reedbrook","time":"15:45","category":5,"factors":[92,50,6,96,37,13],"visits":[[21,3,1,1],[33,0,1,1],[48,0,1,1],[63,5,1,1],[77,3,1,1],[90,3,1,1],[103,0,1,1],[114,5,1,1],[127,2,1,0],[145,4,1,1],[157,3,1,0],[169,3,1,1],[185,3,0,1]],"miss":33,"top":0,"show":false},
-    {"name":"Ellis Larkspur","time":"16:00","category":0,"factors":[100,100,5,68,64,52],"visits":[[18,5,1,1],[33,5,1,1],[46,2,1,1],[62,2,1,1],[70,5,1,0],[89,4,1,1]],"miss":12,"top":1,"show":false},
-    {"name":"Ellis Silverfern","time":"16:15","category":1,"factors":[73,50,4,46,4,94],"visits":[[16,3,1,1],[29,3,0,0],[46,4,1,1],[61,2,1,0],[70,2,0,1],[89,4,1,0],[98,0,0,0],[115,1,1,0],[129,1,1,1],[144,0,1,0],[155,5,1,1]],"miss":19,"top":4,"show":true},
-    {"name":"Ellis Briarfield","time":"16:30","category":2,"factors":[82,0,4,99,85,72],"visits":[[14,5,1,1],[28,4,0,1],[49,3,1,1],[57,1,0,1],[70,4,1,1],[87,2,1,1],[104,5,1,0],[117,5,1,0],[132,2,1,1],[143,1,1,1],[161,4,1,0]],"miss":85,"top":1,"show":true},
-    {"name":"Ellis Sunvale","time":"16:45","category":3,"factors":[78,100,5,0,18,3],"visits":[[19,0,1,0],[28,0,1,1],[44,1,1,0],[60,1,1,0],[75,1,1,1],[84,1,0,1],[99,5,1,0],[117,2,0,1],[133,2,0,1],[147,5,1,0],[158,4,1,1],[175,3,1,1],[187,3,1,1],[203,0,1,1],[210,1,1,1],[227,4,1,1],[242,1,0,1],[252,1,1,1]],"miss":8,"top":1,"show":true},
-    {"name":"Ellis Elmreach","time":"17:00","category":4,"factors":[67,100,4,5,28,51],"visits":[[16,3,1,1],[34,1,0,1],[47,5,0,1],[57,0,1,0],[76,3,1,1],[91,0,1,0],[101,5,0,1],[115,5,0,0],[132,4,1,0],[143,3,1,0],[159,2,0,0],[175,0,1,1],[186,3,1,0],[203,4,1,1],[217,0,0,1],[230,0,1,1],[243,0,1,1],[254,1,1,0]],"miss":8,"top":1,"show":true},
-    {"name":"Ellis Reedbrook","time":"17:15","category":5,"factors":[93,0,4,25,80,20],"visits":[[15,0,1,0],[34,2,1,1],[42,4,1,0],[57,1,1,1],[75,1,1,1],[86,5,1,1],[101,0,1,1],[115,1,1,1],[126,5,1,1],[145,5,1,0],[155,5,1,0],[173,4,0,1],[186,2,1,1],[203,5,1,0],[212,4,1,1]],"miss":53,"top":1,"show":false}
+    {"name":"Ari Larkspur","time":"07:00","category":0,"factors":[80,50,4,9,19,44],"service_value":466,"advisor_confirmed":true,"visits":[[14,3,1,1],[28,2,0,1],[49,5,1,1],[62,3,0,0],[77,5,1,1],[85,3,1,1],[104,0,1,1],[112,0,1,1],[132,4,1,1],[145,4,1,1]],"miss":8,"top":0,"show":true},
+    {"name":"Ari Silverfern","time":"07:15","category":1,"factors":[74,100,5,94,57,92],"service_value":2320,"advisor_confirmed":false,"visits":[[18,4,1,0],[30,0,1,0],[49,5,0,1],[60,2,1,0],[77,0,1,1],[87,4,1,0],[102,0,1,1],[117,2,0,0],[131,5,1,1],[146,2,0,0],[158,3,1,1],[173,2,0,0],[188,5,1,0],[199,1,1,1],[217,1,1,1],[226,2,0,1],[240,2,1,1],[257,3,1,0],[269,2,1,0]],"miss":31,"top":1,"show":false},
+    {"name":"Ari Briarfield","time":"07:30","category":2,"factors":[80,50,5,35,57,57],"service_value":0,"advisor_confirmed":true,"visits":[[18,3,1,1],[33,4,1,1],[47,0,1,1],[62,5,0,1],[72,3,1,1],[86,4,1,0],[104,4,1,1],[116,5,1,1],[132,0,1,1],[141,4,0,1]],"miss":32,"top":0,"show":false},
+    {"name":"Ari Sunvale","time":"07:45","category":3,"factors":[77,100,5,67,60,11],"service_value":0,"advisor_confirmed":true,"visits":[[18,0,0,0],[30,1,1,1],[49,4,1,1],[61,1,1,1],[74,3,1,1],[86,0,1,0],[100,2,1,1],[118,1,1,1],[128,4,1,1],[145,1,1,1],[160,5,0,1],[172,4,0,1],[182,4,1,1]],"miss":18,"top":1,"show":true},
+    {"name":"Ari Elmreach","time":"08:00","category":4,"factors":[56,0,6,73,27,25],"service_value":813,"advisor_confirmed":false,"visits":[[21,0,0,1],[35,4,0,0],[48,5,1,1],[56,4,1,1],[74,5,1,1],[87,4,1,1],[102,1,0,1],[113,4,1,0],[127,0,1,1],[143,2,0,0],[160,1,1,1],[170,4,1,0],[189,4,0,1],[197,1,1,1],[216,2,0,1],[227,5,0,1]],"miss":61,"top":1,"show":true},
+    {"name":"Ari Reedbrook","time":"08:15","category":5,"factors":[89,0,4,54,30,97],"service_value":924,"advisor_confirmed":true,"visits":[[14,4,0,0],[33,1,1,1],[48,2,1,1],[57,0,1,1],[77,1,1,1],[88,1,1,1],[103,3,1,0],[113,4,1,0],[126,4,1,1],[146,2,1,0],[155,2,1,0],[169,0,0,1],[184,2,1,1],[199,3,1,0],[214,0,1,0],[227,1,1,1],[244,5,1,1],[254,2,1,1]],"miss":48,"top":1,"show":false},
+    {"name":"Jules Larkspur","time":"08:30","category":0,"factors":[75,100,5,21,92,30],"service_value":345,"advisor_confirmed":true,"visits":[[19,4,1,1],[33,1,1,1],[44,5,1,1],[58,3,0,0],[70,4,0,1],[87,3,1,0],[98,3,1,1],[114,2,1,0]],"miss":20,"top":1,"show":true},
+    {"name":"Jules Silverfern","time":"08:45","category":1,"factors":[73,100,5,88,77,25],"service_value":813,"advisor_confirmed":false,"visits":[[20,4,1,1],[30,0,0,1],[46,2,1,1],[62,0,1,1],[71,5,1,1],[86,3,0,0],[104,0,1,1],[117,2,1,0],[128,4,1,0],[140,3,1,0],[154,5,0,1]],"miss":33,"top":1,"show":true},
+    {"name":"Jules Briarfield","time":"09:00","category":2,"factors":[75,50,5,96,36,51],"service_value":0,"advisor_confirmed":true,"visits":[[18,3,1,1],[29,3,1,1],[49,1,0,1],[62,5,1,1],[72,4,1,1],[90,2,1,1],[101,2,0,1],[115,2,1,0]],"miss":42,"top":3,"show":false},
+    {"name":"Jules Sunvale","time":"09:15","category":3,"factors":[65,100,5,75,73,50],"service_value":0,"advisor_confirmed":true,"visits":[[17,3,0,0],[33,5,0,1],[49,3,1,1],[59,4,1,0],[74,5,0,1],[84,4,0,1],[105,1,1,0],[119,1,0,1],[129,2,0,1],[141,1,1,1],[161,1,1,1],[172,5,1,1],[186,0,1,0],[202,0,1,1],[210,3,1,1],[230,2,1,1],[239,5,1,0]],"miss":33,"top":1,"show":true},
+    {"name":"Jules Elmreach","time":"09:30","category":4,"factors":[75,50,5,80,45,84],"service_value":2140,"advisor_confirmed":false,"visits":[[20,1,0,1],[29,1,1,1],[46,5,0,0],[57,2,1,1],[75,2,1,1],[87,4,1,1],[101,2,1,1],[119,5,1,1],[126,1,1,0],[142,1,1,0],[157,1,0,1],[172,1,1,1]],"miss":44,"top":0,"show":true},
+    {"name":"Jules Reedbrook","time":"09:45","category":5,"factors":[78,100,5,66,25,78],"service_value":760,"advisor_confirmed":true,"visits":[[19,1,1,0],[32,2,1,0],[44,4,1,1],[63,1,1,1],[72,1,1,1],[89,5,1,0],[102,0,1,1],[119,3,1,1],[127,4,0,1],[142,3,1,1],[157,0,0,0],[171,5,1,1],[186,0,1,0],[202,4,0,1],[217,3,1,1],[226,2,1,0],[239,5,0,1],[252,5,1,1],[266,4,0,1],[284,4,1,1],[294,4,1,1],[309,0,1,0],[323,4,1,1]],"miss":8,"top":1,"show":true},
+    {"name":"Kit Larkspur","time":"10:00","category":0,"factors":[83,50,5,42,48,48],"service_value":500,"advisor_confirmed":true,"visits":[[17,0,1,1],[35,2,1,0],[49,5,1,1],[62,2,1,0],[73,0,1,0],[88,3,1,0],[102,0,1,1],[117,0,1,0],[131,2,1,0],[140,5,1,1],[155,5,0,0],[169,2,1,0],[189,1,1,1],[196,1,0,0],[217,0,1,1],[229,0,1,1],[240,0,1,1],[259,0,0,1],[268,4,1,0],[283,1,1,1],[295,3,1,0],[311,4,0,1],[329,5,1,1]],"miss":28,"top":0,"show":true},
+    {"name":"Kit Silverfern","time":"10:15","category":1,"factors":[78,100,5,80,26,63],"service_value":1668,"advisor_confirmed":false,"visits":[[17,1,1,1],[35,3,0,0],[48,4,0,1],[62,2,1,1],[75,1,1,0],[84,0,1,0],[102,2,1,1],[119,0,1,1],[128,2,1,1]],"miss":10,"top":1,"show":true},
+    {"name":"Kit Briarfield","time":"10:30","category":2,"factors":[100,50,6,53,46,57],"service_value":0,"advisor_confirmed":true,"visits":[[21,3,1,0],[32,2,1,1],[45,0,1,1],[56,5,1,1],[73,1,1,0],[87,3,1,0]],"miss":24,"top":0,"show":true},
+    {"name":"Kit Sunvale","time":"10:45","category":3,"factors":[81,50,5,63,63,92],"service_value":0,"advisor_confirmed":true,"visits":[[17,5,0,0],[33,1,1,1],[45,3,1,1],[56,1,1,1],[77,0,1,1],[86,5,1,1],[104,0,1,1],[119,0,1,0],[132,1,1,1],[143,1,0,1],[156,2,1,1],[170,5,1,1],[187,2,1,0],[202,0,1,1],[213,2,0,0],[225,3,1,1]],"miss":45,"top":0,"show":true},
+    {"name":"Kit Elmreach","time":"11:00","category":4,"factors":[83,50,5,21,13,97],"service_value":2433,"advisor_confirmed":false,"visits":[[18,5,1,1],[29,3,1,1],[49,1,1,0],[61,1,0,1],[76,5,1,1],[90,4,0,1],[105,4,1,1],[114,1,1,0],[128,0,1,1],[140,4,1,0],[157,1,1,0],[168,3,1,1]],"miss":11,"top":4,"show":true},
+    {"name":"Kit Reedbrook","time":"11:15","category":5,"factors":[78,100,4,0,68,16],"service_value":223,"advisor_confirmed":true,"visits":[[14,3,1,1],[32,3,1,1],[47,4,1,1],[57,1,0,0],[76,3,1,1],[84,3,1,1],[98,2,1,1],[119,2,1,0],[133,3,0,1]],"miss":8,"top":1,"show":true},
+    {"name":"Remy Larkspur","time":"11:30","category":0,"factors":[100,50,5,93,1,86],"service_value":829,"advisor_confirmed":true,"visits":[[17,3,1,1],[33,2,1,1],[49,1,1,0],[63,2,1,0],[70,1,1,0],[86,3,1,1],[101,3,1,1],[119,5,1,1],[131,1,1,0]],"miss":18,"top":0,"show":false},
+    {"name":"Remy Silverfern","time":"11:45","category":1,"factors":[100,0,6,68,40,56],"service_value":1510,"advisor_confirmed":false,"visits":[[21,5,1,1],[33,3,1,1],[45,5,1,1],[56,5,1,1],[75,0,1,0],[85,4,1,1],[100,0,1,0],[114,2,1,0],[128,1,1,1],[140,0,1,1],[158,5,1,0],[175,2,1,0],[182,0,1,0],[203,4,1,1],[210,2,1,1]],"miss":48,"top":1,"show":true},
+    {"name":"Remy Briarfield","time":"12:00","category":2,"factors":[57,0,4,38,13,64],"service_value":0,"advisor_confirmed":true,"visits":[[15,5,0,0],[34,3,1,0],[49,2,1,0],[62,4,1,0],[73,1,0,0],[90,3,0,1],[100,5,0,1],[117,1,0,1],[133,3,1,1],[146,3,1,1],[156,1,1,1],[172,4,0,1],[186,5,1,1],[198,2,1,0]],"miss":48,"top":1,"show":false},
+    {"name":"Remy Sunvale","time":"12:15","category":3,"factors":[100,100,5,59,37,37],"service_value":0,"advisor_confirmed":true,"visits":[[19,1,1,1],[30,5,1,1],[43,0,1,1],[61,4,1,0],[71,0,1,0],[90,5,1,1],[98,5,1,1],[117,5,1,1],[131,0,1,1],[141,5,1,1]],"miss":8,"top":1,"show":false},
+    {"name":"Remy Elmreach","time":"12:30","category":4,"factors":[88,0,4,71,41,35],"service_value":1038,"advisor_confirmed":false,"visits":[[16,2,1,1],[28,4,1,1],[44,0,1,0],[59,1,1,1],[71,2,1,0],[91,2,1,1],[99,5,1,0],[116,5,1,1],[129,5,1,0],[141,2,1,1],[158,2,0,1],[172,4,1,1],[184,4,0,0],[202,3,1,1],[215,4,1,0],[226,1,1,1],[244,4,1,1]],"miss":53,"top":1,"show":false},
+    {"name":"Remy Reedbrook","time":"12:45","category":5,"factors":[57,100,4,64,40,58],"service_value":587,"advisor_confirmed":true,"visits":[[16,3,1,1],[30,1,0,1],[45,2,1,1],[61,5,1,0],[75,3,0,1],[90,2,1,1],[98,5,0,1]],"miss":20,"top":1,"show":true},
+    {"name":"Sam Larkspur","time":"13:00","category":0,"factors":[69,0,4,97,46,93],"service_value":889,"advisor_confirmed":false,"visits":[[16,5,0,0],[30,1,1,1],[43,0,1,1],[59,2,1,1],[73,3,1,1],[85,4,1,0],[99,5,0,0],[116,2,1,1],[132,3,0,0],[147,1,1,1],[156,2,1,1],[175,4,1,1],[189,5,0,0]],"miss":75,"top":1,"show":false},
+    {"name":"Sam Silverfern","time":"13:15","category":1,"factors":[92,50,4,99,42,68],"service_value":1780,"advisor_confirmed":false,"visits":[[16,5,1,1],[29,0,1,1],[42,5,1,1],[62,0,1,1],[74,1,1,1],[90,4,1,1],[100,0,1,0],[117,3,1,1],[127,2,1,0],[147,5,1,1],[161,0,0,1],[169,4,1,1]],"miss":39,"top":0,"show":true},
+    {"name":"Sam Briarfield","time":"13:30","category":2,"factors":[57,100,4,43,2,70],"service_value":0,"advisor_confirmed":true,"visits":[[14,0,1,0],[33,1,1,1],[44,1,0,1],[56,0,1,1],[73,4,0,1],[85,4,0,0],[98,0,1,0]],"miss":8,"top":1,"show":true},
+    {"name":"Sam Sunvale","time":"13:45","category":3,"factors":[88,100,4,27,76,58],"service_value":0,"advisor_confirmed":true,"visits":[[14,0,1,1],[28,4,1,0],[45,5,1,1],[63,0,1,1],[71,1,0,1],[86,3,1,1],[100,5,1,1],[117,2,1,1],[132,0,1,0],[145,5,0,1],[159,0,1,0],[170,3,1,1],[187,4,1,0],[196,0,1,1],[216,5,1,1],[225,5,1,1]],"miss":12,"top":1,"show":true},
+    {"name":"Sam Elmreach","time":"14:00","category":4,"factors":[68,0,4,62,82,3],"service_value":318,"advisor_confirmed":false,"visits":[[14,5,1,1],[29,5,0,0],[47,3,1,1],[61,4,0,1],[75,0,1,1],[88,5,1,0],[105,5,0,1],[116,5,0,0],[128,2,1,1],[145,4,1,1],[161,5,0,0],[174,3,1,1],[187,4,1,1],[197,1,1,0],[212,3,1,1],[228,5,0,0],[242,1,1,1],[252,5,1,0],[268,2,1,1]],"miss":74,"top":1,"show":false},
+    {"name":"Sam Reedbrook","time":"14:15","category":5,"factors":[75,50,4,39,25,68],"service_value":673,"advisor_confirmed":true,"visits":[[15,5,1,1],[28,5,1,1],[46,3,1,0],[57,3,1,1],[76,2,1,1],[85,1,0,1],[98,3,1,0],[113,3,0,1]],"miss":23,"top":0,"show":true},
+    {"name":"Fin Larkspur","time":"14:30","category":0,"factors":[86,0,4,29,44,60],"service_value":604,"advisor_confirmed":true,"visits":[[15,5,1,1],[31,2,1,1],[47,4,1,1],[57,4,1,0],[73,5,1,1],[88,0,0,0],[104,1,1,0],[114,4,1,0],[127,0,0,0],[141,0,1,0],[157,1,1,0],[172,1,1,0],[187,4,1,0],[201,0,1,1]],"miss":45,"top":1,"show":true},
+    {"name":"Fin Silverfern","time":"14:45","category":1,"factors":[77,50,5,70,10,54],"service_value":1465,"advisor_confirmed":false,"visits":[[17,5,1,1],[28,1,1,1],[47,3,0,1],[61,1,0,1],[76,2,1,1],[87,2,1,0],[98,2,1,0],[118,5,1,0],[131,4,0,1],[142,4,1,0],[159,5,1,1],[175,3,1,1],[188,2,1,1],[201,1,0,1],[211,0,1,1],[224,5,1,1],[242,5,1,0],[258,2,1,0],[269,3,1,1],[285,1,0,0],[299,0,1,1],[308,2,1,1]],"miss":23,"top":4,"show":false},
+    {"name":"Fin Briarfield","time":"15:00","category":2,"factors":[100,0,5,89,2,15],"service_value":0,"advisor_confirmed":true,"visits":[[19,4,1,1],[29,0,1,0],[44,1,1,1],[60,5,1,1],[77,1,1,1],[89,3,1,1],[100,0,1,1],[119,5,1,1]],"miss":35,"top":1,"show":true},
+    {"name":"Fin Sunvale","time":"15:15","category":3,"factors":[83,100,4,69,15,28],"service_value":0,"advisor_confirmed":true,"visits":[[16,5,1,1],[29,3,0,1],[42,5,1,0],[57,3,1,0],[75,5,1,1],[85,1,1,0]],"miss":8,"top":1,"show":true},
+    {"name":"Fin Elmreach","time":"15:30","category":4,"factors":[76,0,5,83,19,39],"service_value":1128,"advisor_confirmed":false,"visits":[[20,0,0,1],[30,5,1,1],[44,2,1,1],[59,2,1,1],[76,1,1,0],[84,0,0,1],[101,2,1,0],[116,2,0,1],[131,4,1,1],[145,3,1,1],[157,3,1,1],[169,4,1,0],[187,4,1,1],[197,0,1,1],[215,0,1,1],[226,1,0,1],[240,1,1,1]],"miss":53,"top":1,"show":false},
+    {"name":"Fin Reedbrook","time":"15:45","category":5,"factors":[92,50,6,96,37,13],"service_value":197,"advisor_confirmed":true,"visits":[[21,3,1,1],[33,0,1,1],[48,0,1,1],[63,5,1,1],[77,3,1,1],[90,3,1,1],[103,0,1,1],[114,5,1,1],[127,2,1,0],[145,4,1,1],[157,3,1,0],[169,3,1,1],[185,3,0,1]],"miss":33,"top":0,"show":false},
+    {"name":"Ellis Larkspur","time":"16:00","category":0,"factors":[100,100,5,68,64,52],"service_value":535,"advisor_confirmed":true,"visits":[[18,5,1,1],[33,5,1,1],[46,2,1,1],[62,2,1,1],[70,5,1,0],[89,4,1,1]],"miss":12,"top":1,"show":false},
+    {"name":"Ellis Silverfern","time":"16:15","category":1,"factors":[73,50,4,46,4,94],"service_value":2365,"advisor_confirmed":false,"visits":[[16,3,1,1],[29,3,0,0],[46,4,1,1],[61,2,1,0],[70,2,0,1],[89,4,1,0],[98,0,0,0],[115,1,1,0],[129,1,1,1],[144,0,1,0],[155,5,1,1]],"miss":19,"top":4,"show":true},
+    {"name":"Ellis Briarfield","time":"16:30","category":2,"factors":[82,0,4,99,85,72],"service_value":0,"advisor_confirmed":false,"visits":[[14,5,1,1],[28,4,0,1],[49,3,1,1],[57,1,0,1],[70,4,1,1],[87,2,1,1],[104,5,1,0],[117,5,1,0],[132,2,1,1],[143,1,1,1],[161,4,1,0]],"miss":85,"top":1,"show":true},
+    {"name":"Ellis Sunvale","time":"16:45","category":3,"factors":[78,100,5,0,18,3],"service_value":0,"advisor_confirmed":true,"visits":[[19,0,1,0],[28,0,1,1],[44,1,1,0],[60,1,1,0],[75,1,1,1],[84,1,0,1],[99,5,1,0],[117,2,0,1],[133,2,0,1],[147,5,1,0],[158,4,1,1],[175,3,1,1],[187,3,1,1],[203,0,1,1],[210,1,1,1],[227,4,1,1],[242,1,0,1],[252,1,1,1]],"miss":8,"top":1,"show":true},
+    {"name":"Ellis Elmreach","time":"17:00","category":4,"factors":[67,100,4,5,28,51],"service_value":1398,"advisor_confirmed":false,"visits":[[16,3,1,1],[34,1,0,1],[47,5,0,1],[57,0,1,0],[76,3,1,1],[91,0,1,0],[101,5,0,1],[115,5,0,0],[132,4,1,0],[143,3,1,0],[159,2,0,0],[175,0,1,1],[186,3,1,0],[203,4,1,1],[217,0,0,1],[230,0,1,1],[243,0,1,1],[254,1,1,0]],"miss":8,"top":1,"show":true},
+    {"name":"Ellis Reedbrook","time":"17:15","category":5,"factors":[93,0,4,25,80,20],"service_value":258,"advisor_confirmed":false,"visits":[[15,0,1,0],[34,2,1,1],[42,4,1,0],[57,1,1,1],[75,1,1,1],[86,5,1,1],[101,0,1,1],[115,1,1,1],[126,5,1,1],[145,5,1,0],[155,5,1,0],[173,4,0,1],[186,2,1,1],[203,5,1,0],[212,4,1,1]],"miss":53,"top":1,"show":false}
   ],
   "recall": [78,78,78,78,78,78,78,71,64,64,64,64,64,64,70,70,70,70,76,76,76,78],
   "stores": [["Honda Dallas",312,5,[67,73,71,79,81,84]],["Chevy Rural",45,1,[63,68,66,71]],["Toyota Valley",189,4,[64,69,74,72,79]],["Ford Metro",98,2,[66,70,68,74,76]],["BMW Bayshore",12,0,[]]]
@@ -96,7 +105,7 @@ for (const row of rows) {
   }));
 }
 const $ = id => document.getElementById(id);
-const views = ["Today's Appointments", "Customer Profile", "End of Day Verification", "Rooftop Dashboard", "Recall Scenario"];
+const views = ["Today's Appointments", "Customer Profile", "End of Day Verification", "Rooftop Dashboard", "Monthly Ledger", "Recall Scenario"];
 const categories = ['Maintenance','Repair','Recall','Warranty','Diagnostic','Tire service'];
 const services = ['Oil change','Coolant leak','Campaign inspection','Warranty inspection','Engine light','Tire rotation'];
 const factors = ['Prior show rate','Confirmation status','Days since last visit','Appointment lead time','Time slot risk','Service value'];
@@ -117,10 +126,26 @@ function memory(r) {
   const n = r.visits.length;
   return '<strong>Entity Memory</strong> · This customer has '+n+' prior visits. κ weight: '+Math.round(100*n/(n+5))+'% local.';
 }
+let comparing = false;
+const selectedBookings = new Set();
+function comparison(){
+  if(selectedBookings.size !== 2) return '';
+  const [a,b] = Array.from(selectedBookings, index => rows[index]);
+  const sameTier = tier(a) === tier(b);
+  const lead = sameTier ? 'Same tier ('+tiers[tier(a)]+')' : 'Different tiers ('+tiers[tier(a)]+' and '+tiers[tier(b)]+')';
+  const drivers = a.top === b.top ? ', shared driver.' : ', different drivers.';
+  const detail = factors.map((factor,j)=>{
+    const delta = a.factors[j]-b.factors[j];
+    return '<tr><th scope="row">'+factor+'</th><td>'+a.factors[j]+'</td><td>'+b.factors[j]+'</td><td>'+(delta>0?'+':'')+delta+'</td></tr>';
+  }).join('');
+  return '<h3>Factor comparison</h3><p>Estimated no-show risk · '+a.name+' '+a.miss+'% · '+b.name+' '+b.miss+'%</p><div class="table-scroll"><table><thead><tr><th>Factor</th><th>'+a.name+'</th><th>'+b.name+'</th><th>Delta (A − B)</th></tr></thead><tbody>'+detail+'</tbody></table></div><p>'+lead+drivers+' '+a.name+'’s top factor is '+factors[a.top]+'. '+b.name+'’s top factor is '+factors[b.top]+'. '+(a.top===b.top?'Review the same driver for both bookings.':'Different interventions needed.')+'</p>';
+}
 function morning() {
-  return '<h2>Today’s appointments</h2><p>Morning intake · 18 of 42 bookings · Select a booking to inspect its score.</p>'+rows.slice(0,18).map((r,i) =>
+  return '<h2>Today’s appointments</h2><p>Morning intake · 18 of 42 bookings · Select a booking to inspect its score.</p><button id="compare" aria-pressed="'+comparing+'">Compare factors</button>'+
+    (comparing?'<p>Select two bookings to compare their scores.</p>':'')+rows.slice(0,18).map((r,i) =>
+    (comparing?'<label class="comparison-choice"><input type="checkbox" data-compare="'+i+'" '+(selectedBookings.has(i)?'checked':selectedBookings.size===2?'disabled':'')+'> Compare '+r.name+'</label>':'')+
     '<details><summary><span>'+r.time+'</span><span><b>'+r.name+'</b></span><span>'+services[r.category]+' · '+categories[r.category]+'</span>'+tierBadge(r)+'<span>'+Math.max(r.miss,100-r.miss)+'% outcome confidence</span><span>Top factor · '+factors[r.top]+'</span><span>Gate '+gate(r.category)+'</span></summary>'+
-    '<p>Estimated no-show probability '+r.miss+'%. Normalized factors (0–100).</p>'+breakdown(r)+'<p>'+memory(r)+'</p><button data-profile="'+i+'">Open customer profile</button></details>').join('');
+    '<p>Estimated no-show probability '+r.miss+'%. Normalized factors (0–100).</p>'+breakdown(r)+'<p>'+memory(r)+'</p><button data-profile="'+i+'">Open customer profile</button> <button data-score="'+i+'">Score this booking</button><p class="score-result" role="status"></p></details>').join('')+'<div id="comparison" aria-live="polite">'+comparison()+'</div>';
 }
 function profile() {
   const r = rows[customer];
@@ -175,7 +200,39 @@ function timeline() {
 function recallView() {
   return '<h2>The week the recall hit</h2><p>CDK-09 · 22 simulated days. Each square is one day. The five unaffected service categories stay open.</p><label for="day">Replay day</label> <input id="day" type="range" min="1" max="22" value="'+day+'"> <button id="play">'+(timer?'Pause':'Play replay')+'</button><div id="timeline">'+timeline()+'</div>';
 }
-const renderers=[morning,profile,verification,fleet,recallView];
+const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+function monthlyLedger(){
+  let revenue=0, saved=0, expected=0, serviceTotal=0, hits=0, run=0, streak=-1;
+  const entries = rows.map((r,i)=>{
+    const predictsShow = r.miss < 50;
+    const reviewed = verified.has(i);
+    const hit = reviewed && correct(r);
+    let credit = '—';
+    if(reviewed){
+      serviceTotal += r.service_value;
+      hits += Number(hit);
+      // Expected credit on these same eligible rows with independent 70/30 attendance.
+      if(!predictsShow) expected += .30*45;
+      else if(r.advisor_confirmed) expected += .70*r.service_value;
+      if(!hit) credit='Miss';
+      else if(!predictsShow){saved+=45;credit='$45 bay saved';}
+      else if(r.advisor_confirmed){revenue+=r.service_value;credit=money.format(r.service_value)+' attributed · advisor confirmed';}
+      else credit='$0 · baseline show';
+    }
+    run = hit ? run+1 : 0;
+    if(run===5 && streak<0) streak=i-4;
+    return '<td>'+r.time+'</td><td>'+r.name+'</td><td>'+services[r.category]+'</td><td>'+(predictsShow?'Show':'No-show')+'</td><td>'+(r.show?'Showed':'No-show')+'</td><td>'+money.format(r.service_value)+'</td><td class="'+(reviewed?(hit?'good':'bad'):'muted')+'">'+credit+'</td>';
+  });
+  const n=verified.size, accuracy=n?hits/n:0;
+  const monthVolume=rows.length;
+  const meanValue=n?serviceTotal/n:0;
+  const metrics=[['Total decisions',monthVolume],['Verified',n],['Attributed revenue',money.format(revenue)],['Avoided waste',money.format(saved)],['Counterfactual credit',money.format(expected)],['Net lift',money.format(revenue+saved-expected)]];
+  return '<h2>Monthly Ledger</h2><div class="box"><h3>December 2026 · Honda Dallas</h3><p>Modeled dollars · verified repair orders only</p><dl class="totals">'+metrics.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl><p>Net lift subtracts expected credit from attributed revenue and bay savings. The baseline assumes 70% show and 30% no-show on the same bookings with the same advisor actions.</p>'+
+    (n?'<p>Without scoring, random assignment loses ~'+money.format(.30*meanValue*monthVolume)+'/month in service value at a 70% show rate. Verified prediction accuracy is '+pct(hits,n)+'. At 42 bookings, the accuracy-based monthly lift estimate is '+money.format((accuracy-.70)*meanValue*monthVolume)+' (accuracy difference × average verified service value × bookings).</p>':'<p>Verify a repair order in End of Day Verification to estimate monthly lift.</p>')+'</div>'+
+    (streak<0?'':'<p class="box ledger-streak">'+rows[streak].time+'–'+rows[streak+4].time+' · 5 consecutive correct predictions · $0 wasted · This is what compounding looks like.</p>')+
+    '<div class="table-scroll ledger-scroll" tabindex="0" role="region" aria-label="Monthly ledger entries"><table><thead><tr>'+['Time','Customer','Service','Predicted','Actual (RO)','Service $','Attribution'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+entries.map((entry,i)=>'<tr'+(streak>=0 && i>=streak && i<streak+5?' class="ledger-streak"':'')+'>'+entry+'</tr>').join('')+'</tbody></table></div>';
+}
+const renderers=[morning,profile,verification,fleet,monthlyLedger,recallView];
 function render(){
   $('panel').innerHTML=renderers[active]();
   if(stop===1 && active===0) $('panel').querySelector('details').classList.add('highlight');
@@ -198,21 +255,23 @@ function play(){
   timer=setInterval(()=>{setDay(day+1); if(day===22){pause(); $('play').textContent='Play replay';}},700);
 }
 const stops=[
-  ['Welcome to CDK Fixed Ops','Follow a Honda Dallas appointment from booking to verified outcome.'],
-  ['Risk Scoring','Inspect the highlighted booking and its six intake factors.'],
-  ['Customer Intelligence','Past visits determine how much weight this profile gets.'],
-  ['Learning from Outcomes','The replay verifies one RO. Inspect the change in accuracy and the outcome centroid.'],
-  ['Fleet View','Compare Honda Dallas with the newly acquired BMW Bayshore.'],
-  ['Self-Bounding Safety','Watch recall move into advisor review and reopen. Use the slider to explore each day.']
+  ['Welcome to CDK Fixed Ops','42 bookings. 6 service categories. Each scored before the customer walks in.'],
+  ['Risk Scoring','Same no-show rate. Different factors. The score tells you WHY, not just WHETHER.'],
+  ['Customer Intelligence','10 prior visits. The system remembers what the advisor forgot.'],
+  ['Learning from Outcomes',"Every verified outcome makes tomorrow's prediction sharper. Watch the accuracy move."],
+  ['Fleet View','BMW Bayshore opened Friday with zero history. By Monday, it scores like a veteran — because the fleet taught it.'],
+  ['Dollar Accountability',"Every prediction has a price tag. The ledger shows what this month's judgment was worth — decision by decision."],
+  ['Self-Bounding Safety','One satisfactory campaign floods the schedule. The system closes that gate — and only that gate. Watch it reopen when accuracy recovers.']
 ];
 function tour(i){
   stop=i; changeTab(Math.max(0,i-1));
   if(i===1) $('panel').querySelector('details').open=true;
   if(i===3){const next=rows.findIndex((_,j)=>!verified.has(j)); if(next>=0)verify(next); render();}
   if(i===4){store=4; render();}
-  if(i===5){setDay(1); play();}
-  $('guide').hidden=false; $('tip').textContent='Step '+(i+1)+' of 6 · '+stops[i].join(' — ');
-  $('next').textContent=i===5?'Finish tour':'Next →'; $('next').focus({preventScroll:true});
+  if(i===6){setDay(1); play();}
+  $('guide').hidden=false; $('tip').textContent='Step '+(i+1)+' of '+stops.length+' · '+stops[i].join(' — ');
+  $('prev').disabled=i===0;
+  $('next').textContent=i===stops.length-1?'Finish tour':'Next →'; $('next').focus({preventScroll:true});
 }
 function endTour(){stop=-1; pause(); $('guide').hidden=true;render();$('tabs').children[active].focus({preventScroll:true});}
 $('tabs').innerHTML=views.map((v,i)=>'<button role="tab" aria-controls="panel" aria-selected="'+(i===0)+'" id="tab-'+i+'" data-tab="'+i+'">'+v+'</button>').join('');
@@ -221,18 +280,35 @@ $('tabs').onclick=e=>{if(e.target.dataset.tab!==undefined)changeTab(Number(e.tar
 $('panel').onclick=e=>{
   const d=e.target.closest('button')?.dataset;
   if(!d) return;
-  if(d.profile!==undefined){customer=Number(d.profile);changeTab(1);}
+  if(e.target.id==='compare'){comparing=!comparing;selectedBookings.clear();render();$('compare').focus();}
+  else if(d.profile!==undefined){customer=Number(d.profile);changeTab(1);}
+  else if(d.score!==undefined){const details=e.target.closest('details'); details.querySelector('.score-result').textContent='Score result · '+tierBadge(rows[Number(d.score)])+' · Entity Memory applied from '+rows[Number(d.score)].visits.length+' prior visits.';}
   else if(d.store!==undefined){store=Number(d.store);render();$('panel').querySelector('[aria-pressed="true"]').focus({preventScroll:true});}
   else if(d.review!==undefined){pending=Number(d.review);render();$('panel').querySelector('[data-commit]').focus({preventScroll:true});}
   else if(d.commit!==undefined){verify(Number(d.commit));render();$('receipt').scrollIntoView({block:'center'});}
   else if(e.target.id==='play')play();
 };
-$('panel').onchange=e=>{if(e.target.id==='customer'){customer=Number(e.target.value);render();$('customer').focus();}};
+$('panel').onchange=e=>{
+  if(e.target.id==='customer'){customer=Number(e.target.value);render();$('customer').focus();}
+  if(e.target.matches('[data-compare]')){
+    const index=Number(e.target.dataset.compare);
+    if(e.target.checked) selectedBookings.add(index); else selectedBookings.delete(index);
+    for(const box of $('panel').querySelectorAll('[data-compare]')) box.disabled=!box.checked && selectedBookings.size===2;
+    $('comparison').innerHTML=comparison();
+    if(selectedBookings.size===2) $('comparison').scrollIntoView({block:'center'});
+  }
+};
 $('panel').oninput=e=>{if(e.target.id==='day'){pause();$('play').textContent='Play replay';setDay(Number(e.target.value));}};
 $('start').onclick=()=>tour(0);
-$('next').onclick=()=>stop===5?endTour():tour(stop+1);
+$('prev').onclick=()=>{if(stop>0)tour(stop-1);};
+$('next').onclick=()=>stop===stops.length-1?endTour():tour(stop+1);
 $('skip').onclick=endTour;
 $('sample').onclick=()=>{changeTab(0);$('mode').textContent='Seed 42 loaded · Offline';};
+const themeButton=$('theme-toggle');
+const savedTheme=localStorage.getItem('cdk-demo-theme');
+function setTheme(theme){document.documentElement.dataset.theme=theme; themeButton.textContent=theme==='dark'?'Light mode':'Dark mode'; themeButton.setAttribute('aria-pressed',String(theme==='dark'));}
+setTheme(savedTheme==='dark'?'dark':'light');
+themeButton.onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem('cdk-demo-theme',next);setTheme(next);};
 render();
 </script>
 </body>
