@@ -1,0 +1,35 @@
+{
+  "fixture_version": "expertise-journey-v1-tuned",
+  "seed": 42,
+  "evidence": "SYNTHETIC",
+  "measurement": {
+    "mature": {
+      "scored": 200,
+      "verified": 150,
+      "cold_accuracy": 0.72,
+      "learned_accuracy": 0.8266666666666667,
+      "jev_lift": 0.10666666666666667,
+      "jev_lift_pp": 10.666666666666666667,
+      "gates_open": 4,
+      "open_categories": ["routine", "renewal", "invoice", "dispatch"],
+      "per_category": {
+        "routine": {"verified": 30, "cold_accuracy": 0.6666666666666666, "learned_accuracy": 0.8, "gate": "OPEN"},
+        "renewal": {"verified": 30, "cold_accuracy": 0.6666666666666666, "learned_accuracy": 0.8, "gate": "OPEN"},
+        "invoice": {"verified": 30, "cold_accuracy": 0.6666666666666666, "learned_accuracy": 0.8, "gate": "OPEN"},
+        "dispatch": {"verified": 30, "cold_accuracy": 0.6666666666666666, "learned_accuracy": 0.8, "gate": "OPEN"},
+        "warranty": {"verified": 10, "cold_accuracy": 0.8, "learned_accuracy": 0.8, "gate": "CLOSED"},
+        "appeal": {"verified": 10, "cold_accuracy": 1.0, "learned_accuracy": 1.0, "gate": "CLOSED"},
+        "expedite": {"verified": 10, "cold_accuracy": 1.0, "learned_accuracy": 1.0, "gate": "CLOSED"},
+        "recall": {"verified": 0, "learned_accuracy": null, "gate": "CLOSED"},
+        "exception": {"verified": 0, "learned_accuracy": null, "gate": "CLOSED"}
+      }
+    },
+    "early": {
+      "scored": 30,
+      "verified": 10,
+      "gates_open": 0,
+      "all_categories_closed": true
+    }
+  },
+  "notes": "Category rules use six-factor deterministic vectors. Tier 1 has twenty warm-up outcomes and ten borderline rule outcomes per category. The Alder/Warranty override demonstrates entity-specific truth while Tier 2 support remains below the conservation floor."
+}

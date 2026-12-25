@@ -1,0 +1,1091 @@
+{
+  "version": "expertise-journey-v1",
+  "evidence": "SYNTHETIC",
+  "method": "Cumulative agreement on signed final outcomes in verification order. Fixture noise varies over time. Compare learned and cold accuracy on the same pairs in JEV.",
+  "spaces": {
+    "mature": {
+      "scored": 200,
+      "verified": 150,
+      "gates": [
+        {
+          "category": "routine",
+          "verified": 38,
+          "alpha": 1.0,
+          "q": 0.868421052631579,
+          "signal": 33.0,
+          "theta": 0.6192105263157895,
+          "status": "OPEN",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 38
+        },
+        {
+          "category": "renewal",
+          "verified": 38,
+          "alpha": 1.0,
+          "q": 0.8947368421052632,
+          "signal": 34.0,
+          "theta": 0.6192105263157895,
+          "status": "OPEN",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 38
+        },
+        {
+          "category": "invoice",
+          "verified": 37,
+          "alpha": 1.0,
+          "q": 0.8648648648648649,
+          "signal": 32.0,
+          "theta": 0.635945945945946,
+          "status": "OPEN",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 37
+        },
+        {
+          "category": "dispatch",
+          "verified": 37,
+          "alpha": 1.0,
+          "q": 0.8918918918918919,
+          "signal": 33.0,
+          "theta": 0.635945945945946,
+          "status": "OPEN",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 37
+        },
+        {
+          "category": "warranty",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "appeal",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "expedite",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "recall",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "exception",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        }
+      ],
+      "jev": {
+        "scored": 200,
+        "paired": 150,
+        "coverage": 0.75,
+        "cold_accuracy": 0.88,
+        "learned_accuracy": 0.88,
+        "delta": 0.0,
+        "catchup_n": null
+      },
+      "subject_counts": {
+        "demo-alder": 50,
+        "demo-birch": 50,
+        "demo-cedar": 50
+      },
+      "receipt": {
+        "action": "approve",
+        "confidence": 1.0,
+        "category": "exception",
+        "revision": 74,
+        "entity_offset": 0.18181818181818207,
+        "entity_count": 50,
+        "entity_stats": {
+          "count": 50,
+          "mean": 0.9500000000000006
+        }
+      },
+      "accuracy_history": [
+        {
+          "verified": 1,
+          "confirmed": 0,
+          "accuracy": 0.0
+        },
+        {
+          "verified": 2,
+          "confirmed": 1,
+          "accuracy": 0.5
+        },
+        {
+          "verified": 3,
+          "confirmed": 2,
+          "accuracy": 0.6666666666666666
+        },
+        {
+          "verified": 4,
+          "confirmed": 3,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 5,
+          "confirmed": 4,
+          "accuracy": 0.8
+        },
+        {
+          "verified": 6,
+          "confirmed": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "verified": 7,
+          "confirmed": 6,
+          "accuracy": 0.8571428571428571
+        },
+        {
+          "verified": 8,
+          "confirmed": 6,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 9,
+          "confirmed": 7,
+          "accuracy": 0.7777777777777778
+        },
+        {
+          "verified": 10,
+          "confirmed": 8,
+          "accuracy": 0.8
+        },
+        {
+          "verified": 11,
+          "confirmed": 8,
+          "accuracy": 0.7272727272727273
+        },
+        {
+          "verified": 12,
+          "confirmed": 9,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 13,
+          "confirmed": 10,
+          "accuracy": 0.7692307692307693
+        },
+        {
+          "verified": 14,
+          "confirmed": 10,
+          "accuracy": 0.7142857142857143
+        },
+        {
+          "verified": 15,
+          "confirmed": 11,
+          "accuracy": 0.7333333333333333
+        },
+        {
+          "verified": 16,
+          "confirmed": 12,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 17,
+          "confirmed": 12,
+          "accuracy": 0.7058823529411765
+        },
+        {
+          "verified": 18,
+          "confirmed": 13,
+          "accuracy": 0.7222222222222222
+        },
+        {
+          "verified": 19,
+          "confirmed": 14,
+          "accuracy": 0.7368421052631579
+        },
+        {
+          "verified": 20,
+          "confirmed": 15,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 21,
+          "confirmed": 16,
+          "accuracy": 0.7619047619047619
+        },
+        {
+          "verified": 22,
+          "confirmed": 17,
+          "accuracy": 0.7727272727272727
+        },
+        {
+          "verified": 23,
+          "confirmed": 18,
+          "accuracy": 0.782608695652174
+        },
+        {
+          "verified": 24,
+          "confirmed": 18,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 25,
+          "confirmed": 19,
+          "accuracy": 0.76
+        },
+        {
+          "verified": 26,
+          "confirmed": 20,
+          "accuracy": 0.7692307692307693
+        },
+        {
+          "verified": 27,
+          "confirmed": 20,
+          "accuracy": 0.7407407407407407
+        },
+        {
+          "verified": 28,
+          "confirmed": 21,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 29,
+          "confirmed": 22,
+          "accuracy": 0.7586206896551724
+        },
+        {
+          "verified": 30,
+          "confirmed": 22,
+          "accuracy": 0.7333333333333333
+        },
+        {
+          "verified": 31,
+          "confirmed": 23,
+          "accuracy": 0.7419354838709677
+        },
+        {
+          "verified": 32,
+          "confirmed": 24,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 33,
+          "confirmed": 24,
+          "accuracy": 0.7272727272727273
+        },
+        {
+          "verified": 34,
+          "confirmed": 25,
+          "accuracy": 0.7352941176470589
+        },
+        {
+          "verified": 35,
+          "confirmed": 26,
+          "accuracy": 0.7428571428571429
+        },
+        {
+          "verified": 36,
+          "confirmed": 27,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 37,
+          "confirmed": 28,
+          "accuracy": 0.7567567567567568
+        },
+        {
+          "verified": 38,
+          "confirmed": 29,
+          "accuracy": 0.7631578947368421
+        },
+        {
+          "verified": 39,
+          "confirmed": 30,
+          "accuracy": 0.7692307692307693
+        },
+        {
+          "verified": 40,
+          "confirmed": 31,
+          "accuracy": 0.775
+        },
+        {
+          "verified": 41,
+          "confirmed": 32,
+          "accuracy": 0.7804878048780488
+        },
+        {
+          "verified": 42,
+          "confirmed": 33,
+          "accuracy": 0.7857142857142857
+        },
+        {
+          "verified": 43,
+          "confirmed": 33,
+          "accuracy": 0.7674418604651163
+        },
+        {
+          "verified": 44,
+          "confirmed": 34,
+          "accuracy": 0.7727272727272727
+        },
+        {
+          "verified": 45,
+          "confirmed": 35,
+          "accuracy": 0.7777777777777778
+        },
+        {
+          "verified": 46,
+          "confirmed": 36,
+          "accuracy": 0.782608695652174
+        },
+        {
+          "verified": 47,
+          "confirmed": 37,
+          "accuracy": 0.7872340425531915
+        },
+        {
+          "verified": 48,
+          "confirmed": 38,
+          "accuracy": 0.7916666666666666
+        },
+        {
+          "verified": 49,
+          "confirmed": 39,
+          "accuracy": 0.7959183673469388
+        },
+        {
+          "verified": 50,
+          "confirmed": 40,
+          "accuracy": 0.8
+        },
+        {
+          "verified": 51,
+          "confirmed": 41,
+          "accuracy": 0.803921568627451
+        },
+        {
+          "verified": 52,
+          "confirmed": 42,
+          "accuracy": 0.8076923076923077
+        },
+        {
+          "verified": 53,
+          "confirmed": 42,
+          "accuracy": 0.7924528301886793
+        },
+        {
+          "verified": 54,
+          "confirmed": 43,
+          "accuracy": 0.7962962962962963
+        },
+        {
+          "verified": 55,
+          "confirmed": 44,
+          "accuracy": 0.8
+        },
+        {
+          "verified": 56,
+          "confirmed": 45,
+          "accuracy": 0.8035714285714286
+        },
+        {
+          "verified": 57,
+          "confirmed": 46,
+          "accuracy": 0.8070175438596491
+        },
+        {
+          "verified": 58,
+          "confirmed": 47,
+          "accuracy": 0.8103448275862069
+        },
+        {
+          "verified": 59,
+          "confirmed": 48,
+          "accuracy": 0.8135593220338984
+        },
+        {
+          "verified": 60,
+          "confirmed": 49,
+          "accuracy": 0.8166666666666667
+        },
+        {
+          "verified": 61,
+          "confirmed": 50,
+          "accuracy": 0.819672131147541
+        },
+        {
+          "verified": 62,
+          "confirmed": 51,
+          "accuracy": 0.8225806451612904
+        },
+        {
+          "verified": 63,
+          "confirmed": 52,
+          "accuracy": 0.8253968253968254
+        },
+        {
+          "verified": 64,
+          "confirmed": 52,
+          "accuracy": 0.8125
+        },
+        {
+          "verified": 65,
+          "confirmed": 53,
+          "accuracy": 0.8153846153846154
+        },
+        {
+          "verified": 66,
+          "confirmed": 54,
+          "accuracy": 0.8181818181818182
+        },
+        {
+          "verified": 67,
+          "confirmed": 55,
+          "accuracy": 0.8208955223880597
+        },
+        {
+          "verified": 68,
+          "confirmed": 56,
+          "accuracy": 0.8235294117647058
+        },
+        {
+          "verified": 69,
+          "confirmed": 57,
+          "accuracy": 0.8260869565217391
+        },
+        {
+          "verified": 70,
+          "confirmed": 58,
+          "accuracy": 0.8285714285714286
+        },
+        {
+          "verified": 71,
+          "confirmed": 59,
+          "accuracy": 0.8309859154929577
+        },
+        {
+          "verified": 72,
+          "confirmed": 60,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "verified": 73,
+          "confirmed": 61,
+          "accuracy": 0.8356164383561644
+        },
+        {
+          "verified": 74,
+          "confirmed": 61,
+          "accuracy": 0.8243243243243243
+        },
+        {
+          "verified": 75,
+          "confirmed": 62,
+          "accuracy": 0.8266666666666667
+        },
+        {
+          "verified": 76,
+          "confirmed": 63,
+          "accuracy": 0.8289473684210527
+        },
+        {
+          "verified": 77,
+          "confirmed": 64,
+          "accuracy": 0.8311688311688312
+        },
+        {
+          "verified": 78,
+          "confirmed": 65,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "verified": 79,
+          "confirmed": 66,
+          "accuracy": 0.8354430379746836
+        },
+        {
+          "verified": 80,
+          "confirmed": 67,
+          "accuracy": 0.8375
+        },
+        {
+          "verified": 81,
+          "confirmed": 68,
+          "accuracy": 0.8395061728395061
+        },
+        {
+          "verified": 82,
+          "confirmed": 69,
+          "accuracy": 0.8414634146341463
+        },
+        {
+          "verified": 83,
+          "confirmed": 70,
+          "accuracy": 0.8433734939759037
+        },
+        {
+          "verified": 84,
+          "confirmed": 71,
+          "accuracy": 0.8452380952380952
+        },
+        {
+          "verified": 85,
+          "confirmed": 72,
+          "accuracy": 0.8470588235294118
+        },
+        {
+          "verified": 86,
+          "confirmed": 73,
+          "accuracy": 0.8488372093023255
+        },
+        {
+          "verified": 87,
+          "confirmed": 74,
+          "accuracy": 0.8505747126436781
+        },
+        {
+          "verified": 88,
+          "confirmed": 75,
+          "accuracy": 0.8522727272727273
+        },
+        {
+          "verified": 89,
+          "confirmed": 76,
+          "accuracy": 0.8539325842696629
+        },
+        {
+          "verified": 90,
+          "confirmed": 77,
+          "accuracy": 0.8555555555555555
+        },
+        {
+          "verified": 91,
+          "confirmed": 78,
+          "accuracy": 0.8571428571428571
+        },
+        {
+          "verified": 92,
+          "confirmed": 79,
+          "accuracy": 0.8586956521739131
+        },
+        {
+          "verified": 93,
+          "confirmed": 80,
+          "accuracy": 0.8602150537634409
+        },
+        {
+          "verified": 94,
+          "confirmed": 81,
+          "accuracy": 0.8617021276595744
+        },
+        {
+          "verified": 95,
+          "confirmed": 81,
+          "accuracy": 0.8526315789473684
+        },
+        {
+          "verified": 96,
+          "confirmed": 82,
+          "accuracy": 0.8541666666666666
+        },
+        {
+          "verified": 97,
+          "confirmed": 83,
+          "accuracy": 0.8556701030927835
+        },
+        {
+          "verified": 98,
+          "confirmed": 84,
+          "accuracy": 0.8571428571428571
+        },
+        {
+          "verified": 99,
+          "confirmed": 85,
+          "accuracy": 0.8585858585858586
+        },
+        {
+          "verified": 100,
+          "confirmed": 86,
+          "accuracy": 0.86
+        },
+        {
+          "verified": 101,
+          "confirmed": 87,
+          "accuracy": 0.8613861386138614
+        },
+        {
+          "verified": 102,
+          "confirmed": 88,
+          "accuracy": 0.8627450980392157
+        },
+        {
+          "verified": 103,
+          "confirmed": 89,
+          "accuracy": 0.8640776699029126
+        },
+        {
+          "verified": 104,
+          "confirmed": 90,
+          "accuracy": 0.8653846153846154
+        },
+        {
+          "verified": 105,
+          "confirmed": 90,
+          "accuracy": 0.8571428571428571
+        },
+        {
+          "verified": 106,
+          "confirmed": 91,
+          "accuracy": 0.8584905660377359
+        },
+        {
+          "verified": 107,
+          "confirmed": 92,
+          "accuracy": 0.8598130841121495
+        },
+        {
+          "verified": 108,
+          "confirmed": 93,
+          "accuracy": 0.8611111111111112
+        },
+        {
+          "verified": 109,
+          "confirmed": 94,
+          "accuracy": 0.8623853211009175
+        },
+        {
+          "verified": 110,
+          "confirmed": 95,
+          "accuracy": 0.8636363636363636
+        },
+        {
+          "verified": 111,
+          "confirmed": 96,
+          "accuracy": 0.8648648648648649
+        },
+        {
+          "verified": 112,
+          "confirmed": 97,
+          "accuracy": 0.8660714285714286
+        },
+        {
+          "verified": 113,
+          "confirmed": 98,
+          "accuracy": 0.8672566371681416
+        },
+        {
+          "verified": 114,
+          "confirmed": 99,
+          "accuracy": 0.868421052631579
+        },
+        {
+          "verified": 115,
+          "confirmed": 100,
+          "accuracy": 0.8695652173913043
+        },
+        {
+          "verified": 116,
+          "confirmed": 100,
+          "accuracy": 0.8620689655172413
+        },
+        {
+          "verified": 117,
+          "confirmed": 101,
+          "accuracy": 0.8632478632478633
+        },
+        {
+          "verified": 118,
+          "confirmed": 102,
+          "accuracy": 0.864406779661017
+        },
+        {
+          "verified": 119,
+          "confirmed": 103,
+          "accuracy": 0.865546218487395
+        },
+        {
+          "verified": 120,
+          "confirmed": 104,
+          "accuracy": 0.8666666666666667
+        },
+        {
+          "verified": 121,
+          "confirmed": 105,
+          "accuracy": 0.8677685950413223
+        },
+        {
+          "verified": 122,
+          "confirmed": 106,
+          "accuracy": 0.8688524590163934
+        },
+        {
+          "verified": 123,
+          "confirmed": 107,
+          "accuracy": 0.8699186991869918
+        },
+        {
+          "verified": 124,
+          "confirmed": 108,
+          "accuracy": 0.8709677419354839
+        },
+        {
+          "verified": 125,
+          "confirmed": 109,
+          "accuracy": 0.872
+        },
+        {
+          "verified": 126,
+          "confirmed": 109,
+          "accuracy": 0.8650793650793651
+        },
+        {
+          "verified": 127,
+          "confirmed": 110,
+          "accuracy": 0.8661417322834646
+        },
+        {
+          "verified": 128,
+          "confirmed": 111,
+          "accuracy": 0.8671875
+        },
+        {
+          "verified": 129,
+          "confirmed": 112,
+          "accuracy": 0.8682170542635659
+        },
+        {
+          "verified": 130,
+          "confirmed": 113,
+          "accuracy": 0.8692307692307693
+        },
+        {
+          "verified": 131,
+          "confirmed": 114,
+          "accuracy": 0.8702290076335878
+        },
+        {
+          "verified": 132,
+          "confirmed": 115,
+          "accuracy": 0.8712121212121212
+        },
+        {
+          "verified": 133,
+          "confirmed": 116,
+          "accuracy": 0.8721804511278195
+        },
+        {
+          "verified": 134,
+          "confirmed": 117,
+          "accuracy": 0.8731343283582089
+        },
+        {
+          "verified": 135,
+          "confirmed": 118,
+          "accuracy": 0.8740740740740741
+        },
+        {
+          "verified": 136,
+          "confirmed": 119,
+          "accuracy": 0.875
+        },
+        {
+          "verified": 137,
+          "confirmed": 120,
+          "accuracy": 0.8759124087591241
+        },
+        {
+          "verified": 138,
+          "confirmed": 121,
+          "accuracy": 0.8768115942028986
+        },
+        {
+          "verified": 139,
+          "confirmed": 122,
+          "accuracy": 0.8776978417266187
+        },
+        {
+          "verified": 140,
+          "confirmed": 123,
+          "accuracy": 0.8785714285714286
+        },
+        {
+          "verified": 141,
+          "confirmed": 124,
+          "accuracy": 0.8794326241134752
+        },
+        {
+          "verified": 142,
+          "confirmed": 125,
+          "accuracy": 0.8802816901408451
+        },
+        {
+          "verified": 143,
+          "confirmed": 126,
+          "accuracy": 0.8811188811188811
+        },
+        {
+          "verified": 144,
+          "confirmed": 127,
+          "accuracy": 0.8819444444444444
+        },
+        {
+          "verified": 145,
+          "confirmed": 128,
+          "accuracy": 0.8827586206896552
+        },
+        {
+          "verified": 146,
+          "confirmed": 129,
+          "accuracy": 0.8835616438356164
+        },
+        {
+          "verified": 147,
+          "confirmed": 129,
+          "accuracy": 0.8775510204081632
+        },
+        {
+          "verified": 148,
+          "confirmed": 130,
+          "accuracy": 0.8783783783783784
+        },
+        {
+          "verified": 149,
+          "confirmed": 131,
+          "accuracy": 0.8791946308724832
+        },
+        {
+          "verified": 150,
+          "confirmed": 132,
+          "accuracy": 0.88
+        }
+      ]
+    },
+    "early": {
+      "scored": 30,
+      "verified": 10,
+      "gates": [
+        {
+          "category": "routine",
+          "verified": 3,
+          "alpha": 1.0,
+          "q": 0.6666666666666666,
+          "signal": 2.0,
+          "theta": 7.843333333333334,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 3
+        },
+        {
+          "category": "renewal",
+          "verified": 3,
+          "alpha": 1.0,
+          "q": 1.0,
+          "signal": 3.0,
+          "theta": 7.843333333333334,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 3
+        },
+        {
+          "category": "invoice",
+          "verified": 2,
+          "alpha": 1.0,
+          "q": 1.0,
+          "signal": 2.0,
+          "theta": 11.765,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 2
+        },
+        {
+          "category": "dispatch",
+          "verified": 2,
+          "alpha": 1.0,
+          "q": 0.5,
+          "signal": 1.0,
+          "theta": 11.765,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 2
+        },
+        {
+          "category": "warranty",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "appeal",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "expedite",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "recall",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        },
+        {
+          "category": "exception",
+          "verified": 0,
+          "alpha": 0.0,
+          "q": null,
+          "signal": 0.0,
+          "theta": null,
+          "status": "CLOSED",
+          "evidence_basis": "attested",
+          "reported_count": 0,
+          "attested_count": 0
+        }
+      ],
+      "jev": {
+        "scored": 30,
+        "paired": 10,
+        "coverage": 0.3333333333333333,
+        "cold_accuracy": 0.8,
+        "learned_accuracy": 0.8,
+        "delta": 0.0,
+        "catchup_n": null
+      },
+      "subject_counts": {
+        "demo-alder": 4,
+        "demo-birch": 3,
+        "demo-cedar": 3
+      },
+      "receipt": {
+        "action": "approve",
+        "confidence": 0.9917539711661634,
+        "category": "exception",
+        "revision": 0,
+        "entity_offset": -0.007500000000000007,
+        "entity_count": 3,
+        "entity_stats": {
+          "count": 3,
+          "mean": 0.75
+        }
+      },
+      "accuracy_history": [
+        {
+          "verified": 1,
+          "confirmed": 0,
+          "accuracy": 0.0
+        },
+        {
+          "verified": 2,
+          "confirmed": 1,
+          "accuracy": 0.5
+        },
+        {
+          "verified": 3,
+          "confirmed": 2,
+          "accuracy": 0.6666666666666666
+        },
+        {
+          "verified": 4,
+          "confirmed": 3,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 5,
+          "confirmed": 4,
+          "accuracy": 0.8
+        },
+        {
+          "verified": 6,
+          "confirmed": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "verified": 7,
+          "confirmed": 6,
+          "accuracy": 0.8571428571428571
+        },
+        {
+          "verified": 8,
+          "confirmed": 6,
+          "accuracy": 0.75
+        },
+        {
+          "verified": 9,
+          "confirmed": 7,
+          "accuracy": 0.7777777777777778
+        },
+        {
+          "verified": 10,
+          "confirmed": 8,
+          "accuracy": 0.8
+        }
+      ]
+    }
+  }
+}

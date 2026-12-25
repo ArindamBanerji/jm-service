@@ -1,0 +1,44 @@
+{
+  "version": "expertise-journey-v1-tuned",
+  "seed": 42,
+  "oracle_policy": "expertise_journey_quality_v1",
+  "categories": ["routine", "renewal", "invoice", "dispatch", "warranty", "appeal", "expedite", "recall", "exception"],
+  "factors": ["documentation_quality", "supplier_history", "amount_variance", "approval_pattern", "timing_risk", "compliance_score"],
+  "actions": ["review", "approve"],
+  "subjects": [
+    {"id": "demo-alder", "quality": 0.95},
+    {"id": "demo-birch", "quality": 0.75},
+    {"id": "demo-cedar", "quality": 0.55}
+  ],
+  "tiers": {
+    "routine": "tier1", "renewal": "tier1", "invoice": "tier1", "dispatch": "tier1",
+    "warranty": "tier2", "appeal": "tier2", "expedite": "tier2",
+    "recall": "tier3", "exception": "tier3"
+  },
+  "category_rules": {
+    "routine": {"factor_index": 0, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "renewal": {"factor_index": 1, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "invoice": {"factor_index": 2, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "dispatch": {"factor_index": 3, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "warranty": {"factor_index": 4, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "appeal": {"factor_index": 4, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "expedite": {"factor_index": 4, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "recall": {"factor_index": 5, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"},
+    "exception": {"factor_index": 5, "threshold": 0.6, "operator": "gt", "correct_action": "approve", "else_action": "review"}
+  },
+  "entity_overrides": {
+    "demo-alder": {"warranty": {"factor_index": 0, "threshold": 0.9, "operator": "gt", "correct_action": "review", "else_action": "base"}}
+  },
+  "spaces": {
+    "mature": {
+      "name": "expertise-journey-v1-tuned-mature", "scores": 200, "finals": 150, "open": 4,
+      "category_counts": {"routine": 40, "renewal": 40, "invoice": 40, "dispatch": 40, "warranty": 10, "appeal": 10, "expedite": 10, "recall": 5, "exception": 5},
+      "verified_by_category": {"routine": 30, "renewal": 30, "invoice": 30, "dispatch": 30, "warranty": 10, "appeal": 10, "expedite": 10, "recall": 0, "exception": 0}
+    },
+    "early": {
+      "name": "expertise-journey-v1-tuned-early", "scores": 30, "finals": 10, "open": 0,
+      "category_counts": {"routine": 5, "renewal": 5, "invoice": 5, "dispatch": 5, "warranty": 2, "appeal": 2, "expedite": 2, "recall": 2, "exception": 2},
+      "verified_by_category": {"routine": 2, "renewal": 2, "invoice": 2, "dispatch": 2, "warranty": 1, "appeal": 1, "expedite": 0, "recall": 0, "exception": 0}
+    }
+  }
+}
