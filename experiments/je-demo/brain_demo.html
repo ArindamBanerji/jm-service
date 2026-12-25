@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JM Enterprise Brain — Live Demo</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root {
   --bg: #f8f9fa; --surface: #fff; --fg: #1a1a2e; --muted: #6b7280;
@@ -957,9 +956,21 @@ function updateDecisionTable() {
   </tr>`).join("");
 }
 
-function updateAccuracyChart() {
+let chartLoader;
+function loadLiveCharts() {
+  if (!chartLoader) chartLoader = new Promise(resolve => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => { chartLoader = null; resolve(false); };
+    document.head.append(script);
+  });
+  return chartLoader;
+}
+async function updateAccuracyChart() {
   const verified = decisions.filter(d => d.verified);
   if (!verified.length) return;
+  if (!await loadLiveCharts()) return;
   const pts = [];
   let correct = 0;
   verified.forEach((d, i) => {
@@ -1314,6 +1325,7 @@ async function runFeedbackDemo() {
     </p>`;
 
   // Chart: before vs after confidence
+  if (!await loadLiveCharts()) return;
   const ctx = document.getElementById("feedback-chart");
   if (feedbackChart) feedbackChart.destroy();
   const labels = ["Before 1", "Before 2", "Before 3", "After 1", "After 2", "After 3"];
@@ -2531,102 +2543,141 @@ body.touring{padding-bottom:140px}.tour-tip{width:fit-content;max-width:100%;mar
 #tabs .tab{scroll-margin-top:110px}
 </style>
 <script>
+</script>
+<script id="journey-snapshot" type="application/json">
+{"decision_count":200,"verified_count":150,"correct":124,"cold_correct":108,"gates":{"routine":"OPEN","renewal":"OPEN","invoice":"OPEN","dispatch":"OPEN","complaint":"CLOSED","escalation":"CLOSED","audit":"CLOSED","regulatory":"CLOSED","recall":"CLOSED"},"accuracy_history":[55,57.27,58.21,58.93,59.53,60.07,60.55,61,61.41,61.8,62.17,62.52,62.85,63.17,63.48,63.78,64.07,64.35,64.62,64.88,65.14,65.39,65.63,65.87,66.1,66.33,66.56,66.78,66.99,67.21,67.41,67.62,67.82,68.02,68.22,68.41,68.6,68.79,68.97,69.15,69.33,69.51,69.69,69.86,70.03,70.2,70.37,70.54,70.7,70.87,71.03,71.19,71.34,71.5,71.66,71.81,71.96,72.11,72.26,72.41,72.56,72.7,72.85,72.99,73.13,73.27,73.41,73.55,73.69,73.83,73.96,74.1,74.23,74.37,74.5,74.63,74.76,74.89,75.02,75.15,75.27,75.4,75.52,75.65,75.77,75.9,76.02,76.14,76.26,76.38,76.5,76.62,76.74,76.86,76.97,77.09,77.21,77.32,77.44,77.55,77.67,77.78,77.89,78,78.11,78.23,78.34,78.45,78.55,78.66,78.77,78.88,78.99,79.09,79.2,79.31,79.41,79.52,79.62,79.73,79.83,79.93,80.03,80.14,80.24,80.34,80.44,80.54,80.64,80.74,80.84,80.94,81.04,81.14,81.24,81.33,81.43,81.53,81.63,81.72,81.82,81.91,82.01,82.1,82.2,82.29,82.39,82.48,82.57,82.67],"factors":{"documentation_quality":0.78,"supplier_history":0.50,"amount_variance":0.25,"approval_pattern":0.68,"timing_risk":0.32,"compliance_score":0.91}}
+</script>
+<style>
+.sample-mode .panel.active,.touring .panel.active{display:none!important}
+.touring.live-score #panel-score.active{display:block!important}
+#sample-card{max-width:900px;margin:1rem auto;padding:clamp(16px,3vw,36px)}
+#sample-card .metrics{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+#sample-card .metric{border-left:3px solid var(--accent);padding:0 .9rem}
+#sample-card .metric b{display:block;font-size:1.6rem}
+#sample-card .gates{display:flex;gap:.5rem;flex-wrap:wrap}
+#sample-card .gates span,.act{background:var(--accent-bg);padding:.25rem .55rem;border-radius:4px}
+#sample-card svg{display:block;width:min(460px,100%);height:auto;color:var(--accent)}
+#jump{position:fixed;inset:40% auto auto 50%;transform:translateX(-50%);background:var(--surface);padding:1.25rem;z-index:89;border:1px solid var(--border);border-radius:10px}
+</style>
+<script>
 (() => {
-  const byId = id => document.getElementById(id);
+  const $ = id => document.getElementById(id);
+  const snapshot = JSON.parse($('journey-snapshot').textContent);
   const steps = [
-    ['setup','Choose a workspace','Connect a tenant key for a live session or explore the saved examples.'],
-    ['score','Score a decision','Inspect the recommended action before revealing the verified outcome.'],
-    ['gate','Inspect the conservation gate','Look for the evidence that permits or holds back learning.'],
-    ['feedback','Review expert feedback','Compare the recommendation with the action the reviewer verified.'],
-    ['drift','Check for drift','Compare accuracy across the two seeded windows.'],
-    ['comparison','Compare learning vs frozen','Compare the policies on the same decisions.']
+    ['setup','Start Fresh','You start with an empty decision space. No data, no learned patterns, no open gates.'],
+    ['score','Score Your First Decision','Score a decision. The system shows raw factors but has no learned expertise yet. Learned: false.'],
+    ['gate','150 Decisions Later','After 150 verified outcomes, four categories have earned enough evidence to open their gates. Accuracy: 82.67%.'],
+    ['entity-memory','A New Entity Arrives',"A supplier you’ve never seen before. Without fleet expertise, cold accuracy would be 72%. Watch what happens."],
+    ['feedback','Expert Weighs In','An expert reviews the highest-uncertainty decision and confirms the outcome. The system updates immediately.'],
+    ['drift','Drift Detected','Input patterns shift. PSI detects the change early. When accuracy drops, the gate closes. After re-verification, it reopens. The system protects itself.'],
+    ['capital','The System Got Smarter','Every decision compounds. Every verification teaches. Every entity inherits. This is Judgment Memory.']
   ];
   const tabs = steps.map(([id]) => document.querySelector('#tabs [data-tab="'+id+'"]'));
-  tabs.forEach(tab => tab.classList.add('sample-tab'));
+  tabs.forEach(t => t.classList.add('sample-tab'));
   const tip = document.createElement('p');
-  tip.id = 'tour-tip'; tip.className = 'tour-tip'; tip.setAttribute('role','tooltip'); tip.hidden = true;
+  tip.id='tour-tip'; tip.className='tour-tip'; tip.hidden=true;
   document.querySelector('.tab-shell').after(tip);
-  let step = -1, sample = false;
-  // Recorded actions from development replay cases 5500–5502. Gate is a separate illustrative snapshot.
-  const cases = [['5500','Respiratory','Refer to specialist','Refer to specialist'],
-                 ['5501','Abdominal','Escalate','Escalate'],['5502','Neurological','Monitor','Refer to specialist']];
-  let selected = 0;
-  function renderSample(id) {
-    const card = byId('sample-card');
-    card.hidden = !sample || id === 'drift';
-    if (card.hidden) return;
-    const row = cases[selected];
-    const content = {
-      setup: '<h3>Sample workspace</h3><p>Explore three saved decisions, an example category gate and a seeded drift report. Choose Score to inspect a receipt.</p>',
-      score: '<h3>Score a saved case</h3><label>Replay case <select id="sample-case">'+cases.map(([ref,category],i) => '<option value="'+i+'" '+(i===selected?'selected':'')+'>'+ref+' · '+category+'</option>').join('')+'</select></label><p>Recommended action: <strong>'+row[2]+'</strong></p><details><summary>Reveal verified outcome</summary><p>'+row[3]+'</p></details>',
-      gate: '<h3>Category gate · illustrative snapshot</h3><p>Review queue · 12 verified outcomes · minimum 20. Gate closed. The receipt can be scored while the category gathers evidence.</p>',
-      feedback: '<h3>Expert review · receipt 5502</h3><p>Recommended: Monitor. The recorded reviewer action was Refer to specialist.</p><details><summary>Inspect the correction</summary><p>The verified action differs from the recommendation. This replay retains both so the reviewer can inspect the disagreement.</p></details>',
-      comparison: '<h3>Held-out development replay</h3><p>Learning policy: 42 of 60 correct (70%). Frozen policy: 38 of 60 (63.3%).</p><a href="index.html">Inspect all 60 decisions →</a>'
-    };
-    card.innerHTML = content[id];
-    if (id === 'score') byId('sample-case').onchange = event => {
-      selected = Number(event.target.value); renderSample(id); byId('sample-case').focus();
-    };
+  const card=$('sample-card'), trial='<p><a href="https://dlj.dakshineshwari.net/jm/brain/">Start your free trial →</a></p>';
+  const jump=document.createElement('div');
+  jump.id='jump';jump.hidden=true;jump.textContent='⏩ 150 decisions later…';document.body.append(jump);
+  const prev=document.createElement('button');
+  prev.className='btn';prev.textContent='Previous';$('tour-next').before(prev);
+  let sample=false,step=-1,confirmed=false,scored=false,epoch=0,timer;
+  const percent=x=>Number.isFinite(x)?(100*x).toFixed(2)+'%':'—';
+  const esc=value=>String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function metrics(total,verified,accuracy) {
+    return '<div class="metrics">'+[[total,'Decisions'],[verified,'Verified'],[percent(accuracy),'Accuracy']].map(([v,k])=>'<div class="metric"><b>'+esc(v)+'</b>'+k+'</div>').join('')+'</div>';
   }
-  function mode(enabled) {
-    sample = enabled;
-    document.body.classList.toggle('sample-mode',enabled);
-    byId('sample-banner').hidden = !enabled;
-    byId('sample-card').hidden = true;
-    requestAnimationFrame(updateTabScroll);
+  function gates(list) {
+    return '<div class="gates">'+Object.entries(list).map(([c,state])=>'<span>'+esc(c)+' · <b>'+esc(state)+'</b></span>').join('')+'</div>';
   }
-  function end() {
-    step = -1;
-    tabs.forEach(tab => {tab.classList.remove('tour-current','tour-next'); tab.removeAttribute('aria-describedby')});
-    tip.hidden = byId('tour-bar').hidden = true;
-    document.body.classList.remove('touring');
+  function chart(values) {
+    if(!values.length)return '<p>Accuracy history unavailable.</p>';
+    const points=values.map((v,i)=>(5+390*i/Math.max(1,values.length-1))+','+(100-Math.min(100,Math.max(0,v))*.90)).join(' ');
+    return '<svg viewBox="0 0 400 108" role="img" aria-label="Accuracy over verified outcomes"><path d="M5 5v95h390" fill="none" stroke="currentColor" opacity=".4"/><polyline points="'+points+'" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
   }
-  function visit(n) {
-    end(); step = n;
-    tabs[n].click();
-    tabs[n].classList.add('tour-current'); tabs[n+1]?.classList.add('tour-next');
-    tabs[n].setAttribute('aria-describedby',tip.id);
-    tip.textContent = tabs[n].textContent+' · '+steps[n][2];
-    byId('tour-step').textContent = 'Guided tour: Step '+(n+1)+' of 6 — '+steps[n][1];
-    byId('tour-next').textContent = n === 5 ? 'Finish tour' : 'Next →';
-    tip.hidden = byId('tour-bar').hidden = false;
-    document.body.classList.add('touring');
-  }
-  byId('tabs').addEventListener('click', event => {
-    const tab = event.target.closest('[data-tab]');
-    if (!tab) return;
-    if (step >= 0 && tab === tabs[step+1]) {
-      event.stopPropagation(); visit(step+1); return;
+  function replay(i) {
+    let body='';
+    const n=snapshot.verified_count, hits=snapshot.correct;
+    if(i===0) body=metrics(0,0,null)+gates(Object.fromEntries(Object.keys(snapshot.gates).map(k=>[k,'CLOSED'])));
+    if(i===1) body='<p>Invoice · Suggested action <b>Approve</b> · Learned: false</p><h4>Raw factors at issue</h4>'+Object.entries(snapshot.factors).map(([k,v])=>'<p>'+k.replaceAll('_',' ')+' <meter min="0" max="1" value="'+v+'"></meter> '+v.toFixed(2)+'</p>').join('');
+    if(i===2 || i===6) {
+      const extra=Number(i===6 && confirmed);
+      body=metrics(snapshot.decision_count+Number(i===6&&scored),n+extra,(hits+extra)/(n+extra))+gates(snapshot.gates)+
+        '<h4>Accuracy trajectory</h4>'+chart(snapshot.accuracy_history.concat(extra?[100*(hits+1)/(n+1)]:[]))+
+        '<p>Illustrative trajectory · 150 verified outcomes · measured endpoint 124/150. Starting scorer 108/150 (72%).</p>'+(i===6?trial:'');
     }
-    if (step >= 0 && tab !== tabs[step]) end();
-    if (!sample) return;
-    event.stopPropagation();
-    if (!tabs.includes(tab)) return;
+    if(i===3) body='<p>Supplier <b>ACME-NEW</b> · First invoice · 0 local observations</p><button class="btn" id="journey-score">'+(scored?'Replay score':'Score decision')+'</button>'+
+      (scored?'<p><b>Fleet expertise: 150 verified outcomes, κ=5 Bayesian shrinkage</b></p><p>Illustrative confidence: cold 62% → trained space 74%. Space expertise contributes 12 percentage points. The receipt starts with entity_offset = 0 and gains a local offset as verified supplier history accumulates.</p>':'');
+    if(i===4) body='<p>Expert queue · Highest uncertainty first</p><ol>'+(!confirmed?'<li>Invoice 042 · 0.91 uncertainty · Approve <button class="btn" id="confirm-outcome">Confirm Outcome</button></li>':'')+'<li>Dispatch 117 · 0.78 uncertainty · Review</li></ol>'+metrics(200+Number(scored),n+Number(confirmed),(hits+Number(confirmed))/(n+Number(confirmed)))+(confirmed?'<p role="status">Confirmed · 125/151 correct · Accuracy 82.67% → 82.78%</p>':'');
+    if(i===5) body='<p>Illustrative complaint conservation timeline · subsequent monitoring window</p><ol><li>Day 7 · OPEN · PSI flags a shift in the incoming cases.</li><li>Day 11 · OPEN → CLOSED · Verified accuracy drops below threshold.</li><li>Day 22 · CLOSED → OPEN · Fresh verifications restore evidence and accuracy.</li></ol>';
+    card.innerHTML='<h3>'+steps[i][1]+'</h3>'+body;
+    if($('journey-score')) $('journey-score').onclick=()=>{scored=true;replay(3)};
+    if($('confirm-outcome')) $('confirm-outcome').onclick=()=>{confirmed=true;replay(4)};
+  }
+  async function live(i,version) {
+    const base='/spaces/'+encodeURIComponent(spaceId);
+    const read=async path=>{const r=await api('GET',base+path);return r.ok?r.data:null};
+    card.textContent='Loading connected space…';
+    let body='';
+    if([0,2,6].includes(i)){
+      const [d,g,h]=await Promise.all([read('/dashboard?summary_only=true'),read('/gate'),i===0?null:read('/accuracy-history')]);
+      body=(d?metrics(d.total_decisions,d.verified,d.accuracy):'<p>Dashboard unavailable.</p>')+
+        (g?gates(Object.fromEntries(g.categories.map(c=>[c.category,c.status]))):'<p>Gate data unavailable.</p>')+
+        (i===0?'':chart((h?.points||[]).map(p=>p.cumulative_accuracy*100)))+(i===6?trial:'');
+    } else if(i===1) body='<p>Set the factors in the live Score panel and score when ready.</p>';
+    else if(i===3){
+      const ledger=await read('/ledger?newest_first=true&limit=100');
+      const row=ledger?.items?.find(e=>e.kind==='score' && e.data?.entity_offset!=null)?.data;
+      body=row?'<p>Issued receipt · entity_offset '+esc(row.entity_offset)+' · '+esc(row.entity_count)+' prior observations · confidence '+percent(row.confidence)+'</p>':'<p>No accessible receipt with Entity Memory in the latest 100 events.</p>';
+    } else if(i===4){
+      const q=await read('/feedback/pending?sort=uncertainty&limit=5');
+      body=q?.items?.length?'<ol>'+q.items.map(r=>'<li>'+esc(r.reference_id)+' · uncertainty '+esc(r.uncertainty_score)+'</li>').join('')+'</ol>':'<p>No review data available.</p>';
+      body+='<a href="https://dlj.dakshineshwari.net/jm/brain/spaces/'+encodeURIComponent(spaceId)+'/expert">Review outcomes in the Expert Panel →</a>';
+    } else {
+      const h=await read('/dashboard/timeline'), last=new Map(), changes=[];
+      for(const p of h?.items||[]){if(!p.gate_status)continue;const prior=last.get(p.category);if(prior && prior!==p.gate_status)changes.push(esc(p.timestamp)+' · '+esc(p.category)+' · '+esc(prior)+' → '+esc(p.gate_status));last.set(p.category,p.gate_status)}
+      body=changes.length?'<ol>'+changes.map(s=>'<li>'+s+'</li>').join('')+'</ol>':'<p>No recorded gate transitions available in this window.</p>';
+    }
+    if(version===epoch)card.innerHTML='<h3>'+steps[i][1]+'</h3>'+body;
+  }
+  function mode(on){sample=on;document.body.classList.toggle('sample-mode',on);$('sample-banner').hidden=!on;requestAnimationFrame(updateTabScroll)}
+  function end(){
+    ++epoch;clearTimeout(timer);jump.hidden=true;step=-1;tip.hidden=$('tour-bar').hidden=true;
+    document.body.classList.remove('touring','live-score');tabs.forEach(t=>{t.classList.remove('tour-current');t.removeAttribute('aria-describedby')});
+    card.hidden=!sample;
+  }
+  function visit(i){
+    end();step=i;const version=epoch;
     document.querySelector('#tabs .active')?.classList.remove('active');
     document.querySelector('.panel.active')?.classList.remove('active');
-    tab.classList.add('active'); byId('panel-'+tab.dataset.tab).classList.add('active');
-    tab.scrollIntoView({block:'nearest',inline:'nearest'});
-    renderSample(tab.dataset.tab);
-  }, true);
-  function openSample() { end(); mode(true); visit(0); byId('tour-next').focus({preventScroll:true}); }
-  byId('use-sample').onclick = openSample;
-  byId('exit-sample').onclick = () => {end(); mode(false); tabs[0].click(); byId('api-key').focus()};
-  byId('tour-start').onclick = () => {if (!spaceId) mode(true); visit(0); byId('tour-next').focus({preventScroll:true})};
-  function finish() {
-    end();
-    const toast = document.createElement('div');
-    toast.className = 'tour-tip';
-    toast.setAttribute('role','status');
-    toast.textContent = 'Tour complete — you\u2019ve seen the full decision loop. Explore any tab, or connect your own API key on Setup.';
-    toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:91;padding:12px 20px;border-radius:8px;max-width:calc(100% - 32px);text-align:center';
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 6000);
-    document.querySelector('#tabs .active')?.focus({preventScroll:true});
+    tabs[i].classList.add('active','tour-current');$('panel-'+steps[i][0]).classList.add('active');
+    tabs[i].setAttribute('aria-describedby','tour-tip');tabs[i].scrollIntoView({block:'nearest',inline:'nearest'});
+    document.body.classList.add('touring');document.body.classList.toggle('live-score',!sample&&i===1);
+    const act=i<2?'Act 1 · Setup':i===2?'Act 2 · Accumulate':'Act 3 · Use';
+    tip.innerHTML='<small class="act">'+act+'</small> '+(sample?steps[i][2]:'Connected workspace · '+steps[i][1]);
+    $('tour-step').textContent='Step '+(i+1)+' of 7 — '+steps[i][1];prev.disabled=i===0;
+    $('tour-next').textContent=i===6?'Finish tour':'Next →';
+    tip.hidden=$('tour-bar').hidden=card.hidden=false;
+    if(sample && i===2){jump.hidden=false;card.hidden=true;timer=setTimeout(()=>{jump.hidden=true;card.hidden=false;replay(i)},450)}
+    else if(sample){if(i===3)scored=true;replay(i)}
+    else live(i,version).catch(()=>{if(epoch===version)card.textContent='Connected workspace data unavailable.'});
   }
-  byId('tour-next').onclick = () => step === 5 ? finish() : visit(step+1);
-  byId('tour-end').onclick = finish;
-  document.addEventListener('keydown',event => {if (event.key === 'Escape' && step >= 0) finish()});
-  if (location.hash === '#sample') openSample();
+  $('tabs').addEventListener('click',event=>{
+    const t=event.target.closest('[data-tab]');if(!t)return;
+    if(sample){event.stopPropagation();const i=tabs.indexOf(t);if(i>=0)visit(i)}
+    else if(step>=0)end();
+  },true);
+  function start(){confirmed=scored=false;visit(0);$('tour-next').focus({preventScroll:true})}
+  $('use-sample').onclick=()=>{mode(true);start()};
+  $('exit-sample').onclick=()=>{mode(false);end();tabs[0].click();$('api-key').focus()};
+  $('tour-start').onclick=()=>{mode(!spaceId||sample);start()};
+  function finish(){end();if(sample){card.hidden=false;card.insertAdjacentHTML('afterbegin','<p role="status">Tour complete · Explore another stop or return to live setup.</p>')}tabs.find(t=>t.classList.contains('active'))?.focus({preventScroll:true})}
+  $('tour-next').onclick=()=>step===6?finish():visit(step+1);
+  prev.onclick=()=>visit(step-1);
+  $('tour-end').onclick=finish;
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&step>=0)finish()});
+  if(location.hash==='#sample')$('use-sample').click();
 })();
 </script>
 </body>
