@@ -17,6 +17,31 @@ from jm_sdk.errors import (
 )
 
 
+def test_score_current_hosted_shape(monkeypatch):
+    from experiments.cdk.live_adapter_test import appointment, rehearsal
+    from jm_sdk.models import Score
+    from pydantic import ValidationError
+
+    with rehearsal(monkeypatch) as (_, client, adapter):
+        case = appointment()
+        raw = client._http.request("POST", f"/v1/spaces/{adapter.config.space}/score",
+                                   json={"category": "honda_dallas__express_maintenance",
+                                         "reference": {"reference_id": "sdk-parity"},
+                                         "factors": case["factors"]},
+                                   idempotency_key=case["request_id"])
+    assert Score.model_validate(raw).model_dump(mode="json") == raw
+    with pytest.raises(ValidationError):
+        Score.model_validate({**raw, "unrecognized": True})
+
+
+def test_legacy_score_without_memory():
+    from jm_sdk.models import Score
+    legacy = Score.model_validate(dict(receipt_id=UUID(int=1), ranked=[], action="review",
+                                       confidence=0.5, category="claims", tier="SHADOW", revision=0))
+    assert legacy.entity_stats is None and legacy.entity_count == legacy.entity_offset == 0
+    assert legacy.propagated_factors == {} and legacy.uncertainty_score is None
+
+
 def transport(server, *, retries=0, key="test-secret") -> _HTTP:
     return _HTTP(key, "https://api.example.test/v1", 2.5, retries)
 

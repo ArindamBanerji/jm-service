@@ -149,6 +149,11 @@ class Score(Wire):
     tier: Literal["SHADOW", "PROPOSE", "ACT"]
     revision: int
     feedback_url: str | None = None
+    uncertainty_score: Unit | None = None  # Older saved scores did not measure this.
+    propagated_factors: dict[str, Unit] = Field(default_factory=dict)
+    entity_offset: float = 0.0
+    entity_count: int = Field(default=0, ge=0)
+    entity_stats: dict[str, float | int] | None = None
 
 
 class Gate(Wire):
