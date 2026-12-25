@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
 from uuid import uuid4, UUID
 
 from fastapi.testclient import TestClient
@@ -75,7 +76,9 @@ def test_uncertain_verify_keeps_signed_observation_identical(monkeypatch):
 def test_all_services_score_and_verify_in_existing_space(monkeypatch):
     from experiments.cdk.appointment_contract import FACTORS, LEGACY_FACTORS, SERVICES
     for legacy in (True, False):
-        with rehearsal(monkeypatch, legacy=legacy) as (browser, _, adapter):
+        with rehearsal(monkeypatch, legacy=legacy) as (browser, client, adapter):
+            # This contract test exercises all service buckets within one minute.
+            cast(Any, client._http.client).app.state.fixture_plans = {"tenant-a": "pro"}
             for service in SERVICES:
                 draft = appointment(service)
                 response = browser.post("/cdk/live/score", json=draft)
@@ -89,6 +92,67 @@ def test_all_services_score_and_verify_in_existing_space(monkeypatch):
                 result = browser.post("/cdk/live/verify", json=dict(receipt_id=score["receipt_id"], outcome="show"))
                 assert result.status_code == 200 and result.json()["verdict"] == "CONFIRM"
                 assert result.json()["before"] is not None and result.json()["after"] is not None
+
+
+def test_adapter_accepts_entity_memory_fields(monkeypatch) -> None:
+    from experiments.cdk.live_adapter import HostedDemo
+
+    payload = {
+        "receipt_id": str(uuid4()),
+        "action": "offer_better_slot",
+        "ranked": [{"action": "offer_better_slot", "probability": 0.8, "distance": 0.2}],
+        "confidence": 0.8,
+        "category": "maintenance",
+        "tier": "PROPOSE",
+        "revision": 4,
+        "uncertainty_score": 0.15,
+        "propagated_factors": {"prior_show_rate": 0.7},
+        "entity_offset": -0.04,
+        "entity_count": 3,
+        "entity_stats": {"count": 3, "mean": 0.67},
+    }
+    client = HostedDemo()
+    monkeypatch.setattr(client._http, "request", lambda *_args, **_kwargs: payload)
+
+    score = client.score(
+        uuid4(), "maintenance", {"prior_show_rate": 0.7}, {"reference_id": "ref-1"},
+        idempotency_key=uuid4(),
+    )
+
+    assert score.entity_offset == -0.04
+    assert score.entity_count == 3
+    assert score.entity_stats == {"count": 3, "mean": 0.67}
+    assert score.uncertainty_score == 0.15
+    assert score.propagated_factors == {"prior_show_rate": 0.7}
+    client.close()
+
+
+def test_adapter_parses_legacy_response_without_entity_fields(monkeypatch) -> None:
+    from experiments.cdk.live_adapter import HostedDemo
+
+    payload = {
+        "receipt_id": str(uuid4()),
+        "action": "offer_better_slot",
+        "ranked": [{"action": "offer_better_slot", "probability": 0.8, "distance": 0.2}],
+        "confidence": 0.8,
+        "category": "maintenance",
+        "tier": "PROPOSE",
+        "revision": 4,
+    }
+    client = HostedDemo()
+    monkeypatch.setattr(client._http, "request", lambda *_args, **_kwargs: payload)
+
+    score = client.score(
+        uuid4(), "maintenance", {"prior_show_rate": 0.7}, {"reference_id": "ref-legacy"},
+        idempotency_key=uuid4(),
+    )
+
+    assert score.entity_offset == 0.0
+    assert score.entity_count == 0
+    assert score.entity_stats is None
+    assert score.uncertainty_score is None
+    assert score.propagated_factors == {}
+    client.close()
 
 
 FACTORS6 = (0.8, 0.7, 0.4, 0.6, 0.3, 0.9)
