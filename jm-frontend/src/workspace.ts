@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useApi } from './components/shared/ApiProvider'
+import { ApiError, useApi } from './components/shared/ApiProvider'
 
 export type Space = { id: string; created_at?: string; config: {
   name: string; categories?: string[]; factors?: string[]; actions?: string[];
@@ -44,7 +44,14 @@ export function useWorkspace() {
       } while (cursor)
       if (!signal.aborted) setSpaces(all)
     }
-    load().catch(e => { if (!signal.aborted) setError(e) })
+    load().catch(error => {
+      if (signal.aborted) return
+      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+        setSpaces(null)
+        setUsage(null)
+      }
+      setError(error)
+    })
     return () => controller.abort()
   }, [apiKey, request, attempt])
   return { spaces, setSpaces, usage, usageError, error, retry: () => setAttempt(a => a + 1) }

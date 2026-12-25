@@ -47,8 +47,8 @@ const names: Record<string, string> = {
 }
 const sourceName = (kind: string) => names[kind] ?? kind
 function message(e: unknown) {
-  if (e instanceof ApiError) return e.detail || `Request failed (${e.status}).`
-  return 'Cannot reach JM API.'
+  if (e instanceof ApiError) return e.message
+  return 'Data temporarily unavailable. Please try again.'
 }
 
 function OutcomeForm({
@@ -515,7 +515,7 @@ export function ExpertiseWorkspace({
     return (
       <Panel title="Expertise review">
         <p>Demand unavailable.</p>
-        <button className="quiet" onClick={demand.retry}>
+        <button className="quiet retry-button" onClick={demand.retry}>
           Retry demand
         </button>
       </Panel>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApi } from '../components/shared/ApiProvider'
 import { TierBadge } from '../components/shared/TierBadge'
+import { EntityMemoryProvenance } from '../components/shared/EntityMemoryProvenance'
 import { CopyButton, CurrentKey, installCommand, post, useAdminSpaces } from './adminShared'
 import { detailPath, formatFactorName } from './data'
 import type { Space } from '../workspace'
@@ -34,7 +35,7 @@ function factorLabel(template: string, factor: string, index: number) {
   if (template === 'Custom') return formatFactorName(factor)
   return templateFactorLabels[template]?.[index] ?? formatFactorName(factor)
 }
-type Score = {receipt_id:string; action:string; category:string; ranked:{action:string;distance:number}[]; confidence:number; tier:'SHADOW'|'PROPOSE'|'ACT'}
+type Score = {receipt_id:string; action:string; category:string; ranked:{action:string;distance:number}[]; confidence:number; tier:'SHADOW'|'PROPOSE'|'ACT'; entity_offset?:number; entity_count?:number; entity_stats?:{count?:number;mean?:number}|null}
 type Verification = {verdict:string; learned:boolean; reason?:string}
 type Observation = {id:string; at:string}
 type Draft = {
@@ -166,6 +167,7 @@ function Wizard({startOver}: {startOver: () => void}) {
             onChange={e=>{setValues({...values,[f]:Number(e.target.value)});setScoreKey(crypto.randomUUID())}} /></label>)}
         {receipt ? <><div className="adm-result"><div className="adm-heading"><h3>Recommended action · {receipt.action}</h3><TierBadge tier={receipt.tier}/></div>
           <p>Confidence {(receipt.confidence*100).toFixed(1)}%</p><dl className="adm-axes">{receipt.ranked.map(r=><div key={r.action}><dt>{r.action}</dt><dd>Distance {r.distance.toFixed(3)}</dd></div>)}</dl></div>
+          <EntityMemoryProvenance snapshot={receipt} />
           {receipt.tier==='SHADOW' && <p>This is a SHADOW recommendation — the system is learning your team's patterns.</p>}
           <button className="action" onClick={()=>move(3)}>Continue to verification</button></> :
           <button className="action" disabled={busy} onClick={()=>run(score)}>Score</button>}</>}

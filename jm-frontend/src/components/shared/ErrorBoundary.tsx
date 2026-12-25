@@ -1,6 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+// Evaluate section markup beneath the boundary so formatting errors stay local.
+function SectionContent({ render }: { render: () => ReactNode }) { return render() }
+
+export class ErrorBoundary extends Component<{ children: ReactNode | (() => ReactNode) }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() { return { failed: true } }
@@ -12,8 +15,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   render() {
     if (this.state.failed) return <section role="alert" className="message">
       <h1>Something went wrong</h1>
-      <button className="action" onClick={() => this.setState({ failed: false })}>Retry</button>
+      <button className="action retry-button" onClick={() => this.setState({ failed: false })}>Retry</button>
     </section>
-    return this.props.children
+    return typeof this.props.children === 'function' ? <SectionContent render={this.props.children}/> : this.props.children
   }
 }

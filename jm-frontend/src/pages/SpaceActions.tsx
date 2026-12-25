@@ -13,7 +13,7 @@ function failure(e: unknown) {
       : e.status === 403
       ? 'This key or space does not permit this change (403).'
       : e.message
-  return 'Cannot reach JM API'
+  return 'Data temporarily unavailable. Please try again.'
 }
 type FeedbackEvent = {
   event_id: string

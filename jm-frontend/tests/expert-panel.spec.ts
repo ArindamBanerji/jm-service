@@ -242,11 +242,26 @@ test('non-final verification keeps the decision in the queue', async ({ page }) 
   await expect(page.getByText(/final outcome is still pending/)).toBeVisible()
   await expect(queue(page).getByRole('button', { name: 'Confirm Outcome' })).toHaveCount(2)
 })
+test('correction panels retry independently while the queue stays available', async ({page}) => {
+  await fixture(page)
+  await page.clock.install()
+  for (const path of ['history', 'stats']) {
+    await page.route('**/feedback/' + path + '?*', route => route.fulfill({status: 503, json: {detail: 'internal exception'}}), {times: 1})
+  }
+  await open(page)
+  await expect(page.getByText('Data unavailable — retrying…')).toHaveCount(2)
+  await expect(queue(page)).toContainText('claim-301')
+  await page.clock.fastForward(5000)
+  await expect(page.getByText('Data unavailable — retrying…')).toHaveCount(0)
+  await expect(page.getByRole('region', {name:'My corrections'}).getByRole('table')).toBeVisible()
+  await expect(page.getByText('Corrections submitted')).toBeVisible()
+})
+
 test('failed correction preserves draft', async ({ page }) => {
   await fixture(page, { reject: true })
   await open(page)
   await submit(page)
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('403')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Your key does not have permission')
   await expect(page.getByLabel('Reason (optional)')).toHaveValue('Manual evidence review.')
 })
 test('filter and sort saved corrections', async ({ page }) => {

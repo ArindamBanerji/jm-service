@@ -12,7 +12,7 @@ from jm_hosted.conservation import actor_api
 from jm_hosted.conservation.partitions import registry
 from jm_hosted.db.models import audit_operations
 from jm_hosted.entities.contracts import EntityCreate, EntityResponse
-from jm_hosted.routers import admin, dashboard, entity_dream, events, feedback, judgment, ledger, regime, spaces, transfer
+from jm_hosted.routers import accuracy_history, admin, dashboard, entity_dream, events, feedback, judgment, ledger, regime, spaces, transfer
 from jm_hosted.routers.entities import create_entity
 from jm_hosted.scoring.counterfactual import DEFAULT_POLICY
 
@@ -23,6 +23,7 @@ SPACE = "/spaces/{space_id}"
 router.add_api_route(SPACE + "/capital", judgment.judgment_capital, methods=["GET"])
 router.add_api_route(SPACE + "/transfer", transfer.history, methods=["GET"], dependencies=[Depends(gated("transfer"))])
 router.add_api_route(SPACE + "/dashboard", dashboard.overview, methods=["GET"])
+router.add_api_route(SPACE + "/accuracy-history", accuracy_history.accuracy_history, methods=["GET"])
 router.add_api_route(SPACE + "/dashboard/overview", dashboard.overview, methods=["GET"])
 router.add_api_route(SPACE + "/dashboard/accuracy-by-category", dashboard.accuracy_by_category, methods=["GET"])
 router.add_api_route(SPACE + "/dashboard/recent-decisions", dashboard.recent_decisions, methods=["GET"])

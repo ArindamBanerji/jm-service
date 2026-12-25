@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useApi } from '../components/shared/ApiProvider'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
+import { AccuracyHistoryChart } from '../components/shared/AccuracyHistoryChart'
+import { LearnedVsCold } from '../components/shared/LearnedVsCold'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 import type { Space } from '../workspace'
@@ -30,11 +32,9 @@ import { alertDelta } from './data'
 import type { CohortAlert } from '../workspace'
 import { downloadCsv, downloadCsvText, exportFilename, type CsvRow } from './exportCsv'
 
-function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boolean }) {
+function Chart({ points }: { points: Point[] }) {
   const ordered = [...points].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-  const series = accuracy
-    ? [ordered.map((p) => p.running_accuracy)]
-    : [ordered.map((p) => p.signal), ordered.map((p) => p.theta_min)]
+  const series = [ordered.map((p) => p.signal), ordered.map((p) => p.theta_min)]
   const max = Math.max(1, ...series.flatMap((s) => s.map((v) => v ?? 0)))
   if (!series.some((s) => s.some((n) => n != null)))
     return <p className="minor">No measured history yet.</p>
@@ -48,10 +48,10 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
   const windowLabel = sameDay ? date.format(first) + ' · 00:00–24:00 UTC' : date.formatRange(first, last) + ' UTC'
   const y = (n: number) => 94 - (84 * n) / max
   return (
-    <figure className={accuracy ? 'spark' : 'chart'}>
+    <figure className="chart">
       <svg
         role="img"
-        aria-label={accuracy ? 'Accuracy trend' : 'Signal and threshold over time'}
+        aria-label="Signal and threshold over time"
         viewBox="0 0 500 100"
       >
         {[10, 52, 94].map((row) => (
@@ -71,7 +71,7 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
                 n != null && (
                   <circle key={i} cx={x(i)} cy={y(n)} r="2">
                     <title>
-                      {stamp(ordered[i].timestamp)} · {accuracy ? fmt(n) : n.toFixed(2)}
+                      {stamp(ordered[i].timestamp)} · {n.toFixed(2)}
                     </title>
                   </circle>
                 )
@@ -80,12 +80,74 @@ function Chart({ points, accuracy = false }: { points: Point[]; accuracy?: boole
         ))}
       </svg>
       <figcaption>
-        {accuracy ? 'Accuracy' : `Signal ━ ${ordered.at(-1)?.signal?.toFixed(2) ?? '—'}   Threshold ┄ ${ordered.at(-1)?.theta_min?.toFixed(2) ?? '—'}`} · {windowLabel}
+        Signal ━ {ordered.at(-1)?.signal?.toFixed(2) ?? '—'}   Threshold ┄ {ordered.at(-1)?.theta_min?.toFixed(2) ?? '—'} · {windowLabel}
       </figcaption>
     </figure>
   )
 }
-function OverviewTab({ space }: { space: Space }) {
+type GateChange = {
+  category: string
+  status: 'OPEN' | 'CLOSED'
+  at: string
+  verified: number | null
+  accuracy: number | null
+}
+const sevenDays = 7 * 24 * 60 * 60 * 1000
+function recentGateChanges(points: Point[], now = Date.now()): GateChange[] {
+  const ordered = [...points]
+    .filter((point) => point.gate_status && Number.isFinite(Date.parse(point.timestamp)))
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+  const previous = new Map<string, 'OPEN' | 'CLOSED'>()
+  const verifiedByCategory = new Map<string, number>()
+  const changes: GateChange[] = []
+  for (const point of ordered) {
+    if (typeof point.verified === 'boolean' && point.verified)
+      verifiedByCategory.set(point.category, (verifiedByCategory.get(point.category) ?? 0) + 1)
+    const status = point.gate_status!
+    const prior = previous.get(point.category)
+    if (prior && prior !== status && now - Date.parse(point.timestamp) <= sevenDays && now >= Date.parse(point.timestamp)) {
+      changes.push({
+        category: point.category,
+        status,
+        at: point.timestamp,
+        verified: typeof point.verified_count === 'number'
+          ? point.verified_count
+          : typeof point.verified === 'number'
+            ? point.verified
+            : verifiedByCategory.get(point.category) ?? null,
+        accuracy: point.accuracy ?? point.running_accuracy,
+      })
+    }
+    previous.set(point.category, status)
+  }
+  return changes.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 3)
+}
+function ageLabel(at: string, now = Date.now()) {
+  const days = Math.max(0, Math.floor((now - Date.parse(at)) / (24 * 60 * 60 * 1000)))
+  return days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago'
+}
+function GateChanges({ points }: { points: Point[] }) {
+  const changes = recentGateChanges(points)
+  if (!changes.length) return null
+  return (
+    <Panel title="Recent gate changes">
+      <ul className="gate-changes">
+        {changes.map((change) => {
+          const accuracy = change.accuracy == null ? 'accuracy unavailable' : Math.round(change.accuracy * 100) + '%'
+          return (
+            <li key={change.category + change.at} className={'gate-change ' + change.status.toLowerCase()}>
+              {change.status === 'OPEN'
+                ? `✓ ${change.category} earned automation — ${change.verified == null ? '' : fmt(change.verified) + ' verified, '}${accuracy === 'accuracy unavailable' ? accuracy : accuracy + ' accuracy'} (${ageLabel(change.at)})`
+                : `⚠ ${change.category} paused automation — ${accuracy === 'accuracy unavailable' ? accuracy : 'accuracy dropped to ' + accuracy} (${ageLabel(change.at)})`}
+            </li>
+          )
+        })}
+      </ul>
+    </Panel>
+  )
+}
+const demoFactorLabels = ['documentation_quality', 'supplier_history', 'amount_variance', 'approval_pattern', 'timing_risk', 'compliance_score']
+function OverviewTab({ space, plan }: { space: Space; plan?: string | null }) {
   const base = spacePath(space.id),
     cfg = space.config
   const gates = useRead<Gates>(base + '/gate'),
@@ -101,7 +163,10 @@ function OverviewTab({ space }: { space: Space }) {
             Name: cfg.name,
             Categories: cfg.categories?.join(', '),
             Actions: cfg.actions?.join(', '),
-            Factors: cfg.factors?.map(formatFactorName).join(', '),
+            Factors: cfg.factors?.map(factor => {
+              const match = cfg.name === 'enterprise-brain-demo' && /^factor[ _]([1-6])$/i.exec(factor)
+              return formatFactorName(match ? demoFactorLabels[Number(match[1]) - 1] : factor)
+            }).join(', '),
             Created: space.created_at ? stamp(space.created_at) : 'Not recorded',
             ...(cfg.effective_from ? { 'Effective from': cfg.effective_from } : {}),
             ...(cfg.effective_until ? { 'Effective until (exclusive)': cfg.effective_until } : {}),
@@ -134,8 +199,9 @@ function OverviewTab({ space }: { space: Space }) {
             </div>
           </dl>
         )}
-        {history.data && <Chart points={points} accuracy />}
+        <AccuracyHistoryChart spaceId={space.id} />
       </Panel>
+      <LearnedVsCold spaceId={space.id} plan={plan} />
       <Panel title="Category gates">
         {gates.loading && <LoadingSkeleton variant="table" />}
         {gates.error && <Failure retry={gates.retry} />}
@@ -173,6 +239,7 @@ function OverviewTab({ space }: { space: Space }) {
           </div>
         )}
       </Panel>
+      <GateChanges points={points} />
       <Panel
         title="Conservation history"
         tools={
@@ -278,7 +345,7 @@ function ExportControls({ space }: { space: Space }) {
         downloadCsv(filename, history.items)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Export failed. Please retry.')
+      setError('Export temporarily unavailable. Please retry.')
     } finally {
       setBusy(false)
     }
@@ -420,7 +487,7 @@ export function SpaceDetailPage({ section }: { section?: 'entities' }) {
     { spaces, usage } = useTenant()
   const space = spaces.find((s) => s.id === id)
   const hasPro = !!usage?.plan && ['pro', 'business', 'enterprise'].includes(usage.plan)
-  const chains = useChains(spaces)
+  const chains = useChains(hash === '#chains' ? spaces : [])
   const alerts = useRead<{ alerts: CohortAlert[] }>(space && hasPro ? spacePath(id) + '/cohorts/alerts' : null)
   const tabs = [
     'overview',
@@ -460,7 +527,7 @@ export function SpaceDetailPage({ section }: { section?: 'entities' }) {
       </nav>
       <ErrorBoundary key={id + tab}>
         {tab === 'overview' ? (
-          <OverviewTab space={space} />
+          <OverviewTab space={space} plan={usage?.plan} />
         ) : tab === 'gate' ? (
           <GateTab id={id} />
         ) : tab === 'decisions' ? (

@@ -34,7 +34,9 @@ type Api = {
   request: <T>(path: string, init?: RequestInit) => Promise<T>
 }
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly detail?: string) { super(detail || 'Request failed (' + status + ')') }
+  constructor(readonly status: number, readonly detail?: string, friendly = 'Data temporarily unavailable. Please try again.') {
+    super(friendly)
+  }
 }
 
 const Context = createContext<Api | null>(null)
@@ -65,24 +67,28 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     headers.set('X-API-Key', apiKey)
     const response = await fetch(baseUrl + '/' + path.replace(/^\/+/, ''), {
       ...init, headers, redirect: 'error',
+    }).catch(error => {
+      if (init?.signal?.aborted) throw error
+      throw new ApiError(0)
     })
     if (!response.ok) {
       let detail: string | undefined
+      let friendly: string | undefined
       if (response.headers.get('content-type')?.includes('json')) {
         const body = await response.json().catch(() => null)
         if (typeof body?.detail === 'string') detail = body.detail
         const denial = typeof body?.detail === 'object' && body.detail ? body.detail : body
         if (denial?.error === 'rate_limited') {
           const retry = Number(response.headers.get('Retry-After'))
-          detail = retry > 0 ? 'Request limit reached. Try again in ' + retry + ' seconds.' : 'Request limit reached. Please try again shortly.'
+          friendly = retry > 0 ? 'Request limit reached. Try again in ' + retry + ' seconds.' : 'Request limit reached. Please try again shortly.'
         } else if (denial?.upgrade_url && (response.status === 403 || response.status === 429)) {
           const feature = String(denial.feature || 'This allowance').replaceAll('_', ' ')
           setPricing(denial.required_tier ? feature + ' requires ' + denial.required_tier : 'Monthly decision limit reached')
         }
       }
-      throw new ApiError(response.status, detail)
+      throw new ApiError(response.status, detail, friendly)
     }
-    return response.status === 204 ? undefined as T : response.json()
+    return response.status === 204 ? undefined as T : response.json().catch(() => { throw new ApiError(response.status) })
   }, [apiKey])
   async function checkout(tier: 'starter' | 'pro' | 'business') {
     setBusy(true)
@@ -108,7 +114,7 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       }
       if (data.checkout_url && new URL(data.checkout_url).protocol === 'https:') location.assign(data.checkout_url)
       else setBillingMessage(data.message || 'Contact sales')
-    } catch (e) { setBillingMessage(e instanceof ApiError && e.detail ? e.detail : 'Checkout unavailable. Please retry.') }
+    } catch (e) { setBillingMessage(e instanceof ApiError ? e.message : 'Checkout unavailable. Please retry.') }
     finally { setBusy(false) }
   }
   return <Context.Provider value={{ baseUrl, apiKey, setApiKey, request }}>{children}
@@ -152,7 +158,7 @@ function PlanCatalog() {
     load().catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [attempt])
-  if (failed) return <p role="alert">Plan details are unavailable. <button onClick={() => retry(n => n + 1)}>Retry</button></p>
+  if (failed) return <p role="alert">Plan details are unavailable. <button className="retry-button" onClick={() => retry(n => n + 1)}>Retry</button></p>
   if (!plans.length) return <p>Loading plans…</p>
   return <dl>{plans.map(plan => <div key={plan.id}>
     <dt>{plan.name} · {plan.price}</dt>
@@ -222,7 +228,7 @@ export function RegistrationForm() {
       navigate('/onboarding', {replace: true, state: {registered: true}})
       setApiKey(data.api_key)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not register. Please try again.')
+      setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : 'Registration temporarily unavailable. Please try again.')
     } finally { setBusy(false) }
   }
   return <section className="welcome">

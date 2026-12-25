@@ -140,8 +140,17 @@ export type Point = {
   timestamp: string
   category: string
   running_accuracy: number | null
+  accuracy?: number | null
+  verified?: boolean | number
+  verified_count?: number
+  gate_status?: 'OPEN' | 'CLOSED'
   signal?: number | null
   theta_min: number | null
+}
+export type EntityMemorySnapshot = {
+  entity_offset?: number
+  entity_count?: number
+  entity_stats?: { count?: number; mean?: number } | null
 }
 export type Chain = {
   chain_id: string
@@ -165,7 +174,7 @@ export type RecordEvent = {
     tier?: 'SHADOW' | 'PROPOSE' | 'ADVISORY' | 'ACT'
     verdict?: string
     ranked?: { action: string; distance: number; probability: number }[]
-  }
+  } & EntityMemorySnapshot
 }
 export type Ledger = { items: RecordEvent[]; next_cursor: string | null }
 export const fmt = (n?: number | null) =>

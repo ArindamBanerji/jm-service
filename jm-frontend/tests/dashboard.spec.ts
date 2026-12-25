@@ -27,10 +27,25 @@ test('per-space gates, accuracy and bounded request reuse on navigation', async 
   await expect(row.getByRole('cell').nth(0)).toHaveText('128')
   await expect(row.getByRole('cell').nth(1)).toHaveText('96')
   await expect(row.getByRole('cell').nth(2)).toHaveText('88%')
-  await expect(row.getByRole('cell').nth(3)).toContainText('OPEN')
-  await expect(row.getByRole('cell').nth(4)).toContainText('2026')
-  await row.getByRole('link').click()
+  await expect(row.getByRole('cell').nth(3)).toHaveText('Pending: 32')
+  await expect(row.getByRole('cell').nth(4)).toContainText('OPEN')
+  await expect(row.getByRole('cell').nth(5)).toContainText('2026')
+  await row.getByRole('link', {name: 'Claims intake'}).click()
   await expect(page).toHaveURL(/\/spaces\/s1$/)
+})
+test('dashboard shows accuracy for seeded spaces without duplicate summary reads', async ({ page }) => {
+  const { calls } = await workspace(page, {
+    summaries: {
+      s1: { verified: 82, accuracy: 0.82 },
+      s2: { verified: 6, accuracy: 0.3 },
+    },
+  })
+  await visit(page)
+  const cards = page.locator('.space-card')
+  await expect(cards.nth(0)).toContainText('82% accuracy')
+  await expect(cards.nth(1)).toContainText('Collecting data')
+  expect(calls.filter((path) => path === 'spaces/s1/dashboard')).toHaveLength(1)
+  expect(calls.filter((path) => path === 'spaces/s2/dashboard')).toHaveLength(1)
 })
 test('create card opens onboarding', async ({ page }) => {
   await workspace(page)
@@ -94,7 +109,7 @@ test('failed section retries independently', async ({ page }) => {
   await workspace(page, { fail: 'spaces/s1/gate' })
   await visit(page)
   const card = page.locator('.space-card').first()
-  await expect(card).toContainText('Cannot reach JM API')
+  await expect(card).toContainText('Data temporarily unavailable')
   await expect(page.locator('.space-card').nth(1)).toContainText('OPEN')
   await card.getByRole('button', { name: 'Retry' }).click()
   await expect(card).toContainText('OPEN')

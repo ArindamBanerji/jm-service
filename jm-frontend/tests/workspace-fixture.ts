@@ -7,7 +7,7 @@ const names = ['Claims intake', 'Payment review', 'Appeals', 'Renewals', 'Escala
 export async function workspace(
   page: Page,
   opts: {
-    plan?: 'pro' | 'business'
+    plan?: 'free' | 'starter' | 'pro' | 'business'
     count?: number
     noChains?: boolean
     noCohorts?: boolean
@@ -15,6 +15,7 @@ export async function workspace(
     emptyFeedback?: boolean
     restricted?: boolean
     emptyLedger?: boolean
+    summaries?: Record<string, { verified: number; accuracy: number | null; total_decisions?: number }>
   } = {}
 ) {
   const calls: string[] = [],
@@ -104,6 +105,7 @@ export async function workspace(
           verified: 96,
           accuracy: 0.875,
           trend_7d: 0.04,
+          ...opts.summaries?.[id],
         })
       case 'gate':
         return json({
@@ -137,6 +139,25 @@ export async function workspace(
             theta_min: 1 - i * 0.05,
             running_accuracy: 0.7 + i * 0.019,
           })),
+        })
+      case 'jev':
+        return json({
+          scored: 128,
+          paired: 48,
+          coverage: 48 / 128,
+          cold_accuracy: 0.75,
+          learned_accuracy: 0.65,
+          delta: -0.1,
+        })
+      case 'accuracy-history':
+        return json({
+          total_verified: 96,
+          points: [
+            { verified_count: 1, verified_at: '2026-12-01T08:00:00Z', cumulative_confirmed: 1,
+              cumulative_accuracy: 1, rolling_n: 1, rolling_confirmed: 1, rolling_accuracy: 1 },
+            { verified_count: 96, verified_at: at, cumulative_confirmed: 84,
+              cumulative_accuracy: 0.875, rolling_n: 50, rolling_confirmed: 40, rolling_accuracy: 0.8 },
+          ],
         })
       case 'chain':
         return json({

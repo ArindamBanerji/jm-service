@@ -4,12 +4,15 @@ import { ApiError, useApi, writePreference } from '../components/shared/ApiProvi
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { CopyButton, CurrentKey, IntegrationGuides, post, useAdminSpaces } from './adminShared'
 
+import { Failure } from './panels'
+import { ErrorBoundary } from '../components/shared/ErrorBoundary'
+import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { normalizeUsage } from '../workspace'
 
 type Usage = { tenant_id?: string; plan: string; key_role?: string; scored: number; quota: number | null; space_limit?: number; daily?: {day:string; count:number}[] }
 type Overview = { total_decisions:number; gate_status:'OPEN'|'CLOSED' }
 type Hook = {id:string; url:string; events:string[]; active:boolean; signing_secret?:string}
-const message = (e: unknown) => e instanceof Error ? e.message : 'Request failed'
+const unavailable = 'Request temporarily unavailable. Please try again.'
 
 function Webhooks({ owner, enabled }: { owner:boolean; enabled:boolean }) {
   const { spaces } = useAdminSpaces()
@@ -25,11 +28,9 @@ function Webhooks({ owner, enabled }: { owner:boolean; enabled:boolean }) {
   const [secret,setSecret] = useState('')
   const [busy,setBusy] = useState(false)
   const [loaded,setLoaded] = useState('')
-  if (!enabled) return <section className="adm-card" aria-label="Webhook configuration">
-    <h2>Webhook configuration</h2>
-    <p>Webhooks available on Pro and above</p>
-  </section>
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (!enabled) return
     const ac = new AbortController()
     setScope(null); setNotice(''); setLoaded(''); setSecret(''); setHooks([])
     async function list(endpoint:string) {
@@ -47,21 +48,25 @@ function Webhooks({ owner, enabled }: { owner:boolean; enabled:boolean }) {
       try { all = await list('webhooks') } catch(e) {
         if (!(e instanceof ApiError && e.status === 404)) throw e
         mode = 'space'
-        if (!id) return
+        if (!id) {
+          if (!ac.signal.aborted) setScope('absent')
+          return
+        }
         all = await list('spaces/' + id + '/webhooks')
       }
       if (!ac.signal.aborted) { setScope(mode); setHooks(all); setLoaded(id) }
     }
     load().catch(e=>{ if (!ac.signal.aborted) {
       if (e instanceof ApiError && e.status === 404) setScope('absent')
-      else setNotice(e instanceof ApiError && e.status === 403 ? 'Webhook configuration requires an eligible plan and owner key.' : message(e))
+      else setNotice(e instanceof ApiError && e.status === 403 ? 'Webhook configuration requires an eligible plan and owner key.' : unavailable)
     } })
     return ()=>ac.abort()
-  }, [id,request])
+  }, [id,request,enabled,attempt])
+  if (!enabled) return <section className="adm-card" aria-label="Webhook configuration"><h2>Webhook configuration</h2><p>Webhooks available on Pro and above</p></section>
   if (scope === 'absent') return null
   async function change(action:()=>Promise<void>) {
     setBusy(true); setNotice('')
-    try { await action() } catch(e) { setNotice(message(e)) } finally { setBusy(false) }
+    try { await action() } catch { setNotice(unavailable) } finally { setBusy(false) }
   }
   function add(e:FormEvent) {
     e.preventDefault()
@@ -87,7 +92,8 @@ function Webhooks({ owner, enabled }: { owner:boolean; enabled:boolean }) {
         <button className="adm-button" disabled={busy || !events.length}>Add webhook</button></form>}
       {secret && <div className="adm-row">Save the signing secret now. <CopyButton value={secret} label="Copy signing secret" /></div>}
     </>}
-    {notice && <p role="status">{notice}</p>}
+    {!scope && !notice && <LoadingSkeleton variant="text"/>}
+    {notice && !scope ? <Failure retry={() => setAttempt(n => n + 1)} text={notice}/> : notice && <p role="status">{notice}</p>}
   </section>
 }
 
@@ -100,17 +106,19 @@ export function SettingsPage() {
   const [replacement,setReplacement] = useState('')
   const [now,setNow] = useState(Date.now)
   const [error,setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [usageError,setUsageError] = useState(false)
   const [confirm,setConfirm] = useState<{id:string;name:string}|null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy,setBusy] = useState(false)
   useEffect(()=>{
     const ac = new AbortController()
-    request<Usage>('usage?details=true',{signal:ac.signal}).then(value => setUsage(normalizeUsage(value))).catch(()=>{if(!ac.signal.aborted)setUsageError(true)})
+    setUsageError(false)
+    request<Usage>('usage?details=true',{signal:ac.signal}).then(value => { if (!ac.signal.aborted) setUsage(normalizeUsage(value)) }).catch(()=>{if(!ac.signal.aborted)setUsageError(true)})
     request<NonNullable<typeof retention>>('account/retention',{signal:ac.signal})
       .then(value=>{if(!ac.signal.aborted)setRetention(value)}).catch(()=>{})
     return ()=>ac.abort()
-  },[request])
+  },[request,attempt])
   useEffect(()=>{
     const ac = new AbortController()
     async function load() {
@@ -151,23 +159,24 @@ export function SettingsPage() {
         setSpaces(prev=>prev?.filter(s=>s.id!==confirm.id) ?? null);refresh()
       }
       setConfirm(null)
-    } catch(e) { setError(message(e)) }
+    } catch { setError(unavailable) }
     finally {setBusy(false)}
   }
   const daily=usage?.daily, peak=Math.max(0,...(daily || []).map(d=>d.count))
   return <div className="adm-page"><header><h1>Settings</h1></header>
-    <div className="adm-split"><section className="adm-card"><h2>API keys</h2>
+    <div className="adm-split"><ErrorBoundary>{() => <section className="adm-card"><h2>API keys</h2>
+      {usage?.tenant_id && <p>Tenant ID · <code style={{overflowWrap:"anywhere"}}>{usage.tenant_id}</code></p>}
       <p>Current key {usage?.key_role && <span className="pill neutral">{usage.key_role}</span>}</p><CurrentKey />
       {owner && <button className="adm-button" onClick={()=>{setError('');setConfirm({id:'rotate',name:'Rotate API Key?'})}}>Rotate API Key</button>}
       {expiry > now && <p>Previous key expires in {Math.ceil((expiry-now)/60000)} minutes.</p>}
       {owner && <><h3>Decision retention</h3>{retention ? <p>{retention.retention_days === null ? 'Unlimited' : retention.retention_days+' days'} · {retention.decisions_at_risk} decisions at risk
         {retention.oldest_decision_date && ' · Oldest '+retention.oldest_decision_date}</p> : <p>Retention details unavailable</p>}</>}
-    </section><section className="adm-card"><div className="adm-heading"><h2>Usage &amp; billing</h2>{usage?.plan && <span className="pill neutral adm-plan">{usage.plan}</span>}</div>
+    </section>}</ErrorBoundary><ErrorBoundary>{() => <section className="adm-card"><div className="adm-heading"><h2>Usage &amp; billing</h2>{usage?.plan && <span className="pill neutral adm-plan">{usage.plan}</span>}</div>
       {usage ? <><p>Decisions this month <strong>{usage.scored.toLocaleString()} / {usage.quota?.toLocaleString() ?? 'unlimited'}</strong></p>
         {usage.quota != null && <progress aria-label="Decisions this month" value={usage.scored} max={usage.quota}/>}
         {daily?.length ? <figure><figcaption>Daily decisions · last 30 days (UTC)</figcaption>
           <svg role="img" aria-label={'Daily decisions, peak '+peak} viewBox="0 0 300 62" preserveAspectRatio="none"><line x1="0" x2="300" y1="60" y2="60" stroke="var(--border)"/>{daily.map((d,i)=><rect key={d.day} x={i*10+1} width="7" y={60-56*d.count/Math.max(1,peak)} height={56*d.count/Math.max(1,peak)} fill="currentColor"><title>{d.day+' · '+d.count}</title></rect>)}</svg>
-          <div className="adm-axis"><small>{daily[0].day}</small><small>{daily[daily.length-1].day}</small></div></figure> : <p>Daily usage unavailable</p>}</> : <p>{usageError?'Usage unavailable':'Loading usage…'}</p>}
+          <div className="adm-axis"><small>{daily[0].day}</small><small>{daily[daily.length-1].day}</small></div></figure> : <p>Daily usage unavailable</p>}</> : usageError ? <Failure text="Usage temporarily unavailable" retry={() => setAttempt(n => n+1)}/> : <LoadingSkeleton variant="card"/>}
       <a href="#pricing">Upgrade</a>
       {' · '}<Link to="/billing">Billing history</Link>
       {owner && usage?.tenant_id && usage.plan !== 'free' && <button className="quiet" onClick={async () => {
@@ -176,18 +185,19 @@ export function SettingsPage() {
           const url = result.portal_url || result.url
           if (url && new URL(url).protocol === 'https:') window.location.assign(url)
           else setError('Billing portal unavailable')
-        } catch (e) { setError(message(e)) }
+        } catch { setError(unavailable) }
       }}>Manage or downgrade subscription</button>}
-    </section></div>
-    <section className="adm-card"><div className="adm-heading"><h2>Spaces</h2><small>{spaces.length} / {usage?.space_limit ?? '—'} spaces {usage?.space_limit != null && spaces.length > usage.space_limit && (
+    </section>}</ErrorBoundary></div>
+    <ErrorBoundary>{() => <section className="adm-card"><div className="adm-heading"><h2>Spaces</h2><small>{spaces.length} / {usage?.space_limit ?? '—'} spaces {usage?.space_limit != null && spaces.length > usage.space_limit && (
       <span className="pill warning" tabIndex={0} title="Contact support to increase your space limit.">(over limit)</span>
     )}</small></div>
       <ul className="adm-list">{spaces.map(s=><li key={s.id}><div><Link to={'/spaces/'+s.id}>{s.config.name}</Link>
         <small>{details[s.id]?.total_decisions?.toLocaleString() ?? '—'} decisions{(s.config.effective_from || s.config.effective_until) && ' · '+(s.config.effective_from || 'Open start')+' → '+(s.config.effective_until || 'Open end')}</small></div>
         <div className="adm-row">{details[s.id]?.gate_status && <GateStatusBadge status={details[s.id].gate_status}/>}
         {owner && <button className="adm-button" onClick={()=>{setError('');setConfirm({id:s.id,name:'Delete '+s.config.name+'?'})}}>Delete space</button>}</div></li>)}</ul>
-    </section>
-    {usage?.plan && <Webhooks owner={owner} enabled={['pro', 'business', 'enterprise'].includes(usage.plan)}/>}<IntegrationGuides/>
+    </section>}</ErrorBoundary>
+    {error && !confirm && <p role="alert">{error}</p>}
+    {usage?.plan && <ErrorBoundary><Webhooks owner={owner} enabled={['pro', 'business', 'enterprise'].includes(usage.plan)}/></ErrorBoundary>}<ErrorBoundary><IntegrationGuides/></ErrorBoundary>
     <dialog className="adm-dialog" ref={dialog} aria-labelledby="adm-confirm" onCancel={e=>{if(busy)e.preventDefault();else if(replacement)dismissReplacement();else setConfirm(null)}}>
       <h2 id="adm-confirm">{replacement?'Your new API key':confirm?.name}</h2>
       {replacement ? <><code style={{overflowWrap:'anywhere'}}>{replacement}</code><div className="adm-row"><CopyButton value={replacement} label="Copy new key"/><button onClick={dismissReplacement}>Done</button></div></> : <>

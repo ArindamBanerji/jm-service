@@ -9,13 +9,103 @@ test('configuration, named breadcrumbs and overview gate table', async ({ page }
     'Confidence, Exposure'
   )
   await expect(page.getByRole('region', { name: 'Category gates' }).getByRole('row')).toHaveCount(3)
-  await expect(page.getByRole('img', { name: 'Accuracy trend', exact: true })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Cumulative accuracy by verified decision count' })).toBeVisible()
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })
     .getByRole('link', { name: 'Dashboard' })
     .click()
   await expect(page).toHaveURL(/brain\/$/)
 })
+test('paired comparison shows negative delta', async ({page}) => {
+  await workspace(page)
+  await visit(page,'spaces/s1')
+  const panel = page.getByRole('region',{name:'Learned vs configured starting scorer'})
+  await expect(panel).toContainText('Learned space scorer')
+  await expect(panel).toContainText('Configured starting scorer')
+  await expect(panel).toContainText('-10.0 pp')
+  await expect(panel).toContainText('Missing pairs')
+})
+test('no pairs yields no estimate', async ({page}) => {
+  await workspace(page)
+  await page.route('**/s1/jev',route=>route.fulfill({json:{scored:12,paired:0,coverage:0,cold_accuracy:null,learned_accuracy:null,delta:null}}))
+  await visit(page,'spaces/s1')
+  const panel = page.getByRole('region',{name:'Learned vs configured starting scorer'})
+  await expect(panel).toContainText('Not enough verified decisions yet')
+  await expect(panel.getByText('Measured difference').locator('..')).toContainText('—')
+})
+test('gate transition banner shows OPEN event', async ({page}) => {
+  await workspace(page)
+  const now = Date.now()
+  await page.route('**/s1/dashboard/timeline', route => route.fulfill({json:{items:[
+    {timestamp:new Date(now - 3 * 86400000).toISOString(), category:'Standard', gate_status:'CLOSED', verified_count:44, running_accuracy:.8, signal:.4, theta_min:1},
+    {timestamp:new Date(now - 2 * 86400000).toISOString(), category:'Standard', gate_status:'OPEN', verified_count:45, running_accuracy:.83, signal:.8, theta_min:.6},
+  ]}}))
+  await visit(page,'spaces/s1')
+  const banner = page.getByRole('region',{name:'Recent gate changes'})
+  await expect(banner).toContainText('Standard earned automation')
+  await expect(banner).toContainText('45 verified, 83% accuracy')
+  await expect(banner).toContainText('2 days ago')
+})
+test('gate transition banner shows CLOSED event', async ({page}) => {
+  await workspace(page)
+  const now = Date.now()
+  await page.route('**/s1/dashboard/timeline', route => route.fulfill({json:{items:[
+    {timestamp:new Date(now - 3 * 86400000).toISOString(), category:'Standard', gate_status:'OPEN', verified_count:45, running_accuracy:.83, signal:.8, theta_min:.6},
+    {timestamp:new Date(now - 2 * 86400000).toISOString(), category:'Standard', gate_status:'CLOSED', verified_count:46, running_accuracy:.68, signal:.4, theta_min:1},
+  ]}}))
+  await visit(page,'spaces/s1')
+  const banner = page.getByRole('region',{name:'Recent gate changes'})
+  await expect(banner).toContainText('Standard paused automation')
+  await expect(banner).toContainText('accuracy dropped to 68%')
+})
+test('no recent gate transitions hides the section', async ({page}) => {
+  await workspace(page)
+  await visit(page,'spaces/s1')
+  await expect(page.getByRole('region',{name:'Recent gate changes'})).toHaveCount(0)
+})
+test('gate transitions older than seven days are excluded', async ({page}) => {
+  await workspace(page)
+  const now = Date.now()
+  await page.route('**/s1/dashboard/timeline', route => route.fulfill({json:{items:[
+    {timestamp:new Date(now - 10 * 86400000).toISOString(), category:'Standard', gate_status:'CLOSED', running_accuracy:.8, signal:.4, theta_min:1},
+    {timestamp:new Date(now - 9 * 86400000).toISOString(), category:'Standard', gate_status:'OPEN', running_accuracy:.83, signal:.8, theta_min:.6},
+  ]}}))
+  await visit(page,'spaces/s1')
+  await expect(page.getByRole('region',{name:'Recent gate changes'})).toHaveCount(0)
+})
+test('plan denial leaves overview usable', async ({page}) => {
+  await workspace(page,{plan:'free'})
+  await visit(page,'spaces/s1')
+  await expect(page.getByRole('region',{name:'Category gates'})).toBeVisible()
+  await expect(page.getByRole('region',{name:'Learned vs configured starting scorer'})).toHaveCount(0)
+})
+test('accuracy views share a count axis and expose the window and UTC time', async ({ page }) => {
+  const { calls } = await workspace(page)
+  await visit(page, 'spaces/s1')
+  const region = page.getByRole('region', { name: 'Verification accuracy history' })
+  await region.getByText('View accuracy history as a table').click()
+  await expect(region.getByRole('row').last().getByRole('cell')).toHaveText([
+    '2026-12-20T10:00:00Z', '84', '96', '88%',
+  ])
+  await region.getByLabel('Accuracy view').selectOption('Rolling last 50')
+  await expect(region.getByRole('img')).toHaveAccessibleName('Rolling last 50 accuracy by verified decision count')
+  await expect(region.locator('circle title').last()).toContainText('40/50 confirmed (80%)')
+  await expect(region.getByRole('row').last().getByRole('cell')).toHaveText([
+    '2026-12-20T10:00:00Z', '40', '50', '80%',
+  ])
+  await region.getByLabel('Accuracy view').selectOption('Cumulative')
+  await expect(region.getByRole('table')).toHaveAccessibleName('Cumulative accuracy history')
+  expect(calls.filter(path => path === 'spaces/s1/accuracy-history')).toHaveLength(1)
+})
+
+test('accuracy history can retry independently of conservation history', async ({ page }) => {
+  await workspace(page, { fail: 'spaces/s1/accuracy-history' })
+  await visit(page, 'spaces/s1')
+  await expect(page.getByRole('img', { name: 'Signal and threshold over time' })).toBeVisible()
+  await page.getByRole('region', { name: 'Decision performance' }).getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByLabel('Accuracy view')).toBeVisible()
+})
+
 test('tabs update hash and render selected content', async ({ page }) => {
   await workspace(page)
   await visit(page, 'spaces/s1')

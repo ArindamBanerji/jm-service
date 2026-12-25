@@ -14,6 +14,11 @@ from sqlalchemy.sql.dml import Insert
 from jm_hosted.db.models import entity_memory
 
 
+def relative_offset(count: int, total: float, global_mean: float, kappa: float) -> float:
+    """Posterior mean minus the supplied population mean."""
+    return (total / count - global_mean) * (count / (count + kappa)) if count else 0.0
+
+
 @dataclass(frozen=True)
 class EntityStats:
     entity_id: str
@@ -112,7 +117,7 @@ class EntityMemoryStore:
 
     def _relative(self, row: dict[str, Any], global_mean: float) -> EntityStats:
         n = int(row["count"])
-        offset = (row["sum_quality"] / n - global_mean) * n / (n + self.kappa) if n else 0.0
+        offset = relative_offset(n, row["sum_quality"], global_mean, self.kappa)
         return self._stats(row, offset)
 
     async def reset(self, space_id: UUID | str, entity_id: str, actor: str) -> bool:
@@ -153,9 +158,7 @@ class EntityMemoryStore:
         global_mean = sum(float(r["sum_quality"]) for r in rows) / total_count if total_count else 0.0
         row = self._memory.get((sid, eid))
         if not row or not row["count"]: return 0.0
-        mean = float(row["sum_quality"]) / int(row["count"])
-        n = int(row["count"])
-        return (n / (n + self.kappa)) * (mean - global_mean)
+        return relative_offset(int(row["count"]), float(row["sum_quality"]), global_mean, self.kappa)
 
     async def get_global_mean(self, space_id: UUID | str) -> float:
         sid = self._sid(space_id)

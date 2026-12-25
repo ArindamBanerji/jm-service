@@ -104,6 +104,14 @@ button:disabled { cursor: default; opacity: .6; }
 .tenant-icon { width: 33px; height: 33px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
 .tenant-icon svg { width: 17px; }
 .tenant-identity { min-width: 0; }
+.tenant-copy { margin-inline-start: auto; }
+@media (hover: hover) {
+  .tenant:not(:hover):not(:focus-within) .tenant-copy { opacity: 0; }
+}
+@media (width = 768px) {
+  .tenant-heading { flex-wrap: wrap; }
+  .tenant-copy { margin-inline: auto; }
+}
 .tenant-identity strong, .tenant small { display: block; }
 .tenant-identity strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 2px; color: var(--fg); font-size: 13px; }
 .usage { display: flex; justify-content: space-between; gap: 4px; margin: 15px 0 7px; color: var(--fg-muted); font-size: 11px; }

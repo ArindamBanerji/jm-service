@@ -24,7 +24,9 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       <Icon name={icon} /><span className="nav-label">{title}</span>
     </NavLink>
   }
-  const tenant = usage?.tenant_name || usage?.tenant_id || 'Workspace'
+  const id = usage?.tenant_id
+  const [copyStatus, setCopyStatus] = useState('')
+  const tenant = (usage?.tenant_name !== id && usage?.tenant_name) || (id && id.length > 8 ? id.slice(0, 8) + '…' : id) || 'Workspace'
   const amount = usage ? usage.scored.toLocaleString() + (usage.quota === null ? '' : ' / ' + usage.quota.toLocaleString()) : '—'
   return <div className="sidebar-body">
     <div className="brand-row">
@@ -58,7 +60,11 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
     </nav>
     <footer className="tenant" title={tenant + ' · Monthly decisions: ' + amount}>
       <div className="tenant-heading"><span className="tenant-icon"><Icon name="tenant" /></span>
-        <div className="tenant-identity"><small>Tenant</small><strong>{tenant}</strong></div></div>
+        <div className="tenant-identity"><small>Tenant</small><strong>{tenant}</strong></div>
+        {id && <button className="tenant-copy quiet" aria-label="Copy tenant ID" onClick={async () => {
+          try { await navigator.clipboard.writeText(id); setCopyStatus('Copied') }
+          catch { setCopyStatus('Copy unavailable') }
+        }}>{copyStatus || 'Copy'}</button>}</div>
       <div className="usage"><span>Monthly decisions</span><b>{amount}</b></div>
       {usage?.quota != null && usage.quota > 0 && <progress aria-label="Monthly decision usage" value={usage.scored} max={usage.quota} />}
     </footer>
@@ -81,14 +87,15 @@ export function Shell() {
   useEffect(() => { drawer.current?.close() }, [pathname])
   let content: ReactNode
   if (!apiKey) return <main id="main" className="public-entry">{pathname === '/onboarding' ? <RegistrationForm /> : <KeyPrompt />}</main>
-  else if (error) content = <section className="message" role="alert"><h1>Cannot reach JM API</h1>
+  else if (error && (!spaces || error instanceof ApiError && [401, 403].includes(error.status))) content = <section className="message" role="alert"><h1>Workspace temporarily unavailable</h1><LoadingSkeleton variant="card" />
     <p>{error instanceof ApiError && error.status === 401 ? 'Check your tenant API key.' : 'Try connecting to your workspace again.'}</p>
-    <button className="action" onClick={retry}>Retry</button>
+    <button className="action retry-button" onClick={retry}>Retry</button>
     <button className="text-btn" onClick={() => setApiKey('')}>Change API key</button>
   </section>
   else if (!spaces) content = <div className="message" role="status" aria-label="Loading workspace"><LoadingSkeleton variant="card" /></div>
   else if (!spaces.length && /^\/spaces\/[^/]+/.test(pathname)) content = <Navigate to="/onboarding" replace />
-  else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}><Outlet context={{ spaces, usage, usageError, retry }} /></AdminSpaces.Provider>
+  else content = <AdminSpaces.Provider value={{ spaces, setSpaces, refresh: retry }}>{error && <p role="status">Showing previously loaded spaces. <button className="quiet retry-button" onClick={retry}>Retry</button></p>}
+    <Outlet context={{ spaces, usage, usageError, retry }} /></AdminSpaces.Provider>
 
   return <div className="frame">
     <a className="skip" href="#main">Skip to content</a>

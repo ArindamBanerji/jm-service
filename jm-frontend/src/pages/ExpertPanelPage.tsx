@@ -23,6 +23,7 @@ import { Failure, Meter, Panel } from './panels'
 import {
   AccuracyChart,
   CorrectionHistory,
+  CorrectionFailure,
   ImpactNumbers,
   useCorrections,
   type Impact,
@@ -282,6 +283,7 @@ function Workspace({ space }: { space: Space }) {
     reader.invalidate(base + '/feedback/history')
     reader.invalidate(base + '/feedback/stats')
     reader.invalidate(base + '/dashboard?summary_only=true')
+    reader.invalidate(base + '/accuracy-history')
   }
   async function review(row: Receipt, correction?: { action: string; reason: string }) {
     if (lock.current) return
@@ -346,12 +348,9 @@ function Workspace({ space }: { space: Space }) {
         refresh()
       } else
         setError(
-          e instanceof ApiError
-            ? 'Review could not be saved (' +
-                e.status +
-                '). ' +
-                (e.detail ?? 'Check the receipt and your access.')
-            : 'Cannot reach JM API. Try again.'
+          e instanceof ApiError && e.status === 403
+            ? 'Your key does not have permission to save this review.'
+            : 'Review could not be saved. Please try again.'
         )
     } finally {
       lock.current = false
@@ -488,7 +487,7 @@ function Workspace({ space }: { space: Space }) {
           {stats.loading ? (
             <LoadingSkeleton variant="card" />
           ) : stats.error ? (
-            <Failure retry={stats.retry} />
+            <CorrectionFailure error={stats.error} retry={stats.retry} />
           ) : stats.data?.expert ? (
             <ImpactNumbers impact={stats.data.expert} />
           ) : (
@@ -496,7 +495,7 @@ function Workspace({ space }: { space: Space }) {
           )}
           <h3>Accuracy over time</h3>
           {timeline.error ? (
-            <Failure retry={timeline.retry} />
+            <CorrectionFailure error={timeline.error} retry={timeline.retry} />
           ) : timeline.loading ? (
             <LoadingSkeleton variant="chart" />
           ) : (

@@ -19,7 +19,7 @@ async function fixture(page: Page, options: Fixture = {}) {
       } })
     }
     if (url.pathname.endsWith('/usage'))
-      return route.fulfill({ json: { tenant_id: 'northstar', plan: 'pro', scored: 1840, quota: 10000 } })
+      return route.fulfill({ json: { tenant_id: '6c7af491-0159-4726-9c70-97dfe3cefafe', plan: 'pro', scored: 1840, quota: 10000 } })
     if (url.pathname.endsWith('/cohorts/alerts') && !options.missingAlerts)
       return route.fulfill({ json: { alerts: [{
         alert_type: 'accuracy_drop', agent_id: 'agent-1', category: 'review', detected_at: '2026-12-20T12:00:00Z',
@@ -43,7 +43,7 @@ test('shell, identity, navigation, usage and dashboard breadcrumb', async ({ pag
     await expect(nav(page).getByRole('link', { name, exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText('Dashboard')
   await expect(page.getByText('1,840 / 10,000')).toBeVisible()
-  await expect(page.getByText('northstar')).toBeVisible()
+  await expect(page.getByText('6c7af491…')).toBeVisible()
   await expect(page).not.toHaveURL(/key=/)
 })
 

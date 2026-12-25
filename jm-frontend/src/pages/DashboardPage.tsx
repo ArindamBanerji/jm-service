@@ -23,11 +23,27 @@ import {
   type Overview,
 } from './data'
 
-function SpaceCard({ space }: { space: Space }) {
+function SpaceCard({
+  space,
+  totals,
+  totalsLoading,
+  totalsError,
+  retryTotals,
+}: {
+  space: Space
+  totals?: Overview
+  totalsLoading: boolean
+  totalsError?: Error
+  retryTotals: () => void
+}) {
   const base = spacePath(space.id)
   const gate = useRead<Gates>(base + '/gate')
-  const totals = useRead<Overview>(base + '/dashboard?summary_only=true')
-  const pending = totals.data ? Math.max(0, totals.data.total_decisions - totals.data.verified) : null
+  const pending = totals ? Math.max(0, totals.total_decisions - totals.verified) : null
+  const accuracyLabel = totals && (totals.verified < 10
+    ? 'Collecting data'
+    : totals.accuracy == null
+      ? '— (not enough data)'
+      : Math.round(totals.accuracy * 100) + '% accuracy')
   return (
     <article className="space-card">
       <div className="space-label">
@@ -42,23 +58,23 @@ function SpaceCard({ space }: { space: Space }) {
           <span aria-hidden="true">↗</span>
         </Link>
       </h3>
-      {totals.loading ? (
+      {totalsLoading ? (
         <LoadingSkeleton variant="card" />
       ) : (
-        totals.data && (
+        totals && (
           <dl className="metrics">
             <div>
               <dt>Decisions</dt>
-              <dd>{fmt(totals.data.total_decisions)}</dd>
+              <dd>{fmt(totals.total_decisions)}{accuracyLabel && <small className="minor space-accuracy">{accuracyLabel}</small>}</dd>
             </div>
             <div>
               <dt>Verified</dt>
-              <dd>{fmt(totals.data.verified)}</dd>
+              <dd>{fmt(totals.verified)}</dd>
             </div>
             <div>
               <dt title="Percentage of verified decisions where the top-ranked action matched the expert's correction.">Accuracy</dt>
               <dd>
-                <Accuracy value={totals.data.accuracy} delta={totals.data.trend_7d} />
+                <Accuracy value={totals.accuracy} delta={totals.trend_7d} />
               </dd>
             </div>
           </dl>
@@ -67,7 +83,7 @@ function SpaceCard({ space }: { space: Space }) {
       {pending !== null && (pending > 0
         ? <Link className="review-link" to={detailPath(space.id) + '/expert'}>Pending review: {fmt(pending)}</Link>
         : <span>Pending review: 0</span>)}
-      {totals.error && <Failure retry={totals.retry} />}
+      {totalsError && <Failure retry={retryTotals} />}
       {gate.loading && <LoadingSkeleton variant="text" />}
       {gate.error && <Failure retry={gate.retry} />}
       {gate.data && (
@@ -275,9 +291,8 @@ export function DashboardPage() {
         <h1>Dashboard</h1>
       </header>
       <Panel title="Monthly usage" tools={usage?.plan && <span className="plan">{usage.plan}</span>}>
-        {usageError ? (
-          <Failure retry={retry} />
-        ) : usage ? (
+        {usageError && <Failure retry={retry} text={usage ? 'Showing previously loaded usage.' : 'Usage temporarily unavailable'}/>}
+        {usage ? (
           <>
             <div className="usage-metric">
               <strong>{fmt(usage.scored)}</strong>
@@ -289,7 +304,7 @@ export function DashboardPage() {
             {(usage.plan === 'free' || fraction >= .8) && <a href="#pricing">Upgrade</a>}
           </>
         ) : (
-          <LoadingSkeleton variant="text" />
+          !usageError && <LoadingSkeleton variant="text" />
         )}
       </Panel>
       {!spaces.length ? (
@@ -312,9 +327,15 @@ export function DashboardPage() {
               </h2>
             </header>
             <div className="space-grid">
-              {spaces.map((s) => (
+              {spaces.map((s, i) => (
                 <ErrorBoundary key={s.id}>
-                  <SpaceCard space={s} />
+                  <SpaceCard
+                    space={s}
+                    totals={summaries.rows[i]?.data}
+                    totalsLoading={summaries.loading}
+                    totalsError={summaries.rows[i]?.error}
+                    retryTotals={summaries.retry}
+                  />
                 </ErrorBoundary>
               ))}
               <Link to="/onboarding" className="create-card">

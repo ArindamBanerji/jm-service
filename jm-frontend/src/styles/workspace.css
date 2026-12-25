@@ -39,9 +39,14 @@ main:has(.product) { align-items: start; padding: clamp(14px, 2.6vw, 42px); }
 .rows li:last-child { padding-bottom: 0; }
 .rows li > :last-child { margin-left: auto; }
 .rows small { display: block; margin-top: 3px; }
+.space-accuracy { display: block; margin-top: 3px; }
+.gate-changes { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.gate-change { padding: 10px 12px; border-inline-start: 4px solid var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.gate-change.open { border-color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
 .quiet, .product select, .product input, .workspace-modal select, .workspace-modal input:not([type=checkbox]) { font: inherit; color: var(--fg); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; }
 .quiet { font-size: 13px; }
 .read-error { display: flex; gap: 10px; align-items: center; color: var(--danger); position: relative; z-index: 1; }
+.retry-button { white-space: nowrap; min-width: 60px; }
 .back { width: fit-content; font-size: 14px; }
 .space-tabs { display: flex; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
 .space-tabs a { flex: none; text-decoration: none; text-transform: capitalize; color: var(--fg-muted); padding: 10px 14px; border-bottom: 3px solid transparent; }

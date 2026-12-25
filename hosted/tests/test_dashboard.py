@@ -72,6 +72,9 @@ def test_gate_timeline_returns_ordered_decision_points() -> None:
         _seed(app, space_id, count=6)
         response = client.get("/v1/dashboard/gate-timeline", headers=HEADERS,
                               params={"space_id": str(space_id)})
+        scoped = client.get(f"/v1/spaces/{space_id}/dashboard/timeline", headers=HEADERS)
+        assert scoped.json() == response.json()
+        assert scoped.json()["points"] == scoped.json()["items"]
     points = response.json()["items"]
     assert response.status_code == 200
     assert len(points) == 6

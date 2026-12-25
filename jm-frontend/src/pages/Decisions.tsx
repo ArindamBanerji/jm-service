@@ -4,6 +4,7 @@ import type { Space } from '../workspace'
 import { ApiError } from '../components/shared/ApiProvider'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { TierBadge } from '../components/shared/TierBadge'
+import { EntityMemoryProvenance } from '../components/shared/EntityMemoryProvenance'
 import {
   detailPath,
   formatFactorName,
@@ -11,8 +12,10 @@ import {
   percent,
   spacePath,
   stamp,
+  useRead,
   useReader,
   type Ledger,
+  type Overview,
   type RecordEvent,
 } from './data'
 import { Panel, Failure } from './panels'
@@ -29,6 +32,7 @@ type Recent = {
 export function Decisions({ space }: { space: Space }) {
   const reader = useReader(),
     base = spacePath(space.id)
+  const summary = useRead<Overview>(base + '/dashboard?summary_only=true')
   const [category, categoryTo] = useState(''),
     [tier, tierTo] = useState(''),
     [from, fromTo] = useState(''),
@@ -241,7 +245,8 @@ export function Decisions({ space }: { space: Space }) {
                                     {a.action} · distance {fmt(a.distance)} · probability{' '}
                                     {percent(a.probability)}
                                   </p>
-                                )) ?? <p>Unavailable</p>}
+                                 )) ?? <p>Unavailable</p>}
+                                {!view.limited && <EntityMemoryProvenance snapshot={d} spaceVerified={summary.data?.verified} />}
                               </div>
                             </td>
                           </tr>

@@ -74,6 +74,7 @@ test('score result reports actual tier and distances',async({page})=>{
   await create(page);await page.getByRole('button',{name:'Score',exact:true}).click()
   await expect(page.getByLabel('Tier SHADOW')).toBeVisible()
   await expect(page.getByText(/^Distance /)).toHaveCount(2)
+  await expect(page.getByRole('complementary',{name:'Entity memory provenance'})).toHaveCount(0)
 })
 test('full wizard records a real verified receipt and navigates to dashboard',async({page,request})=>{
   await create(page);await page.getByRole('button',{name:'Score',exact:true}).click()

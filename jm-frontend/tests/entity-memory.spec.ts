@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
-import { workspace, visit } from './workspace-fixture'
+import { workspace, visit, receipt } from './workspace-fixture'
 
 for (const width of [375,1440]) {
   test('Entity Memory review and confirmed reset at '+width, async ({page})=>{
@@ -25,7 +25,8 @@ for (const width of [375,1440]) {
     await expect(page).toHaveURL(/\/spaces\/s1\/entities$/)
     await expect(page.getByRole('navigation', {name: 'Space sections'}).getByRole('link', {name: 'Entities'})).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button',{name:'North Mill'}).click()
-    await expect(page.getByText(/Shrinkage weight 0.95/)).toContainText('Offset 0.120')
+    await expect(page.getByText(/Local weight n\/\(n\+κ\) 0.95/)).toContainText('Offset 0.120')
+    await expect(page.getByText(/at n=47, κ=5: 90.4% local/)).toBeVisible()
     await expect(page.getByRole('img',{name:/Quality trend/})).toBeVisible()
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
     await page.getByRole('button',{name:'Reset entity memory'}).click()
@@ -57,6 +58,53 @@ test('table changes order on count and name', async ({page}) => {
   await expect(table.locator('tbody tr').first()).toContainText('B Mill')
   await table.getByRole('button',{name:'Name',exact:true}).click()
   await expect(table.locator('tbody tr').first()).toContainText('A Mill')
+})
+
+test('receipt uses the issued quality snapshot and keeps zero offset history visible', async ({page}) => {
+  await workspace(page, {count:1})
+  await page.route('**/s1/ledger*', route => route.fulfill({json:{items:[{
+    event_id:'snapshot', at:'2026-12-20T10:00:00Z', kind:'score', reference_id:'case-101',
+    factors:[.7,.4], data:{receipt_id:receipt, category:'Standard', tier:'ACT', action:'Approve',
+      ranked:[{action:'Approve',distance:.24,probability:.81}], entity_count:47, entity_offset:0,
+      entity_stats:{count:47,mean:.72}},
+  }],next_cursor:null}}))
+  await visit(page,'spaces/s1','#decisions')
+  await page.getByRole('button',{name:'case-101'}).click()
+  await expect(page.getByText(/47 quality-bearing observations/)).toBeVisible()
+  await expect(page.getByText(/mean 0.720 · signed offset \+?0.000/)).toBeVisible()
+  await expect(page.getByText('No confidence adjustment')).toBeVisible()
+})
+
+test('legacy rows omit provenance', async ({page}) => {
+  await workspace(page, {count:1})
+  await page.route('**/s1/ledger*', route => route.fulfill({json:{items:[{
+    event_id:'legacy', at:'2026-12-20T10:00:00Z', kind:'score', reference_id:'case-101',
+    factors:[.7,.4], data:{receipt_id:receipt, category:'Standard', tier:'ACT', action:'Approve',
+      ranked:[{action:'Approve',distance:.24,probability:.81}]},
+  }],next_cursor:null}}))
+  await visit(page,'spaces/s1','#decisions')
+  await page.getByRole('button',{name:'case-101'}).click()
+  await expect(page.getByRole('complementary',{name:'Entity memory provenance'})).toHaveCount(0)
+})
+
+test('recent-only rows omit provenance', async ({page}) => {
+  await workspace(page, {count:1, restricted:true})
+  await visit(page,'spaces/s1','#decisions')
+  await page.getByRole('button',{name:'case-101'}).click()
+  await expect(page.getByRole('complementary',{name:'Entity memory provenance'})).toHaveCount(0)
+})
+
+test('new entity provenance shows fleet message', async ({page}) => {
+  await workspace(page, {count:1})
+  await page.route('**/s1/ledger*', route => route.fulfill({json:{items:[{
+    event_id:'new-entity', at:'2026-12-20T10:00:00Z', kind:'score', reference_id:'case-101',
+    factors:[.7,.4], data:{receipt_id:receipt, category:'Standard', tier:'ACT', action:'Approve',
+      ranked:[{action:'Approve',distance:.24,probability:.81}], entity_count:0, entity_offset:0,
+      entity_stats:{count:0,mean:0}},
+  }],next_cursor:null}}))
+  await visit(page,'spaces/s1','#decisions')
+  await page.getByRole('button',{name:'case-101'}).click()
+  await expect(page.getByText("New entity — scoring from your team's accumulated expertise")).toBeVisible()
 })
 
 test('demo shows seeded entities and a shift',async({page})=>{

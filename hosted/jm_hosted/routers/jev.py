@@ -52,7 +52,11 @@ async def _jev(request: Request, tenant: str, space_id: UUID) -> Jev:
     receipt_ids = {d.receipt_id for d in decisions_for_space}
     observations_for_space = [v["response"] for (receipt, _), v in request.app.state.observations.items()
                               if receipt in receipt_ids]
-    return measure_jev(decisions_for_space, observations_for_space)
+    return measure_jev(
+        ({"receipt_id": d.receipt_id, "action": d.recommended_action, "cold_action": d.cold_action}
+         for d in decisions_for_space),
+        observations_for_space,
+    )
 
 
 @router.get("/spaces/{space_id}/jev", response_model=Jev)

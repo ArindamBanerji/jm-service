@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../components/shared/ApiProvider'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { Failure, Panel } from './panels'
@@ -48,7 +48,17 @@ export function useCorrections(base: string, version: number) {
     })
     return () => controller.abort()
   }, [base, request, version, attempt])
-  return { items, error, retry: () => setAttempt((n) => n + 1) }
+  const retry = useCallback(() => setAttempt(n => n + 1), [])
+  return { items, error, retry }
+}
+
+export function CorrectionFailure({ retry, error }: { retry: () => void; error: Error | boolean }) {
+  const timer = useRef<number>()
+  useEffect(() => {
+    timer.current = window.setTimeout(retry, 5000)
+    return () => window.clearTimeout(timer.current)
+  }, [retry, error])
+  return <Failure retry={() => { window.clearTimeout(timer.current); retry() }} text="Data unavailable — retrying…"/>
 }
 
 const columns = {
@@ -122,7 +132,7 @@ export function CorrectionHistory({
         </label>
       </div>
       {history.error ? (
-        <Failure retry={history.retry} />
+        <CorrectionFailure error={history.error} retry={history.retry} />
       ) : !history.items ? (
         <LoadingSkeleton variant="table" />
       ) : !history.items.length ? (

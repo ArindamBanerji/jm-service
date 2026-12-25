@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 import { AccuracyTrend } from '../components/shared/AccuracyTrend'
 import { ConservationMeter } from '../components/shared/ConservationMeter'
@@ -24,11 +25,12 @@ export function Panel({
     </section>
   )
 }
-export function Failure({ retry, text = 'Cannot reach JM API' }: { retry: () => void; text?: string }) {
+export function Failure({ retry, text = 'Data temporarily unavailable' }: { retry: () => void; text?: string }) {
   return (
     <div className="read-error" role="alert">
+      <LoadingSkeleton variant="text" />
       {text}{' '}
-      <button className="quiet" onClick={retry}>
+      <button className="quiet retry-button" onClick={retry}>
         Retry
       </button>
     </div>

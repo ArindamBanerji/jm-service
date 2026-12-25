@@ -20,6 +20,19 @@ async function setup(page: Page, changes = {}, spaceCount = 1) {
   })
 }
 
+test('failed billing refresh keeps the last plan until retry succeeds', async ({page}) => {
+  await setup(page)
+  await visit(page, './billing')
+  await expect(page.getByLabel('Current plan')).toContainText('$149.00')
+  await page.route('**/v1/account/billing', route => route.fulfill({status:503,json:{detail:'internal exception'}}), {times:1})
+  await page.getByRole('button',{name:'Cancel subscription'}).click()
+  await page.getByRole('button',{name:'Confirm cancellation'}).click()
+  await expect(page.getByText('Showing previously loaded billing data.')).toBeVisible()
+  await expect(page.getByLabel('Current plan')).toContainText('$149.00')
+  await page.getByRole('button',{name:'Retry'}).click()
+  await expect(page.getByText('Showing previously loaded billing data.')).toHaveCount(0)
+})
+
 test('billing opens from the sidebar', async ({page})=>{
   await setup(page)
   await visit(page)
