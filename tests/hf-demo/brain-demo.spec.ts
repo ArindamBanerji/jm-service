@@ -7,7 +7,7 @@ const tabs = [
   ['chaining','Decision Chaining'], ['log','API Log'], ['scenarios','Scenarios'],
   ['comparison','Compare'], ['drift','Drift'],
 ] as const
-const stops = ['setup','score','gate','feedback','drift','comparison']
+const stops = ['setup','score','gate','entity-memory','feedback','drift','capital']
 
 async function select(page: Page, id: string) {
   const tab = page.locator('#tabs [data-tab="' + id + '"]')
@@ -35,8 +35,8 @@ for (const [id, name] of tabs) test('tab: ' + name, async ({page}) => {
       await select(page,'setup')
       await page.locator('#use-sample').click()
       await page.locator('[data-tab="gate"]').click()
-      await expect(page.locator('#sample-card')).toContainText(/minimum\s+\d+/i)
-      await expect(page.locator('#sample-card')).toContainText(/gate (closed|open)/i)
+      await expect(page.locator('#sample-card')).toContainText('82.67%')
+      await expect(page.locator('#sample-card')).toContainText('routine · OPEN')
       break
     case 'capital': await expect(panel.getByRole('heading',{name:'Judgment Capital'})).toBeVisible(); break
     case 'feedback': await expect(panel.getByRole('heading',{name:'Submit Expert Correction'})).toBeVisible(); break
@@ -56,22 +56,30 @@ for (const [id, name] of tabs) test('tab: ' + name, async ({page}) => {
 test('F1: demo data starts the tour', async ({page}) => {
   await page.locator('#use-sample').click()
   await expect(page.locator('#tour-bar')).toBeVisible()
-  await expect(page.locator('#tour-step')).toContainText('Step 1 of 6')
+  await expect(page.locator('#tour-step')).toContainText('Step 1 of 7')
 })
-test('F1: traverse six stops and see completion', async ({page}) => {
+test('F1: traverse seven stops and see completion', async ({page}) => {
   await page.locator('#use-sample').click()
   if (!await page.locator('#tour-bar').isVisible()) await page.locator('#tour-start').click()
   for (const [i,id] of stops.entries()) {
-    await expect(page.locator('#tour-step')).toContainText('Step ' + (i+1) + ' of 6')
+    await expect(page.locator('#tour-step')).toContainText('Step ' + (i+1) + ' of 7')
     await expect(page.locator('#tabs .tour-current')).toHaveAttribute('data-tab',id)
     await expect(page.locator('#tour-tip')).toBeVisible()
+    await expect(page.locator('#sample-card h3')).toBeVisible()
+    if (i === 2) await expect(page.locator('#sample-card')).toContainText('124/150')
+    if (i === 3) await expect(page.locator('#sample-card')).toContainText('ACME-NEW')
+    if (i === 4) {
+      await page.getByRole('button', {name:'Confirm Outcome', exact:true}).click()
+      await expect(page.locator('#sample-card')).toContainText('125/151')
+    }
+    if (i === 5) await expect(page.locator('#sample-card')).toContainText('Day 22')
     await page.locator('#tour-next').click()
   }
   await expect(page.locator('#tour-bar')).toBeHidden()
   await expect(page.getByText(/tour (complete|completed|finished)|completed the (guided )?tour/i).first()).toBeVisible()
 })
 test('F1: dismiss at every stop', async ({page}) => {
-  for (let stop=0; stop<6; stop++) {
+  for (let stop=0; stop<7; stop++) {
     await page.locator('#tour-start').click()
     for (let i=0; i<stop; i++) await page.locator('#tour-next').click()
     await page.locator('#tour-end').click()

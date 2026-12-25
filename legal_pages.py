@@ -37,7 +37,7 @@ patient information unless you are authorized to provide it for this service.</p
 <h2>5. Service Level</h2>
 <p>Free trial: best-effort availability, no SLA.<br>
 Starter/Professional: 99% monthly uptime target.<br>
-Business/Scale: 99.5% monthly uptime target.<br>
+Business: 99.5% monthly uptime target.<br>
 Enterprise: custom SLA in separate agreement.</p>
 <h2>6. Limitation of Liability</h2>
 <p>The service is provided as-is. Dakshineshwari LLC does not guarantee labeling accuracy.

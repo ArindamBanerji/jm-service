@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Locator } from '@playwright/test'
 
-export const origin = 'https://abanerji-rgi-demo.static.hf.space'
+export const origin = process.env.HF_DEMO_ORIGIN || 'https://abanerji-rgi-demo.static.hf.space'
 export async function open(page: Page, file: string) {
   const response = await page.goto('/' + file, { waitUntil: 'domcontentloaded' })
   expect(response?.status(), file + ' document status').toBe(200)

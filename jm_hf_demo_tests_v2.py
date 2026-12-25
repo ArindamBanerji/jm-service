@@ -18,7 +18,10 @@ from datetime import datetime, timezone
 
 BRAIN_URL = "https://abanerji-rgi-demo.static.hf.space/brain.html"
 EXPERT_URL = "https://abanerji-rgi-demo.static.hf.space/expert.html"
-RESULTS = {"pass": 0, "fail": 0, "skip": 0, "tests": []}
+from typing import Literal, TypedDict
+
+Totals = TypedDict("Totals", {"pass": int, "fail": int, "skip": int, "tests": list[dict]})
+RESULTS: Totals = {"pass": 0, "fail": 0, "skip": 0, "tests": []}
 
 
 @dataclass
@@ -29,7 +32,7 @@ class TestResult:
     duration_ms: float = 0
 
 
-def record(name, status, detail="", duration_ms=0):
+def record(name, status: Literal["pass", "fail", "skip"], detail="", duration_ms=0):
     RESULTS[status] += 1
     RESULTS["tests"].append({"name": name, "status": status, "detail": detail, "ms": duration_ms})
     mark = {"pass": "✓", "fail": "✗", "skip": "○"}[status]
