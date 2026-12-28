@@ -29,7 +29,7 @@ from jm_hosted.db.models import (chain_propagation_log, decision_chains, graduat
 from jm_hosted.db.models import (
     expertise_capacity, expertise_dependencies, expertise_hints, expertise_replays, expertise_scans, expertise_reviews,
 )
-from jm_hosted.db.models import extractor_credentials, extractor_registrations
+from jm_hosted.db.models import eval_agents, extractor_credentials, extractor_registrations, tasks
 from jm_hosted.db.models import brain_jobs, brain_jobs_archive, brain_sources, brain_scan_budget, brain_scan_keys
 from jm_hosted.storage.postgres import PostgresStore
 from jm_hosted.storage.erasure import async_url
@@ -56,6 +56,11 @@ async def populate(store: PostgresStore, *, linked_dependency: bool = True) -> s
             id=target_entity, tenant_id=tenant_id, entity_type="project", display_name="target",
             metadata={}, created_at=now, updated_at=now))
         scope = {"tenant_id": tenant_id, "space_id": sid}
+        await session.execute(insert(tasks).values(**scope, id=str(uuid4()), name="run", status="open",
+            metadata={}, created_at=now, decision_count=0, verified_count=0, verified_correct=0))
+        await session.execute(insert(eval_agents).values(
+            **scope, agent_id=str(uuid4()), name="claims", version="1", owner="risk",
+            deployment_env="staging", is_active=True, created_at=now, updated_at=now))
         await session.execute(insert(gold_decisions).values(
             **scope, receipt_id=str(uuid4()), reference_id="shared-gold", category="routine",
             label="do", factors=[1], embedding=bytes(768 * 4), scored_at=now))

@@ -112,7 +112,7 @@ class JMClient:
               reference: Reference | Mapping[str, Any], *,
               idempotency_key: UUID | str | None = None,
               entity_id: UUID | str | None = None,
-              agent_id: UUID | str | None = None) -> Score:
+              agent_id: UUID | str | None = None, task_id: UUID | str | None = None) -> Score:
         space = _uuid(space_id, "space_id")
         try:
             ref = Reference.model_validate(reference)
@@ -127,6 +127,8 @@ class JMClient:
             body["entity_id"] = _uuid(entity_id, "entity_id")
         if agent_id is not None:
             body["agent_id"] = _uuid(agent_id, "agent_id")
+        if task_id is not None:
+            body["task_id"] = _uuid(task_id, "task_id")
         return Score.model_validate(self._http.request("POST", f"/v1/spaces/{space}/score",
                                                      json=body, idempotency_key=key))
 
@@ -134,11 +136,11 @@ class JMClient:
                      reference: Reference | Mapping[str, Any], *,
                      factors: Mapping[str, float] | None = None,
                      idempotency_key: UUID | str | None = None,
-                     agent_id: UUID | str | None = None) -> Score:
+                     agent_id: UUID | str | None = None, task_id: UUID | str | None = None) -> Score:
         """Score a subject using its server-side, revisioned factor map."""
         return self.score(space_id, category, factors, reference,
                           idempotency_key=idempotency_key, entity_id=entity_id,
-                          agent_id=agent_id)
+                          agent_id=agent_id, task_id=task_id)
 
     def send_event(self, payload: Mapping[str, Any], idempotency_key: str | None = None) -> dict[str, Any]:
         """Send one arbitrary JSON object to the generic webhook endpoint.
@@ -395,7 +397,7 @@ class JMClient:
     def verify(self, space_id: UUID | str, receipt_id: UUID | str, evidence_id: str,
                observed_at: datetime, executed_action: str, *,
                signed_evidence: Mapping[str, Any] | None = None,
-               factors: Mapping[str, float] | None = None) -> Verification:
+               factors: Mapping[str, float] | None = None, task_id: UUID | str | None = None) -> Verification:
         space = _uuid(space_id, "space_id")
         receipt = _uuid(receipt_id, "receipt_id")
         if not isinstance(observed_at, datetime) or observed_at.tzinfo is None or observed_at.utcoffset() is None:
@@ -403,6 +405,8 @@ class JMClient:
         body: dict[str, Any] = {"receipt_id": receipt, "evidence_id": _name(evidence_id, "evidence_id"),
                                 "observed_at": observed_at.isoformat(),
                                 "executed_action": _name(executed_action, "executed_action")}
+        if task_id is not None:
+            body["task_id"] = _uuid(task_id, "task_id")
         if signed_evidence is not None:
             if not isinstance(signed_evidence, Mapping):
                 raise _invalid("signed_evidence must be a mapping")

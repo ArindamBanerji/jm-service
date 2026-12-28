@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted import expertise
 from jm_hosted.timing import precedes_receipt
 from jm_hosted._typing import Request
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from jm_hosted.storage import tasks as tracking
 from jm_hosted.entity_step_change import EntityStepChangeDetector
 
 from jm_hosted.scoring.transfer import memory_gate_decisions, observe_memory_opening
@@ -49,6 +50,8 @@ def _learn_decision(scorer: Any, config: Any, decision: Decision, verdict: str,
 async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: str = Depends(tenant_id),
                  pending_review: bool = False) -> Verification:
     if payload.receipt_id.version == 5:
+        if payload.task_id:
+            raise HTTPException(422, "Only issued decisions can be linked to tasks")
         from jm_hosted.routers.expertise_review import verify_hint
         return await verify_hint(request, tenant, space_id, payload)
     if request.app.state.store is not None:
@@ -57,6 +60,15 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
         if not getattr(request.state, "replay", False):
             await apply_queued_feedback(request, tenant, space_id)
         return result
+    issued = request.app.state.decisions.get(payload.receipt_id)
+    if payload.task_id or (issued and issued.task_id):
+        async with request.app.state.task_lock:
+            return await _verify_memory(space_id, payload, request, tenant, pending_review)
+    return await _verify_memory(space_id, payload, request, tenant, pending_review)
+
+
+async def _verify_memory(space_id: UUID, payload: VerifyIn, request: Request, tenant: str,
+                         pending_review: bool) -> Verification:
     with request.app.state.write_lock:
         space = request.app.state.spaces.get((tenant, space_id))
         if space is None:
@@ -73,7 +85,12 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             raise HTTPException(422, "Observation time does not match trusted evidence")
         if precedes_receipt(payload.observed_at, decision.scored_at):
             raise HTTPException(422, "Observation time is invalid")
-        digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude={"signed_evidence"} if payload.outcome_quality is not None else {"signed_evidence", "outcome_quality"}),
+        excluded = {"signed_evidence"}
+        if payload.task_id is None:
+            excluded.add("task_id")
+        if payload.outcome_quality is None:
+            excluded.add("outcome_quality")
+        digest = hashlib.sha256(json.dumps({"request": {**payload.model_dump(mode="json", exclude=excluded),
             "observed_at": payload.observed_at.astimezone(timezone.utc).isoformat()},
             "evidence_source": evidence_source, "evidence": {
             "tenant": evidence.tenant, "receipt_id": str(evidence.receipt_id),
@@ -86,6 +103,8 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
             if saved["digest"] != digest:
                 raise HTTPException(409, "Conflicting evidence replay")
             return cast(Verification, saved["response"])
+        task_id = tracking.review_task(decision.task_id, payload.task_id)
+        task = await tracking.for_decision(request, None, tenant, space_id, task_id) if task_id else None
         reset = request.app.state.scorer_resets.get((tenant, space_id))
         if reset is not None and decision.scored_at <= reset:
             raise HTTPException(409, "Receipt belongs to a previous scorer")
@@ -183,4 +202,7 @@ async def verify(space_id: UUID, payload: VerifyIn, request: Request, tenant: st
                                      admin_act_enabled=request.app.state.admin_act_enabled.get((tenant, space_id), False),
                                      receipt_id=payload.receipt_id,
                                      trigger="regime_shift" if forced else None, forced_shadow=forced)
+        if task:
+            request.app.state.decisions[payload.receipt_id] = replace(decision, task_id=task.id)
+            await tracking.advance(request, None, tenant, task, issued=decision.task_id is None, verdict=verdict)
         return response

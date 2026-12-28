@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jm_hosted._typing import Request
 from jm_hosted.billing.feature_gate import gate as feature_gate, access_plan, billing_scope
 from sqlalchemy import func, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import StrictBool
 from jm_hosted.auth import tenant_id, require_role
 from jm_hosted.billing.tiers import enforce_space_limit
@@ -40,6 +41,10 @@ class TransferApplyIn(TransferValidateIn):
 
 @router.post("/spaces", response_model=Space, status_code=201)
 async def create_space(payload: SpaceCreate, request: Request, tenant: str = Depends(tenant_id)) -> Space:
+    return await provision_space(payload, request, tenant)
+
+
+async def provision_space(payload: SpaceCreate, request: Request, tenant: str, *, session: AsyncSession | None = None) -> Space:
     if payload.effective_from is not None or payload.effective_until is not None:
         feature_gate.require(access_plan(request), "policy_routing")
     if payload.scorer_type == "glvq" or "glvq" in payload.category_scorers.values():
@@ -55,7 +60,8 @@ async def create_space(payload: SpaceCreate, request: Request, tenant: str = Dep
     except ValueError:
         raise HTTPException(422, "Invalid space axes or prior") from None
     if request.app.state.store is not None:
-        return await flows.create_space(request.app.state.store, tenant, payload, request, scorer=scorer)
+        return await flows.create_space(request.app.state.store, tenant, payload, request, scorer=scorer,
+                                        transaction=session)
     store = request.app.state.spaces
     with request.app.state.write_lock:
         new_id = uuid4()
@@ -403,6 +409,10 @@ async def delete_space(space_id: UUID, request: Request, tenant: str = Depends(t
                         continue
                     del request.app.state.expertise_records[key]
             if deleted:
+                for key, agent in request.app.state.eval_agents.items():
+                    if key[0] == tenant and agent.space_id == space_id and agent.is_active:
+                        request.app.state.eval_agents[key] = agent.model_copy(update={
+                            "is_active": False, "updated_at": server_now()})
                 for key, chain in list(request.app.state.decision_chains.items()):
                     if chain["tenant_id"] == tenant and str(space_id) in (chain["source_space_id"], chain["target_space_id"]):
                         del request.app.state.decision_chains[key]

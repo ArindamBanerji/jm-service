@@ -98,6 +98,7 @@ class ScorerUpdateResult(Space):
 
 
 class ScoreIn(Wire):
+    task_id: UUID | None = None
     reference: Reference
     category: Name
     factors: dict[Name, Unit] | None = None
@@ -119,6 +120,7 @@ class Ranked(Wire):
     probability: Unit
     distance: float
 class Score(Wire):
+    task_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     receipt_id: UUID
     action: Name
     ranked: list[Ranked]
@@ -153,6 +155,7 @@ class ObservedTime(Wire):
 
 
 class VerifyIn(ObservedTime):
+    task_id: UUID | None = None
     outcome_quality: Unit | None = Field(default=None, description=(
         "Measured quality from the tenant's oracle, from 0 to 1 (higher is better). "
         "Include the numeric outcome_quality and outcome_schema='quality_v1' in signed evidence claims."

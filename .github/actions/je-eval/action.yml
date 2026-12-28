@@ -1,0 +1,49 @@
+name: JM CI/CD Eval Gate
+description: Run a Judgment Evals quality gate against a CSV suite
+inputs:
+  api-key:
+    description: JM API key
+    required: true
+  csv-path:
+    description: Path to the evaluation CSV in the workspace
+    required: true
+  agent-name:
+    description: Eval-agent name to reuse or create
+    required: true
+  min-delta:
+    description: Minimum JEV delta in percentage points
+    required: false
+    default: "5.0"
+  min-accuracy:
+    description: Minimum accuracy as a fraction
+    required: false
+    default: "0.6"
+  max-drift:
+    description: Maximum PSI/drift value
+    required: false
+    default: "0.15"
+outputs:
+  delta:
+    description: JEV delta
+  accuracy:
+    description: Evaluation accuracy
+  drift:
+    description: Drift/PSI value
+  passed:
+    description: Whether all gates passed
+runs:
+  using: docker
+  image: Dockerfile
+  args:
+    - --api-key
+    - ${{ inputs.api-key }}
+    - --csv-path
+    - ${{ inputs.csv-path }}
+    - --agent-name
+    - ${{ inputs.agent-name }}
+    - --min-delta
+    - ${{ inputs.min-delta }}
+    - --min-accuracy
+    - ${{ inputs.min-accuracy }}
+    - --max-drift
+    - ${{ inputs.max-drift }}

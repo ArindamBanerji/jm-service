@@ -25,6 +25,7 @@ from jm_hosted.scoring.scorer_wrapper import build_scorer, score_category, vecto
 from jm_hosted.scoring.oracle import Decision
 from jm_hosted.scoring.gate import autonomy, category_gate
 from jm_hosted.storage import flows
+from jm_hosted.storage import tasks as tracking
 from jm_hosted.routers.entities import _append_memory_event, _memory_entity
 from jm_hosted.storage.entity_snapshot import build_snapshot, linked_specs
 from jm_hosted.entities.relationships import memory_edges, endpoints
@@ -72,6 +73,18 @@ async def issue_score(space_id: UUID, payload: ScoreIn, request: Request, idempo
             return result
         except ScoreLimitExceeded as exc:
             return JSONResponse(status_code=429, headers={"Retry-After": str(exc.retry_after)}, content=exc.body)
+    if payload.task_id:
+        async with request.app.state.task_lock:
+            if as_of is not None and memory_policy(request, tenant, as_of).id != space_id:
+                raise HTTPException(409, "Policy changed during scoring")
+            key = (tenant, space_id, payload.task_id)
+            existing = key in request.app.state.tasks
+            try:
+                return await _score_memory(space_id, payload, request, tenant, idempotency_key)
+            except Exception:
+                if not existing:
+                    request.app.state.tasks.pop(key, None)
+                raise
     with request.app.state.write_lock:
         if as_of is not None and memory_policy(request, tenant, as_of).id != space_id:
             raise HTTPException(409, "Policy changed during scoring")
@@ -139,6 +152,8 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return cast(Score, saved["response"])
+        task = (await tracking.for_decision(request, None, tenant, space_id, payload.task_id, allow_create=True)
+                if payload.task_id else None)
         from jm_hosted.billing.tiers import tier as billing_tier
         now = datetime.now(timezone.utc)
         period_key = (tenant, now.date().replace(day=1))
@@ -177,7 +192,7 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
         confirmed = sum(request.app.state.finals.get(d.receipt_id) == "CONFIRM" for d in window)
         tier = autonomy(prior_gate, confirmed, request.app.state.admin_act_enabled.get((tenant, space_id), False))
         receipt_id = uuid4()
-        result = Score(propagated_factors=incoming, receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
+        result = Score(task_id=payload.task_id, propagated_factors=incoming, receipt_id=receipt_id, action=ranked[0].action, ranked=ranked, confidence=ranked[0].probability,
                        category=payload.category, tier=tier, revision=space.revision,
                        entity_offset=entity_offset, entity_count=int(entity_stats["count"]) if entity_stats else 0,
                        entity_stats=entity_stats)
@@ -198,7 +213,7 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
                 entity_memory_id=memory_entity_id,
                 snapshot_factors=snapshot.factor_vector if snapshot is not None else None,
                  raw_factors=tuple(float(x) for x in (raw_factors if raw_factors is not None else factors)),
-                agent_id=payload.agent_id, tenant_zdr=tenant in request.app.state.zdr_tenants,
+                agent_id=payload.agent_id, task_id=payload.task_id, tenant_zdr=tenant in request.app.state.zdr_tenants,
                 brain_epoch=brain_epoch.epoch if brain_epoch else 0,
                 epoch=active_epoch.epoch if active_epoch is not None else 0)
             request.app.state.scores[key] = {"request_hash": digest, "response": result, "live_action": result.action,
@@ -237,4 +252,6 @@ async def _score_memory(space_id: UUID, payload: ScoreIn, request: Request, tena
         if request.app.state.feedback_engine.config(tenant, space_id).enabled:
             result = result.model_copy(update={"feedback_url": f"/v1/spaces/{space_id}/feedback"})
             request.app.state.scores[key]["response"] = result
+        if task:
+            await tracking.advance(request, None, tenant, task, issued=True)
         return result

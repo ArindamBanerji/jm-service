@@ -22,7 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import account_billing
 from jm_hosted.main import app as jm_app
-from jm_hosted.routers import account, data_export
+from jm_hosted.routers import account, agents, data_export, tasks
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -180,6 +180,8 @@ app.include_router(v3_routes(), prefix="/jm/v1")
 app.include_router(health.router, prefix="/jm")
 app.include_router(register.router, prefix="/jm")
 app.include_router(spaces.router, prefix="/jm/v1")
+app.include_router(agents.router, prefix="/jm/v1")
+app.include_router(tasks.router, prefix="/jm/v1")
 app.include_router(diagnostics.router, prefix="/jm/v1")
 app.include_router(modality.router, prefix="/jm/v1")
 app.include_router(chains.router, prefix="/jm/v1")

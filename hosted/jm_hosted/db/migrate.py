@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from jm_hosted.storage.erasure import event_bindings
 
-HEAD = '059_five_tier_pricing'
+HEAD = '061_task_tracking'
 
 
 def upgrade_019() -> None:

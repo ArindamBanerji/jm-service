@@ -27,6 +27,29 @@ text_array = ARRAY(Text()).with_variant(JSON(), "sqlite")
 int_array = ARRAY(Integer()).with_variant(JSON(), "sqlite")
 timestamp = DateTime(timezone=True)
 
+eval_agents = Table("eval_agents", metadata,
+    Column("agent_id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("space_id", uuid_type, ForeignKey("spaces.id", ondelete="CASCADE"), nullable=False),
+    Column("name", String(128), nullable=False), Column("version", String(64), nullable=False),
+    Column("owner", String(128), nullable=False), Column("deployment_env", String(64), nullable=False),
+    Column("description", String(500)), Column("is_active", Boolean, nullable=False),
+    Column("created_at", timestamp, nullable=False), Column("updated_at", timestamp, nullable=False))
+
+tasks = Table("tasks", metadata,
+    Column("id", uuid_type, primary_key=True),
+    Column("tenant_id", uuid_type, nullable=False),
+    Column("space_id", uuid_type, nullable=False),
+    ForeignKeyConstraint(["tenant_id", "space_id"], ["spaces.tenant_id", "spaces.id"], ondelete="CASCADE"),
+    Column("agent_id", uuid_type, ForeignKey("eval_agents.agent_id")),
+    Column("name", String(128), nullable=False), Column("metadata", json_type, nullable=False),
+    Column("status", String(10), nullable=False),
+    CheckConstraint("status IN ('open','completed','failed','partial')", name="ck_task_status"),
+    Column("created_at", timestamp, nullable=False), Column("completed_at", timestamp),
+    Column("expected_steps", Integer), Column("decision_count", Integer, nullable=False),
+    Column("verified_count", Integer, nullable=False), Column("verified_correct", Integer, nullable=False))
+Index("ix_tasks_space_page", tasks.c.tenant_id, tasks.c.space_id, tasks.c.id)
+
 tenants = Table("tenants", metadata,
     Column("id", uuid_type, primary_key=True), Column("email", Text, nullable=False, unique=True),
     Column("paddle_customer_id", Text, unique=True),
@@ -208,6 +231,7 @@ Index("gold_gate_window", gold_decisions.c.space_id, gold_decisions.c.category,
       gold_decisions.c.scored_at, gold_decisions.c.receipt_id)
 
 decisions = Table("decisions", metadata,
+    Column("task_id", uuid_type, ForeignKey("tasks.id"), index=True),
     Column("label_embedding", LargeBinary),
     Column("receipt_id", uuid_type, primary_key=True), Column("space_id", uuid_type, ForeignKey("spaces.id"), nullable=False),
     Column("tenant_id", uuid_type, nullable=False), Column("request_key", uuid_type, nullable=False),

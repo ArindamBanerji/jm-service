@@ -51,6 +51,7 @@ class Decision:
     expertise_source: str | None = None
     is_gold: bool = False
     label_embedding: bytes | None = None
+    task_id: UUID | None = None
 
 
 def learning_factors(decision: Decision) -> tuple[float, ...]:

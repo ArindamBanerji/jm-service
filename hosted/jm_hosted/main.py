@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 from time import perf_counter
 import json
+import asyncio
 import logging
 import tempfile
 from fastapi import FastAPI, Request
@@ -17,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import account, data_export
+from jm_hosted.routers import account, agents, data_export, tasks
 from jm_hosted.retention import schedule
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
@@ -237,6 +238,10 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.state.in_memory = in_memory
     app.state.store = store
     app.state.spaces = {}
+    app.state.eval_agents = {}
+    app.state.tasks = {}
+    app.state.task_lock = asyncio.Lock()
+    app.state.eval_agent_lock = asyncio.Lock()
     app.state.entity_memory = EntityMemoryStore(app.state.spaces)
     app.state.expertise_policies = {}
     app.state.expertise_records = {}
@@ -336,6 +341,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(health.router)
     app.include_router(register.router)
     app.include_router(spaces.router, prefix="/v1")
+    app.include_router(agents.router, prefix="/v1")
+    app.include_router(tasks.router, prefix="/v1")
     app.include_router(diagnostics.router, prefix="/v1")
     app.include_router(modality.router, prefix="/v1")
     app.include_router(chains.router, prefix="/v1")

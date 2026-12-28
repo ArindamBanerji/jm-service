@@ -29,6 +29,8 @@ from dataclasses import asdict
 from jm_hosted.entity_step_change import EntityStepChangeDetector
 from sqlalchemy import String, column, func, insert, null, select, table, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from jm_hosted.storage import tasks as task_tracking
+from contextlib import nullcontext
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -356,13 +358,13 @@ async def _revalidate_entity_snapshot(session: AsyncSession, snapshot: EntitySna
 
 
 async def create_space(store: PostgresStore, tenant: str, payload: SpaceCreate, request: Request,
-                       *, scorer: Any = None) -> Space:
+                       *, scorer: Any = None, transaction: AsyncSession | None = None) -> Space:
     if scorer is None:
         scorer = await asyncio.to_thread(build_scorer, payload)
     space_id = str(uuid4())
     initial = capture(scorer, 0)
     initial["key_version"] = request.app.state.settings.zdr_key_version
-    async with store.space_write(tenant) as session:
+    async with (store.space_write(tenant) if transaction is None else nullcontext(transaction)) as session:
         await session.execute(select(tenants.c.id).where(tenants.c.id == tenant).with_for_update())
         old = (await session.execute(select(spaces.c.id, spaces.c.config, spaces.c.evidence_policy, spaces.c.revision,
             spaces.c.created_at, spaces.c.effective_from, spaces.c.effective_until)
@@ -586,6 +588,11 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
 
         if actor:
             await partitions.check_inputs(session, tenant, str(space_id), actor, entity_snapshot, payload.factors)
+        def matches_request(saved: Any) -> bool:
+            issued_task = str(payload.task_id) if payload.task_id else None
+            return (saved["score_response"].get("task_id") == issued_task and
+                    saved["request_hash"] == request_digest(saved["mac_key_version"]))
+
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                                                             decisions.c.space_id == str(space_id),
                                                             decisions.c.request_key == str(request_key)))).mappings().first()
@@ -593,7 +600,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if old is not None:
             if as_of is not None:
                 await policy.confirm_route(session, tenant, as_of, space_id)
-            if old["request_hash"] != request_digest(old["mac_key_version"]):
+            if not matches_request(old):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
@@ -648,7 +655,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
                 entity_stats = {"count": stats.count, "mean": stats.mean}
             if entity_offset:
                 ranked[0] = ranked[0].model_copy(update={"probability": max(0.0, min(1.0, ranked[0].probability + entity_offset))})
-        result = Score(propagated_factors=incoming, receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
+        result = Score(task_id=payload.task_id, propagated_factors=incoming, receipt_id=UUID(receipt), action=ranked[0].action, ranked=ranked,
                        confidence=ranked[0].probability, category=payload.category, tier=tier,
                        revision=part["scorer_revision"] if part else row["revision"], entity_offset=entity_offset,
                        entity_count=int(entity_stats["count"]) if entity_stats else 0, entity_stats=entity_stats)
@@ -675,7 +682,7 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
             decisions.c.space_id == str(space_id), decisions.c.request_key == str(request_key)))).mappings().first()
         if old is not None:
-            if old["request_hash"] != request_digest(old["mac_key_version"]):
+            if not matches_request(old):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
@@ -711,10 +718,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
             raise HTTPException(402, "Account past due")
         decision_insert = cast(Any, pg_insert(decisions) if store.engine.dialect.name == "postgresql"
                                else sqlite_insert(decisions))
+        task = (await task_tracking.for_decision(request, session, tenant, space_id, payload.task_id, allow_create=True)
+                if payload.task_id else None)
         stored_factors = (null() if zdr else seal_receipt_factors(factors.tolist(), tenant, str(receipt))
                           if entity_snapshot is not None else factors.tolist())
         inserted = (await session.execute(decision_insert.values(
             receipt_id=receipt, space_id=str(space_id), tenant_id=tenant,
+            task_id=str(payload.task_id) if payload.task_id else None,
             expertise_source=(expertise.attribution(expertise.Policy.model_validate(live_space.expertise_policy),
                               expertise.issuer(request, tenant)) if live_space.expertise_policy and not zdr else None),
             request_key=str(request_key), request_hash=request_digest(version), mac_key_version=version,
@@ -734,11 +744,13 @@ async def score(store: PostgresStore, tenant: str, space_id: UUID, payload: Scor
         if inserted is None:
             old = (await session.execute(select(decisions).where(decisions.c.tenant_id == tenant,
                 decisions.c.space_id == str(space_id), decisions.c.request_key == str(request_key)))).mappings().one()
-            if old["request_hash"] != request_digest(old["mac_key_version"]):
+            if not matches_request(old):
                 raise HTTPException(409, "Conflicting request replay")
             request.state.replay = True
             return Score.model_validate(old["score_response"])
         tier_committed = await budget.charge(session,tenant,str(space_id),receipt,now)
+        if task:
+            await task_tracking.advance(request, session, tenant, task, issued=True)
         result = result.model_copy(update={"tier":tier_committed})
         if part:
             await session.execute(update(partitions.parts).where(partitions.parts.c.id==part["id"])
@@ -824,6 +836,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         if payload.executed_action not in config.actions:
             raise HTTPException(422, "Unknown action")
         request_fields = payload.model_dump(mode="json", exclude={"factors", "signed_evidence"})
+        if payload.task_id is None:
+            request_fields.pop("task_id")
         if payload.outcome_quality is None:
             request_fields.pop("outcome_quality", None)  # Preserve the digest of pre-036 evidence.
         if payload.factors is not None:
@@ -872,6 +886,8 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
             observations.c.receipt_id == str(payload.receipt_id), observations.c.verdict != "NO_LABEL"))).first()
         if prior is not None:
             raise HTTPException(409, "Final judgment already exists")
+        issued_task = UUID(str(row["task_id"])) if row["task_id"] else None
+        task_id = task_tracking.review_task(issued_task, payload.task_id)
         try:
             verdict, resolved = adjudicate(decision, evidence, payload.executed_action, now)
         except ValueError:
@@ -965,6 +981,12 @@ async def verify(store: PostgresStore, tenant: str, space_id: UUID, payload: Ver
         elif verdict != "NO_LABEL":
             following = ("GATE_HOLD", str(payload.receipt_id))
         await audit_append(session, tenant, "VERIFY", object_id=str(payload.receipt_id), following=following)
+        if task_id:
+            task = await task_tracking.for_decision(request, session, tenant, space_id, task_id)
+            if issued_task is None:
+                await session.execute(update(decisions).where(decisions.c.receipt_id == str(payload.receipt_id))
+                                      .values(task_id=str(task.id)))
+            await task_tracking.advance(request, session, tenant, task, issued=issued_task is None, verdict=verdict)
         if current_gate.status == "OPEN" and space["first_gate_open_decisions"] == 0:
             await observe_db_opening(session, tenant, space_id)
         if learned and not row["tenant_zdr"] and partition_id is None:

@@ -401,7 +401,7 @@ class PostgresStore:
 
     async def delete_space(self, tenant_id: str, space_id: str) -> bool:
         from jm_hosted.safety.audit import append
-        from jm_hosted.db.models import decision_chains
+        from jm_hosted.db.models import decision_chains, eval_agents
         from sqlalchemy import delete, or_
         async with self.space_write(tenant_id, exclusive=True) as session:
             # Verification locks the space before appending to the tenant audit chain.
@@ -423,6 +423,8 @@ class PostgresStore:
                 or_(decision_chains.c.source_space_id == space_id, decision_chains.c.target_space_id == space_id)))
             await session.execute(update(spaces).where(spaces.c.id == space_id)
                                   .values(deleted_at=datetime.now(timezone.utc)))  # TIMING-SAFE: server-owned UTC timestamp
+            await session.execute(update(eval_agents).filter_by(tenant_id=tenant_id, space_id=space_id, is_active=True)
+                                  .values(is_active=False, updated_at=func.now()))
             await session.execute(update(webhook_configs).where(webhook_configs.c.space_id == space_id)
                                   .values(active=False))
             await session.execute(update(billing_accounts).where(billing_accounts.c.tenant_id == tenant_id,
