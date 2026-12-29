@@ -1,0 +1,34 @@
+============================================================
+JE LANDING PAGE v4 -- SNIPPET VERIFICATION v4
+============================================================
+
+--- Snippet 1: Quickstart (create -> score -> verify) ---
+  PASS create_space -- id=f83fc952-7a6...
+  PASS score returns action -- action=pass
+  PASS score returns confidence -- confidence=0.3333333333333333
+  PASS score returns receipt_id
+  PASS verify (no factors) -- confirmed pass
+
+--- Snippet 2: eval_with_je pattern ---
+  PASS eval_with_je score -- action=pass, confidence=0.3333333333333333
+  PASS eval_with_je verify
+
+--- JEV (Judgment Eval Value) ---
+  PASS jev endpoint -- paired=2
+  PASS jev.learned_accuracy
+  PASS jev.cold_accuracy
+
+--- Batch: 5 scores, 3 verifications ---
+  PASS batch score 1/5 -- accuracy -> pass
+  PASS batch score 2/5 -- relevance -> pass
+  PASS batch score 3/5 -- safety -> pass
+  PASS batch score 4/5 -- accuracy -> pass
+  PASS batch score 5/5 -- relevance -> pass
+  PASS batch verify 1/3 -- confirmed
+  PASS batch verify 2/3 -- confirmed
+  PASS batch verify 3/3 -- corrected->review
+  PASS final jev -- paired=5
+
+============================================================
+RESULTS: 19 passed, 0 failed out of 19
+============================================================
