@@ -1,0 +1,209 @@
+<!doctype html>
+<!-- RGI-PARTS-DEMO v1 | 2026-12-29 -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Parts Intelligence · RGI Fixed Ops</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ed;--surface:#fffefa;--ink:#20362e;--muted:#516359;--line:#ccd3c6;--wash:#eaf0e6;--accent:#F59E0B;--amber:#754700;--amber-bg:#fff0cf;--green:#216549;--green-bg:#e4f2e7;--red:#923d38;--red-bg:#f9eae5;--shadow:0 4px 14px #273d2810}
+html[data-theme=dark]{color-scheme:dark;--paper:#111d18;--surface:#192922;--ink:#ebf2e9;--muted:#b3c3b8;--line:#3e5146;--wash:#263a2c;--accent:#FBBF24;--amber:#ffd98b;--amber-bg:#49391e;--green:#9de0b3;--green-bg:#203d2c;--red:#ffb4a8;--red-bg:#402b29;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}button,summary{font:inherit;color:inherit;cursor:pointer}button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 13px}button:hover,summary:hover{border-color:var(--muted)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{width:min(1200px,calc(100% - 48px));margin:auto}header{background:#17372c;color:#fff9e9;border-bottom:3px solid var(--accent)}header .wrap,.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header .wrap{min-height:61px}.brand{display:flex;align-items:center;gap:10px;font-weight:730}.brand b{border:1px solid #8a9e8b;border-radius:4px;padding:2px 7px;letter-spacing:.08em;color:#ffdb94}.brand span{font-weight:430}.actions{display:flex;align-items:center;gap:14px}header a{color:inherit;font-size:13px}#theme{color:#fff9e9;background:transparent;border-color:#728679;font-size:19px;padding:3px 11px;min-height:40px}
+h1,h2,h3,p{margin:0}h1{font:600 clamp(34px,5vw,58px)/1.1 Georgia,serif;letter-spacing:-.045em}h2{font:600 clamp(24px,3vw,34px)/1.2 Georgia,serif;letter-spacing:-.035em}h3{font-size:17px}p+p{margin-top:7px}.intro{padding:34px 0 22px}.intro p,.muted,small,dt{color:var(--muted)}.intro p{margin-top:8px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap;margin-bottom:23px}nav button{border:0;border-bottom:3px solid transparent;background:transparent;border-radius:5px 5px 0 0;min-height:46px;color:var(--muted);font-weight:600}nav [aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);background:var(--wash)}main{min-height:55vh}footer{margin:30px 0 18px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.grid,.tiles,.columns{display:grid;gap:14px}.grid,.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.notice,.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}.card,.notice{padding:18px}.card.open{border-left:4px solid var(--green)}.label{font-size:12px;font-weight:700;letter-spacing:.045em;color:var(--muted)}.big{display:block;font:600 clamp(30px,4vw,49px)/1.2 Georgia,serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.primary{background:#193b30;color:#fffced;border-color:#193b30}.primary .label,.primary small{color:#d3e4d5}.primary .big{color:#ffda8a}.segments{display:flex;gap:4px;margin-top:13px}.segments i{height:6px;flex:1;background:#64786c;border-radius:2px}.segments i.on{background:#a2dca4}
+.pill{display:inline-block;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:750;background:var(--amber-bg);color:var(--amber)}.pill.on{color:var(--green);background:var(--green-bg)}.section{margin:24px 0 12px}.metric{margin:11px 0 0;font-size:22px;font-weight:680;font-variant-numeric:tabular-nums}.metric small{font-size:13px;font-weight:450}.notice{margin:14px 0;background:var(--amber-bg)}.stack>*+*{margin-top:9px}.listbtn,.supplier{display:block;width:100%;text-align:left}.listbtn{margin-top:8px}.supplier:hover,.supplier:focus-within,.listbtn:hover{border-color:var(--amber)}.supplier{position:relative}.supplier h3 button{font:inherit;text-align:left;border:0;padding:0;background:none}.supplier h3 button:after{content:"";position:absolute;inset:0;border-radius:12px}.supplier .between{align-items:start}.bar{display:block;height:7px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{height:100%;display:block;background:var(--accent)}.open .bar i{background:var(--green)}.signed{position:relative}.signed:before{content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--muted)}dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:10px 0 0}dd{margin:0;text-align:right}code,.mono{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.tablebox{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);background:var(--wash)}th button{padding:3px;border:0;background:transparent;font-weight:650}tr:last-child>td{border:0}tr.correct{background:var(--green-bg)}tr.incorrect{background:var(--red-bg)}.order{cursor:pointer}.order button{padding:3px 6px}.detail{padding:16px;background:var(--surface)}.detail h3,.detail details{margin:10px 0}.receipt{overflow-wrap:anywhere}.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:12px system-ui}.chart line{stroke:var(--line)}.chart polyline{fill:none;stroke-width:3}.legend{display:flex;gap:16px;flex-wrap:wrap}.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:5px}.legend span+span:before{border-top:3px dashed #88948e}summary{padding:7px 0;font-weight:600}.loading{padding:32px 0;color:var(--muted)}[hidden]{display:none!important}time,td,dd{font-variant-numeric:tabular-nums}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:calc(100% - 30px)}}@media(max-width:580px){.wrap{width:calc(100% - 24px)}header a{font-size:12px}.brand span{display:none}.intro{padding:23px 0 14px}.grid,.columns{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.primary{grid-column:1/-1}.card{padding:14px}.tiles .big{font-size:30px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}nav button{padding:6px 2px;font-size:13px}td,th{padding:8px}.tablebox{scrollbar-width:thin}.section{margin-top:20px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><b>RGI</b> Fixed Ops <span>/ Parts desk</span></div><div class="actions"><a href="cdk_demo.html">Service desk ↗</a><button id="theme" aria-label="Toggle dark mode"></button></div></div></header>
+<div class="wrap"><div class="intro"><h1>Parts Intelligence</h1><p>Dealership procurement, supplier performance and verified decisions.</p></div>
+<nav id="tabs" role="tablist" aria-label="Parts desk views"></nav><main id="views"></main><footer>RGI Fixed Ops · Parts Intelligence · Synthetic dealership data</footer></div>
+<script>
+'use strict';
+const API = window.PARTS_API || "http://localhost:8002";
+const views = [['dashboard','Dashboard'],['orders','Order Triage'],['suppliers','Supplier Intel'],['inventory','Inventory'],['evidence','Evidence'],['performance','Performance']];
+const $ = s => document.querySelector(s);
+const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const currency = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const num = x => x == null ? '—' : fmt.format(x);
+const money = x => x == null ? '—' : currency.format(x);
+const pct = x => x == null ? '—' : num(100*x)+'%';
+const human = s => String(s ?? '—').replace(/^supplier-/,'').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase());
+const signed = x => x == null ? '—' : (x>0?'+':'')+Number(x).toFixed(3);
+const badge = s => '<span class="pill '+(s==='OPEN'?'on':'')+'">'+esc(s)+'</span>';
+const bar = x => '<span class="bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,(Number(x)||0)*100))+'%"></i></span>';
+const title = s => '<h2 class="section">'+esc(s)+'</h2>';
+const card = (label,value,note='',primary=false) => '<div class="card '+(primary?'primary':'')+'"><span class="label">'+esc(label)+'</span><strong class="big">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
+const pairs = entries => '<dl>'+entries.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
+const table = (labels,rows) => '<div class="tablebox"><table><thead><tr>'+labels.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const stamp = t => t ? '<time datetime="'+esc(t)+'" title="'+esc(t)+'">'+esc(new Date(t).toLocaleString())+'</time>' : '—';
+let active='', generation=0, request, filter='', expanded='', sortKey='', ascending=true, orderList=[], supplierList=[], selectedSupplier='';
+const labels=Object.fromEntries(views);
+const panel = () => document.getElementById('panel-'+active);
+async function get(path, signal) {
+  if (!window.PARTS_API && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw Error('Set the HTTPS parts API origin for this host.');
+  const base = new URL(API,location.href);
+  const res = await fetch(new URL('/api/parts/'+path,base),{signal,cache:'no-store'});
+  if(!res.ok) throw Error('Parts API returned HTTP '+res.status);
+  return res.json();
+}
+function showTheme(dark){
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('#theme').textContent=dark?'☀':'☾'; $('#theme').setAttribute('aria-pressed',String(dark));
+}
+const preference=matchMedia('(prefers-color-scheme: dark)');
+let override=null;try{override=localStorage.getItem('parts-theme')}catch{}
+showTheme(override?override==='dark':preference.matches);
+preference.addEventListener('change',e=>{if(!override)showTheme(e.matches)});
+$('#theme').onclick=()=>{override=document.documentElement.dataset.theme==='dark'?'light':'dark';showTheme(override==='dark');try{localStorage.setItem('parts-theme',override)}catch{}};
+$('#tabs').innerHTML=views.map(([key,label])=>'<button id="tab-'+key+'" role="tab" aria-controls="panel-'+key+'" data-tab="'+key+'">'+label+'</button>').join('');
+$('#views').innerHTML=views.map(([key])=>'<section hidden tabindex="0" role="tabpanel" id="panel-'+key+'" aria-labelledby="tab-'+key+'"></section>').join('');
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b) openTab(b.dataset.tab)};
+$('#tabs').onkeydown=e=>{
+  const idx=views.findIndex(v=>v[0]===active), destinations={ArrowRight:(idx+1)%6,ArrowLeft:(idx+5)%6,Home:0,End:5};
+  if(!(e.key in destinations)) return;
+  e.preventDefault();const key=views[destinations[e.key]][0];document.getElementById('tab-'+key).focus();openTab(key);
+};
+function dashboard(d){
+  const flaggedCount=d.categories.reduce((n,c)=>n+(c.verified?c.verified-Math.round(c.accuracy*c.verified):0),0);
+  return '<div class="between">'+title('Procurement overview')+'<small>Snapshot '+stamp(d.snapshot_time)+'</small></div><div class="tiles"><div class="card primary"><span class="label">Conservation gates</span><strong class="big">'+num(d.gates_open)+'/'+num(d.gates_total)+' gates open</strong><div class="segments" aria-hidden="true">'+d.categories.map(c=>'<i class="'+(c.gate_status==='OPEN'?'on':'')+'"></i>').join('')+'</div></div>'+card('Aging inventory',money(d.inventory_at_cost),'Stock at cost')+card('Flagged orders',num(flaggedCount),'Verified choice differs from score')+'</div>'+
+  (d.total_scored===0?'<aside class="notice"><strong>No decisions yet.</strong><p>This ledger is empty. To exercise the seed in an isolated test, run <code>python -m pytest tests/test_parts_score.py</code> from the S2P backend. Live totals appear after orders are scored and verified in this instance.</p></aside>':'')+
+  title('Category gates')+'<div class="grid">'+d.categories.map(c=>'<article class="card '+(c.gate_status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(c.name))+'</h3>'+badge(c.gate_status)+'</div><p class="metric">'+pct(c.accuracy)+' <small>agreement</small></p><small>'+num(c.scored)+' scored · '+num(c.verified)+' verified</small></article>').join('')+'</div>'+
+  title('Shortage watch')+'<div class="card"><h3>Flagged orders</h3><p class="muted">Latest verified exceptions for buyer review.</p>'+(d.flagged_orders.length?d.flagged_orders.slice(0,3).map(o=>'<button class="listbtn" data-filter="'+esc(o.order_id)+'">'+esc(o.order_id)+' · '+esc(human(o.category))+' · '+esc(o.scored)+' → '+esc(o.truth)+' ↗</button>').join(''):'<p>No flagged orders.</p>')+'</div>';
+}
+const columns=[['order_id','Order ID'],['part','Part'],['category','Category'],['supplier_id','Supplier'],['scored_action','Scored action'],['truth','Truth'],['verdict','Verdict'],['confidence','Confidence']];
+function orderValue(o,k){return k==='part'?o.part.description:o[k]}
+function orderDetail(o){
+  const quotes=o.quotes.map(q=>[esc(human(q.supplier_id)),esc('$'+num(q.price)),num(q.lead_days),pct(q.fill_rate),esc(q.eligible?'Eligible':q.review_reasons.join(' · ')),stamp(q.quoted_at)]);
+  return '<div class="detail"><strong>'+esc(o.part.part_number)+' · '+num(o.quantity)+' units · '+esc(human(o.customer_type))+'</strong><h3>Supplier quotes</h3>'+table(['Supplier','Unit price','Days','Fill','Eligibility','Quoted'],quotes)+'<h3>Raw factors</h3>'+pairs(Object.entries(o.factors).map(([k,v])=>[human(k),num(v)]))+'<p class="receipt">Receipt <code>'+esc(o.receipt_id ?? 'Awaiting score')+'</code></p></div>';
+}
+function orders(){
+  const list=orderList.filter(o=>!filter||o.order_id===filter);
+  if(sortKey) list.sort((a,b)=>{
+    const x=orderValue(a,sortKey),y=orderValue(b,sortKey);
+    const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??''),'en',{numeric:true});
+    return ascending?cmp:-cmp;
+  });
+  const headers=columns.map(([key,label])=>'<th scope="col" aria-sort="'+(key===sortKey?(ascending?'ascending':'descending'):'none')+'"><button data-sort="'+key+'">'+label+' '+(key===sortKey?(ascending?'↑':'↓'):'↕')+'</button></th>').join('');
+  const rows=list.map(o=>{
+    const confirmed=o.verdict==='CONFIRM', reviewed=confirmed||o.verdict==='OVERRIDE', chosen=expanded===o.order_id;
+    const values=[esc(o.part.description),esc(human(o.category)),esc(human(o.supplier_id)),esc(human(o.scored_action)),esc(human(o.truth)),reviewed?(confirmed?'✓ Confirm':'✗ Override'):'Pending',pct(o.confidence)];
+    return '<tr class="order '+(reviewed?(confirmed?'correct':'incorrect'):'')+'" data-order="'+esc(o.order_id)+'"><td><button aria-expanded="'+chosen+'">'+esc(o.order_id)+'</button></td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(chosen?'<tr><td colspan="8">'+orderDetail(o)+'</td></tr>':'');
+  }).join('');
+  return '<div class="between">'+title('Order triage')+'<small>'+list.length+' orders</small></div>'+(filter?'<button data-clear>Clear filter · '+esc(filter)+' ×</button>':'')+'<div class="tablebox"><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!list.length?'<p class="notice">No matching order in the catalog.</p>':'');
+}
+function offsetBar(v){
+  const size=Math.min(50,Math.abs(v)*50);
+  return '<span class="signed bar" aria-hidden="true"><i style="margin-left:'+(v<0?50-size:50)+'%;width:'+size+'%"></i></span>';
+}
+function suppliers(d){
+  const arrows={improving:'↑',stable:'→',declining:'↓',unknown:'·'};
+  return title('Supplier intelligence')+'<div class="grid">'+d.suppliers.map(s=>'<article class="card supplier"><div class="between"><h3><button data-supplier="'+esc(s.supplier_id)+'">'+esc(s.name)+'</button></h3><small>'+esc(s.type)+'</small></div>'+pairs([['First-shipment fill',pct(s.fill_rate)],['Lead time',s.lead_days==null?'—':num(s.lead_days)+' days'],['Quality returns',pct(s.quality_return_rate)],['Margin',pct(s.margin_pct)],['Entity offset',signed(s.entity_offset)]])+offsetBar(s.entity_offset)+'<small>'+num(s.entity_count)+' observations · '+esc(arrows[s.trend])+' '+esc(s.trend)+'</small></article>').join('')+'</div><h3 class="section">Acquisition cohort</h3><div class="card">'+num(d.group_context.donor_stores)+' donor stores · '+num(d.group_context.donor_observations)+' observations · '+pct(d.group_context.group_fill_rate)+' group fill<small> · Historical fixture</small></div>';
+}
+function entityView(d){
+  const name=supplierList.find(s=>s.supplier_id===d.supplier_id)?.name||human(d.supplier_id);
+  return '<button data-back>← All suppliers</button>'+title(name)+'<div class="columns"><div class="card"><h3>Entity memory</h3>'+pairs([['Entity offset',signed(d.entity_offset)],['Quality observations',num(d.entity_count)],...Object.entries(d.profile).map(([k,v])=>[human(k),k==='lead_days'?num(v):pct(v)])])+offsetBar(d.entity_offset)+'</div><div class="card"><h3>Comparable group</h3><p class="metric">'+num(d.comparable_group.donor_count)+' <small>local donor stores</small></p><p>'+esc(d.comparable_group.note)+'</p></div></div><details class="card section"><summary>Offsets by parts category</summary><p class="muted">'+esc(d.offset_scope)+'</p>'+table(['Category','Observations','Entity offset'],Object.entries(d.by_category).map(([k,v])=>[esc(human(k)),num(v.entity_count),signed(v.entity_offset)]))+'</details>'+title('Quality observations')+(d.quality_observations.length?table(['Receipt','Category','Quality','Observed'],d.quality_observations.map(o=>['<code>'+esc(o.receipt_id)+'</code>',esc(human(o.category)),pct(o.outcome_quality),stamp(o.timestamp)])):'<p class="card">No quality observations yet.</p>');
+}
+function inventory(d){
+  const {aging,cores}=d, proposalNames={return:'vendor return',discount:'discount',write_off:'write-off',hold:'seasonal hold'};
+  function proposals(label){
+    const matching=aging.items.filter(i=>(i.seasonal?'seasonal hold':i.days_supply<270?'180-270 days':i.days_supply<365?'270-365 days':'365+ days')===label);
+    return [...new Set(matching.map(i=>proposalNames[i.proposal]||human(i.proposal)))].join(' · ');
+  }
+  const exposure=Object.values(cores.by_status).reduce((s,row)=>s+(row.exposure||0),0);
+  return title('Aging inventory')+'<div class="columns">'+card('Stock at cost',money(aging.total_cost),num(aging.total_items)+' items',true)+card('Core exposure',money(exposure),num(cores.items.length)+' cores · '+money(cores.total_deposit)+' in deposits')+'</div><div class="columns section"><div class="card stack"><h3>Forward days of supply</h3>'+aging.buckets.map(b=>'<div><div class="between"><strong>'+esc(b.label)+'</strong><span>'+num(b.items)+' items · '+money(b.cost)+'</span></div>'+bar(aging.total_cost?b.cost/aging.total_cost:0)+'<small>'+esc(proposals(b.label))+'</small></div>').join('')+'</div><div class="card stack"><h3>Disposition estimates</h3>'+Object.entries(aging.disposition_summary).map(([k,v])=>'<div class="between"><span>'+esc(human(k))+' · '+num(v.items)+'</span><strong>'+money(v.expected_recovery)+'</strong></div>').join('')+'<small>Modeled proceeds. Seasonal hold shows carried inventory value.</small></div></div>'+
+  title('Core deposits')+'<p>'+Object.entries(cores.by_status).map(([k,v])=>esc(human(k))+' '+num(v.count)+' ('+money(v.exposure??v.recovered)+')').join(' · ')+'</p>'+table(['Core / part','Description','Deposit','Days out','Status','Modeled recovery'],cores.items.map(c=>[esc(c.core_id)+'<br>'+esc(c.part_number),esc(c.description),money(c.deposit),num(c.days_outstanding),esc(c.status),pct(c.recovery_likelihood)+bar(c.recovery_likelihood)]));
+}
+function evidence(d){
+  return title('Conservation evidence')+'<div class="grid">'+d.gates.map(g=>'<article class="card gate '+(g.status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(g.category))+'</h3>'+badge(g.status)+'</div>'+pairs([['Verified',num(g.verified)],['Coverage α',pct(g.alpha)],['Agreement q',pct(g.q)],['Signal',num(g.signal)],['Threshold',g.threshold ?? '—'],['Signal / threshold',pct(g.progress)]])+bar(g.progress)+'</article>').join('')+'</div>'+title('Recent decisions')+(d.recent_decisions.length?table(['Decision','Receipt','Category','Scored','Truth','Verdict','Learned','Issued'],d.recent_decisions.map(r=>[num(r.decision_num),'<code>'+esc(r.receipt_id)+'</code>',esc(human(r.category)),esc(r.scored),esc(r.truth),esc(r.verdict),r.learned==null?'—':r.learned?'Yes':'No',stamp(r.timestamp)])):'<p class="card">No decisions yet.</p>')+title('Factor contribution')+'<div class="card stack"><small>'+esc(d.factor_basis)+'</small>'+Object.entries(d.factor_contribution).map(([k,v])=>'<div class="between"><span>'+esc(human(k))+'</span><strong>'+num(v)+'</strong></div>'+bar(v)).join('')+'</div>';
+}
+// P0b exposes the issue-time cold action on receipts. Only plot a window
+// when every verified receipt in it is available from the evidence reads.
+async function accuracyPoints(perf,signal){
+  const points=perf.rolling_accuracy;
+  if(!points.some(p=>p.rolling_20!=null)) return points;
+  const evidence=await get('preview/evidence',signal);
+  const receipts=new Map();
+  function collect(list){for(const r of list) receipts.set(r.decision_num,r)}
+  collect(evidence.recent_decisions);
+  if(points.some((p,i)=>p.verified>(points[i-1]?.verified||0)&&!receipts.has(p.decision))){
+    await Promise.all(evidence.gates.map(async g=>collect((await get('preview/evidence?category='+encodeURIComponent(g.category),signal)).recent_decisions)));
+  }
+  const window20=[];
+  return points.map((p,i)=>{
+    if(p.verified>(points[i-1]?.verified||0)){
+      const r=receipts.get(p.decision);
+      window20.push(r?.truth&&r.cold_action?Number(r.truth===r.cold_action):null);
+      if(window20.length>20)window20.shift();
+    }
+    const complete=window20.length===20&&window20.every(v=>v!=null);
+    return {...p,cold_20:complete?window20.reduce((a,b)=>a+b,0)/20:null};
+  });
+}
+function curve(points){
+  if(!points.some(p=>p.rolling_20!=null))return '<p class="card">Insufficient data for learning curve. The rolling window needs 20 verified decisions.</p>';
+  const first=points[0].decision,last=points.at(-1).decision;
+  const x=n=>53+(n-first)*444/Math.max(1,last-first),y=v=>145-120*v;
+  function line(key,style){
+    let run=[],out='';
+    function flush(){if(!run.length)return;out+='<polyline '+style+' points="'+run.join(' ')+'"/>';if(run.length===1){const [cx,cy]=run[0].split(',');out+='<circle cx="'+cx+'" cy="'+cy+'" r="3" '+style+'/>'}run=[]}
+    for(const p of points){if(p[key]==null)flush();else run.push(x(p.decision)+','+y(p[key]))}flush();return out;
+  }
+  const ticks=[0,.5,1].map(v=>'<line x1="53" x2="497" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="45" y="'+(y(v)+4)+'" text-anchor="end">'+pct(v)+'</text>').join('');
+  return '<div class="card"><div class="legend"><span>Learned</span><span>Cold</span></div><svg class="chart" viewBox="0 0 520 192" role="img" aria-label="Rolling accuracy over the last 20 verified decisions">'+ticks+line('rolling_20','stroke="var(--accent)"')+line('cold_20','stroke="#86928b" stroke-dasharray="5 5"')+'<text x="53" y="164">'+num(first)+'</text><text x="497" y="164" text-anchor="end">'+num(last)+'</text><text x="276" y="183" text-anchor="middle">Decision number</text></svg><details><summary>Chart values</summary>'+table(['Decision','Learned','Cold'],points.map(p=>[num(p.decision),pct(p.rolling_20),pct(p.cold_20)]))+'</details><small>Gaps indicate incomplete receipt coverage.</small></div>';
+}
+function performance(d,sensitivity,points){
+  const j=d.jev,e=d.economics,delta=j.delta_pp==null?'—':(j.delta_pp>0?'+':'')+j.delta_pp.toFixed(2)+' pp';
+  return title('Paired decision accuracy')+'<div class="tiles">'+card('Learned − cold',delta,num(j.paired)+' paired decisions',true)+card('Learned accuracy',pct(j.learned_accuracy),num(j.learned_correct)+' correct')+card('Cold accuracy',pct(j.cold_accuracy),num(j.cold_correct)+' correct')+'</div><p class="section muted">With the deterministic seed, the first update follows the last brakes prediction. Additional verified decisions can reveal lift after the gate opens.</p>'+title('Rolling accuracy')+curve(points)+title('Five-store economics')+'<div class="tiles">'+card('Annual recurring',money(e.recurring_5_stores),pct(e.assumptions.landed_cost_improvement_pct)+' improvement · modeled',true)+card('One-time inventory',money(e.one_time_inventory_opportunity),'Modeled inventory opportunity')+card('Annual sensitivity',money(sensitivity.economics.recurring_5_stores),'At 1% supplier improvement')+'</div><details class="card section"><summary>Model assumptions</summary>'+pairs(Object.entries(e.assumptions).map(([k,v])=>[human(k),k.endsWith('_pct')?pct(v):k==='labor_rate'?money(v):num(v)]))+'</details>';
+}
+async function openTab(key,focusTarget){
+  const ticket=++generation;
+  request?.abort(); request=new AbortController();const signal=request.signal;
+  const timer=setTimeout(()=>{if(ticket===generation)request.abort()},15000);
+  active=key;
+  for(const [id] of views){
+    const chosen=id===key,b=document.getElementById('tab-'+id);
+    b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;
+    document.getElementById('panel-'+id).hidden=!chosen;
+  }
+  panel().innerHTML='<p class="loading" role="status">Loading '+esc(labels[key])+'…</p>';
+  try{
+    let html;
+    if(key==='suppliers'&&selectedSupplier)html=entityView(await get('entity/'+encodeURIComponent(selectedSupplier),signal));
+    else{
+      const d=await get('preview/'+key,signal);
+      if(ticket!==generation)return;
+      if(key==='orders'){orderList=d.orders;html=orders()}
+      else if(key==='suppliers'){supplierList=d.suppliers;html=suppliers(d)}
+      else if(key==='performance'){
+        const [other,points]=await Promise.all([get('preview/performance?landed_cost_improvement_pct=0.01',signal),accuracyPoints(d,signal)]);
+        html=performance(d,other,points);
+      }else html=({dashboard,inventory,evidence})[key](d);
+    }
+    if(ticket!==generation)return;
+    panel().innerHTML=html;
+    if(focusTarget) (panel().querySelector(focusTarget)||panel()).focus();
+  }catch(err){
+    if(ticket!==generation)return;
+    panel().innerHTML='<div class="notice" role="alert"><h3>Service unavailable</h3><p>Check the S2P connection and the allowed frontend origin, then retry.</p><small>'+esc(err.message)+'</small><p><button data-retry>Retry</button></p></div>';
+  }finally{clearTimeout(timer)}
+}
+$('#views').onclick=e=>{
+  const b=e.target.closest('button,[data-order]');if(!b)return;
+  if(b.hasAttribute('data-retry')){openTab(active,'button');return}
+  if(b.hasAttribute('data-filter')){filter=b.dataset.filter;expanded=filter;openTab('orders','[data-clear]');return}
+  if(b.hasAttribute('data-supplier')){selectedSupplier=b.dataset.supplier;openTab('suppliers','[data-back]');return}
+  if(b.hasAttribute('data-back')){const prev=selectedSupplier;selectedSupplier='';openTab('suppliers','[data-supplier="'+CSS.escape(prev)+'"]');return}
+  if(b.hasAttribute('data-clear')){filter='';expanded='';panel().innerHTML=orders();panel().querySelector('[data-sort]').focus();return}
+  if(b.hasAttribute('data-sort')){
+    const key=b.dataset.sort;ascending=key===sortKey?!ascending:true;sortKey=key;panel().innerHTML=orders();panel().querySelector('[data-sort="'+key+'"]').focus();return;
+  }
+  const row=b.closest('[data-order]');if(row){expanded=expanded===row.dataset.order?'':row.dataset.order;panel().innerHTML=orders();panel().querySelector('[data-order="'+CSS.escape(row.dataset.order)+'"] button').focus()}
+};
+openTab('dashboard');
+</script>
+</body>
+</html>
