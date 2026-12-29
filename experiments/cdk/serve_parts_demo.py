@@ -1,4 +1,4 @@
-"""Serve the parts page and its read-only S2P routes on one loopback origin."""
+"""Serve the parts page and its parts workflow on one loopback origin."""
 
 import gzip
 from http.client import HTTPConnection
@@ -38,6 +38,37 @@ class PartsHandler(BaseHTTPRequestHandler):
                 backend.close()
         else:
             self.send_error(404)
+
+    def do_POST(self) -> None:
+        host = self.headers.get("Host")
+        if host not in {f"{h}:{self.server.server_port}" for h in ("localhost", "127.0.0.1")} or self.headers.get("Origin") != f"http://{host}":
+            self.send_error(403)
+            return
+        if self.path not in {"/api/parts/score", "/api/parts/verify"}:
+            self.send_error(404)
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_error(415)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if not 0 < length <= 65536:
+            self.send_error(400, "Invalid JSON body length")
+            return
+        headers = {"Content-Type": "application/json"}
+        if self.path.endswith("/score") and self.headers.get("Idempotency-Key"):
+            headers["Idempotency-Key"] = self.headers["Idempotency-Key"]
+        backend = HTTPConnection("127.0.0.1", 8002, timeout=12)
+        try:
+            backend.request("POST", self.path, self.rfile.read(length), headers)
+            response = backend.getresponse()
+            self.respond(response.status, "application/json", response.read())
+        except OSError:
+            self.send_error(502, "S2P service unavailable")
+        finally:
+            backend.close()
 
     def respond(self, status: int, mime: str, data: bytes) -> None:
         self.send_response(status)

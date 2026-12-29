@@ -2,6 +2,7 @@
 <!-- RGI-PARTS-DEMO v1 | 2026-12-29 -->
 <html lang="en">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>Parts Intelligence · RGI Fixed Ops</title>
 <style>
@@ -14,6 +15,8 @@ nav{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap;marg
 .grid,.tiles,.columns{display:grid;gap:14px}.grid,.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.notice,.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}.card,.notice{padding:18px}.card.open{border-left:4px solid var(--green)}.label{font-size:12px;font-weight:700;letter-spacing:.045em;color:var(--muted)}.big{display:block;font:600 clamp(30px,4vw,49px)/1.2 Georgia,serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.primary{background:#193b30;color:#fffced;border-color:#193b30}.primary .label,.primary small{color:#d3e4d5}.primary .big{color:#ffda8a}.segments{display:flex;gap:4px;margin-top:13px}.segments i{height:6px;flex:1;background:#64786c;border-radius:2px}.segments i.on{background:#a2dca4}
 .pill{display:inline-block;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:750;background:var(--amber-bg);color:var(--amber)}.pill.on{color:var(--green);background:var(--green-bg)}.section{margin:24px 0 12px}.metric{margin:11px 0 0;font-size:22px;font-weight:680;font-variant-numeric:tabular-nums}.metric small{font-size:13px;font-weight:450}.notice{margin:14px 0;background:var(--amber-bg)}.stack>*+*{margin-top:9px}.listbtn,.supplier{display:block;width:100%;text-align:left}.listbtn{margin-top:8px}.supplier:hover,.supplier:focus-within,.listbtn:hover{border-color:var(--amber)}.supplier{position:relative}.supplier h3 button{font:inherit;text-align:left;border:0;padding:0;background:none}.supplier h3 button:after{content:"";position:absolute;inset:0;border-radius:12px}.supplier .between{align-items:start}.bar{display:block;height:7px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{height:100%;display:block;background:var(--accent)}.open .bar i{background:var(--green)}.signed{position:relative}.signed:before{content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--muted)}dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:10px 0 0}dd{margin:0;text-align:right}code,.mono{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.tablebox{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);background:var(--wash)}th button{padding:3px;border:0;background:transparent;font-weight:650}tr:last-child>td{border:0}tr.correct{background:var(--green-bg)}tr.incorrect{background:var(--red-bg)}.order{cursor:pointer}.order button{padding:3px 6px}.detail{padding:16px;background:var(--surface)}.detail h3,.detail details{margin:10px 0}.receipt{overflow-wrap:anywhere}.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:12px system-ui}.chart line{stroke:var(--line)}.chart polyline{fill:none;stroke-width:3}.legend{display:flex;gap:16px;flex-wrap:wrap}.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:5px}.legend span+span:before{border-top:3px dashed #88948e}summary{padding:7px 0;font-weight:600}.loading{padding:32px 0;color:var(--muted)}[hidden]{display:none!important}time,td,dd{font-variant-numeric:tabular-nums}
 @media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:calc(100% - 30px)}}@media(max-width:580px){.wrap{width:calc(100% - 24px)}header a{font-size:12px}.brand span{display:none}.intro{padding:23px 0 14px}.grid,.columns{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.primary{grid-column:1/-1}.card{padding:14px}.tiles .big{font-size:30px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}nav button{padding:6px 2px;font-size:13px}td,th{padding:8px}.tablebox{scrollbar-width:thin}.section{margin-top:20px}}
+.triage-top{align-items:end}.triage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.triage-actions .pill{cursor:pointer;border:1px solid transparent}.triage-actions .pill.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)33}.scorebox{margin:14px 0;background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:16px}.score-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.score-form label{display:grid;gap:4px;color:var(--muted);font-size:12px;font-weight:650}.score-form select,.score-form input{border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:8px}.ranked{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ranked .pill{background:var(--surface)}.factor-bars{display:grid;gap:9px;margin:12px 0}.factor-row{display:grid;grid-template-columns:145px 1fr 54px;gap:9px;align-items:center;font-size:12px}.factor-row .bar{margin:0}.receipt-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.copy{font-size:12px;padding:4px 8px}.type-badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}.supplier-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.supplier-check{position:relative;z-index:2;accent-color:var(--accent);width:18px;height:18px}.supplier .fill-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.cross-store{margin-top:10px}.compare-table{overflow:auto}.compare-table th,.compare-table td{white-space:nowrap}.winner{background:var(--green-bg);font-weight:750;color:var(--green)}.timeline-table tr{background:transparent}.empty-state{padding:20px;background:var(--wash);border-radius:9px;color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.checkpoint-list{display:grid;gap:8px}.checkpoint-list summary{cursor:pointer}.gate-formula{display:block;margin-top:10px;font-variant-numeric:tabular-nums}.history-wrap tr:has(.final-confirm){background:var(--green-bg)}.history-wrap tr:has(.final-override){background:var(--amber-bg)}.history-wrap details[open]{min-width:14em}.core-list .tablebox{max-height:28rem;overflow:auto}.core-list th{position:sticky;top:0}.sensitivity{margin:16px 0}.sensitivity label{display:inline-flex;gap:6px;align-items:center;padding:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -29,9 +32,10 @@ const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const currency = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const num = x => x == null ? '—' : fmt.format(x);
+const exactUSD = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money = x => x == null ? '—' : currency.format(x);
 const pct = x => x == null ? '—' : num(100*x)+'%';
-const human = s => String(s ?? '—').replace(/^supplier-/,'').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase());
+const human = s => String(s ?? '—').replace(/^supplier-/,'').replace(/[_-]/g,' ').replace(/\bpdc\b/gi,'PDC').replace(/^./,c=>c.toUpperCase());
 const signed = x => x == null ? '—' : (x>0?'+':'')+Number(x).toFixed(3);
 const badge = s => '<span class="pill '+(s==='OPEN'?'on':'')+'">'+esc(s)+'</span>';
 const bar = x => '<span class="bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,(Number(x)||0)*100))+'%"></i></span>';
@@ -40,7 +44,7 @@ const card = (label,value,note='',primary=false) => '<div class="card '+(primary
 const pairs = entries => '<dl>'+entries.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
 const table = (labels,rows) => '<div class="tablebox"><table><thead><tr>'+labels.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const stamp = t => t ? '<time datetime="'+esc(t)+'" title="'+esc(t)+'">'+esc(new Date(t).toLocaleString())+'</time>' : '—';
-let active='', generation=0, request, filter='', expanded='', sortKey='', ascending=true, orderList=[], supplierList=[], selectedSupplier='';
+let active='', generation=0, request, filter='', expanded='', sortKey='', ascending=true, customerFilter='all', orderList=[], localOrders=[], supplierList=[], supplierGroup={}, selectedSupplier='', compareIds=[], scoreFormOpen=false, pendingScore=null, scoreError='';
 const labels=Object.fromEntries(views);
 const panel = () => document.getElementById('panel-'+active);
 async function get(path, signal) {
@@ -48,6 +52,13 @@ async function get(path, signal) {
   const base = new URL(API,location.href);
   const res = await fetch(new URL('/api/parts/'+path,base),{signal,cache:'no-store'});
   if(!res.ok) throw Error('Parts API returned HTTP '+res.status);
+  return res.json();
+}
+async function send(method,path,body,headers={}) {
+  if(!window.PARTS_API && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw Error('Set the HTTPS parts API origin for this host.');
+  const base=new URL(API,location.href);
+  const res=await fetch(new URL('/api/parts/'+path,base),{method,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),cache:'no-store'});
+  if(!res.ok) throw Error('Parts API returned HTTP '+res.status+' '+(await res.text()));
   return res.json();
 }
 function showTheme(dark){
@@ -78,10 +89,20 @@ const columns=[['order_id','Order ID'],['part','Part'],['category','Category'],[
 function orderValue(o,k){return k==='part'?o.part.description:o[k]}
 function orderDetail(o){
   const quotes=o.quotes.map(q=>[esc(human(q.supplier_id)),esc('$'+num(q.price)),num(q.lead_days),pct(q.fill_rate),esc(q.eligible?'Eligible':q.review_reasons.join(' · ')),stamp(q.quoted_at)]);
-  return '<div class="detail"><strong>'+esc(o.part.part_number)+' · '+num(o.quantity)+' units · '+esc(human(o.customer_type))+'</strong><h3>Supplier quotes</h3>'+table(['Supplier','Unit price','Days','Fill','Eligibility','Quoted'],quotes)+'<h3>Raw factors</h3>'+pairs(Object.entries(o.factors).map(([k,v])=>[human(k),num(v)]))+'<p class="receipt">Receipt <code>'+esc(o.receipt_id ?? 'Awaiting score')+'</code></p></div>';
+  const factors=Object.entries(o.factors).map(([k,v])=>'<div class="factor-row"><span>'+esc(human(k))+'</span>'+bar(v)+'<strong>'+num(v)+'</strong></div>').join('');
+  const receipt=o.receipt_id||'';
+  return '<div class="detail"><div class="between"><strong>'+esc(o.part.part_number)+' · '+num(o.quantity)+' units · '+esc(human(o.customer_type))+'</strong><span class="pill">'+esc(human(o.category))+'</span></div><h3>Supplier quotes</h3>'+table(['Supplier','Unit cost','Lead days','Fill','Eligibility','Quoted'],quotes)+'<h3>Factors <span class="sr-only">Raw factors</span></h3><div class="factor-bars">'+factors+'</div><div class="receipt-tools"><span class="receipt">Receipt <code>'+esc(receipt?'…'+receipt.slice(-12):'Awaiting score')+'</code>'+(receipt?'<span class="sr-only">'+esc(receipt)+'</span>':'')+'</span>'+(receipt?'<button class="copy" data-copy-receipt="'+esc(receipt)+'">Copy receipt</button>':'')+'</div></div>';
+}
+function scoreBox(){
+  const sample=orderList[0]||{};
+  if(!pendingScore) return '<div class="scorebox"><form class="score-form" data-score-form><label>Sample order<select name="sample">'+orderList.map(o=>'<option value="'+esc(o.order_id)+'">'+esc(o.order_id)+' · '+esc(o.part.description)+'</option>').join('')+'</select></label><label>Supplier entity<input name="entity_id" value="'+esc(sample.supplier_id||'supplier-local')+'" required></label><label>Reference<input name="reference_id" value="'+esc((sample.order_id||'PO')+'-demo')+'" required></label><button class="primary" type="submit">Issue score</button></form>'+(scoreError?'<p class="notice">'+esc(scoreError)+'</p>':'')+'</div>';
+  const r=pendingScore.result, source=pendingScore.source;
+  const ranked=(r.ranked||[]).map(x=>'<span class="pill">'+esc(x.action)+' '+pct(x.probability)+'</span>').join('');
+  if(pendingScore.final) return '<div class="scorebox"><div class="between"><strong>Verified receipt</strong><button data-score-another>Score another</button></div><p><span class="pill">'+esc(r.action)+'</span> confidence '+pct(r.confidence)+' · '+esc(pendingScore.final.verdict)+'</p><p class="muted">Learned update: '+(pendingScore.final.learned?'yes':'no')+'</p></div>';
+  return '<div class="scorebox"><div class="between"><strong>New score · '+esc(source.order_id)+'</strong><button data-score-cancel>Close</button></div><p>Action <strong>'+esc(r.action)+'</strong> · confidence <strong>'+pct(r.confidence)+'</strong> · tier '+esc(r.tier)+'</p><div class="ranked">'+ranked+'</div><form class="score-form" data-verify-form><label>Verified action<select name="executed_action">'+['order','review','alternate','hold'].map(a=>'<option '+(a===source.truth?'selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Outcome quality<input name="outcome_quality" type="number" min="0" max="1" step=".01" value="0.8"></label><span class="receipt">Receipt …'+esc(String(r.receipt_id).slice(-12))+'</span><button class="primary" type="submit">Verify decision</button></form>'+(scoreError?'<p class="notice">'+esc(scoreError)+'</p>':'')+'</div>';
 }
 function orders(){
-  const list=orderList.filter(o=>!filter||o.order_id===filter);
+  const list=orderList.filter(o=>(!filter||o.order_id===filter)&&(customerFilter==='all'||o.customer_type===customerFilter));
   if(sortKey) list.sort((a,b)=>{
     const x=orderValue(a,sortKey),y=orderValue(b,sortKey);
     const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??''),'en',{numeric:true});
@@ -93,38 +114,80 @@ function orders(){
     const values=[esc(o.part.description),esc(human(o.category)),esc(human(o.supplier_id)),esc(human(o.scored_action)),esc(human(o.truth)),reviewed?(confirmed?'✓ Confirm':'✗ Override'):'Pending',pct(o.confidence)];
     return '<tr class="order '+(reviewed?(confirmed?'correct':'incorrect'):'')+'" data-order="'+esc(o.order_id)+'"><td><button aria-expanded="'+chosen+'">'+esc(o.order_id)+'</button></td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(chosen?'<tr><td colspan="8">'+orderDetail(o)+'</td></tr>':'');
   }).join('');
-  return '<div class="between">'+title('Order triage')+'<small>'+list.length+' orders</small></div>'+(filter?'<button data-clear>Clear filter · '+esc(filter)+' ×</button>':'')+'<div class="tablebox"><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!list.length?'<p class="notice">No matching order in the catalog.</p>':'');
+  const counts={all:orderList.length,retail:orderList.filter(o=>o.customer_type==='retail').length,fleet:orderList.filter(o=>o.customer_type==='fleet').length};
+  const scorePanel=scoreFormOpen||pendingScore?scoreBox():'<button class="primary" data-score-sample>Score a sample order</button>';
+  return '<div class="between triage-top">'+title('Order triage')+'<div class="triage-actions">'+['all','retail','fleet'].map(k=>'<button class="pill '+(customerFilter===k?'selected':'')+'" data-customer-filter="'+k+'">'+human(k)+' · '+counts[k]+'</button>').join('')+scorePanel+'</div></div>'+(filter?'<button data-clear>Clear filter · '+esc(filter)+' ×</button>':'')+'<div class="tablebox"><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!list.length?'<p class="notice">No matching order in the catalog.</p>':'');
 }
 function offsetBar(v){
   const size=Math.min(50,Math.abs(v)*50);
   return '<span class="signed bar" aria-hidden="true"><i style="margin-left:'+(v<0?50-size:50)+'%;width:'+size+'%"></i></span>';
 }
 function suppliers(d){
+  supplierGroup=d.group_context||{};
   const arrows={improving:'↑',stable:'→',declining:'↓',unknown:'·'};
-  return title('Supplier intelligence')+'<div class="grid">'+d.suppliers.map(s=>'<article class="card supplier"><div class="between"><h3><button data-supplier="'+esc(s.supplier_id)+'">'+esc(s.name)+'</button></h3><small>'+esc(s.type)+'</small></div>'+pairs([['First-shipment fill',pct(s.fill_rate)],['Lead time',s.lead_days==null?'—':num(s.lead_days)+' days'],['Quality returns',pct(s.quality_return_rate)],['Margin',pct(s.margin_pct)],['Entity offset',signed(s.entity_offset)]])+offsetBar(s.entity_offset)+'<small>'+num(s.entity_count)+' observations · '+esc(arrows[s.trend])+' '+esc(s.trend)+'</small></article>').join('')+'</div><h3 class="section">Acquisition cohort</h3><div class="card">'+num(d.group_context.donor_stores)+' donor stores · '+num(d.group_context.donor_observations)+' observations · '+pct(d.group_context.group_fill_rate)+' group fill<small> · Historical fixture</small></div>';
+  const compare=comparisonPanel();
+  return title('Supplier intelligence')+compare+'<div class="grid">'+d.suppliers.map(s=>'<article class="card supplier" data-supplier-card="'+esc(s.supplier_id)+'"><div class="supplier-top"><h3><button data-supplier="'+esc(s.supplier_id)+'">'+esc(s.name)+'</button></h3><label class="type-badge">'+esc(s.type)+' <input class="supplier-check" type="checkbox" data-compare="'+esc(s.supplier_id)+'" aria-label="Compare '+esc(s.name)+'" '+(compareIds.includes(s.supplier_id)?'checked':'')+'></label></div><div class="fill-label"><span>Fill rate</span><strong>'+pct(s.fill_rate)+'</strong></div>'+bar(s.fill_rate)+pairs([['Lead days',s.lead_days==null?'—':num(s.lead_days)+' days'],['Quality returns',pct(s.quality_return_rate)],['Margin',pct(s.margin_pct)],['Entity offset',signed(s.entity_offset)]])+offsetBar(s.entity_offset)+'<small>'+num(s.entity_count)+' observations · '+esc(arrows[s.trend]||'·')+' '+esc(s.trend||'unknown')+' · '+num(s.orders_scored)+' orders scored</small>'+(supplierGroup.donor_stores>0?'<span class="pill cross-store">Cross-store intelligence</span>':'')+'</article>').join('')+'</div><h3 class="section">Acquisition cohort</h3><div class="card">'+num(supplierGroup.donor_stores)+' donor stores · '+num(supplierGroup.donor_observations)+' observations · '+pct(supplierGroup.group_fill_rate)+' group fill<small> · Historical fixture — not live cross-store query</small></div>';
+}
+function comparisonPanel(){
+  if(compareIds.length<2) return '';
+  const chosen=compareIds.slice(0,3).map(id=>supplierList.find(s=>s.supplier_id===id)).filter(Boolean);
+  const metrics=[['fill_rate','Fill rate',v=>Number(v),true],['lead_days','Lead days',v=>Number(v),false],['quality_return_rate','Quality returns',v=>Number(v),false],['margin_pct','Margin',v=>Number(v),true],['entity_offset','Entity offset',v=>Number(v),true]];
+  return '<section class="card compare-table"><div class="between"><h3>Supplier comparison</h3><small>'+chosen.length+' suppliers selected</small></div><table><thead><tr><th>Metric</th>'+chosen.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>'+metrics.map(([key,label,parse,high])=>{const vals=chosen.map(s=>parse(s[key]??0)),best=high?Math.max(...vals):Math.min(...vals);return '<tr><th>'+esc(label)+'</th>'+chosen.map((s,i)=>'<td class="'+(vals[i]===best?'winner':'')+'">'+(key.includes('rate')||key==='margin_pct'?pct(vals[i]):key==='entity_offset'?signed(vals[i]):num(vals[i]))+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></section>';
 }
 function entityView(d){
   const name=supplierList.find(s=>s.supplier_id===d.supplier_id)?.name||human(d.supplier_id);
-  return '<button data-back>← All suppliers</button>'+title(name)+'<div class="columns"><div class="card"><h3>Entity memory</h3>'+pairs([['Entity offset',signed(d.entity_offset)],['Quality observations',num(d.entity_count)],...Object.entries(d.profile).map(([k,v])=>[human(k),k==='lead_days'?num(v):pct(v)])])+offsetBar(d.entity_offset)+'</div><div class="card"><h3>Comparable group</h3><p class="metric">'+num(d.comparable_group.donor_count)+' <small>local donor stores</small></p><p>'+esc(d.comparable_group.note)+'</p></div></div><details class="card section"><summary>Offsets by parts category</summary><p class="muted">'+esc(d.offset_scope)+'</p>'+table(['Category','Observations','Entity offset'],Object.entries(d.by_category).map(([k,v])=>[esc(human(k)),num(v.entity_count),signed(v.entity_offset)]))+'</details>'+title('Quality observations')+(d.quality_observations.length?table(['Receipt','Category','Quality','Observed'],d.quality_observations.map(o=>['<code>'+esc(o.receipt_id)+'</code>',esc(human(o.category)),pct(o.outcome_quality),stamp(o.timestamp)])):'<p class="card">No quality observations yet.</p>');
+  const donors=Number(supplierGroup.donor_stores||d.comparable_group?.donor_count||0);
+  return '<button data-back>← All suppliers</button>'+title(name)+'<div class="columns"><div class="card"><h3>Entity memory</h3>'+pairs([['Entity offset',signed(d.entity_offset)],['Quality observations',num(d.entity_count)],...Object.entries(d.profile).map(([k,v])=>[human(k),k==='lead_days'?num(v):pct(v)])])+offsetBar(d.entity_offset)+'</div><div class="card"><h3>Comparable group</h3>'+(donors?'<span class="pill on">Cross-store intelligence</span>':'')+'<p class="metric">'+num(donors)+' <small>donor stores</small></p><p>'+esc(d.comparable_group.note||'No comparable group data.')+'</p><small>Historical fixture — not live cross-store query</small></div></div><details class="card section"><summary>Offsets by parts category</summary><p class="muted">'+esc(d.offset_scope)+'</p>'+table(['Category','Observations','Entity offset'],Object.entries(d.by_category).map(([k,v])=>[esc(human(k)),num(v.entity_count),signed(v.entity_offset)]))+'</details>'+title('Quality observations timeline')+(d.quality_observations.length?table(['Receipt','Category','Quality','Observed'],d.quality_observations.map(o=>['<code>'+esc(o.receipt_id)+'</code>',esc(human(o.category)),pct(o.outcome_quality),stamp(o.timestamp)])):'<p class="card empty-state">No quality observations yet.</p>');
 }
 function inventory(d){
-  const {aging,cores}=d, proposalNames={return:'vendor return',discount:'discount',write_off:'write-off',hold:'seasonal hold'};
-  function proposals(label){
-    const matching=aging.items.filter(i=>(i.seasonal?'seasonal hold':i.days_supply<270?'180-270 days':i.days_supply<365?'270-365 days':'365+ days')===label);
-    return [...new Set(matching.map(i=>proposalNames[i.proposal]||human(i.proposal)))].join(' · ');
-  }
-  const exposure=Object.values(cores.by_status).reduce((s,row)=>s+(row.exposure||0),0);
-  return title('Aging inventory')+'<div class="columns">'+card('Stock at cost',money(aging.total_cost),num(aging.total_items)+' items',true)+card('Core exposure',money(exposure),num(cores.items.length)+' cores · '+money(cores.total_deposit)+' in deposits')+'</div><div class="columns section"><div class="card stack"><h3>Forward days of supply</h3>'+aging.buckets.map(b=>'<div><div class="between"><strong>'+esc(b.label)+'</strong><span>'+num(b.items)+' items · '+money(b.cost)+'</span></div>'+bar(aging.total_cost?b.cost/aging.total_cost:0)+'<small>'+esc(proposals(b.label))+'</small></div>').join('')+'</div><div class="card stack"><h3>Disposition estimates</h3>'+Object.entries(aging.disposition_summary).map(([k,v])=>'<div class="between"><span>'+esc(human(k))+' · '+num(v.items)+'</span><strong>'+money(v.expected_recovery)+'</strong></div>').join('')+'<small>Modeled proceeds. Seasonal hold shows carried inventory value.</small></div></div>'+
-  title('Core deposits')+'<p>'+Object.entries(cores.by_status).map(([k,v])=>esc(human(k))+' '+num(v.count)+' ('+money(v.exposure??v.recovered)+')').join(' · ')+'</p>'+table(['Core / part','Description','Deposit','Days out','Status','Modeled recovery'],cores.items.map(c=>[esc(c.core_id)+'<br>'+esc(c.part_number),esc(c.description),money(c.deposit),num(c.days_outstanding),esc(c.status),pct(c.recovery_likelihood)+bar(c.recovery_likelihood)]));
+  const {aging,cores}=d;
+  const amounts=Object.values(cores.by_status);
+  const coreCount=amounts.reduce((n,s)=>n+s.count,0);
+  const exposure=amounts.reduce((n,s)=>n+(s.exposure||0),0);
+  const buckets=aging.buckets.map(b=>{
+    const share=aging.total_cost?b.cost/aging.total_cost:0;
+    return '<article class="card age-bucket"><h3>'+esc(b.label)+'</h3><strong>'+exactUSD.format(b.cost)+'</strong>'+bar(share)+'<small>'+num(b.items)+' items · '+pct(share)+' of stock at cost</small></article>';
+  }).join('');
+  const dispositions=Object.entries(aging.disposition_summary).map(([k,v])=>
+    '<article class="card disposition"><h3>'+esc(human(k))+'</h3>'+pairs([['Items',num(v.items)],['At cost',money(v.cost)],[k==='seasonal_hold'?'Carried value':'Estimated recovery',money(v.expected_recovery)]])+'</article>').join('');
+  const statuses=Object.entries(cores.by_status).map(([k,v])=>
+    esc(human(k))+' '+num(v.count)+' · '+money(v.exposure??v.recovered)+(k==='credited'?' recovered':' exposure')).join(' / ');
+  const coreRows=cores.items.map(c=>[
+    esc(c.part_number)+'<br><small>'+esc(c.core_id)+'</small>',esc(c.description),esc(human(c.supplier_id)),money(c.deposit),
+    num(c.days_outstanding),esc(c.status),pct(c.recovery_likelihood)+bar(c.recovery_likelihood),
+    '<details><summary>History</summary>'+pairs([['RO',c.ro_number],['Issued',c.issue_date],['Historical credits',c.credited],['Resolved',c.resolved]])+'</details>'
+  ]);
+  return title('Aging inventory')+'<div class="columns">'+card('Stock at cost',money(aging.total_cost),num(aging.total_items)+' items',true)+
+    card('Core exposure',money(exposure),num(coreCount)+' cores · '+money(cores.total_deposit)+' in deposits')+'</div>'+
+    title('Forward days of supply')+'<div class="columns">'+buckets+'</div>'+title('Disposition estimates')+'<p class="muted">Modeled from fixture inventory. Seasonal hold retains inventory value.</p><div class="columns">'+dispositions+'</div>'+
+    title('Core deposits')+'<p class="core-status">'+statuses+'</p><p class="muted">Modeled credit likelihood = (historical credits + 1) / (resolved cases + 2).</p>'+
+    '<div class="core-list">'+table(['Part / core','Description','Supplier','Deposit','Days out','Status','Modeled recovery','Ledger'],coreRows)+'</div>';
 }
 function evidence(d){
-  return title('Conservation evidence')+'<div class="grid">'+d.gates.map(g=>'<article class="card gate '+(g.status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(g.category))+'</h3>'+badge(g.status)+'</div>'+pairs([['Verified',num(g.verified)],['Coverage α',pct(g.alpha)],['Agreement q',pct(g.q)],['Signal',num(g.signal)],['Threshold',g.threshold ?? '—'],['Signal / threshold',pct(g.progress)]])+bar(g.progress)+'</article>').join('')+'</div>'+title('Recent decisions')+(d.recent_decisions.length?table(['Decision','Receipt','Category','Scored','Truth','Verdict','Learned','Issued'],d.recent_decisions.map(r=>[num(r.decision_num),'<code>'+esc(r.receipt_id)+'</code>',esc(human(r.category)),esc(r.scored),esc(r.truth),esc(r.verdict),r.learned==null?'—':r.learned?'Yes':'No',stamp(r.timestamp)])):'<p class="card">No decisions yet.</p>')+title('Factor contribution')+'<div class="card stack"><small>'+esc(d.factor_basis)+'</small>'+Object.entries(d.factor_contribution).map(([k,v])=>'<div class="between"><span>'+esc(human(k))+'</span><strong>'+num(v)+'</strong></div>'+bar(v)).join('')+'</div>';
+  const gates=d.gates.map(g=>{
+    const comparison=g.threshold==null?'threshold pending':(g.signal>=g.threshold?'≥ ':'< ')+g.threshold;
+    return '<article class="card gate '+(g.status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(g.category))+'</h3>'+badge(g.status)+'</div>'+
+      pairs([['Verified',num(g.verified)],['Coverage α',pct(g.alpha)],['Agreement q',pct(g.q)],['Signal',num(g.signal)],['Threshold',g.threshold??'—'],['Signal / threshold',pct(g.progress)]])+
+      bar(g.progress)+'<small class="gate-formula">α · q · V = '+num(g.signal)+' '+esc(comparison)+'</small></article>';
+  }).join('');
+  const decisions=d.recent_decisions.map(r=>{
+    const verdict=r.verdict==='CONFIRM'?'final-confirm':r.verdict==='OVERRIDE'?'final-override':'';
+    const drill='<details><summary><code>'+esc(r.receipt_id.slice(0,8))+'…</code></summary><code>'+esc(r.receipt_id)+'</code>'+
+      pairs([['Order',r.order_id],['Evidence',r.evidence_id],['Cold action',r.cold_action],['Issue revision',num(r.revision)]])+'</details>';
+    return [num(r.decision_num),drill,esc(human(r.category)),esc(r.scored),esc(r.truth),'<strong class="'+verdict+'">'+esc(r.verdict)+'</strong>',
+      r.learned?'✓ Applied':r.learned===false?'— Held':'— Pending',stamp(r.timestamp)];
+  });
+  const factors=Object.entries(d.factor_contribution).map(([k,v])=>
+    '<div class="factor-stat"><div class="between"><code>'+esc(k)+'</code><strong>'+num(v)+'</strong></div>'+bar(v)+'</div>').join('');
+  return title('Conservation evidence')+'<div class="grid">'+gates+'</div>'+title('Recent decisions')+
+    (decisions.length?'<div class="history-wrap">'+table(['Decision','Receipt','Category','Scored','Truth','Verdict','Learned','Issued'],decisions)+'</div>':'<p class="card">No decisions yet.</p>')+
+    title('Factor contribution')+'<div class="card stack"><small>'+esc(d.factor_basis)+'</small>'+factors+'</div>';
 }
 // P0b exposes the issue-time cold action on receipts. Only plot a window
 // when every verified receipt in it is available from the evidence reads.
 async function accuracyPoints(perf,signal){
   const points=perf.rolling_accuracy;
-  if(!points.some(p=>p.rolling_20!=null)) return points;
+  if(!perf.jev.paired) return points;
   const evidence=await get('preview/evidence',signal);
   const receipts=new Map();
   function collect(list){for(const r of list) receipts.set(r.decision_num,r)}
@@ -133,18 +196,23 @@ async function accuracyPoints(perf,signal){
     await Promise.all(evidence.gates.map(async g=>collect((await get('preview/evidence?category='+encodeURIComponent(g.category),signal)).recent_decisions)));
   }
   const window20=[];
+  let coldCorrect=0,known=0;
   return points.map((p,i)=>{
     if(p.verified>(points[i-1]?.verified||0)){
       const r=receipts.get(p.decision);
       window20.push(r?.truth&&r.cold_action?Number(r.truth===r.cold_action):null);
+      if(window20.at(-1)!=null){known++;coldCorrect+=window20.at(-1)}
       if(window20.length>20)window20.shift();
     }
     const complete=window20.length===20&&window20.every(v=>v!=null);
-    return {...p,cold_20:complete?window20.reduce((a,b)=>a+b,0)/20:null};
+    return {...p,cold_cumulative:known&&known===p.verified?coldCorrect/known:null,cold_20:complete?window20.reduce((a,b)=>a+b,0)/20:null};
   });
 }
 function curve(points){
-  if(!points.some(p=>p.rolling_20!=null))return '<p class="card">Insufficient data for learning curve. The rolling window needs 20 verified decisions.</p>';
+  if(!points.some(p=>p.cumulative!=null))return '<p class="card">Insufficient data for learning curve. Verify a decision to start the trajectory.</p>';
+  const rolling=points.filter(p=>p.rolling_20!=null).length>=2;
+  const learned=rolling?'rolling_20':'cumulative', cold=rolling?'cold_20':'cold_cumulative';
+  const caption=rolling?'Rolling accuracy · last 20 verifications':'Cumulative accuracy · available verifications';
   const first=points[0].decision,last=points.at(-1).decision;
   const x=n=>53+(n-first)*444/Math.max(1,last-first),y=v=>145-120*v;
   function line(key,style){
@@ -153,11 +221,38 @@ function curve(points){
     for(const p of points){if(p[key]==null)flush();else run.push(x(p.decision)+','+y(p[key]))}flush();return out;
   }
   const ticks=[0,.5,1].map(v=>'<line x1="53" x2="497" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="45" y="'+(y(v)+4)+'" text-anchor="end">'+pct(v)+'</text>').join('');
-  return '<div class="card"><div class="legend"><span>Learned</span><span>Cold</span></div><svg class="chart" viewBox="0 0 520 192" role="img" aria-label="Rolling accuracy over the last 20 verified decisions">'+ticks+line('rolling_20','stroke="var(--accent)"')+line('cold_20','stroke="#86928b" stroke-dasharray="5 5"')+'<text x="53" y="164">'+num(first)+'</text><text x="497" y="164" text-anchor="end">'+num(last)+'</text><text x="276" y="183" text-anchor="middle">Decision number</text></svg><details><summary>Chart values</summary>'+table(['Decision','Learned','Cold'],points.map(p=>[num(p.decision),pct(p.rolling_20),pct(p.cold_20)]))+'</details><small>Gaps indicate incomplete receipt coverage.</small></div>';
+  return '<div class="card"><h3>'+caption+'</h3><div class="legend"><span>Learned</span><span>Cold</span></div><svg class="chart" viewBox="0 0 520 192" role="img" aria-label="'+caption+'">'+ticks+line(learned,'stroke="var(--accent)"')+line(cold,'stroke="#86928b" stroke-dasharray="5 5"')+'<text x="53" y="164">'+num(first)+'</text><text x="497" y="164" text-anchor="end">'+num(last)+'</text><text x="276" y="183" text-anchor="middle">Decision number</text></svg><details><summary>Chart values</summary>'+table(['Decision','Learned','Cold'],points.map(p=>[num(p.decision),pct(p[learned]),pct(p[cold])]))+'</details><small>Gaps indicate incomplete receipt coverage.</small></div>';
 }
 function performance(d,sensitivity,points){
   const j=d.jev,e=d.economics,delta=j.delta_pp==null?'—':(j.delta_pp>0?'+':'')+j.delta_pp.toFixed(2)+' pp';
-  return title('Paired decision accuracy')+'<div class="tiles">'+card('Learned − cold',delta,num(j.paired)+' paired decisions',true)+card('Learned accuracy',pct(j.learned_accuracy),num(j.learned_correct)+' correct')+card('Cold accuracy',pct(j.cold_accuracy),num(j.cold_correct)+' correct')+'</div><p class="section muted">With the deterministic seed, the first update follows the last brakes prediction. Additional verified decisions can reveal lift after the gate opens.</p>'+title('Rolling accuracy')+curve(points)+title('Five-store economics')+'<div class="tiles">'+card('Annual recurring',money(e.recurring_5_stores),pct(e.assumptions.landed_cost_improvement_pct)+' improvement · modeled',true)+card('One-time inventory',money(e.one_time_inventory_opportunity),'Modeled inventory opportunity')+card('Annual sensitivity',money(sensitivity.economics.recurring_5_stores),'At 1% supplier improvement')+'</div><details class="card section"><summary>Model assumptions</summary>'+pairs(Object.entries(e.assumptions).map(([k,v])=>[human(k),k.endsWith('_pct')?pct(v):k==='labor_rate'?money(v):num(v)]))+'</details>';
+  const low=sensitivity.economics;
+  const checkpoints=(d.gate_checkpoints||[]).map(c=>
+    '<details name="gate-snapshot" class="card"><summary>After '+num(c.after_verification??c.after_decision)+' verifications · '+num(c.gates_open)+' open</summary>'+
+    pairs(c.categories.map(g=>[human(g.category),g.status+' · '+num(g.verified)+' verified']))+'</details>').join('');
+  const settings=[e,low];
+  const options=settings.map((v,i)=>'<label><input type="radio" name="landed-cost" value="'+i+'" '+(i===0?'checked':'')+'>'+pct(v.assumptions.landed_cost_improvement_pct)+' · '+money(v.recurring_5_stores)+'</label>').join('');
+  const scenarios=settings.map((v,i)=>'<div data-scenario="'+i+'" '+(i===0?'':'hidden')+'><div class="columns">'+
+    card('Annual recurring',money(v.recurring_5_stores),'Five stores · modeled',true)+card('One-time inventory',money(v.one_time_inventory_opportunity),'Modeled inventory opportunity')+'</div>'+
+    '<details class="card section"><summary>Model assumptions</summary>'+pairs(Object.entries(v.assumptions).map(([k,x])=>[human(k),k.endsWith('_pct')?pct(x):k==='labor_rate'?money(x):num(x)]))+'</details></div>').join('');
+  return title('Paired decision accuracy')+'<div class="tiles">'+card('Learned − cold',delta,num(j.paired)+' paired decisions · '+num(j.scored)+' scored',true)+
+    card('Learned accuracy',pct(j.learned_accuracy),num(j.learned_correct)+' correct')+card('Cold accuracy',pct(j.cold_accuracy),num(j.cold_correct)+' correct')+
+    '</div><p class="section muted">The scorer and deterministic fixture agree on most orders. Diverse verified decisions can reveal lift after a gate opens.</p>'+
+    title('Learning curve')+curve(points)+(checkpoints?title('Gate checkpoints')+'<div class="checkpoint-list">'+checkpoints+'</div>':'')+
+    title('Five-store economics')+'<fieldset class="card sensitivity"><legend>Landed-cost improvement</legend>'+options+'</fieldset>'+scenarios;
+
+}
+function newId(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2)}
+async function issueSample(form){
+  const source=orderList.find(o=>o.order_id===form.sample.value)||orderList[0];
+  const reference=form.reference_id.value.trim();
+  const result=await send('POST','score',{reference:{reference_id:reference},category:source.category,factors:source.factors,entity_id:form.entity_id.value.trim()},{'Idempotency-Key':newId()});
+  const scored={...source,order_id:reference,receipt_id:result.receipt_id,scored_action:result.action,confidence:result.confidence,truth:null,verdict:null,seed_status:'issued'};
+  orderList.push(scored);localOrders.push(scored);pendingScore={result,source:scored};scoreError='';if(active==='orders')panel().innerHTML=orders();
+}
+async function verifySample(form){
+  const action=form.executed_action.value;
+  const result=await send('POST','verify',{receipt_id:pendingScore.result.receipt_id,evidence_id:'demo-'+newId(),executed_action:action,observed_at:new Date().toISOString(),outcome_quality:Number(form.outcome_quality.value)});
+  pendingScore.source.truth=action;pendingScore.source.verdict=result.verdict;pendingScore.final=result;scoreError='';if(active==='orders')panel().innerHTML=orders();
 }
 async function openTab(key,focusTarget){
   const ticket=++generation;
@@ -176,7 +271,7 @@ async function openTab(key,focusTarget){
     else{
       const d=await get('preview/'+key,signal);
       if(ticket!==generation)return;
-      if(key==='orders'){orderList=d.orders;html=orders()}
+      if(key==='orders'){orderList=[...d.orders,...localOrders.filter(local=>!d.orders.some(o=>o.order_id===local.order_id))];html=orders()}
       else if(key==='suppliers'){supplierList=d.suppliers;html=suppliers(d)}
       else if(key==='performance'){
         const [other,points]=await Promise.all([get('preview/performance?landed_cost_improvement_pct=0.01',signal),accuracyPoints(d,signal)]);
@@ -191,7 +286,24 @@ async function openTab(key,focusTarget){
     panel().innerHTML='<div class="notice" role="alert"><h3>Service unavailable</h3><p>Check the S2P connection and the allowed frontend origin, then retry.</p><small>'+esc(err.message)+'</small><p><button data-retry>Retry</button></p></div>';
   }finally{clearTimeout(timer)}
 }
+$('#views').addEventListener('change',e=>{
+  if(e.target.name==='landed-cost'){
+    for(const item of panel().querySelectorAll('[data-scenario]')) item.hidden=item.dataset.scenario!==e.target.value;
+  }
+});
 $('#views').onclick=e=>{
+  const compare=e.target.closest('[data-compare]');
+  if(compare){const id=compare.dataset.compare;if(compare.checked){if(compareIds.length<3)compareIds.push(id);else compare.checked=false}else compareIds=compareIds.filter(x=>x!==id);panel().innerHTML=suppliers({suppliers:supplierList,group_context:supplierGroup});return}
+  const copy=e.target.closest('[data-copy-receipt]');
+  if(copy){const copied=navigator.clipboard?.writeText(copy.dataset.copyReceipt);if(copied)copied.then(()=>{copy.textContent='Copied'});return}
+  const customer=e.target.closest('[data-customer-filter]');
+  if(customer){customerFilter=customer.dataset.customerFilter;filter='';panel().innerHTML=orders();return}
+  const score=e.target.closest('[data-score-sample]');
+  if(score){scoreFormOpen=true;scoreError='';panel().innerHTML=orders();panel().querySelector('[name=sample]')?.focus();return}
+  const cancel=e.target.closest('[data-score-cancel]');
+  if(cancel){pendingScore=null;scoreFormOpen=false;panel().innerHTML=orders();return}
+  const another=e.target.closest('[data-score-another]');
+  if(another){pendingScore=null;scoreFormOpen=true;panel().innerHTML=orders();return}
   const b=e.target.closest('button,[data-order]');if(!b)return;
   if(b.hasAttribute('data-retry')){openTab(active,'button');return}
   if(b.hasAttribute('data-filter')){filter=b.dataset.filter;expanded=filter;openTab('orders','[data-clear]');return}
@@ -202,6 +314,12 @@ $('#views').onclick=e=>{
     const key=b.dataset.sort;ascending=key===sortKey?!ascending:true;sortKey=key;panel().innerHTML=orders();panel().querySelector('[data-sort="'+key+'"]').focus();return;
   }
   const row=b.closest('[data-order]');if(row){expanded=expanded===row.dataset.order?'':row.dataset.order;panel().innerHTML=orders();panel().querySelector('[data-order="'+CSS.escape(row.dataset.order)+'"] button').focus()}
+};
+$('#views').onsubmit=async e=>{
+  const form=e.target;
+  if(!form.matches('[data-score-form],[data-verify-form]'))return;
+  e.preventDefault();scoreError='';form.querySelector('button[type=submit]').disabled=true;
+  try{if(form.matches('[data-score-form]'))await issueSample(form);else await verifySample(form)}catch(err){scoreError=err.message;panel().innerHTML=orders()}
 };
 openTab('dashboard');
 </script>
