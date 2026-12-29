@@ -6342,3 +6342,10 @@ Fixture SHA-256 values calculated on the committed JSON bytes:
 - `parts_inventory.json` — `44f9f642ffa45f8690d3697a0ab5f968a611b4e7ce068f2192f23144038ad999`
 - `parts_orders.json` — `f9bbca8396f7477a4ae24fca7082a430cef21cce9f0f50efaa88aab07b3001b9`
 - `parts_suppliers.json` — `aeb6ba5a26474062819bdfafba71f343b7225ad9fd70d57b1d16621ec74e6bf1`
+
+## PARTS-DESIGN-04 — Parts Intelligence storage and Railway release plan
+- Date: 2026-12-29. Status: PASS for design and plan. Recorded the implemented P0a receipt, verification, gate, checkpoint and entity-offset contracts from S2P b5e76f4 and JM b20cbac.
+- Created docs/design/parts_intelligence_design_v4.md and docs/design/parts_demo_execution_plan_v3.md. P0a is complete. P0b consumes the SQLite ledger. P4 is followed by a Railway volume-backed SQLite release and an independent future AGE template qualification.
+- Reviewed changed sections line by line against the parts router, scorer, graph configuration, S2P Dockerfile and published Railway template/volume/build instructions. Fixed a preview-table break during review. Verified unchanged competitive matrix, benchmark card, nine scenarios, economics, review index and dollar amounts. Loaded the documented offline policy through the SDK for both s2p and parts. Git diff whitespace checks passed.
+- The supplied Railway PostgreSQL 18.7 diagnostic applies to that tested image. No cloud service was provisioned or tested by this documentation update. Option A needs the common build context, writable Railway volume and exact HF origin. Option B needs extension/traversal/restart checks plus production parts domain registration and a receipt-backed donor projection.
+- Modified docs/session_state.md. Migrations: none. Root/hosted tests and mypy: not run for documentation. Next implementation step: P0b read projections and seed orchestration.
