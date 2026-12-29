@@ -6316,3 +6316,11 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - Decisions: Store #7 is the acquired location code alongside seven donor rooftops. Retained six tabs, seven tour stops, the 6×4×5 tensor and the 30-order seed. No new backend. Modeled five-store recurring opportunity is $75,381.84/year, with a separate $114,476.40 one-time inventory opportunity.
 - Files modified: docs/session_state.md. Files created: docs/design/parts_intelligence_design_v2.md and docs/design/parts_demo_execution_plan_v1.md. Migrations: none.
 - Next step: P1 foundation and Dashboard. The plan targets 34 test functions across four sessions. Confirm OEM entitlements and canonical publishing locations during implementation.
+
+## PARTS-DESIGN-03: Rebase Parts Intelligence on the S2P backend
+- Date: 2026-12-28. Status: PASS (design and execution plan).
+- Root / hosted / mypy: not run for this documentation-only change. Design checks passed for the source and fixture map, routes, five work orders, and exact preservation of the competitive matrix, benchmark card, nine stories, economics and scenario index. Git whitespace check passed.
+- Findings fixed: the current invoice fixtures are 50 orders with eight factors, ten suppliers and a 5×5×8 tensor. The scorer factory uses the SDK CompoundingScorer and GraphStore. Three legacy source paths were absent in the checkout and did not surface in the connected Drive search.
+- Decisions: use the port-8002 S2P app, a parts-scoped preset and graph, 4:1 parts controls, and server-owned issuance, outcome, entity, evidence and performance projections. Keep the 30-order demo instance and richer historical cohorts separately attributable. The five-store modeled economics remain unchanged.
+- Files created: docs/design/parts_intelligence_design_v3.md and docs/design/parts_demo_execution_plan_v2.md. Modified: docs/session_state.md. Migrations: none.
+- Next step: P0 backend only. Prove scoped storage, real learning and restart-safe evidence before the frontend depends on them. P0–P4 target 50 distinct test functions (16 + 8 + 8 + 8 + 10).
