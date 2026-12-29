@@ -6324,3 +6324,21 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - Decisions: use the port-8002 S2P app, a parts-scoped preset and graph, 4:1 parts controls, and server-owned issuance, outcome, entity, evidence and performance projections. Keep the 30-order demo instance and richer historical cohorts separately attributable. The five-store modeled economics remain unchanged.
 - Files created: docs/design/parts_intelligence_design_v3.md and docs/design/parts_demo_execution_plan_v2.md. Modified: docs/session_state.md. Migrations: none.
 - Next step: P0 backend only. Prove scoped storage, real learning and restart-safe evidence before the frontend depends on them. P0–P4 target 50 distinct test functions (16 + 8 + 8 + 8 + 10).
+
+## PARTS-P0a — Parts procurement backend foundation
+- Date: 2026-12-29. Status: PASS for the backend foundation and local HTTP acceptance. S2P commit `b5e76f4`.
+- Added `backend/app/domains/parts/{config,scorer}.py`, `backend/app/routers/parts.py`, five `data/parts_*.json` fixtures and eight tests in `backend/tests/test_parts_{config,score}.py`. The invoice app change is the router import and mount in `backend/app/main.py`. No frontend changes or invoice schema migration.
+- Contract: POST `/api/parts/score` requires the Idempotency-Key header. POST `/api/parts/verify` takes a timezone-aware observation and unique evidence. GET `/api/parts/gate` and GET `/api/parts/health` read the parts ledger. Score replays reuse the receipt. Conflicting replays return 409. Gate, entity residuals and model checkpoints survive restart.
+- Storage: dedicated SQLite demo file via `PARTS_DB_PATH` (default `s2p-copilot/data/parts_demo.db`). Verified the separate 6×4×5 parts preset and the existing 5×5×8 invoice preset in the same FastAPI app. The test issued and verified a parts receipt without adding an invoice decision, then issued an invoice without changing any parts gates or counts.
+- HTTP: exercised all four parts routes and the invoice preview queue on port 8002 with an isolated offline graph configuration. Final 30-order fixture replay with outcome quality 0.95 produced 29 CONFIRM, 1 OVERRIDE and 1 learned update. Brakes OPEN at 20 verified, alpha 1.0, q 0.95, signal 19.0 and theta 1.1765. The other five categories each had two finals and remained CLOSED. A restarted service returned the persisted health, gates and original receipt. The separate restart test compared entity offset, probabilities and revision after a real update.
+- Fixtures: 12 suppliers, 30 catalog SKUs, 30 seed orders, 24 five-coordinate vectors, 340 aging rows at $47,000 and 23 outstanding $120 cores at $2,760. Two borderline review orders require buyer fitment confirmation.
+- Verification: 8 parts tests passed. Invoice score 68/68, preview 52/52 and composite gate 5/5 passed. One initial invoice timeout timing assertion passed on rerun. Full S2P backend run after the graph factory correction: 2,316 passed, 26 failed, 1 skipped. All 26 failing IDs also failed on the unmodified `ab8cde2` checkout. They include legacy FastAPI route enumeration and GAE string-version comparison. No new failing IDs. Targeted mypy clean (3 modules). Git diff whitespace checks passed. JM hosted/root tests outside this backend were not run.
+- P0b: use the POST verify contract for the seed manifest and receipts. Local preview work can proceed. For production AGE deployment the current SDK's domain allowlist needs a parts entry and an authorized graph binding. Local acceptance used the explicit offline profile; it does not establish production readiness.
+
+Fixture SHA-256 values calculated on the committed JSON bytes:
+
+- `parts_cores.json` — `8dddf2c984882a8806ac7ce3c49aecf8a70d101d1306818ae25fb664ceb6dcca`
+- `parts_initial_centroids.json` — `458da35122b3c30b06403a568e53bf8b284153de527a2e79a58af7917c809a77`
+- `parts_inventory.json` — `44f9f642ffa45f8690d3697a0ab5f968a611b4e7ce068f2192f23144038ad999`
+- `parts_orders.json` — `f9bbca8396f7477a4ae24fca7082a430cef21cce9f0f50efaa88aab07b3001b9`
+- `parts_suppliers.json` — `aeb6ba5a26474062819bdfafba71f343b7225ad9fd70d57b1d16621ec74e6bf1`
