@@ -1,28 +1,31 @@
 <!doctype html>
-<!-- RGI-PARTS-DEMO v1 | 2026-12-29 -->
+<!-- RGI-PARTS-DEMO v2 | 2026-12-29 -->
 <html lang="en">
 <head>
 <link rel="icon" href="data:,">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Parts Intelligence · RGI Fixed Ops</title>
+<meta name="color-scheme" content="light"><title>Parts Intelligence · RGI Fixed Ops</title>
 <style>
 :root{color-scheme:light;--paper:#f5f4ed;--surface:#fffefa;--ink:#20362e;--muted:#516359;--line:#ccd3c6;--wash:#eaf0e6;--accent:#F59E0B;--amber:#754700;--amber-bg:#fff0cf;--green:#216549;--green-bg:#e4f2e7;--red:#923d38;--red-bg:#f9eae5;--shadow:0 4px 14px #273d2810}
-html[data-theme=dark]{color-scheme:dark;--paper:#111d18;--surface:#192922;--ink:#ebf2e9;--muted:#b3c3b8;--line:#3e5146;--wash:#263a2c;--accent:#FBBF24;--amber:#ffd98b;--amber-bg:#49391e;--green:#9de0b3;--green-bg:#203d2c;--red:#ffb4a8;--red-bg:#402b29;--shadow:none}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}button,summary{font:inherit;color:inherit;cursor:pointer}button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 13px}button:hover,summary:hover{border-color:var(--muted)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.wrap{width:min(1200px,calc(100% - 48px));margin:auto}header{background:#17372c;color:#fff9e9;border-bottom:3px solid var(--accent)}header .wrap,.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header .wrap{min-height:61px}.brand{display:flex;align-items:center;gap:10px;font-weight:730}.brand b{border:1px solid #8a9e8b;border-radius:4px;padding:2px 7px;letter-spacing:.08em;color:#ffdb94}.brand span{font-weight:430}.actions{display:flex;align-items:center;gap:14px}header a{color:inherit;font-size:13px}#theme{color:#fff9e9;background:transparent;border-color:#728679;font-size:19px;padding:3px 11px;min-height:40px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-x:hidden}button,summary{font:inherit;color:inherit;cursor:pointer}button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 13px}button:hover,summary:hover{border-color:var(--muted)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{width:min(1200px,calc(100% - 48px));margin:auto}header{background:#17372c;color:#fff9e9;border-bottom:3px solid var(--accent)}header .wrap,.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header .wrap{min-height:61px}.brand{display:flex;align-items:center;gap:10px;font-weight:730}.brand b{border:1px solid #8a9e8b;border-radius:4px;padding:2px 7px;letter-spacing:.08em;color:#ffdb94}.brand span{font-weight:430}.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header a{color:inherit;font-size:13px}
 h1,h2,h3,p{margin:0}h1{font:600 clamp(34px,5vw,58px)/1.1 Georgia,serif;letter-spacing:-.045em}h2{font:600 clamp(24px,3vw,34px)/1.2 Georgia,serif;letter-spacing:-.035em}h3{font-size:17px}p+p{margin-top:7px}.intro{padding:34px 0 22px}.intro p,.muted,small,dt{color:var(--muted)}.intro p{margin-top:8px}
 nav{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap;margin-bottom:23px}nav button{border:0;border-bottom:3px solid transparent;background:transparent;border-radius:5px 5px 0 0;min-height:46px;color:var(--muted);font-weight:600}nav [aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);background:var(--wash)}main{min-height:55vh}footer{margin:30px 0 18px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 .grid,.tiles,.columns{display:grid;gap:14px}.grid,.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.notice,.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}.card,.notice{padding:18px}.card.open{border-left:4px solid var(--green)}.label{font-size:12px;font-weight:700;letter-spacing:.045em;color:var(--muted)}.big{display:block;font:600 clamp(30px,4vw,49px)/1.2 Georgia,serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.primary{background:#193b30;color:#fffced;border-color:#193b30}.primary .label,.primary small{color:#d3e4d5}.primary .big{color:#ffda8a}.segments{display:flex;gap:4px;margin-top:13px}.segments i{height:6px;flex:1;background:#64786c;border-radius:2px}.segments i.on{background:#a2dca4}
 .pill{display:inline-block;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:750;background:var(--amber-bg);color:var(--amber)}.pill.on{color:var(--green);background:var(--green-bg)}.section{margin:24px 0 12px}.metric{margin:11px 0 0;font-size:22px;font-weight:680;font-variant-numeric:tabular-nums}.metric small{font-size:13px;font-weight:450}.notice{margin:14px 0;background:var(--amber-bg)}.stack>*+*{margin-top:9px}.listbtn,.supplier{display:block;width:100%;text-align:left}.listbtn{margin-top:8px}.supplier:hover,.supplier:focus-within,.listbtn:hover{border-color:var(--amber)}.supplier{position:relative}.supplier h3 button{font:inherit;text-align:left;border:0;padding:0;background:none}.supplier h3 button:after{content:"";position:absolute;inset:0;border-radius:12px}.supplier .between{align-items:start}.bar{display:block;height:7px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{height:100%;display:block;background:var(--accent)}.open .bar i{background:var(--green)}.signed{position:relative}.signed:before{content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--muted)}dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:10px 0 0}dd{margin:0;text-align:right}code,.mono{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.tablebox{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);background:var(--wash)}th button{padding:3px;border:0;background:transparent;font-weight:650}tr:last-child>td{border:0}tr.correct{background:var(--green-bg)}tr.incorrect{background:var(--red-bg)}.order{cursor:pointer}.order button{padding:3px 6px}.detail{padding:16px;background:var(--surface)}.detail h3,.detail details{margin:10px 0}.receipt{overflow-wrap:anywhere}.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:12px system-ui}.chart line{stroke:var(--line)}.chart polyline{fill:none;stroke-width:3}.legend{display:flex;gap:16px;flex-wrap:wrap}.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:5px}.legend span+span:before{border-top:3px dashed #88948e}summary{padding:7px 0;font-weight:600}.loading{padding:32px 0;color:var(--muted)}[hidden]{display:none!important}time,td,dd{font-variant-numeric:tabular-nums}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:calc(100% - 30px)}}@media(max-width:580px){.wrap{width:calc(100% - 24px)}header a{font-size:12px}.brand span{display:none}.intro{padding:23px 0 14px}.grid,.columns{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.primary{grid-column:1/-1}.card{padding:14px}.tiles .big{font-size:30px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}nav button{padding:6px 2px;font-size:13px}td,th{padding:8px}.tablebox{scrollbar-width:thin}.section{margin-top:20px}}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:calc(100% - 30px)}}@media(max-width:580px){.wrap{width:calc(100% - 24px)}header a{font-size:12px}.brand span{display:none}.intro{padding:23px 0 14px}.grid,.columns{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.primary{grid-column:1/-1}.card{padding:14px}.tiles .big{font-size:30px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}nav button{padding:6px 2px;font-size:13px}td,th{padding:8px}.tablebox{scrollbar-width:thin}.section{margin-top:20px}.score-form{grid-template-columns:1fr}dl{grid-template-columns:minmax(0,1fr) minmax(0,48%)}dd{overflow-wrap:anywhere}}
 .triage-top{align-items:end}.triage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.triage-actions .pill{cursor:pointer;border:1px solid transparent}.triage-actions .pill.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)33}.scorebox{margin:14px 0;background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:16px}.score-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.score-form label{display:grid;gap:4px;color:var(--muted);font-size:12px;font-weight:650}.score-form select,.score-form input{border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:8px}.ranked{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ranked .pill{background:var(--surface)}.factor-bars{display:grid;gap:9px;margin:12px 0}.factor-row{display:grid;grid-template-columns:145px 1fr 54px;gap:9px;align-items:center;font-size:12px}.factor-row .bar{margin:0}.receipt-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.copy{font-size:12px;padding:4px 8px}.type-badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}.supplier-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.supplier-check{position:relative;z-index:2;accent-color:var(--accent);width:18px;height:18px}.supplier .fill-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.cross-store{margin-top:10px}.compare-table{overflow:auto}.compare-table th,.compare-table td{white-space:nowrap}.winner{background:var(--green-bg);font-weight:750;color:var(--green)}.timeline-table tr{background:transparent}.empty-state{padding:20px;background:var(--wash);border-radius:9px;color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.checkpoint-list{display:grid;gap:8px}.checkpoint-list summary{cursor:pointer}.gate-formula{display:block;margin-top:10px;font-variant-numeric:tabular-nums}.history-wrap tr:has(.final-confirm){background:var(--green-bg)}.history-wrap tr:has(.final-override){background:var(--amber-bg)}.history-wrap details[open]{min-width:14em}.core-list .tablebox{max-height:28rem;overflow:auto}.core-list th{position:sticky;top:0}.sensitivity{margin:16px 0}.sensitivity label{display:inline-flex;gap:6px;align-items:center;padding:8px;cursor:pointer}
+.tour-button{background:var(--accent);color:#2b2110;border-color:transparent;font-weight:700}#tour-overlay{position:fixed;inset:0;z-index:19}.tour-backdrop{position:fixed;inset:0;background:#00000040}.tour-spotlight{position:fixed;z-index:20;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 9999px #00000040;pointer-events:none;transition:all .2s ease}.tour-card{position:fixed;z-index:21;width:min(390px,calc(100vw - 28px));background:var(--surface);color:var(--ink);border:2px solid var(--accent);border-radius:12px;padding:18px;box-shadow:0 12px 40px #0008}.tour-card h2{font:700 20px/1.2 system-ui,sans-serif;margin:0 0 8px}.tour-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:16px}.tour-actions div{display:flex;gap:8px}.tour-card button{min-height:40px}.tour-card .tour-next{background:var(--accent);color:#2b2110;border-color:transparent;font-weight:700}.tour-card:focus{outline:3px solid var(--accent);outline-offset:3px}.tour-card [data-tour-target]{outline:3px solid var(--accent)}
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:7px;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.seed-instructions{margin-bottom:14px}.footer-links{display:flex;gap:14px;flex-wrap:wrap}.footer-links a{color:inherit}@media(prefers-reduced-motion:reduce){.tour-spotlight{transition:none}.spinner{animation:none}}
+@media print{header,nav,footer,#tour-overlay{display:none!important}.wrap{width:100%}#views section[hidden]{display:none!important}.card,.notice,.tablebox{box-shadow:none}}
+.checkpoint-list{display:grid;gap:8px}.checkpoint-list summary{cursor:pointer}.gate-formula{display:block;margin-top:10px;font-variant-numeric:tabular-nums}.history-wrap tr:has(.final-confirm){background:var(--green-bg)}.history-wrap tr:has(.final-override){background:var(--amber-bg)}.history-wrap details[open]{min-width:14em}.core-list .tablebox{max-height:28rem;overflow:auto}.core-list table{table-layout:fixed;min-width:0}.core-list th,.core-list td{overflow-wrap:anywhere}.core-list th{position:sticky;top:0}.sensitivity{margin:16px 0}.sensitivity label{display:inline-flex;gap:6px;align-items:center;padding:8px;cursor:pointer}.tablebox{width:100%;min-width:0}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="brand"><b>RGI</b> Fixed Ops <span>/ Parts desk</span></div><div class="actions"><a href="cdk_demo.html">Service desk ↗</a><button id="theme" aria-label="Toggle dark mode"></button></div></div></header>
+<header><div class="wrap"><div class="brand"><b>RGI</b> Fixed Ops <span>/ Parts desk</span></div><div class="actions"><a href="cdk_demo.html">Service desk ↗</a><a href="https://rgi.dakshineshwari.net/research/fixedops/">Learn more about RGI for Fixed Operations →</a><button class="tour-button" id="take-tour">Take the tour</button></div></div></header>
 <div class="wrap"><div class="intro"><h1>Parts Intelligence</h1><p>Dealership procurement, supplier performance and verified decisions.</p></div>
-<nav id="tabs" role="tablist" aria-label="Parts desk views"></nav><main id="views"></main><footer>RGI Fixed Ops · Parts Intelligence · Synthetic dealership data</footer></div>
+<nav id="tabs" role="tablist" aria-label="Parts desk views"></nav><main id="views"></main><footer><div class="footer-links"><a href="https://rgi.dakshineshwari.net">rgi.dakshineshwari.net</a><a href="https://rgi.dakshineshwari.net/research/fixedops/">Fixed Operations research</a><span>RGI-PARTS-DEMO v2 · Synthetic dealership data</span></div></footer></div>
+<div id="tour-overlay" hidden aria-hidden="true"><div class="tour-backdrop"></div><div id="tour-spotlight" class="tour-spotlight"></div><section id="tour-card" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"><h2 id="tour-title"></h2><p id="tour-copy"></p><div class="tour-actions"><span id="tour-step" class="muted"></span><div><button id="tour-back">Back</button><button id="tour-end">End</button><button class="tour-next" id="tour-next">Next</button></div></div></section></div>
 <script>
 'use strict';
 const API = window.PARTS_API || "http://localhost:8002";
@@ -38,13 +41,13 @@ const pct = x => x == null ? '—' : num(100*x)+'%';
 const human = s => String(s ?? '—').replace(/^supplier-/,'').replace(/[_-]/g,' ').replace(/\bpdc\b/gi,'PDC').replace(/^./,c=>c.toUpperCase());
 const signed = x => x == null ? '—' : (x>0?'+':'')+Number(x).toFixed(3);
 const badge = s => '<span class="pill '+(s==='OPEN'?'on':'')+'">'+esc(s)+'</span>';
-const bar = x => '<span class="bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,(Number(x)||0)*100))+'%"></i></span>';
+const bar = (x,label='',hide=false) => '<span class="bar" '+(label?'role="progressbar" aria-label="'+esc(label)+'" aria-valuenow="'+Math.max(0,Math.min(1,Number(x)||0))+'" aria-valuemin="0" aria-valuemax="1"'+(hide?' aria-hidden="true"':''):'aria-hidden="true"')+'><i style="width:'+Math.max(0,Math.min(100,(Number(x)||0)*100))+'%"></i></span>';
 const title = s => '<h2 class="section">'+esc(s)+'</h2>';
 const card = (label,value,note='',primary=false) => '<div class="card '+(primary?'primary':'')+'"><span class="label">'+esc(label)+'</span><strong class="big">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
 const pairs = entries => '<dl>'+entries.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
 const table = (labels,rows) => '<div class="tablebox"><table><thead><tr>'+labels.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const stamp = t => t ? '<time datetime="'+esc(t)+'" title="'+esc(t)+'">'+esc(new Date(t).toLocaleString())+'</time>' : '—';
-let active='', generation=0, request, filter='', expanded='', sortKey='', ascending=true, customerFilter='all', orderList=[], localOrders=[], supplierList=[], supplierGroup={}, selectedSupplier='', compareIds=[], scoreFormOpen=false, pendingScore=null, scoreError='';
+let active='', generation=0, request, filter='', expanded='', sortKey='', ascending=true, customerFilter='all', orderList=[], localOrders=[], supplierList=[], supplierGroup={}, selectedSupplier='', compareIds=[], scoreFormOpen=false, pendingScore=null, scoreError='', tourIndex=-1, tourReturnFocus=null, totalDecisions=null;
 const labels=Object.fromEntries(views);
 const panel = () => document.getElementById('panel-'+active);
 async function get(path, signal) {
@@ -61,15 +64,8 @@ async function send(method,path,body,headers={}) {
   if(!res.ok) throw Error('Parts API returned HTTP '+res.status+' '+(await res.text()));
   return res.json();
 }
-function showTheme(dark){
-  document.documentElement.dataset.theme=dark?'dark':'light';
-  $('#theme').textContent=dark?'☀':'☾'; $('#theme').setAttribute('aria-pressed',String(dark));
-}
-const preference=matchMedia('(prefers-color-scheme: dark)');
-let override=null;try{override=localStorage.getItem('parts-theme')}catch{}
-showTheme(override?override==='dark':preference.matches);
-preference.addEventListener('change',e=>{if(!override)showTheme(e.matches)});
-$('#theme').onclick=()=>{override=document.documentElement.dataset.theme==='dark'?'light':'dark';showTheme(override==='dark');try{localStorage.setItem('parts-theme',override)}catch{}};
+function tourWasDismissed(){try{return localStorage.getItem('parts-tour-dismissed')==='1'}catch{return false}}
+if(tourWasDismissed())$('#take-tour').hidden=true;
 $('#tabs').innerHTML=views.map(([key,label])=>'<button id="tab-'+key+'" role="tab" aria-controls="panel-'+key+'" data-tab="'+key+'">'+label+'</button>').join('');
 $('#views').innerHTML=views.map(([key])=>'<section hidden tabindex="0" role="tabpanel" id="panel-'+key+'" aria-labelledby="tab-'+key+'"></section>').join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b) openTab(b.dataset.tab)};
@@ -79,17 +75,19 @@ $('#tabs').onkeydown=e=>{
   e.preventDefault();const key=views[destinations[e.key]][0];document.getElementById('tab-'+key).focus();openTab(key);
 };
 function dashboard(d){
+  totalDecisions=Number(d.total_scored||0);
   const flaggedCount=d.categories.reduce((n,c)=>n+(c.verified?c.verified-Math.round(c.accuracy*c.verified):0),0);
-  return '<div class="between">'+title('Procurement overview')+'<small>Snapshot '+stamp(d.snapshot_time)+'</small></div><div class="tiles"><div class="card primary"><span class="label">Conservation gates</span><strong class="big">'+num(d.gates_open)+'/'+num(d.gates_total)+' gates open</strong><div class="segments" aria-hidden="true">'+d.categories.map(c=>'<i class="'+(c.gate_status==='OPEN'?'on':'')+'"></i>').join('')+'</div></div>'+card('Aging inventory',money(d.inventory_at_cost),'Stock at cost')+card('Flagged orders',num(flaggedCount),'Verified choice differs from score')+'</div>'+
+  return '<div class="between">'+title('Procurement overview')+'<small>Snapshot '+stamp(d.snapshot_time)+'</small></div><div class="tiles"><div class="card primary" id="tour-conservation"><span class="label">Conservation gates</span><strong class="big">'+num(d.gates_open)+'/'+num(d.gates_total)+' gates open</strong><div class="segments" aria-hidden="true">'+d.categories.map(c=>'<i class="'+(c.gate_status==='OPEN'?'on':'')+'"></i>').join('')+'</div></div>'+card('Aging inventory',money(d.inventory_at_cost),'Stock at cost')+card('Flagged orders',num(flaggedCount),'Verified choice differs from score')+'</div>'+
   (d.total_scored===0?'<aside class="notice"><strong>No decisions yet.</strong><p>This ledger is empty. To exercise the seed in an isolated test, run <code>python -m pytest tests/test_parts_score.py</code> from the S2P backend. Live totals appear after orders are scored and verified in this instance.</p></aside>':'')+
   title('Category gates')+'<div class="grid">'+d.categories.map(c=>'<article class="card '+(c.gate_status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(c.name))+'</h3>'+badge(c.gate_status)+'</div><p class="metric">'+pct(c.accuracy)+' <small>agreement</small></p><small>'+num(c.scored)+' scored · '+num(c.verified)+' verified</small></article>').join('')+'</div>'+
-  title('Shortage watch')+'<div class="card"><h3>Flagged orders</h3><p class="muted">Latest verified exceptions for buyer review.</p>'+(d.flagged_orders.length?d.flagged_orders.slice(0,3).map(o=>'<button class="listbtn" data-filter="'+esc(o.order_id)+'">'+esc(o.order_id)+' · '+esc(human(o.category))+' · '+esc(o.scored)+' → '+esc(o.truth)+' ↗</button>').join(''):'<p>No flagged orders.</p>')+'</div>';
+  title('Shortage watch')+'<div class="card" id="tour-shortage"><h3>Flagged orders</h3><p class="muted">Latest verified exceptions for buyer review.</p>'+(d.flagged_orders.length?d.flagged_orders.slice(0,3).map(o=>'<button class="listbtn" data-filter="'+esc(o.order_id)+'">'+esc(o.order_id)+' · '+esc(human(o.category))+' · '+esc(o.scored)+' → '+esc(o.truth)+' ↗</button>').join(''):'<p>No flagged orders.</p>')+'</div>';
 }
+function seedNotice(){return '<aside class="notice seed-instructions"><strong>No decisions yet.</strong><p>This ledger is empty. Score and verify a parts order to seed the learning loop; this tab will then show the live evidence.</p></aside>'}
 const columns=[['order_id','Order ID'],['part','Part'],['category','Category'],['supplier_id','Supplier'],['scored_action','Scored action'],['truth','Truth'],['verdict','Verdict'],['confidence','Confidence']];
 function orderValue(o,k){return k==='part'?o.part.description:o[k]}
 function orderDetail(o){
   const quotes=o.quotes.map(q=>[esc(human(q.supplier_id)),esc('$'+num(q.price)),num(q.lead_days),pct(q.fill_rate),esc(q.eligible?'Eligible':q.review_reasons.join(' · ')),stamp(q.quoted_at)]);
-  const factors=Object.entries(o.factors).map(([k,v])=>'<div class="factor-row"><span>'+esc(human(k))+'</span>'+bar(v)+'<strong>'+num(v)+'</strong></div>').join('');
+  const factors=Object.entries(o.factors).map(([k,v])=>'<div class="factor-row"><span>'+esc(human(k))+'</span>'+bar(v,'Factor '+human(k))+'<strong>'+num(v)+'</strong></div>').join('');
   const receipt=o.receipt_id||'';
   return '<div class="detail"><div class="between"><strong>'+esc(o.part.part_number)+' · '+num(o.quantity)+' units · '+esc(human(o.customer_type))+'</strong><span class="pill">'+esc(human(o.category))+'</span></div><h3>Supplier quotes</h3>'+table(['Supplier','Unit cost','Lead days','Fill','Eligibility','Quoted'],quotes)+'<h3>Factors <span class="sr-only">Raw factors</span></h3><div class="factor-bars">'+factors+'</div><div class="receipt-tools"><span class="receipt">Receipt <code>'+esc(receipt?'…'+receipt.slice(-12):'Awaiting score')+'</code>'+(receipt?'<span class="sr-only">'+esc(receipt)+'</span>':'')+'</span>'+(receipt?'<button class="copy" data-copy-receipt="'+esc(receipt)+'">Copy receipt</button>':'')+'</div></div>';
 }
@@ -115,8 +113,8 @@ function orders(){
     return '<tr class="order '+(reviewed?(confirmed?'correct':'incorrect'):'')+'" data-order="'+esc(o.order_id)+'"><td><button aria-expanded="'+chosen+'">'+esc(o.order_id)+'</button></td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(chosen?'<tr><td colspan="8">'+orderDetail(o)+'</td></tr>':'');
   }).join('');
   const counts={all:orderList.length,retail:orderList.filter(o=>o.customer_type==='retail').length,fleet:orderList.filter(o=>o.customer_type==='fleet').length};
-  const scorePanel=scoreFormOpen||pendingScore?scoreBox():'<button class="primary" data-score-sample>Score a sample order</button>';
-  return '<div class="between triage-top">'+title('Order triage')+'<div class="triage-actions">'+['all','retail','fleet'].map(k=>'<button class="pill '+(customerFilter===k?'selected':'')+'" data-customer-filter="'+k+'">'+human(k)+' · '+counts[k]+'</button>').join('')+scorePanel+'</div></div>'+(filter?'<button data-clear>Clear filter · '+esc(filter)+' ×</button>':'')+'<div class="tablebox"><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!list.length?'<p class="notice">No matching order in the catalog.</p>':'');
+  const scorePanel=scoreFormOpen||pendingScore?scoreBox():'<button class="primary" id="tour-score-flow" data-score-sample>Score a sample order</button>';
+  return '<div class="between triage-top">'+title('Order triage')+'<div class="triage-actions">'+['all','retail','fleet'].map(k=>'<button class="pill '+(customerFilter===k?'selected':'')+'" data-customer-filter="'+k+'">'+human(k)+' · '+counts[k]+'</button>').join('')+scorePanel+'</div></div>'+(filter?'<button data-clear>Clear filter · '+esc(filter)+' ×</button>':'')+'<div class="tablebox" id="tour-orders-table"><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!list.length?'<p class="notice">No matching order in the catalog.</p>':'');
 }
 function offsetBar(v){
   const size=Math.min(50,Math.abs(v)*50);
@@ -126,7 +124,7 @@ function suppliers(d){
   supplierGroup=d.group_context||{};
   const arrows={improving:'↑',stable:'→',declining:'↓',unknown:'·'};
   const compare=comparisonPanel();
-  return title('Supplier intelligence')+compare+'<div class="grid">'+d.suppliers.map(s=>'<article class="card supplier" data-supplier-card="'+esc(s.supplier_id)+'"><div class="supplier-top"><h3><button data-supplier="'+esc(s.supplier_id)+'">'+esc(s.name)+'</button></h3><label class="type-badge">'+esc(s.type)+' <input class="supplier-check" type="checkbox" data-compare="'+esc(s.supplier_id)+'" aria-label="Compare '+esc(s.name)+'" '+(compareIds.includes(s.supplier_id)?'checked':'')+'></label></div><div class="fill-label"><span>Fill rate</span><strong>'+pct(s.fill_rate)+'</strong></div>'+bar(s.fill_rate)+pairs([['Lead days',s.lead_days==null?'—':num(s.lead_days)+' days'],['Quality returns',pct(s.quality_return_rate)],['Margin',pct(s.margin_pct)],['Entity offset',signed(s.entity_offset)]])+offsetBar(s.entity_offset)+'<small>'+num(s.entity_count)+' observations · '+esc(arrows[s.trend]||'·')+' '+esc(s.trend||'unknown')+' · '+num(s.orders_scored)+' orders scored</small>'+(supplierGroup.donor_stores>0?'<span class="pill cross-store">Cross-store intelligence</span>':'')+'</article>').join('')+'</div><h3 class="section">Acquisition cohort</h3><div class="card">'+num(supplierGroup.donor_stores)+' donor stores · '+num(supplierGroup.donor_observations)+' observations · '+pct(supplierGroup.group_fill_rate)+' group fill<small> · Historical fixture — not live cross-store query</small></div>';
+  return title('Supplier intelligence')+compare+'<div class="grid" id="tour-entity-memory">'+d.suppliers.map(s=>'<article class="card supplier" data-supplier-card="'+esc(s.supplier_id)+'"><div class="supplier-top"><h3><button data-supplier="'+esc(s.supplier_id)+'">'+esc(s.name)+'</button></h3><label class="type-badge">'+esc(s.type)+' <input class="supplier-check" type="checkbox" data-compare="'+esc(s.supplier_id)+'" aria-label="Compare '+esc(s.name)+'" '+(compareIds.includes(s.supplier_id)?'checked':'')+'></label></div><div class="fill-label"><span>Fill rate</span><strong>'+pct(s.fill_rate)+'</strong></div>'+bar(s.fill_rate,'Fill rate')+pairs([['Lead days',s.lead_days==null?'—':num(s.lead_days)+' days'],['Quality returns',pct(s.quality_return_rate)],['Margin',pct(s.margin_pct)],['Entity offset',signed(s.entity_offset)]])+offsetBar(s.entity_offset)+'<small>'+num(s.entity_count)+' observations · '+esc(arrows[s.trend]||'·')+' '+esc(s.trend||'unknown')+' · '+num(s.orders_scored)+' orders scored</small>'+(supplierGroup.donor_stores>0?'<span class="pill cross-store">Cross-store intelligence</span>':'')+'</article>').join('')+'</div><h3 class="section">Acquisition cohort</h3><div class="card">'+num(supplierGroup.donor_stores)+' donor stores · '+num(supplierGroup.donor_observations)+' observations · '+pct(supplierGroup.group_fill_rate)+' group fill<small> · Historical fixture — not live cross-store query</small></div>';
 }
 function comparisonPanel(){
   if(compareIds.length<2) return '';
@@ -154,7 +152,7 @@ function inventory(d){
     esc(human(k))+' '+num(v.count)+' · '+money(v.exposure??v.recovered)+(k==='credited'?' recovered':' exposure')).join(' / ');
   const coreRows=cores.items.map(c=>[
     esc(c.part_number)+'<br><small>'+esc(c.core_id)+'</small>',esc(c.description),esc(human(c.supplier_id)),money(c.deposit),
-    num(c.days_outstanding),esc(c.status),pct(c.recovery_likelihood)+bar(c.recovery_likelihood),
+    num(c.days_outstanding),esc(c.status),'<span aria-hidden="true">'+pct(c.recovery_likelihood)+'</span><span class="sr-only">'+pct(c.recovery_likelihood)+'</span>'+bar(c.recovery_likelihood,pct(c.recovery_likelihood),true),
     '<details><summary>History</summary>'+pairs([['RO',c.ro_number],['Issued',c.issue_date],['Historical credits',c.credited],['Resolved',c.resolved]])+'</details>'
   ]);
   return title('Aging inventory')+'<div class="columns">'+card('Stock at cost',money(aging.total_cost),num(aging.total_items)+' items',true)+
@@ -164,11 +162,11 @@ function inventory(d){
     '<div class="core-list">'+table(['Part / core','Description','Supplier','Deposit','Days out','Status','Modeled recovery','Ledger'],coreRows)+'</div>';
 }
 function evidence(d){
-  const gates=d.gates.map(g=>{
+  const gates=d.gates.map((g,i)=>{
     const comparison=g.threshold==null?'threshold pending':(g.signal>=g.threshold?'≥ ':'< ')+g.threshold;
-    return '<article class="card gate '+(g.status==='OPEN'?'open':'')+'"><div class="between"><h3>'+esc(human(g.category))+'</h3>'+badge(g.status)+'</div>'+
+    return '<article class="card gate '+(g.status==='OPEN'?'open':'')+(i===0?'" id="tour-gate-detail"':'"')+'><div class="between"><h3>'+esc(human(g.category))+'</h3>'+badge(g.status)+'</div>'+
       pairs([['Verified',num(g.verified)],['Coverage α',pct(g.alpha)],['Agreement q',pct(g.q)],['Signal',num(g.signal)],['Threshold',g.threshold??'—'],['Signal / threshold',pct(g.progress)]])+
-      bar(g.progress)+'<small class="gate-formula">α · q · V = '+num(g.signal)+' '+esc(comparison)+'</small></article>';
+      bar(g.progress,'Signal to threshold')+'<small class="gate-formula">α · q · V = '+num(g.signal)+' '+esc(comparison)+'</small></article>';
   }).join('');
   const decisions=d.recent_decisions.map(r=>{
     const verdict=r.verdict==='CONFIRM'?'final-confirm':r.verdict==='OVERRIDE'?'final-override':'';
@@ -178,7 +176,7 @@ function evidence(d){
       r.learned?'✓ Applied':r.learned===false?'— Held':'— Pending',stamp(r.timestamp)];
   });
   const factors=Object.entries(d.factor_contribution).map(([k,v])=>
-    '<div class="factor-stat"><div class="between"><code>'+esc(k)+'</code><strong>'+num(v)+'</strong></div>'+bar(v)+'</div>').join('');
+    '<div class="factor-stat"><div class="between"><code>'+esc(k)+'</code><strong>'+num(v)+'</strong></div>'+bar(v,'Factor contribution')+'</div>').join('');
   return title('Conservation evidence')+'<div class="grid">'+gates+'</div>'+title('Recent decisions')+
     (decisions.length?'<div class="history-wrap">'+table(['Decision','Receipt','Category','Scored','Truth','Verdict','Learned','Issued'],decisions)+'</div>':'<p class="card">No decisions yet.</p>')+
     title('Factor contribution')+'<div class="card stack"><small>'+esc(d.factor_basis)+'</small>'+factors+'</div>';
@@ -238,7 +236,7 @@ function performance(d,sensitivity,points){
     card('Learned accuracy',pct(j.learned_accuracy),num(j.learned_correct)+' correct')+card('Cold accuracy',pct(j.cold_accuracy),num(j.cold_correct)+' correct')+
     '</div><p class="section muted">The scorer and deterministic fixture agree on most orders. Diverse verified decisions can reveal lift after a gate opens.</p>'+
     title('Learning curve')+curve(points)+(checkpoints?title('Gate checkpoints')+'<div class="checkpoint-list">'+checkpoints+'</div>':'')+
-    title('Five-store economics')+'<fieldset class="card sensitivity"><legend>Landed-cost improvement</legend>'+options+'</fieldset>'+scenarios;
+    title('Five-store economics')+'<fieldset class="card sensitivity" id="tour-economics"><legend>Landed-cost improvement</legend>'+options+'</fieldset>'+scenarios;
 
 }
 function newId(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2)}
@@ -264,7 +262,7 @@ async function openTab(key,focusTarget){
     b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;
     document.getElementById('panel-'+id).hidden=!chosen;
   }
-  panel().innerHTML='<p class="loading" role="status">Loading '+esc(labels[key])+'…</p>';
+  panel().innerHTML='<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading '+esc(labels[key])+'…</p>';
   try{
     let html;
     if(key==='suppliers'&&selectedSupplier)html=entityView(await get('entity/'+encodeURIComponent(selectedSupplier),signal));
@@ -279,6 +277,7 @@ async function openTab(key,focusTarget){
       }else html=({dashboard,inventory,evidence})[key](d);
     }
     if(ticket!==generation)return;
+    if(totalDecisions===0&&key!=='dashboard')html=seedNotice()+html;
     panel().innerHTML=html;
     if(focusTarget) (panel().querySelector(focusTarget)||panel()).focus();
   }catch(err){
@@ -286,6 +285,56 @@ async function openTab(key,focusTarget){
     panel().innerHTML='<div class="notice" role="alert"><h3>Service unavailable</h3><p>Check the S2P connection and the allowed frontend origin, then retry.</p><small>'+esc(err.message)+'</small><p><button data-retry>Retry</button></p></div>';
   }finally{clearTimeout(timer)}
 }
+const tourStops=[
+  ['dashboard','#tour-conservation','Conservation gates','Six categories of parts decisions. Each gate tracks whether the scorer has enough verified evidence to update. Brakes is open — the others need more observations.'],
+  ['dashboard','#tour-shortage','Shortage watch','Flagged orders where the scorer’s recommendation differed from the verified choice. These are the corrections the system learns from.'],
+  ['orders','#tour-orders-table','Orders table','Every order scored and verified. Sort by any column. Click a row to see the quotes, factors, and receipt.'],
+  ['orders','#tour-score-flow','Score flow','Score a new order live. The scorer returns a recommendation with confidence. Verify the outcome to teach it.'],
+  ['suppliers','#tour-entity-memory','Supplier entity memory','Each supplier accumulates an entity offset from verified outcomes. Click a card to see the full observation history.'],
+  ['evidence','#tour-gate-detail','Gate detail','The conservation gate formula: α · q · V ≥ 23.53. No update until the evidence justifies it.'],
+  ['performance','#tour-economics','Performance economics','Projected value: $75,382/year across 5 stores at 2% improvement. Toggle to 1% for the conservative estimate.']
+];
+function setTourMemory(value){try{localStorage.setItem('parts-tour-dismissed',value?'1':'0')}catch{}}
+function placeTour(){
+  if(tourIndex<0)return;
+  const target=document.querySelector(tourStops[tourIndex][1]), cardEl=$('#tour-card'), spot=$('#tour-spotlight');
+  if(!target)return;
+  const r=target.getBoundingClientRect(), pad=7;
+  spot.style.left=Math.max(8,r.left-pad)+'px';spot.style.top=Math.max(8,r.top-pad)+'px';spot.style.width=Math.min(innerWidth-16,r.width+pad*2)+'px';spot.style.height=Math.min(innerHeight-16,r.height+pad*2)+'px';
+  const below=r.bottom+18, above=r.top-cardEl.offsetHeight-18, wanted=below+cardEl.offsetHeight<innerHeight-10?below:above;
+  const top=Math.max(10,Math.min(innerHeight-cardEl.offsetHeight-10,wanted));
+  cardEl.style.top=top+'px';cardEl.style.left=Math.max(10,Math.min(r.left,innerWidth-cardEl.offsetWidth-10))+'px';
+}
+async function showTourStop(index){
+  tourIndex=Math.max(0,Math.min(tourStops.length-1,index));
+  const [tab,target,titleText,copy]=tourStops[tourIndex];
+  $('#tour-title').textContent=titleText;$('#tour-copy').textContent=copy;$('#tour-step').textContent=(tourIndex+1)+' of '+tourStops.length;
+  $('#tour-back').disabled=tourIndex===0;$('#tour-next').textContent=tourIndex===tourStops.length-1?'Finish':'Next';
+  await openTab(tab);
+  $('#tour-overlay').hidden=false;$('#tour-overlay').setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>{placeTour();$('#tour-card').focus()});
+}
+async function startTour(){tourReturnFocus=document.activeElement;setTourMemory(false);await showTourStop(0)}
+function endTour(completed=false){
+  setTourMemory(true);tourIndex=-1;$('#tour-overlay').hidden=true;$('#tour-overlay').setAttribute('aria-hidden','true');if(completed===true)$('#take-tour').hidden=true;
+  if(tourReturnFocus?.focus)tourReturnFocus.focus();
+}
+function tourNext(){if(tourIndex===tourStops.length-1)endTour(true);else showTourStop(tourIndex+1)}
+function tourBack(){if(tourIndex>0)showTourStop(tourIndex-1)}
+function tourKey(e){
+  if(tourIndex<0)return;
+  if(e.key==='Escape'){e.preventDefault();endTour();return}
+  if(e.key==='ArrowRight'){e.preventDefault();tourNext();return}
+  if(e.key==='ArrowLeft'){e.preventDefault();tourBack();return}
+  if(e.key==='Tab'){
+    const focusable=[...$('#tour-card').querySelectorAll('button:not([disabled])')];
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable.at(-1);
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+  }
+}
+$('#take-tour').onclick=startTour;$('#tour-next').onclick=tourNext;$('#tour-back').onclick=tourBack;$('#tour-end').onclick=()=>endTour();document.addEventListener('keydown',tourKey);addEventListener('resize',placeTour);
 $('#views').addEventListener('change',e=>{
   if(e.target.name==='landed-cost'){
     for(const item of panel().querySelectorAll('[data-scenario]')) item.hidden=item.dataset.scenario!==e.target.value;
