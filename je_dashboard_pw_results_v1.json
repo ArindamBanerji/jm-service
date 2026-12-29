@@ -1,0 +1,131 @@
+{
+  "passed": 25,
+  "failed": 0,
+  "tests": [
+    {
+      "test": "T01-hero-delta",
+      "status": "PASS",
+      "detail": "found='+12.4' in page"
+    },
+    {
+      "test": "T02-paired-count",
+      "status": "PASS",
+      "detail": "97 paired cases visible"
+    },
+    {
+      "test": "T03-cold-accuracy",
+      "status": "PASS",
+      "detail": "cold accuracy shown"
+    },
+    {
+      "test": "T04-learned-accuracy",
+      "status": "PASS",
+      "detail": "learned accuracy shown"
+    },
+    {
+      "test": "T05-gates-open",
+      "status": "PASS",
+      "detail": "3/3 gates open"
+    },
+    {
+      "test": "T06-gate-categories",
+      "status": "PASS",
+      "detail": "all 3 categories present"
+    },
+    {
+      "test": "T07-open-badges",
+      "status": "PASS",
+      "detail": "open count=4"
+    },
+    {
+      "test": "T08-cases-tab",
+      "status": "PASS",
+      "detail": "cases tab shows travel cases"
+    },
+    {
+      "test": "T09-correct-count",
+      "status": "PASS",
+      "detail": "correct count visible"
+    },
+    {
+      "test": "T10-table-headers",
+      "status": "PASS",
+      "detail": "headers=7"
+    },
+    {
+      "test": "T11-sortable",
+      "status": "PASS",
+      "detail": "header click did not crash"
+    },
+    {
+      "test": "T12-factors-tab",
+      "status": "PASS",
+      "detail": "factor names visible"
+    },
+    {
+      "test": "T13-factor-bars",
+      "status": "PASS",
+      "detail": "bar elements=11"
+    },
+    {
+      "test": "T14-score-result",
+      "status": "PASS",
+      "detail": "scored action visible"
+    },
+    {
+      "test": "T15-conservation-tab",
+      "status": "PASS",
+      "detail": "threshold visible"
+    },
+    {
+      "test": "T16-slider-exists",
+      "status": "PASS",
+      "detail": "timeline slider found"
+    },
+    {
+      "test": "T17-early-closed",
+      "status": "PASS",
+      "detail": "early checkpoint shows CLOSED"
+    },
+    {
+      "test": "T18-late-open",
+      "status": "PASS",
+      "detail": "final checkpoint shows OPEN"
+    },
+    {
+      "test": "T19-chart-exists",
+      "status": "PASS",
+      "detail": "svg=2, img=0, canvas=0"
+    },
+    {
+      "test": "T20-jev-explanation",
+      "status": "PASS",
+      "detail": "JEV explanation present"
+    },
+    {
+      "test": "T21-code-snippets",
+      "status": "PASS",
+      "detail": "code snippets visible"
+    },
+    {
+      "test": "T22-verify-snippet",
+      "status": "PASS",
+      "detail": "verify code present"
+    },
+    {
+      "test": "T23-links",
+      "status": "PASS",
+      "detail": "landing page / colab links present"
+    },
+    {
+      "test": "T24-theme-toggle",
+      "status": "PASS",
+      "detail": "toggled, bg=rgb(250, 250, 250)"
+    },
+    {
+      "test": "T25-mobile-no-hscroll",
+      "status": "PASS",
+      "detail": "hscroll=no"
+    }
+  ]
+}
