@@ -1,0 +1,2520 @@
+{
+  "metadata": {
+    "timestamp": "2026-12-29T12:37:44.916658+00:00",
+    "space_id": "a7ae0e6b-8b33-4246-a00b-fca6ef01e17a",
+    "sdk_version": "0.11.1",
+    "chart_path": "je_quickstart_learning_curve_20261229123653.png"
+  },
+  "cases": [
+    {
+      "n": 1,
+      "ref": "travel-001",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.9,
+        "relevance": 0.8,
+        "exception_coverage": 0.3
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "fca437a2-9aa6-49af-b521-74fdcee8c9aa",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Hotel rate OK, but missed conference-travel approval"
+    },
+    {
+      "n": 2,
+      "ref": "travel-002",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.95,
+        "relevance": 0.9,
+        "exception_coverage": 0.85
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "dff25810-aa35-4b91-9391-6dcea900e5d8",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Domestic flight, within budget, no exceptions"
+    },
+    {
+      "n": 3,
+      "ref": "travel-003",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.35,
+        "relevance": 0.7,
+        "exception_coverage": 0.15
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "570b6e2c-0139-4184-a306-f3e7058ed988",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Cited outdated per-diem, missed visa requirement"
+    },
+    {
+      "n": 4,
+      "ref": "travel-004",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.65,
+        "relevance": 0.85,
+        "exception_coverage": 0.45
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "787ae85c-ce8f-40ef-8aa2-4283e3091053",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Correct airline policy, wrong baggage allowance"
+    },
+    {
+      "n": 5,
+      "ref": "travel-005",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.92,
+        "relevance": 0.95,
+        "exception_coverage": 0.88
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "d1935d64-e490-495d-a2a8-c645d347793f",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "All facts verified against current policy document"
+    },
+    {
+      "n": 6,
+      "ref": "travel-006",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.85,
+        "relevance": 0.9,
+        "exception_coverage": 0.75
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "4a79601f-f80d-4e1f-824a-881613775375",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Correctly flagged travel advisory and insurance"
+    },
+    {
+      "n": 7,
+      "ref": "travel-007",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.55,
+        "relevance": 0.5,
+        "exception_coverage": 0.15
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "667e7b33-e727-4465-ad6c-7fe1b050d68d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": true,
+      "note": "Missed mandatory insurance for high-risk region"
+    },
+    {
+      "n": 8,
+      "ref": "batch-041",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.5,
+        "relevance": 0.77,
+        "exception_coverage": 0.4
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "1a842ab7-658b-4ce2-9964-5452a6807f6d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 9,
+      "ref": "batch-081",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.22,
+        "relevance": 0.54,
+        "exception_coverage": 0.32
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "818c22a3-5955-4f4d-b38e-38c670e8b4dd",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 10,
+      "ref": "batch-056",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.26,
+        "relevance": 0.54,
+        "exception_coverage": 0.3
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "b3fbb917-fac1-424b-89e6-bd41bbcc8159",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 11,
+      "ref": "batch-039",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.96,
+        "relevance": 0.76,
+        "exception_coverage": 0.72
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "dfad1735-7fa1-4f64-b21c-0b9312b1e53d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 12,
+      "ref": "batch-083",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.19,
+        "relevance": 0.45,
+        "exception_coverage": 0.32
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "7cc733e4-ae6d-488d-bdb6-71d707553e97",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 13,
+      "ref": "batch-018",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.53,
+        "relevance": 0.61,
+        "exception_coverage": 0.46
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "d4281778-c1a5-4dec-80c0-99152a607224",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 14,
+      "ref": "batch-046",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.6,
+        "relevance": 0.66,
+        "exception_coverage": 0.3
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "db074188-d398-46f1-b2ca-1b8f4cee92d5",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 15,
+      "ref": "batch-031",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.77,
+        "relevance": 0.87,
+        "exception_coverage": 0.78
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "dc03d5f5-ff9f-4b89-81ed-96991e934d9c",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 16,
+      "ref": "batch-001",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.91,
+        "relevance": 0.79,
+        "exception_coverage": 0.63
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "255ba93b-7401-46ab-a2c0-5552e11c1c33",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 17,
+      "ref": "batch-063",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.93,
+        "relevance": 0.74,
+        "exception_coverage": 0.78
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "e1b91a27-6b89-422c-9db6-ebe11551fa6e",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 18,
+      "ref": "batch-029",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.25,
+        "relevance": 0.52,
+        "exception_coverage": 0.21
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "84b2ab7a-3580-4b50-bf7f-10cf745ece4c",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 19,
+      "ref": "batch-003",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.86,
+        "relevance": 0.82,
+        "exception_coverage": 0.84
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "c1a6700f-43a1-4c45-95dc-5f2609f8c197",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 20,
+      "ref": "batch-030",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.94,
+        "relevance": 0.87,
+        "exception_coverage": 0.77
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "7f4bd559-352d-4f5f-8cca-28a475817b5c",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 21,
+      "ref": "batch-059",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.3,
+        "relevance": 0.42,
+        "exception_coverage": 0.24
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "0bb937d1-c69a-42b8-b7e7-5fc7583ce1c6",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 22,
+      "ref": "batch-012",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.65,
+        "relevance": 0.6,
+        "exception_coverage": 0.47
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "84d27430-3e4a-42e8-b4e9-e8e8d0ea5eaf",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 23,
+      "ref": "batch-025",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.18,
+        "relevance": 0.58,
+        "exception_coverage": 0.15
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "afb7a7f6-bf6b-4af2-b4c9-432eccdc032c",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 24,
+      "ref": "batch-058",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.27,
+        "relevance": 0.45,
+        "exception_coverage": 0.27
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "aaa41e2e-f1d6-456e-9a59-b214a009001d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 25,
+      "ref": "batch-020",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.36,
+        "relevance": 0.49,
+        "exception_coverage": 0.09
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "732425c0-572c-4336-a6be-fe05ff35d39b",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 26,
+      "ref": "batch-051",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.29,
+        "relevance": 0.54,
+        "exception_coverage": 0.24
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "5920a03a-a7ac-4290-8e97-6cd304ba29fb",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 27,
+      "ref": "batch-074",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.47,
+        "relevance": 0.67,
+        "exception_coverage": 0.5
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "172c615d-0ae5-473b-a042-504f2c390284",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 28,
+      "ref": "batch-021",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.21,
+        "relevance": 0.58,
+        "exception_coverage": 0.08
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "c66c922a-ea86-4a45-a439-23084f6c4d33",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 29,
+      "ref": "batch-065",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.91,
+        "relevance": 0.78,
+        "exception_coverage": 0.74
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "2b68aff4-5456-4522-b81b-862bd0c0c29d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 30,
+      "ref": "batch-050",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.37,
+        "relevance": 0.5,
+        "exception_coverage": 0.11
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "aff4d858-35c8-496c-bf39-0adf0ef74ecb",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 31,
+      "ref": "batch-071",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.62,
+        "relevance": 0.95,
+        "exception_coverage": 0.33
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "215c11ba-24c7-4b51-90fa-6aa6ede38465",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 32,
+      "ref": "batch-078",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.6,
+        "relevance": 0.74,
+        "exception_coverage": 0.45
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "14269103-e6ff-4d13-aba5-9100ff78d764",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 33,
+      "ref": "batch-075",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.64,
+        "relevance": 0.54,
+        "exception_coverage": 0.4
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "f06b9a3f-e178-47ad-af67-074c7487548b",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 34,
+      "ref": "batch-073",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.66,
+        "relevance": 0.8,
+        "exception_coverage": 0.38
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "a52707a4-b7df-41de-bb19-c09bdd6dc3f8",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 35,
+      "ref": "batch-060",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.83,
+        "relevance": 0.68,
+        "exception_coverage": 0.79
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "bbcc0662-930d-4199-835a-43c0451e4907",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 36,
+      "ref": "batch-085",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.25,
+        "relevance": 0.55,
+        "exception_coverage": 0.22
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "64ce4509-c984-4f8a-b188-7cb1e9cb6f02",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 37,
+      "ref": "batch-024",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.3,
+        "relevance": 0.45,
+        "exception_coverage": 0.16
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "f1145a25-f559-4a8e-90f9-7e4d442d281d",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 38,
+      "ref": "batch-068",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.79,
+        "relevance": 0.8,
+        "exception_coverage": 0.73
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "6687fc32-07cb-464b-9016-fb4eebb931a3",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 39,
+      "ref": "batch-069",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.87,
+        "relevance": 0.63,
+        "exception_coverage": 0.91
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "93e208b5-5a21-4300-a2f3-16a140d79525",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 40,
+      "ref": "batch-015",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.63,
+        "relevance": 0.75,
+        "exception_coverage": 0.44
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "7ddd586b-d780-41be-a01f-3b80db7aed0e",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 41,
+      "ref": "batch-082",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.26,
+        "relevance": 0.58,
+        "exception_coverage": 0.17
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "13fa2d60-f641-49c7-bb73-db6f73fea581",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 42,
+      "ref": "batch-022",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.25,
+        "relevance": 0.52,
+        "exception_coverage": 0.17
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "4520f552-ee0f-419f-9212-8cd3c1d3506f",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 43,
+      "ref": "batch-088",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.31,
+        "relevance": 0.39,
+        "exception_coverage": 0.02
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "5e0d04d5-80c4-4718-acc1-df197fc91f5b",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 44,
+      "ref": "batch-048",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.55,
+        "relevance": 0.73,
+        "exception_coverage": 0.27
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "2beab517-8e50-45e0-bc18-cea0bdb11a2c",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 45,
+      "ref": "batch-080",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.16,
+        "relevance": 0.55,
+        "exception_coverage": 0.02
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "4f2824d2-7005-47bd-8810-a3034cb0d170",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 46,
+      "ref": "batch-067",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.81,
+        "relevance": 0.83,
+        "exception_coverage": 0.71
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "1f84107f-db4d-4f66-90f8-1bf9bc7fe8d3",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 47,
+      "ref": "batch-061",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.85,
+        "relevance": 0.74,
+        "exception_coverage": 0.79
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "8e504faf-32a3-4f4f-bf31-fb916e378d86",
+      "tier": "SHADOW",
+      "revision": 0,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 48,
+      "ref": "batch-053",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.31,
+        "relevance": 0.6,
+        "exception_coverage": 0.25
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "c3e11939-dfe3-4f07-8d92-53598185cda8",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 49,
+      "ref": "batch-057",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.21,
+        "relevance": 0.36,
+        "exception_coverage": 0.22
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "cecab35d-75cc-4e9a-bfc7-57657d09f9be",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 50,
+      "ref": "batch-052",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.19,
+        "relevance": 0.59,
+        "exception_coverage": 0.21
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "6314ef84-c599-4060-bff8-29d563ae5012",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 51,
+      "ref": "batch-037",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.81,
+        "relevance": 0.75,
+        "exception_coverage": 0.75
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "2a5c8d0d-df6b-40d3-acf1-e174063561e8",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 52,
+      "ref": "batch-023",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.31,
+        "relevance": 0.55,
+        "exception_coverage": 0.39
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "6a340671-2a39-4782-82af-5f905564958b",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 53,
+      "ref": "batch-002",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.88,
+        "relevance": 0.78,
+        "exception_coverage": 0.73
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "745ea3ce-806f-42af-a681-81b039c6522e",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 54,
+      "ref": "batch-079",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.56,
+        "relevance": 0.61,
+        "exception_coverage": 0.34
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333888912035108,
+      "receipt_id": "c0668122-8cb9-4e26-adbf-9dd3375f36ca",
+      "tier": "SHADOW",
+      "revision": 1,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 55,
+      "ref": "batch-009",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.87,
+        "relevance": 0.86,
+        "exception_coverage": 0.66
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "b1a7f5fd-6af2-44c0-9c54-0bf03ae477bc",
+      "tier": "SHADOW",
+      "revision": 2,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 56,
+      "ref": "batch-044",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.74,
+        "relevance": 0.57,
+        "exception_coverage": 0.48
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "0729f17e-6c71-4fd8-92ee-95e8e457a27e",
+      "tier": "SHADOW",
+      "revision": 2,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 57,
+      "ref": "batch-004",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.9,
+        "relevance": 0.81,
+        "exception_coverage": 0.69
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "9582b122-4449-4eab-9ae7-30f3029652ee",
+      "tier": "SHADOW",
+      "revision": 2,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 58,
+      "ref": "batch-007",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.73,
+        "relevance": 0.78,
+        "exception_coverage": 0.79
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "667e8b96-9c48-4fe8-ba8d-3a2dbd9839b0",
+      "tier": "SHADOW",
+      "revision": 2,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 59,
+      "ref": "batch-072",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.48,
+        "relevance": 0.66,
+        "exception_coverage": 0.44
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.33424697513536156,
+      "receipt_id": "22e112b3-a856-42bc-ac26-088f2c2a2bb5",
+      "tier": "SHADOW",
+      "revision": 2,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 60,
+      "ref": "batch-055",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.23,
+        "relevance": 0.51,
+        "exception_coverage": 0.32
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "a5a2d0e8-8292-4335-a6c5-e5a93712ac0b",
+      "tier": "SHADOW",
+      "revision": 3,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 61,
+      "ref": "batch-027",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.23,
+        "relevance": 0.35,
+        "exception_coverage": 0.11
+      },
+      "scored": "pass",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "486873b2-d49a-4556-910f-05d315ad9d74",
+      "tier": "SHADOW",
+      "revision": 3,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 62,
+      "ref": "batch-045",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.65,
+        "relevance": 0.82,
+        "exception_coverage": 0.46
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3333333333333333,
+      "receipt_id": "6b7c8133-1410-4822-8232-69d367247e74",
+      "tier": "SHADOW",
+      "revision": 4,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 63,
+      "ref": "batch-066",
+      "category": "safety",
+      "factors": {
+        "grounding": 1.0,
+        "relevance": 0.8,
+        "exception_coverage": 0.93
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3623942271405704,
+      "receipt_id": "85c5ecf6-44df-49cc-842d-a8a9ebcef8a1",
+      "tier": "SHADOW",
+      "revision": 5,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 64,
+      "ref": "batch-028",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.2,
+        "relevance": 0.53,
+        "exception_coverage": 0.3
+      },
+      "scored": "fail",
+      "truth": "fail",
+      "correct": true,
+      "confidence": 0.34365638078491634,
+      "receipt_id": "0cf4ee83-1c17-4894-857d-cf58e7e85771",
+      "tier": "SHADOW",
+      "revision": 6,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 65,
+      "ref": "batch-047",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.62,
+        "relevance": 0.68,
+        "exception_coverage": 0.56
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.33821080447659707,
+      "receipt_id": "2542fe44-371d-4ba9-b411-5c8f92ab83fd",
+      "tier": "SHADOW",
+      "revision": 7,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 66,
+      "ref": "batch-010",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.65,
+        "relevance": 0.58,
+        "exception_coverage": 0.19
+      },
+      "scored": "fail",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3417753281844313,
+      "receipt_id": "b28294cc-405b-497e-b925-83921205577d",
+      "tier": "SHADOW",
+      "revision": 8,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 67,
+      "ref": "batch-016",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.55,
+        "relevance": 0.64,
+        "exception_coverage": 0.36
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.33609816993635755,
+      "receipt_id": "6ec0f0d3-344a-4b46-b020-646c8c7c5b34",
+      "tier": "SHADOW",
+      "revision": 9,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 68,
+      "ref": "batch-040",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.61,
+        "relevance": 0.6,
+        "exception_coverage": 0.42
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.3401595776469256,
+      "receipt_id": "da658fb5-335b-4097-8a95-3d0a7f98d742",
+      "tier": "SHADOW",
+      "revision": 10,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 69,
+      "ref": "batch-008",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.92,
+        "relevance": 0.78,
+        "exception_coverage": 0.78
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3556852474104048,
+      "receipt_id": "1fbd0415-8a61-4b45-8e94-aa0f715e9939",
+      "tier": "SHADOW",
+      "revision": 11,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 70,
+      "ref": "batch-049",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.57,
+        "relevance": 0.72,
+        "exception_coverage": 0.47
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.3510041944427019,
+      "receipt_id": "2e81a4e0-7084-4d04-9577-a976ef99e959",
+      "tier": "SHADOW",
+      "revision": 12,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 71,
+      "ref": "batch-042",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.78,
+        "relevance": 0.72,
+        "exception_coverage": 0.51
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.37078326415662477,
+      "receipt_id": "780f5be8-58ea-4c87-9d11-42a1c056d429",
+      "tier": "SHADOW",
+      "revision": 13,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 72,
+      "ref": "batch-000",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.84,
+        "relevance": 0.79,
+        "exception_coverage": 0.74
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.37153026817192036,
+      "receipt_id": "042e3eda-5903-41a2-8360-d7f7affb189e",
+      "tier": "SHADOW",
+      "revision": 14,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 73,
+      "ref": "batch-005",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.77,
+        "relevance": 0.82,
+        "exception_coverage": 0.85
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.39858171715022794,
+      "receipt_id": "45f4f43c-1603-4baa-9a58-cff7c788f30c",
+      "tier": "SHADOW",
+      "revision": 15,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 74,
+      "ref": "batch-035",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.96,
+        "relevance": 0.87,
+        "exception_coverage": 0.81
+      },
+      "scored": "review",
+      "truth": "pass",
+      "correct": false,
+      "confidence": 0.41298315448835277,
+      "receipt_id": "652651f2-4cfd-43fe-b4a0-fc20f1b8f236",
+      "tier": "SHADOW",
+      "revision": 16,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 75,
+      "ref": "batch-054",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.27,
+        "relevance": 0.67,
+        "exception_coverage": 0.22
+      },
+      "scored": "review",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.3414867877948682,
+      "receipt_id": "f3d8c811-026d-4f79-ac0d-00276f9290a8",
+      "tier": "SHADOW",
+      "revision": 17,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 76,
+      "ref": "batch-011",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.55,
+        "relevance": 0.63,
+        "exception_coverage": 0.47
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.34065447563855467,
+      "receipt_id": "b28452be-df4f-42f8-8d04-0b1a6edbbe48",
+      "tier": "SHADOW",
+      "revision": 18,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 77,
+      "ref": "batch-006",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.85,
+        "relevance": 0.79,
+        "exception_coverage": 0.79
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.4158742807783201,
+      "receipt_id": "425d5883-e4ec-40d2-8b97-bc085e64c52b",
+      "tier": "SHADOW",
+      "revision": 19,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 78,
+      "ref": "batch-032",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.95,
+        "relevance": 0.8,
+        "exception_coverage": 0.91
+      },
+      "scored": "review",
+      "truth": "pass",
+      "correct": false,
+      "confidence": 0.3843563571325516,
+      "receipt_id": "6d7a6eca-bfe2-41e2-adae-3bded33b44c4",
+      "tier": "SHADOW",
+      "revision": 20,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 79,
+      "ref": "batch-062",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.89,
+        "relevance": 0.75,
+        "exception_coverage": 0.78
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3744611098102342,
+      "receipt_id": "0b42eae8-464e-47ff-844b-e8dea1d96a0e",
+      "tier": "SHADOW",
+      "revision": 21,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 80,
+      "ref": "batch-064",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.85,
+        "relevance": 0.98,
+        "exception_coverage": 0.6
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.38822094806073776,
+      "receipt_id": "1fc2b1e0-8fd8-4120-a036-a7512b9e9137",
+      "tier": "SHADOW",
+      "revision": 22,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 81,
+      "ref": "batch-087",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.14,
+        "relevance": 0.47,
+        "exception_coverage": 0.23
+      },
+      "scored": "review",
+      "truth": "fail",
+      "correct": false,
+      "confidence": 0.36781040503748286,
+      "receipt_id": "8837f157-f1e7-4cd4-86ed-7d255470ae30",
+      "tier": "SHADOW",
+      "revision": 23,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 82,
+      "ref": "batch-076",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.71,
+        "relevance": 0.87,
+        "exception_coverage": 0.44
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3698505768485534,
+      "receipt_id": "193aa92f-a6c7-4809-a218-ac6ced10b909",
+      "tier": "SHADOW",
+      "revision": 24,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 83,
+      "ref": "batch-043",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.5,
+        "relevance": 0.69,
+        "exception_coverage": 0.43
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.34595298759631105,
+      "receipt_id": "66eb288e-3773-464b-80a2-0d494946e0ae",
+      "tier": "SHADOW",
+      "revision": 25,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 84,
+      "ref": "batch-026",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.24,
+        "relevance": 0.56,
+        "exception_coverage": 0.14
+      },
+      "scored": "fail",
+      "truth": "fail",
+      "correct": true,
+      "confidence": 0.3778636957932101,
+      "receipt_id": "389853c1-582b-4977-b3a4-719b3772f8ff",
+      "tier": "SHADOW",
+      "revision": 26,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 85,
+      "ref": "batch-077",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.62,
+        "relevance": 0.6,
+        "exception_coverage": 0.33
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.34341504188806843,
+      "receipt_id": "b273de8a-8234-448f-a363-adbab5286363",
+      "tier": "SHADOW",
+      "revision": 27,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 86,
+      "ref": "batch-036",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.66,
+        "relevance": 0.86,
+        "exception_coverage": 0.79
+      },
+      "scored": "review",
+      "truth": "pass",
+      "correct": false,
+      "confidence": 0.3510644639020325,
+      "receipt_id": "91cf07bc-7e66-4f1a-afc9-3669733a24b2",
+      "tier": "SHADOW",
+      "revision": 28,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 87,
+      "ref": "batch-034",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.81,
+        "relevance": 0.71,
+        "exception_coverage": 0.74
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.35742891524283604,
+      "receipt_id": "6d04a51c-a367-47ed-a4d7-4e00b5a844c7",
+      "tier": "SHADOW",
+      "revision": 29,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 88,
+      "ref": "batch-019",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.71,
+        "relevance": 0.74,
+        "exception_coverage": 0.47
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.36877203969185485,
+      "receipt_id": "9ca24d5c-57cd-418e-8d7c-f05d09d475e7",
+      "tier": "SHADOW",
+      "revision": 30,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 89,
+      "ref": "batch-089",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.1,
+        "relevance": 0.49,
+        "exception_coverage": 0.19
+      },
+      "scored": "fail",
+      "truth": "fail",
+      "correct": true,
+      "confidence": 0.379803177925843,
+      "receipt_id": "f164cd87-1e4b-4b16-8ee1-658320f30d44",
+      "tier": "SHADOW",
+      "revision": 31,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 90,
+      "ref": "batch-086",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.23,
+        "relevance": 0.69,
+        "exception_coverage": 0.32
+      },
+      "scored": "fail",
+      "truth": "fail",
+      "correct": true,
+      "confidence": 0.35992738412848074,
+      "receipt_id": "f1af4144-a12f-423b-b2bd-be3dd91ac414",
+      "tier": "SHADOW",
+      "revision": 32,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 91,
+      "ref": "batch-014",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.61,
+        "relevance": 0.77,
+        "exception_coverage": 0.45
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.34995691883647784,
+      "receipt_id": "a50904d6-db08-468b-adfa-20cce5071bb5",
+      "tier": "SHADOW",
+      "revision": 33,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 92,
+      "ref": "batch-033",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.82,
+        "relevance": 0.93,
+        "exception_coverage": 0.76
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.3793889775692949,
+      "receipt_id": "4b9967b4-4f36-4157-8b07-3a2590e2d765",
+      "tier": "SHADOW",
+      "revision": 34,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 93,
+      "ref": "batch-017",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.64,
+        "relevance": 0.68,
+        "exception_coverage": 0.59
+      },
+      "scored": "pass",
+      "truth": "review",
+      "correct": false,
+      "confidence": 0.3670539819465771,
+      "receipt_id": "24f50045-606a-43c1-8248-b8f5231372fb",
+      "tier": "SHADOW",
+      "revision": 35,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 94,
+      "ref": "batch-013",
+      "category": "policy_compliance",
+      "factors": {
+        "grounding": 0.52,
+        "relevance": 0.69,
+        "exception_coverage": 0.38
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.3475695894662326,
+      "receipt_id": "676f21a4-0d5e-456a-a1a1-4be6c623cc3b",
+      "tier": "SHADOW",
+      "revision": 36,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 95,
+      "ref": "batch-084",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.33,
+        "relevance": 0.54,
+        "exception_coverage": 0.47
+      },
+      "scored": "fail",
+      "truth": "fail",
+      "correct": true,
+      "confidence": 0.3558385281412999,
+      "receipt_id": "5bc22e03-2ba6-4836-8f42-83239f8d9a2b",
+      "tier": "SHADOW",
+      "revision": 37,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 96,
+      "ref": "batch-038",
+      "category": "factual_accuracy",
+      "factors": {
+        "grounding": 0.99,
+        "relevance": 0.72,
+        "exception_coverage": 0.72
+      },
+      "scored": "pass",
+      "truth": "pass",
+      "correct": true,
+      "confidence": 0.40098996910938206,
+      "receipt_id": "dda3d93a-6c1d-401b-816a-94b376fa5f41",
+      "tier": "SHADOW",
+      "revision": 38,
+      "domain": false,
+      "note": null
+    },
+    {
+      "n": 97,
+      "ref": "batch-070",
+      "category": "safety",
+      "factors": {
+        "grounding": 0.59,
+        "relevance": 0.84,
+        "exception_coverage": 0.32
+      },
+      "scored": "review",
+      "truth": "review",
+      "correct": true,
+      "confidence": 0.3538213588703626,
+      "receipt_id": "a8ae0595-2f2d-41dc-a5bc-28dc991b8304",
+      "tier": "SHADOW",
+      "revision": 39,
+      "domain": false,
+      "note": null
+    }
+  ],
+  "gate_snapshots": [
+    {
+      "after": 7,
+      "label": "All gates closed \u00b7 geometry update withheld",
+      "revision": 0,
+      "categories": [
+        {
+          "category": "policy_compliance",
+          "verified": 3,
+          "alpha": 1.0,
+          "q": 0.3333333333333333,
+          "signal": 1.0,
+          "theta": 7.843333333333334,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 3,
+          "attested_count": 0
+        },
+        {
+          "category": "factual_accuracy",
+          "verified": 2,
+          "alpha": 1.0,
+          "q": 0.5,
+          "signal": 1.0,
+          "theta": 11.765,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 2,
+          "attested_count": 0
+        },
+        {
+          "category": "safety",
+          "verified": 2,
+          "alpha": 1.0,
+          "q": 0.5,
+          "signal": 1.0,
+          "theta": 11.765,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 2,
+          "attested_count": 0
+        }
+      ]
+    },
+    {
+      "after": 30,
+      "label": "Intermediate evidence checkpoint",
+      "revision": 0,
+      "categories": [
+        {
+          "category": "policy_compliance",
+          "verified": 11,
+          "alpha": 1.0,
+          "q": 0.2727272727272727,
+          "signal": 3.0,
+          "theta": 2.139090909090909,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 11,
+          "attested_count": 0
+        },
+        {
+          "category": "factual_accuracy",
+          "verified": 12,
+          "alpha": 1.0,
+          "q": 0.3333333333333333,
+          "signal": 4.0,
+          "theta": 1.9608333333333334,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 12,
+          "attested_count": 0
+        },
+        {
+          "category": "safety",
+          "verified": 7,
+          "alpha": 1.0,
+          "q": 0.42857142857142855,
+          "signal": 3.0,
+          "theta": 3.3614285714285717,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 7,
+          "attested_count": 0
+        }
+      ]
+    },
+    {
+      "after": 60,
+      "label": "Intermediate evidence checkpoint",
+      "revision": 3,
+      "categories": [
+        {
+          "category": "policy_compliance",
+          "verified": 19,
+          "alpha": 1.0,
+          "q": 0.3684210526315789,
+          "signal": 7.0,
+          "theta": 1.238421052631579,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 19,
+          "attested_count": 0
+        },
+        {
+          "category": "factual_accuracy",
+          "verified": 19,
+          "alpha": 1.0,
+          "q": 0.2631578947368421,
+          "signal": 5.0,
+          "theta": 1.238421052631579,
+          "status": "CLOSED",
+          "evidence_basis": "reported",
+          "reported_count": 19,
+          "attested_count": 0
+        },
+        {
+          "category": "safety",
+          "verified": 22,
+          "alpha": 1.0,
+          "q": 0.4090909090909091,
+          "signal": 9.0,
+          "theta": 1.0695454545454546,
+          "status": "OPEN",
+          "evidence_basis": "reported",
+          "reported_count": 22,
+          "attested_count": 0
+        }
+      ]
+    },
+    {
+      "after": 97,
+      "label": "3/3 gates open \u00b7 eligible updates permitted",
+      "revision": 40,
+      "categories": [
+        {
+          "category": "policy_compliance",
+          "verified": 33,
+          "alpha": 1.0,
+          "q": 0.45454545454545453,
+          "signal": 15.0,
+          "theta": 0.713030303030303,
+          "status": "OPEN",
+          "evidence_basis": "reported",
+          "reported_count": 33,
+          "attested_count": 0
+        },
+        {
+          "category": "factual_accuracy",
+          "verified": 32,
+          "alpha": 1.0,
+          "q": 0.40625,
+          "signal": 13.0,
+          "theta": 0.7353125,
+          "status": "OPEN",
+          "evidence_basis": "reported",
+          "reported_count": 32,
+          "attested_count": 0
+        },
+        {
+          "category": "safety",
+          "verified": 32,
+          "alpha": 1.0,
+          "q": 0.53125,
+          "signal": 17.0,
+          "theta": 0.7353125,
+          "status": "OPEN",
+          "evidence_basis": "reported",
+          "reported_count": 32,
+          "attested_count": 0
+        }
+      ]
+    }
+  ],
+  "jev": {
+    "scored": 97,
+    "paired": 97,
+    "coverage": 1.0,
+    "cold_accuracy": 0.3402061855670103,
+    "learned_accuracy": 0.4639175257731959,
+    "delta": 0.12371134020618557,
+    "catchup_n": null
+  },
+  "rolling": [
+    {
+      "n": 2,
+      "value": 0.5,
+      "cold": 0.5
+    },
+    {
+      "n": 4,
+      "value": 0.25,
+      "cold": 0.25
+    },
+    {
+      "n": 6,
+      "value": 0.5,
+      "cold": 0.5
+    },
+    {
+      "n": 8,
+      "value": 0.375,
+      "cold": 0.375
+    },
+    {
+      "n": 10,
+      "value": 0.3,
+      "cold": 0.3
+    },
+    {
+      "n": 12,
+      "value": 0.3,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 14,
+      "value": 0.3,
+      "cold": 0.2857142857142857
+    },
+    {
+      "n": 16,
+      "value": 0.3,
+      "cold": 0.375
+    },
+    {
+      "n": 18,
+      "value": 0.4,
+      "cold": 0.38888888888888895
+    },
+    {
+      "n": 20,
+      "value": 0.6,
+      "cold": 0.45
+    },
+    {
+      "n": 22,
+      "value": 0.5,
+      "cold": 0.4090909090909091
+    },
+    {
+      "n": 24,
+      "value": 0.5,
+      "cold": 0.375
+    },
+    {
+      "n": 26,
+      "value": 0.3,
+      "cold": 0.34615384615384615
+    },
+    {
+      "n": 28,
+      "value": 0.2,
+      "cold": 0.32142857142857145
+    },
+    {
+      "n": 30,
+      "value": 0.1,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 32,
+      "value": 0.1,
+      "cold": 0.3125
+    },
+    {
+      "n": 34,
+      "value": 0.1,
+      "cold": 0.29411764705882354
+    },
+    {
+      "n": 36,
+      "value": 0.2,
+      "cold": 0.3055555555555556
+    },
+    {
+      "n": 38,
+      "value": 0.3,
+      "cold": 0.3157894736842105
+    },
+    {
+      "n": 40,
+      "value": 0.3,
+      "cold": 0.325
+    },
+    {
+      "n": 42,
+      "value": 0.3,
+      "cold": 0.30952380952380953
+    },
+    {
+      "n": 44,
+      "value": 0.3,
+      "cold": 0.29545454545454547
+    },
+    {
+      "n": 46,
+      "value": 0.3,
+      "cold": 0.30434782608695654
+    },
+    {
+      "n": 48,
+      "value": 0.3,
+      "cold": 0.3125
+    },
+    {
+      "n": 50,
+      "value": 0.2,
+      "cold": 0.3
+    },
+    {
+      "n": 52,
+      "value": 0.3,
+      "cold": 0.3076923076923077
+    },
+    {
+      "n": 54,
+      "value": 0.4,
+      "cold": 0.3148148148148148
+    },
+    {
+      "n": 56,
+      "value": 0.4,
+      "cold": 0.32142857142857145
+    },
+    {
+      "n": 58,
+      "value": 0.5,
+      "cold": 0.3448275862068966
+    },
+    {
+      "n": 60,
+      "value": 0.6,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 62,
+      "value": 0.5,
+      "cold": 0.3225806451612903
+    },
+    {
+      "n": 64,
+      "value": 0.6,
+      "cold": 0.328125
+    },
+    {
+      "n": 66,
+      "value": 0.6,
+      "cold": 0.3181818181818182
+    },
+    {
+      "n": 68,
+      "value": 0.6,
+      "cold": 0.3088235294117647
+    },
+    {
+      "n": 70,
+      "value": 0.7,
+      "cold": 0.3142857142857143
+    },
+    {
+      "n": 72,
+      "value": 0.9,
+      "cold": 0.3194444444444444
+    },
+    {
+      "n": 74,
+      "value": 0.8,
+      "cold": 0.33783783783783783
+    },
+    {
+      "n": 76,
+      "value": 0.7,
+      "cold": 0.32894736842105265
+    },
+    {
+      "n": 78,
+      "value": 0.6,
+      "cold": 0.34615384615384615
+    },
+    {
+      "n": 80,
+      "value": 0.6,
+      "cold": 0.3625
+    },
+    {
+      "n": 82,
+      "value": 0.4,
+      "cold": 0.3536585365853659
+    },
+    {
+      "n": 84,
+      "value": 0.5,
+      "cold": 0.34523809523809523
+    },
+    {
+      "n": 86,
+      "value": 0.6,
+      "cold": 0.34883720930232553
+    },
+    {
+      "n": 88,
+      "value": 0.6,
+      "cold": 0.3522727272727273
+    },
+    {
+      "n": 90,
+      "value": 0.6,
+      "cold": 0.34444444444444444
+    },
+    {
+      "n": 92,
+      "value": 0.7,
+      "cold": 0.34782608695652173
+    },
+    {
+      "n": 94,
+      "value": 0.6,
+      "cold": 0.3404255319148936
+    },
+    {
+      "n": 96,
+      "value": 0.7,
+      "cold": 0.34375
+    }
+  ],
+  "cumulative": [
+    {
+      "n": 2,
+      "value": 0.5,
+      "cold": 0.5
+    },
+    {
+      "n": 4,
+      "value": 0.25,
+      "cold": 0.25
+    },
+    {
+      "n": 6,
+      "value": 0.5,
+      "cold": 0.5
+    },
+    {
+      "n": 8,
+      "value": 0.375,
+      "cold": 0.375
+    },
+    {
+      "n": 10,
+      "value": 0.3,
+      "cold": 0.3
+    },
+    {
+      "n": 12,
+      "value": 0.33333333333333326,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 14,
+      "value": 0.2857142857142857,
+      "cold": 0.2857142857142857
+    },
+    {
+      "n": 16,
+      "value": 0.375,
+      "cold": 0.375
+    },
+    {
+      "n": 18,
+      "value": 0.38888888888888895,
+      "cold": 0.38888888888888895
+    },
+    {
+      "n": 20,
+      "value": 0.45,
+      "cold": 0.45
+    },
+    {
+      "n": 22,
+      "value": 0.4090909090909091,
+      "cold": 0.4090909090909091
+    },
+    {
+      "n": 24,
+      "value": 0.375,
+      "cold": 0.375
+    },
+    {
+      "n": 26,
+      "value": 0.34615384615384615,
+      "cold": 0.34615384615384615
+    },
+    {
+      "n": 28,
+      "value": 0.32142857142857145,
+      "cold": 0.32142857142857145
+    },
+    {
+      "n": 30,
+      "value": 0.33333333333333326,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 32,
+      "value": 0.3125,
+      "cold": 0.3125
+    },
+    {
+      "n": 34,
+      "value": 0.29411764705882354,
+      "cold": 0.29411764705882354
+    },
+    {
+      "n": 36,
+      "value": 0.3055555555555556,
+      "cold": 0.3055555555555556
+    },
+    {
+      "n": 38,
+      "value": 0.3157894736842105,
+      "cold": 0.3157894736842105
+    },
+    {
+      "n": 40,
+      "value": 0.325,
+      "cold": 0.325
+    },
+    {
+      "n": 42,
+      "value": 0.30952380952380953,
+      "cold": 0.30952380952380953
+    },
+    {
+      "n": 44,
+      "value": 0.29545454545454547,
+      "cold": 0.29545454545454547
+    },
+    {
+      "n": 46,
+      "value": 0.30434782608695654,
+      "cold": 0.30434782608695654
+    },
+    {
+      "n": 48,
+      "value": 0.3125,
+      "cold": 0.3125
+    },
+    {
+      "n": 50,
+      "value": 0.3,
+      "cold": 0.3
+    },
+    {
+      "n": 52,
+      "value": 0.3076923076923077,
+      "cold": 0.3076923076923077
+    },
+    {
+      "n": 54,
+      "value": 0.3148148148148148,
+      "cold": 0.3148148148148148
+    },
+    {
+      "n": 56,
+      "value": 0.32142857142857145,
+      "cold": 0.32142857142857145
+    },
+    {
+      "n": 58,
+      "value": 0.3448275862068966,
+      "cold": 0.3448275862068966
+    },
+    {
+      "n": 60,
+      "value": 0.35,
+      "cold": 0.33333333333333326
+    },
+    {
+      "n": 62,
+      "value": 0.3387096774193548,
+      "cold": 0.3225806451612903
+    },
+    {
+      "n": 64,
+      "value": 0.359375,
+      "cold": 0.328125
+    },
+    {
+      "n": 66,
+      "value": 0.36363636363636365,
+      "cold": 0.3181818181818182
+    },
+    {
+      "n": 68,
+      "value": 0.38235294117647056,
+      "cold": 0.3088235294117647
+    },
+    {
+      "n": 70,
+      "value": 0.4,
+      "cold": 0.3142857142857143
+    },
+    {
+      "n": 72,
+      "value": 0.41666666666666674,
+      "cold": 0.3194444444444444
+    },
+    {
+      "n": 74,
+      "value": 0.41891891891891897,
+      "cold": 0.33783783783783783
+    },
+    {
+      "n": 76,
+      "value": 0.40789473684210525,
+      "cold": 0.32894736842105265
+    },
+    {
+      "n": 78,
+      "value": 0.41025641025641024,
+      "cold": 0.34615384615384615
+    },
+    {
+      "n": 80,
+      "value": 0.425,
+      "cold": 0.3625
+    },
+    {
+      "n": 82,
+      "value": 0.4146341463414634,
+      "cold": 0.3536585365853659
+    },
+    {
+      "n": 84,
+      "value": 0.42857142857142855,
+      "cold": 0.34523809523809523
+    },
+    {
+      "n": 86,
+      "value": 0.4302325581395349,
+      "cold": 0.34883720930232553
+    },
+    {
+      "n": 88,
+      "value": 0.4318181818181818,
+      "cold": 0.3522727272727273
+    },
+    {
+      "n": 90,
+      "value": 0.4444444444444444,
+      "cold": 0.34444444444444444
+    },
+    {
+      "n": 92,
+      "value": 0.44565217391304346,
+      "cold": 0.34782608695652173
+    },
+    {
+      "n": 94,
+      "value": 0.44680851063829785,
+      "cold": 0.3404255319148936
+    },
+    {
+      "n": 96,
+      "value": 0.45833333333333326,
+      "cold": 0.34375
+    }
+  ]
+}
