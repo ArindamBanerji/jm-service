@@ -6307,3 +6307,12 @@ API models: `claude-haiku-4-5-20251001`, `claude-sonnet-4-6`
 - The hosted JEV contract reports delta as a fraction, while the CLI threshold is percentage points; the CLI scales fractional responses for the default `--min-delta 5.0` and accepts already-scaled gateway responses. Verification timestamps are generated after each score to remain valid during cold starts.
 - Added `tests/test_eval_gate.py` with 12 tests covering parsing/help/errors, all individual and combined gates, JSON output, agent reuse/creation, and JEV failure semantics.
 - Verification: `python -m pytest tests/test_eval_gate.py -v --timeout=120` passed 12/12; mypy passed for `eval_gate.py`; action YAML parsed successfully; `git diff --check` passed with only the repository’s existing line-ending warnings. Final line-by-line review covered every function in `eval_gate.py` and `run.py`.
+
+## PARTS-DESIGN-02: Parts Intelligence demo design and execution plan
+- Date: 2026-12-28
+- Status: PASS for research and planning. Reviewed the v1 design, market sources, current hosted contracts and scheduling demo entry points.
+- Root / hosted tests and mypy: not applicable to this documentation-only change. Verified nine scenario cards, all required fields, competitive coverage, source links, four work orders, benchmark arithmetic and whitespace.
+- Findings addressed: distinguished OEM from retail ordering channels, supplier from counter fill, group reference from local evidence, and booked credits from modeled savings. Added observed obsolescence examples at two inventory sizes. Representative size-bucket rates remain a pilot research input.
+- Decisions: Store #7 is the acquired location code alongside seven donor rooftops. Retained six tabs, seven tour stops, the 6×4×5 tensor and the 30-order seed. No new backend. Modeled five-store recurring opportunity is $75,381.84/year, with a separate $114,476.40 one-time inventory opportunity.
+- Files modified: docs/session_state.md. Files created: docs/design/parts_intelligence_design_v2.md and docs/design/parts_demo_execution_plan_v1.md. Migrations: none.
+- Next step: P1 foundation and Dashboard. The plan targets 34 test functions across four sessions. Confirm OEM entitlements and canonical publishing locations during implementation.
