@@ -9,10 +9,16 @@ import { BillingPage } from './pages/BillingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import './styles/admin.css'
 import { RecoveryPage } from './pages/RecoveryPage'
+import { CurrentKey } from './pages/adminShared'
 import { Shell } from './components/Shell'
 import { SpaceListPage } from './pages/SpaceListPage'
 import { ApiProvider, useApi } from './components/shared/ApiProvider'
 import { ErrorBoundary } from './components/shared/ErrorBoundary'
+
+const entryRoutes: Record<string, string> = {
+  '#dashboard': '/', '#onboarding': '/onboarding', '#spaces': '/spaces',
+  '#keys': '/keys', '#settings': '/settings', '#billing': '/billing',
+}
 
 function WorkspaceRoutes() {
   const { apiKey } = useApi()
@@ -20,8 +26,8 @@ function WorkspaceRoutes() {
   const query = new URLSearchParams(search)
   if (pathname === '/recover') return <RecoveryPage />
   if (query.has('token') || query.has('recovery_token')) return <Navigate to={{pathname: '/recover', search}} replace />
-  if (pathname === '/' && hash === '#onboarding') {
-    return <Navigate to={{ pathname: '/onboarding', search }} replace />
+  if (pathname === '/' && entryRoutes[hash]) {
+    return <Navigate to={{ pathname: entryRoutes[hash], search }} replace />
   }
   return <Routes><Route element={<DataScope key={apiKey}><Shell /></DataScope>}>
     <Route index element={<DashboardPage />} />
@@ -30,6 +36,9 @@ function WorkspaceRoutes() {
     <Route path="spaces/:id/entities" element={<SpaceDetailPage section="entities" />} />
     <Route path="spaces/:id/expert" element={<ExpertPanelPage />} />
     <Route path="expert" element={<ExpertPanelPage />} />
+    <Route path="keys" element={<section className="adm-page"><h1>API Keys</h1>
+      <section className="adm-card"><h2>Current workspace key</h2><CurrentKey />
+      <p>Use this key to connect your SDK to this workspace.</p><Link to="/settings">Manage keys in Settings</Link></section></section>} />
     <Route path="settings" element={<SettingsPage />} />
     <Route path="billing" element={<BillingPage />} />
     <Route path="onboarding" element={<OnboardingPage />} />

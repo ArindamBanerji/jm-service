@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { version } from '../../package.json'
+import { RegistrationSuccess, rgiHome } from '../pages/RegistrationSuccess'
 import { Icon, type IconName } from './Icon'
 import { TopBar } from './TopBar'
 import { ApiError, KeyPrompt, RegistrationForm, useApi } from './shared/ApiProvider'
@@ -30,11 +30,8 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
   const amount = usage ? usage.scored.toLocaleString() + (usage.quota === null ? '' : ' / ' + usage.quota.toLocaleString()) : '—'
   return <div className="sidebar-body">
     <div className="brand-row">
-      <Link className="brand" to="/" onClick={close} aria-label="Enterprise Brain dashboard">
-        <span className="brand-mark"><Icon name="brand" /></span>
-        <span className="wordmark">Enterprise Brain</span>
-      </Link>
-      <span className="version">v{version}</span>
+      <a className="brand rgi-brand" href={rgiHome} aria-label="RGI home">RGI</a>
+      <span className="wordmark">Enterprise Brain</span>
       {close && <button className="icon-btn drawer-close" onClick={close} aria-label="Close navigation"><Icon name="close" /></button>}
     </div>
     <nav aria-label="Main navigation" className="main-nav">
@@ -49,10 +46,12 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       {item(pathname.match(/^\/spaces\/[^/]+/)?.[0].concat('/expert') ?? '/expert', 'expert', 'Expert Panel')}
       <div className="nav-divider" />
       <div className="group-label">Manage</div>
+      {item('/keys', 'tenant', 'API Keys')}
+      <a className="nav-link" href="#pricing" onClick={close} title="Pricing"><Icon name="tenant" /><span className="nav-label">Pricing</span></a>
       {item('/settings', 'settings', 'Settings')}
       {item('/billing', 'tenant', 'Billing')}
       <a className="nav-link" href="/jm/docs" target="_blank" rel="noopener noreferrer" title="API Docs" aria-label="API Docs">
-        <Icon name="external" /><span className="nav-label">API Docs</span>
+        <Icon name="external" /><span className="nav-label">Docs</span>
       </a>
       <a className="nav-link" href="/docs/quickstart.html" title="Developer Docs" aria-label="Developer Docs">
         <Icon name="external" /><span className="nav-label">Developer Docs</span>
@@ -86,7 +85,14 @@ export function Shell() {
   }, [])
   useEffect(() => { drawer.current?.close() }, [pathname])
   let content: ReactNode
-  if (!apiKey) return <main id="main" className="public-entry">{pathname === '/onboarding' ? <RegistrationForm /> : <KeyPrompt />}</main>
+  if (!apiKey) return <div className="public-entry">
+    <header className="public-header"><a className="rgi-brand" href={rgiHome} aria-label="RGI home">RGI</a>
+      <nav aria-label="Main navigation"><NavLink to="/" end>Dashboard</NavLink><NavLink to="/spaces">Spaces</NavLink>
+        <NavLink to="/keys">API Keys</NavLink><a href="/jm/docs">Docs</a><a href="#pricing">Pricing</a></nav></header>
+    <main id="main">{pathname === '/onboarding' ? <RegistrationForm /> : <KeyPrompt />}</main>
+    <footer className="public-footer"><a href={rgiHome}>rgi.dakshineshwari.net</a></footer>
+  </div>
+  if (pathname === '/onboarding' && state?.registered) content = <RegistrationSuccess />
   else if (error && (!spaces || error instanceof ApiError && [401, 403].includes(error.status))) content = <section className="message" role="alert"><h1>Workspace temporarily unavailable</h1><LoadingSkeleton variant="card" />
     <p>{error instanceof ApiError && error.status === 401 ? 'Check your tenant API key.' : 'Try connecting to your workspace again.'}</p>
     <button className="action retry-button" onClick={retry}>Retry</button>

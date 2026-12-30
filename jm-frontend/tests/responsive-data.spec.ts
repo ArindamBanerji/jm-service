@@ -25,7 +25,7 @@ for (const width of [375, 768, 1440]) {
         await visit(page, path)
         await expect(page.getByRole('heading', {name: label, exact: true}).first()).toBeVisible()
         await page.waitForLoadState('networkidle')
-        await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+        await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
         expect(await page.locator('.tenant').textContent()).toContain('6c7af491…')
         expect(await page.locator('.tenant').textContent()).not.toContain(tenant)
         if (path === './') {
@@ -41,7 +41,7 @@ for (const width of [375, 768, 1440]) {
         const before = requests.length
         await page.setViewportSize({width: width === 375 ? 1440 : 375, height: 900})
         await page.emulateMedia({colorScheme: mode === 'light' ? 'dark' : 'light'})
-        await expect(page.locator('html')).not.toHaveAttribute('data-theme', mode)
+        await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
         await expect(page.getByRole('heading', {name: label, exact: true}).first()).toBeVisible()
         expect(requests.length).toBe(before)
         await page.setViewportSize({width, height: 900})

@@ -99,18 +99,13 @@ test('mobile drawer opens, traps focus and closes on navigation', async ({ page 
   await expect(heading(page, 'Settings')).toBeVisible()
 })
 
-test('theme changes sidebar and persists over reload and system preference', async ({ page }) => {
+test('workspace stays light when the system preference changes', async ({ page }) => {
   await fixture(page)
   await visit(page)
-  const background = () => page.locator('.sidebar').evaluate(el => getComputedStyle(el).backgroundColor)
-  const light = await background()
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
-  await expect.poll(background).not.toBe(light)
-  await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.getByRole('button', { name: 'Switch to light theme' }).click()
-  await expect.poll(background).toBe(light)
+  await page.reload()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(page.getByRole('button', {name: /Switch to .* theme/})).toHaveCount(0)
 })
 
 test('empty tenant enters onboarding from a deep link', async ({ page }) => {
@@ -166,7 +161,7 @@ for (const width of [375, 768, 1440]) for (const mode of ['light', 'dark'] as co
     await fixture(page)
     await visit(page)
     await expect(heading(page, home)).toBeVisible()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
     await expect(page.getByRole('button', { name: /Notifications/ })).toBeVisible()
     if (width === 375) await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible()
     else await expect(page.locator('.sidebar')).toHaveCSS('width', width === 768 ? '60px' : '240px')

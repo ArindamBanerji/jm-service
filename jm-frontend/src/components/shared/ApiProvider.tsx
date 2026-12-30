@@ -231,16 +231,19 @@ export function RegistrationForm() {
       setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : 'Registration temporarily unavailable. Please try again.')
     } finally { setBusy(false) }
   }
-  return <section className="welcome">
-    <header className="welcome-hero"><h1>Register for Enterprise Brain</h1>
-      <p className="tagline">Your free workspace includes 10,000 decisions per month and one decision space.</p></header>
+  return <section className="welcome signup">
+    <header className="welcome-hero"><h1>Judgment Evals</h1>
+      <p className="tagline">Score decisions, verify outcomes, and see how your evaluator learns.</p>
+      <p className="free-plan"><strong>10,000 decisions/month.</strong> One decision space.<br />
+        Under 15ms per decision. Free forever.</p></header>
     <form className="option key-form" onSubmit={e => { e.preventDefault(); if (!busy) void register() }}>
+      <h2>Create your workspace</h2>
       <label htmlFor="signup-email">Email address</label>
       <input id="signup-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <button className="action" disabled={busy}>{busy ? 'Creating workspace…' : 'Create free account'}</button>
       {error && <p role="alert">{error}</p>}
-      <a href="/jm/brain/">Connect with an existing key</a>
-      <Link to="/recover" state={{email}}>Lost your key?</Link>
+      <div className="signup-links"><Link to="/">Already have a key?</Link>
+        <Link to="/recover" state={{email}}>Lost your key?</Link></div>
     </form>
   </section>
 }

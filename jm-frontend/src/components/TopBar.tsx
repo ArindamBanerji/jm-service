@@ -1,26 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
 import { Icon } from './Icon'
-import { readPreference, writePreference } from './shared/ApiProvider'
 import type { Space } from '../workspace'
 import { useSpaceAlerts } from '../pages/data'
 
 type Props = { spaces: Space[] | null; cohortAccess: boolean; openMenu: () => void }
-
-function useTheme() {
-  const [preference, setPreference] = useState(() => readPreference('jm.brain.theme'))
-  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  useEffect(() => {
-    const media = matchMedia('(prefers-color-scheme: dark)')
-    const change = () => setSystemDark(media.matches)
-    media.addEventListener('change', change)
-    return () => media.removeEventListener('change', change)
-  }, [])
-  const theme = preference === 'dark' || preference === 'light' ? preference : systemDark ? 'dark' : 'light'
-  useLayoutEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
-  const next = theme === 'light' ? 'dark' : 'light'
-  return { theme, next, toggle: () => { writePreference('jm.brain.theme', next); setPreference(next) } }
-}
 
 const titles: Record<string, string> = { expert: 'Expert Panel', billing: 'Billing' }
 const tabs: Record<string, string> = {
@@ -56,7 +40,6 @@ function Breadcrumbs({ spaces }: Pick<Props, 'spaces'>) {
 }
 
 export function TopBar({ spaces, cohortAccess, openMenu }: Props) {
-  const { theme, next, toggle } = useTheme()
   const notices = useSpaceAlerts(cohortAccess ? spaces ?? [] : [])
   const alerts = notices.available ? notices.alerts : null
   const [open, setOpen] = useState(false)
@@ -77,9 +60,6 @@ export function TopBar({ spaces, cohortAccess, openMenu }: Props) {
     <button className="icon-btn hamburger" aria-label="Open navigation" aria-haspopup="dialog" onClick={openMenu}><Icon name="menu" /></button>
     <Breadcrumbs spaces={spaces} />
     <div className="tools">
-      <button className="icon-btn" onClick={toggle} title={'Switch to ' + next + ' theme'} aria-label={'Switch to ' + next + ' theme'}>
-        <Icon name={theme === 'light' ? 'moon' : 'sun'} />
-      </button>
       {alerts !== null && <div ref={panel} className="alerts">
         <button className="icon-btn" ref={bell} aria-label={'Notifications, ' + alerts.length + ' active alerts'}
           aria-expanded={open} onClick={() => setOpen(v => !v)}><Icon name="bell" />

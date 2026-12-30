@@ -19,8 +19,8 @@ test('registration link lets a new visitor enter onboarding', async ({ page }) =
   await page.getByRole('link', {name: /Register for a free account/}).click()
   await page.getByLabel('Email address').fill('visitor@example.com')
   await page.getByRole('button', {name: 'Create free account'}).click()
-  await expect(page.getByRole('heading', {name: 'Onboarding'})).toBeVisible()
-  await expect(page.getByText(/Account created\. Save your owner key/)).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your workspace is ready'})).toBeVisible()
+  await expect(page.getByText('test-signup-key')).toBeVisible()
   await expect(page.getByRole('button', {name: 'Copy API key'})).toBeVisible()
   await workspace(page, {count: 1})
   await page.route('**/s1/dashboard?summary_only=true', route =>

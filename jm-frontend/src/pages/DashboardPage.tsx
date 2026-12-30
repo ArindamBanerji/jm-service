@@ -4,6 +4,7 @@ import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 import { ApiError } from '../components/shared/ApiProvider'
+import { evalDocs } from './RegistrationSuccess'
 import type { Space } from '../workspace'
 import { Accuracy, Failure, Meter, Panel, Range } from './panels'
 import {
@@ -58,6 +59,7 @@ function SpaceCard({
           <span aria-hidden="true">↗</span>
         </Link>
       </h3>
+      <p className="minor">Created <time dateTime={space.created_at}>{stamp(space.created_at)}</time></p>
       {totalsLoading ? (
         <LoadingSkeleton variant="card" />
       ) : (
@@ -310,8 +312,9 @@ export function DashboardPage() {
       {!spaces.length ? (
         <section className="ui-panel first-space">
           <h2>Create your first decision space</h2>
-          <Link className="action" to="/onboarding">
-            Create space
+          <p>Run the <a href={evalDocs + '#quickstart'}>Python quickstart</a> to create a space and score your first decision, or set one up here.</p>
+          <Link className="action" to="/onboarding" state={{createSpace: true}}>
+            Create new space
           </Link>
         </section>
       ) : (
@@ -338,8 +341,8 @@ export function DashboardPage() {
                   />
                 </ErrorBoundary>
               ))}
-              <Link to="/onboarding" className="create-card">
-                <span aria-hidden="true">＋</span>Create Space
+              <Link to="/onboarding" state={{createSpace: true}} className="create-card">
+                <span aria-hidden="true">＋</span>Create new space
               </Link>
             </div>
           </section>

@@ -254,7 +254,7 @@ export async function capture(
     await expect(page.getByText('3 agents')).toBeVisible()
     await expect(page.locator('.activity li')).toHaveCount(10)
   }
-  await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   if (width === 768) await expect(page.locator('.sidebar .subnav')).toBeHidden()
   const dir = resolve('artifacts', kind)

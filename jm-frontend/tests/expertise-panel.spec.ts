@@ -144,10 +144,10 @@ test('test_mobile_keyboard_review_is_usable', async ({ page, pilot }) => {
   await expect(page.getByLabel('Outcome evidence ID')).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
-test('test_dark_mode_preserves_provenance_labels', async ({ page, pilot }) => {
+test('legacy theme preference preserves light appearance and provenance labels', async ({ page, pilot }) => {
   await open(page, pilot, 'dark')
   await expect(queue(page).getByText('Advisory — from Case note')).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 })
 test('capture the expert workspace', async ({ page, pilot }) => {
   const dir = path.resolve('artifacts/screenshots/expertise')

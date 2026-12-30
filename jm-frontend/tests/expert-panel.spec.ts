@@ -313,7 +313,7 @@ for (const width of [375, 1440])
       await page.setViewportSize({ width, height: 900 })
       await fixture(page)
       await open(page)
-      await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
       await expect(chart(page)).toBeVisible()
       await expect(page.getByRole('region', { name: 'My corrections' }).locator('tbody tr')).toHaveCount(
         1

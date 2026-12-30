@@ -50,7 +50,7 @@ test('dashboard shows accuracy for seeded spaces without duplicate summary reads
 test('create card opens onboarding', async ({ page }) => {
   await workspace(page)
   await visit(page)
-  await page.getByRole('link', { name: 'Create Space' }).click()
+  await page.getByRole('link', { name: 'Create new space' }).click()
   await expect(page).toHaveURL(/onboarding$/)
 })
 test('chain opens source space propagation log', async ({ page }) => {
@@ -102,7 +102,7 @@ test('empty workspace offers first space', async ({ page }) => {
   await workspace(page, { count: 0 })
   await visit(page)
   await expect(page.getByRole('heading', { name: 'Create your first decision space' })).toBeVisible()
-  await page.getByRole('link', { name: 'Create space' }).click()
+  await page.getByRole('link', { name: 'Create new space' }).click()
   await expect(page).toHaveURL(/onboarding$/)
 })
 test('failed section retries independently', async ({ page }) => {

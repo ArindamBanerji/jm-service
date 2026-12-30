@@ -88,7 +88,7 @@ function Wizard({startOver}: {startOver: () => void}) {
   const { state } = useLocation()
   const [draft] = useState(() => readDraft(spaces))
   const config = spaces.find(s => s.id === draft?.spaceId)?.config
-  const [step,go]=useState(draft?.step ?? 0), [previous,setPrevious]=useState(0)
+  const [step,go]=useState(draft?.step ?? (state?.createSpace ? 1 : 0)), [previous,setPrevious]=useState(0)
   const [template,choose]=useState(draft?.templateId ?? 'Insurance Claims'), [name,setName]=useState(config?.name ?? '')
   const [axes,setAxes]=useState<Axes>(() => ({
     categories: config?.categories ?? templates[template].categories,
@@ -143,7 +143,7 @@ function Wizard({startOver}: {startOver: () => void}) {
     <section className="adm-card adm-step">
       {step===0 && <><h2>Enterprise Brain learns from your team's decisions</h2>
         <p>You're about to create your first decision space — a workspace where the system learns from verified expert decisions. Pick a template that matches your domain, or start custom.</p>
-        <h3>Your tenant API key</h3><p>{state?.registered ? 'Account created. Save your owner key to reconnect from another device.' : 'Save this key to reconnect from another device.'}</p><CurrentKey/>
+        <h3>Your tenant API key</h3><p>Save this key to reconnect from another device.</p><CurrentKey/>
         <details><summary>Install the Python SDK</summary><code>{installCommand}</code> <CopyButton label="Copy install command" value={installCommand}/></details>
         <ul className="adm-values">{[
           ['M12 5C8 0 3 4 4 8c-4 2-3 8 1 9 0 4 5 6 7 2V5Zm0 0c4-5 9-1 8 3 4 2 3 8-1 9 0 4-5 6-7 2M6 9l2 2m10-2-2 2','Score decisions with verified learning'],

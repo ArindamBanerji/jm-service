@@ -39,7 +39,7 @@ test.beforeEach(async({page,request})=>{
     await route.fulfill({response})
   })
   await page.goto('./?key=demo-owner-a')
-  await page.getByRole('link',{name:'Create space',exact:true}).click()
+  await page.goto('./onboarding')
   await expect(page).toHaveURL(/onboarding/)
 })
 async function template(page:Page) {
