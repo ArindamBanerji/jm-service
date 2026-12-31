@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import account_billing
 from jm_hosted.main import app as jm_app
+from jm_hosted.openapi_auth import document_auth, SWAGGER_OPTIONS
 from jm_hosted.routers import account, agents, data_export, tasks
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
@@ -81,6 +82,13 @@ class JMCORS(CORSMiddleware):
 
 
 class CombinedApp(FastAPI):
+    openapi_schema: dict[str, Any] | None
+
+    def openapi(self) -> dict[str, Any]:
+        if self.openapi_schema is None:
+            self.openapi_schema = document_auth(super().openapi())
+        return self.openapi_schema
+
     def build_middleware_stack(self) -> ASGIApp:
         return JMCORS(super().build_middleware_stack(), allow_origins=self.state.settings.cors_origins,
                       allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
@@ -90,7 +98,7 @@ class CombinedApp(FastAPI):
 
 app = CombinedApp(title=jm_app.title, version=jm_app.version, lifespan=combined_lifespan,
                   docs_url="/jm/docs", redoc_url=None, openapi_url="/jm/openapi.json",
-                  swagger_ui_oauth2_redirect_url=None)
+                  swagger_ui_oauth2_redirect_url=None, swagger_ui_parameters=SWAGGER_OPTIONS)
 # Included JM endpoints share the state managed by the hosted lifespan.
 app.state = jm_app.state
 

@@ -66,6 +66,8 @@ async def usage(request: Request, tenant: str = Depends(tenant_id), details: boo
                    billing_period_end=end, days_remaining=(end - now.date()).days,
                    usage_pct=scored / limit if limit else 0.0)
     if details:
+        if store is not None:
+            result.key_id = str(request.state.key_id)
         result.key_role = "owner" if store is None else request.state.key_role
         result.space_limit = entitlement.max_spaces
         days = [start.date() + timedelta(days=i) for i in range(30)]

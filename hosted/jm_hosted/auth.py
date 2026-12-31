@@ -1,5 +1,5 @@
 """Tenant and role dependencies consume the principal set at admission."""
-from fastapi import Header, HTTPException
+from fastapi import HTTPException
 from jm_hosted._typing import Request
 from fastapi.responses import Response
 
@@ -61,7 +61,7 @@ async def authenticate(request: Request, *, route_prefix: str = "") -> Response 
     return await database_auth(request, store, route_prefix=route_prefix)
 
 
-async def tenant_id(request: Request, x_api_key: str | None = Header(default=None)) -> str:
+async def tenant_id(request: Request) -> str:
     principal = getattr(request.state, "authenticated_key", None)
     if principal is not None:
         return str(principal.tenant_id)

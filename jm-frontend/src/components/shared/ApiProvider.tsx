@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { Link, useNavigate } from 'react-router-dom'
 
+import { fingerprint, saveRecord } from '../../pages/keyRecords'
+
 const keySlot = 'jm.brain.apiKey'
 const baseUrl = (import.meta.env.VITE_API_BASE || '/jm/v1').replace(/\/$/, '')
 
@@ -225,6 +227,13 @@ export function RegistrationForm() {
       if (!response.ok) throw Error('Registration is unavailable. Please try again.')
       const data = await response.json()
       if (typeof data.api_key !== 'string' || !data.api_key.trim()) throw Error('The registration response is missing your key.')
+      if (typeof data.tenant_id === 'string') {
+        const issued = new Date().toISOString()
+        const key: string = data.api_key
+        void fingerprint(key).then(tag => saveRecord(data.tenant_id, {
+          fingerprint: tag, label: 'Workspace key', suffix: key.slice(-4), created: issued,
+        })).catch(() => { /* Registration can continue without local metadata. */ })
+      }
       navigate('/onboarding', {replace: true, state: {registered: true}})
       setApiKey(data.api_key)
     } catch (e) {

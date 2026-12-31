@@ -9,7 +9,7 @@ import { BillingPage } from './pages/BillingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import './styles/admin.css'
 import { RecoveryPage } from './pages/RecoveryPage'
-import { CurrentKey } from './pages/adminShared'
+import { ApiKeysPage } from './pages/ApiKeysPage'
 import { Shell } from './components/Shell'
 import { SpaceListPage } from './pages/SpaceListPage'
 import { ApiProvider, useApi } from './components/shared/ApiProvider'
@@ -36,9 +36,7 @@ function WorkspaceRoutes() {
     <Route path="spaces/:id/entities" element={<SpaceDetailPage section="entities" />} />
     <Route path="spaces/:id/expert" element={<ExpertPanelPage />} />
     <Route path="expert" element={<ExpertPanelPage />} />
-    <Route path="keys" element={<section className="adm-page"><h1>API Keys</h1>
-      <section className="adm-card"><h2>Current workspace key</h2><CurrentKey />
-      <p>Use this key to connect your SDK to this workspace.</p><Link to="/settings">Manage keys in Settings</Link></section></section>} />
+    <Route path="keys" element={<ApiKeysPage />} />
     <Route path="settings" element={<SettingsPage />} />
     <Route path="billing" element={<BillingPage />} />
     <Route path="onboarding" element={<OnboardingPage />} />

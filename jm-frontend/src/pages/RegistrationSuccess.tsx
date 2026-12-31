@@ -16,9 +16,16 @@ export function RegistrationSuccess() {
     <section className="adm-card"><h2>What’s next</h2>
       <ol className="next-steps">
         <li><strong>Run the quickstart</strong>
-          <p>Save the <a href={evalDocs + '#quickstart'}>Python example</a> as <code>je_quickstart.py</code>.
-            Replace the example key with your API key, then run these commands in that folder.</p>
-          <pre>{'python -m pip install "graph-attention-engine[hosted]"\npython je_quickstart.py'}</pre></li>
+          <p>Set <code>JM_API_KEY</code> in your environment and install the hosted SDK.</p>
+          <pre>{'pip install "graph-attention-engine[hosted]"'}</pre>
+          <p>Save these five lines as <code>je_quickstart.py</code>. Run the example once in a new workspace to create your evaluation space and score an answer.</p>
+          <pre>{[
+            'from graph_attention_engine.hosted import JMClient',
+            'with JMClient(base_url="https://dlj.dakshineshwari.net/jm") as jm:',
+            '    space = jm.create_space("Answer quality", ["answer"], ["pass", "review"], ["grounding", "relevance", "coverage"])',
+            '    result = jm.score(space.id, "answer", {"grounding": .8, "relevance": .9, "coverage": .7}, {"reference_id": "answer-001"})',
+            '    print(result.action, result.receipt_id)',
+          ].join('\n')}</pre><pre>python je_quickstart.py</pre></li>
         <li><a href="https://colab.research.google.com/drive/18KgccfIWcgqteSIHwE7_2M5jSUCJxvpr">Open the Colab notebook</a>
           <p>Run the guided example in your browser.</p></li>
         <li><a href={evalDocs}>Read the docs</a><p>Explore scoring, verification, and evaluator results.</p></li>

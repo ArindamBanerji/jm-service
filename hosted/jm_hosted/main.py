@@ -24,6 +24,7 @@ from jm_hosted.routers import brain, entity_importance, features, mcp, tenants a
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
 from jm_hosted.routers import health, chains, diagnostics, modality, transfer, cohorts, uncertainty, drift, spaces, score, verify, gate, compat, admin, auth, billing, usage, jev, ledger, webhooks, register, entities, entity_epochs, entity_dream, connectors, feedback, regime, temporal, dashboard, events, judgment, counterfactual, pricing
+from jm_hosted.openapi_auth import document_auth, SWAGGER_OPTIONS
 from jm_hosted.auth import authenticate
 from jm_hosted.middleware.auth import BindingCache
 from jm_hosted.middleware.tenant_rate import TenantRateLimiter
@@ -229,6 +230,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
         openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
         docs_url="/jm/docs",
+        swagger_ui_parameters=SWAGGER_OPTIONS,
         redoc_url="/jm/redoc",
         openapi_url="/jm/openapi.json",
     )
@@ -309,6 +311,8 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.exception_handler(RequestValidationError)(validation_response)
     @app.middleware("http")
     async def database_auth(request: Request, call_next: Any) -> Any:  # type: ignore[type-arg]
+        if request.method in {"GET", "HEAD"} and request.url.path in {"/jm/docs", "/jm/openapi.json"}:
+            return await call_next(request)
         denial = await authenticate(request)
         response = denial if denial is not None else await call_next(request)
         response.headers.update(getattr(request.state, "rate_headers", {}))
@@ -410,7 +414,7 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
             contact={"name": "Judgment Memory API", "url": "https://dlj.dakshineshwari.net/jm"},
             license_info={"name": "Proprietary"},
         )
-        app.openapi_schema = _annotate_openapi(document)
+        app.openapi_schema = document_auth(_annotate_openapi(document))
         return app.openapi_schema
 
     app.openapi = custom_openapi  # type: ignore[method-assign]

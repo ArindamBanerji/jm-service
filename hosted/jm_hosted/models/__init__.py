@@ -260,6 +260,7 @@ class Usage(Wire):
     accrued_usd: str
     daily: list[DailyDecisions] | None = None
     key_role: str | None = None
+    key_id: str | None = None
     space_limit: int | None = None
 
 
