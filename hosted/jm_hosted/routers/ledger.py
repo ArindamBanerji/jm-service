@@ -64,6 +64,10 @@ async def _require_space_access(session: AsyncSession, tenant: str, space_id: UU
         spaces.c.deleted_at.is_(None), spaces.c.tenant_id == tenant, spaces.c.id == str(space_id)))
     if exists is None:
         raise HTTPException(404, "Space not found")
+    await require_ledger_plan(session, tenant, request)
+
+
+async def require_ledger_plan(session: AsyncSession, tenant: str, request: Request) -> None:
     if getattr(request.state, "tenant_id", None) == tenant and hasattr(request.state, "plan"):
         plan, status = request.state.plan, request.state.account_status
     else:

@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from jm_hosted.middleware.errors import database_error, route_error, RateLimited, route_limit_response, score_limit_response, validation_response
 from jm_hosted.config import Settings
 from jm_hosted.billing.metering import ScoreLimitExceeded
-from jm_hosted.routers import account, agents, data_export, tasks
+from jm_hosted.routers import account, agents, data_export, integrations, tasks
 from jm_hosted.retention import schedule
 from jm_hosted.routers import brain, entity_importance, features, mcp, tenants as tenants_router
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
@@ -390,6 +390,9 @@ def create_app(*, in_memory: bool = False, settings: Settings | None = None,
     app.include_router(data_export.router, prefix="/v1")
     app.include_router(jev.router, prefix="/v1")
     app.include_router(ledger.router, prefix="/v1")
+    from jm_hosted.routers import runs
+    app.include_router(runs.router, prefix="/v1")
+    app.include_router(integrations.router)
     app.include_router(webhooks.router, prefix="/v1")
     app.include_router(dashboard.router, prefix="/v1/dashboard")
     # The same static build targets the public JM prefix in both deployment topologies.

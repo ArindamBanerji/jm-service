@@ -166,6 +166,7 @@ export type RecordEvent = {
   at: string
   kind: 'score' | 'verification'
   reference_id: string
+  reference_tags?: string[]
   factors?: number[]
   data: {
     receipt_id: string

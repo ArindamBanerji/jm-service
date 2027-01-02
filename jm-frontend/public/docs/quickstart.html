@@ -44,4 +44,11 @@ GET /jm/v1/spaces/{id}/drift/history</pre><p>Returns the current detector view a
 GET /jm/v1/spaces/{id}/entities</pre><p>Inspect learned entity state and the entities scoped to a space.</p></div></div></section>
 <section><h2>7. Next steps</h2><p>Browse the <a href="/docs/api.html">API reference</a>, open the <a href="/jm/brain/">product UI</a>, or review <a href="/jm/brain/#pricing">pricing</a>.</p><p>For LangChain, install the hosted extra and add a callback:</p><pre>from gae.integrations.langchain import JudgmentMemoryCallback
 callback = JudgmentMemoryCallback(["claims"], ["approve", "review"], ["risk"])
-chain.invoke(input, config={"callbacks": [callback]})</pre><p>See the complete <a href="/docs/langchain.html">LangChain integration guide</a>.</p></section></main></body></html>
+chain.invoke(input, config={"callbacks": [callback]})</pre><p>See the complete <a href="/docs/langchain.html">LangChain integration guide</a>.</p></section>
+<section id="ragas"><h2>Connect Ragas</h2>
+<p>Install <code>graph-attention-engine[ragas]</code>. Set <code>JM_API_KEY</code> to your workspace key and <code>JM_BASE_URL</code> to your hosted JM root, including <code>/jm</code>. Run this once to create a space for ExactMatch.</p>
+<pre>from graph_attention_engine.hosted import JMClient
+with JMClient() as jm:
+    jm.create_space("rag-demo", ["accuracy"], ["pass", "review"], ["exact_match"])</pre>
+<p>Open <a href="/jm/brain/integrations">Integrations</a>, choose Run evaluation and run the Python example locally. The adapter saves a checkpoint alongside your script. Repeat the same command and checkpoint to resume. Use a fresh run ID and checkpoint for a new evaluation.</p>
+</section></main></body></html>

@@ -23,7 +23,7 @@ from jm_hosted.billing.metering import ScoreLimitExceeded
 from jm_hosted.routers import account_billing
 from jm_hosted.main import app as jm_app
 from jm_hosted.openapi_auth import document_auth, SWAGGER_OPTIONS
-from jm_hosted.routers import account, agents, data_export, tasks
+from jm_hosted.routers import account, agents, data_export, integrations, runs, tasks
 from jm_hosted.routers import brain, entity_importance, features, mcp, pricing, tenants
 from jm_hosted.routers import expertise_demand, expertise_policy, expertise_scan, expertise_ingest
 from jm_hosted.routers import expertise_review, extractors
@@ -123,7 +123,8 @@ async def jm_request_handling(request: Request, call_next: Any) -> Any:
         return await call_next(request)
     path = request.url.path
     if request.method in {"GET", "HEAD"} and (
-        path in {"/jm/docs", "/jm/openapi.json", "/jm/brain"} or path.startswith("/jm/brain/")
+        path in {"/jm/docs", "/jm/openapi.json", "/jm/brain"} or
+        (path.startswith("/jm/brain/") and not path.startswith("/jm/brain/api/"))
     ):
         return await call_next(request)
     started = perf_counter()
@@ -234,6 +235,8 @@ app.include_router(account.router, prefix="/jm/v1")
 app.include_router(data_export.router, prefix="/jm/v1")
 app.include_router(jev.router, prefix="/jm/v1")
 app.include_router(ledger.router, prefix="/jm/v1")
+app.include_router(runs.router, prefix="/jm/v1")
+app.include_router(integrations.router, prefix="/jm")
 app.include_router(webhooks.router, prefix="/jm/v1")
 app.include_router(dashboard.router, prefix="/jm/v1/dashboard")
 dashboard_dist = os.path.join(os.path.dirname(__file__), "hosted", "jm_hosted", "dashboard", "dist")

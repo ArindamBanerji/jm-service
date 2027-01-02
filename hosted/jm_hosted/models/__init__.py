@@ -4,7 +4,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Annotated, Generic, Literal, TypeVar
 from uuid import UUID
-from jm_hosted.contracts import MachineId, Name as Name, Opaque as Opaque, ReferenceId, SpaceName, UtcTimestamp
+from jm_hosted.contracts import MachineId, Name as Name, Opaque as Opaque, ReferenceId, SpaceName, UtcTimestamp, screen_text
+from pydantic import AfterValidator
 from jm_hosted.timing import normalize_timestamp
 from jm_hosted.scoring.uncertainty import uncertainty_score as distance_uncertainty
 from typing import Self
@@ -23,9 +24,13 @@ class TenantCreate(Wire):
 class TenantCreated(Wire):
     tenant_id: UUID
     zdr: bool
+StoredTag = Annotated[str, Field(strict=True, min_length=1, max_length=64,
+    pattern=r"^((run|entity|framework|version|dataset|row|total|failed|status|entity_id|framework_version|dataset_revision|row_index|total_rows):)?[A-Za-z0-9_-]+$")]
+ReferenceTag = Annotated[StoredTag, AfterValidator(screen_text)]
+
 class Reference(Wire):
     reference_id: ReferenceId
-    reference_tags: list[ReferenceId] = Field(default_factory=list, max_length=5)
+    reference_tags: list[ReferenceTag] = Field(default_factory=list, max_length=5)
 class BrainConfig(Wire):
     enabled: bool = False
     k: int = Field(default=10, strict=True, ge=1, le=100)
@@ -207,7 +212,7 @@ class Jev(Wire):
     catchup_n: int | None
 class LedgerEntry(Wire):
     reference_id: Opaque
-    reference_tags: list[Opaque] = Field(max_length=5)
+    reference_tags: list[StoredTag] = Field(max_length=5)
     factors: list[Unit] | None = None
     event_id: UUID
     at: UtcTimestamp

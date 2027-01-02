@@ -46,6 +46,7 @@ function Sidebar({ spaces, usage, close }: Pick<ReturnType<typeof useWorkspace>,
       {item(pathname.match(/^\/spaces\/[^/]+/)?.[0].concat('/expert') ?? '/expert', 'expert', 'Expert Panel')}
       <div className="nav-divider" />
       <div className="group-label">Manage</div>
+      {item('/integrations', 'brand', 'Integrations')}
       {item('/keys', 'tenant', 'API Keys')}
       <a className="nav-link" href="#pricing" onClick={close} title="Pricing"><Icon name="tenant" /><span className="nav-label">Pricing</span></a>
       {item('/settings', 'settings', 'Settings')}
@@ -88,7 +89,7 @@ export function Shell() {
   if (!apiKey) return <div className="public-entry">
     <header className="public-header"><a className="rgi-brand" href={rgiHome} aria-label="RGI home">RGI</a>
       <nav aria-label="Main navigation"><NavLink to="/" end>Dashboard</NavLink><NavLink to="/spaces">Spaces</NavLink>
-        <NavLink to="/keys">API Keys</NavLink><a href="/jm/docs">Docs</a><a href="#pricing">Pricing</a></nav></header>
+        <NavLink to="/integrations">Integrations</NavLink><NavLink to="/keys">API Keys</NavLink><a href="/jm/docs">Docs</a><a href="#pricing">Pricing</a></nav></header>
     <main id="main">{pathname === '/onboarding' ? <RegistrationForm /> : <KeyPrompt />}</main>
     <footer className="public-footer"><a href={rgiHome}>rgi.dakshineshwari.net</a></footer>
   </div>

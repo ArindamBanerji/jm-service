@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ExpertPanelPage } from './pages/ExpertPanelPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { IntegrationsPage, FrameworkRuns } from './pages/IntegrationsPage'
 import { SpaceDetailPage } from './pages/SpaceDetailPage'
 import { DataScope } from './pages/data'
 import './styles/workspace.css'
@@ -18,6 +19,7 @@ import { ErrorBoundary } from './components/shared/ErrorBoundary'
 const entryRoutes: Record<string, string> = {
   '#dashboard': '/', '#onboarding': '/onboarding', '#spaces': '/spaces',
   '#keys': '/keys', '#settings': '/settings', '#billing': '/billing',
+  '#integrations': '/integrations',
 }
 
 function WorkspaceRoutes() {
@@ -31,6 +33,8 @@ function WorkspaceRoutes() {
   }
   return <Routes><Route element={<DataScope key={apiKey}><Shell /></DataScope>}>
     <Route index element={<DashboardPage />} />
+    <Route path="integrations" element={<IntegrationsPage />} />
+    <Route path="integrations/ragas" element={<FrameworkRuns />} />
     <Route path="spaces" element={<SpaceListPage />} />
     <Route path="spaces/:id" element={<SpaceDetailPage />} />
     <Route path="spaces/:id/entities" element={<SpaceDetailPage section="entities" />} />

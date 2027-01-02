@@ -24,7 +24,7 @@ def test_router_operation_parity():
     for mod in iter_modules(routers.__path__):
         module = import_module(f"{routers.__name__}.{mod.name}")
         prefix = {"dashboard": "/jm/v1/dashboard", "mcp": "/jm/v1/mcp", "health": "/jm",
-                  "register": "/jm", "pricing": ""}.get(mod.name, "/jm/v1")
+                  "register": "/jm", "integrations": "/jm", "pricing": ""}.get(mod.name, "/jm/v1")
         assert module.router.routes, mod.name
         for route in module.router.routes:
             for method in route.methods:

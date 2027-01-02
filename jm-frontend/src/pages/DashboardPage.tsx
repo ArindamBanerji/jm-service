@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Decisions } from './Decisions'
 import { GateStatusBadge } from '../components/shared/GateStatusBadge'
 import { LoadingSkeleton } from '../components/shared/LoadingSkeleton'
 import { ErrorBoundary } from '../components/shared/ErrorBoundary'
@@ -281,6 +282,22 @@ import { MemorySummary } from './EntityMemoryPanel'
 import { DriftSummary } from './DriftPanel'
 
 export function DashboardPage() {
+  const [query] = useSearchParams()
+  const { spaces } = useTenant()
+  if (query.has('space_id')) {
+    const space = spaces.find(s => s.id === query.get('space_id'))
+    const run = query.get('run_id')
+    return <div className="product"><header className="page-heading"><h1>Dashboard</h1>
+      <Link to="/">Clear filters</Link></header>
+      {space ? <><h2>{space.config.name}</h2>{run && <p className="run-key">Ragas run · {run}</p>}
+        <Decisions key={JSON.stringify([space.id, run])} space={space} ragasRun={run} /></>
+        : <p role="alert">This space is unavailable in your workspace.</p>}
+    </div>
+  }
+  return <WorkspaceDashboard />
+}
+
+function WorkspaceDashboard() {
   const { spaces, usage, usageError, retry } = useTenant()
   const summaries = useReads<Overview>(spaces.map(s => spacePath(s.id) + '/dashboard?summary_only=true'))
   const needsGuidance = !summaries.loading && summaries.rows.every(row => row.data) &&

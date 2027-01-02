@@ -29,7 +29,14 @@ type Recent = {
     action: string
   }[]
 }
-export function Decisions({ space }: { space: Space }) {
+function belongsToRagasRun(tags: string[] = [], run: string) {
+  const frameworks = tags.filter(t => t.startsWith('framework-') || t.startsWith('framework:'))
+  const runs = tags.filter(t => (t.startsWith('run-') || t.startsWith('run:')) && t.length > 4)
+  return frameworks.length > 0 && frameworks.every(t => t.slice(10) === 'ragas') &&
+    runs.length > 0 && runs.every(t => t.slice(4) === run)
+}
+
+export function Decisions({ space, ragasRun }: { space: Space; ragasRun?: string | null }) {
   const reader = useReader(),
     base = spacePath(space.id)
   const summary = useRead<Overview>(base + '/dashboard?summary_only=true')
@@ -67,7 +74,7 @@ export function Decisions({ space }: { space: Space }) {
           if (cursor && seen.has(cursor)) throw Error('Repeated ledger cursor')
           if (cursor) seen.add(cursor)
         } catch (e) {
-          if (!(e instanceof ApiError) || ![403, 404].includes(e.status) || cursor) throw e
+          if (ragasRun || !(e instanceof ApiError) || ![403, 404].includes(e.status) || cursor) throw e
           const recent = await reader.read<Recent>(
             'dashboard/recent-decisions?space_id=' + encodeURIComponent(space.id) + '&limit=100'
           )
@@ -86,6 +93,7 @@ export function Decisions({ space }: { space: Space }) {
           ...items.filter(
             (e) =>
               e.kind === 'score' &&
+              (!ragasRun || belongsToRagasRun(e.reference_tags, ragasRun)) &&
               (!category || e.data.category === category) &&
               (!tier || (e.data.tier || 'SHADOW') === tier) &&
               (!from || e.at.slice(0, 10) >= from) &&
@@ -106,7 +114,7 @@ export function Decisions({ space }: { space: Space }) {
     return () => {
       current = false
     }
-  }, [base, space.id, page, category, tier, from, until, reader, attempt])
+  }, [base, space.id, ragasRun, page, category, tier, from, until, reader, attempt])
   function filter(set: (s: string) => void, value: string) {
     set(value)
     pageTo(0)
@@ -170,7 +178,7 @@ export function Decisions({ space }: { space: Space }) {
           )}
           {view.rows.length === 0 ? (
             <p>
-              {category || tier || from || until ? (
+              {ragasRun || category || tier || from || until ? (
                 'No matching decisions.'
               ) : (
                 <>

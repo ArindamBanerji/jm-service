@@ -18,6 +18,9 @@ function Breadcrumbs({ spaces }: Pick<Props, 'spaces'>) {
   const crumbs: { title: string; path: string }[] = [{ title: 'Dashboard', path: '/' }]
   if (pathname === '/spaces') {
     crumbs.push({ title: 'Spaces', path: '/spaces' })
+  } else if (pathname === '/integrations' || pathname === '/integrations/ragas') {
+    crumbs.push({ title: 'Integrations', path: '/integrations' })
+    if (pathname.endsWith('/ragas')) crumbs.push({ title: 'Ragas', path: pathname })
   } else if (detail) {
     const id = detail.params.id!
     const spacePath = '/spaces/' + encodeURIComponent(id)

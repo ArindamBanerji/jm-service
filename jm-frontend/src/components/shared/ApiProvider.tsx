@@ -90,6 +90,10 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       }
       throw new ApiError(response.status, detail, friendly)
     }
+    if (headers.get('Accept') === 'text/csv') {
+      if (!response.headers.get('Content-Type')?.startsWith('text/csv')) throw new ApiError(response.status)
+      return await response.text() as T
+    }
     return response.status === 204 ? undefined as T : response.json().catch(() => { throw new ApiError(response.status) })
   }, [apiKey])
   async function checkout(tier: 'starter' | 'pro' | 'business') {

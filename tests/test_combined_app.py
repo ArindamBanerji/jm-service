@@ -31,8 +31,14 @@ def test_brain_shell_and_docs_load_before_tenant_sign_in(monkeypatch, tmp_path) 
             assert (await client.get("/docs/quickstart")).headers["location"] == "/docs/quickstart.html"
             assert (await client.get("/jm/pricing/api")).status_code == 200
             assert "/jm/openapi.json" in (await client.get("/jm/docs")).text
-            assert "/jm/v1/spaces" in (await client.get("/jm/openapi.json")).json()["paths"]
+            paths = (await client.get("/jm/openapi.json")).json()["paths"]
+            assert "/jm/v1/spaces" in paths
+            root = "/jm/brain/api/integrations"
+            assert {p for p in paths if p.startswith(root)} == {
+                root, root + "/{framework}/runs", root + "/{framework}/runs/{run_id}/export"}
             assert (await client.get("/jm/v1/spaces")).status_code == 401
+            assert (await client.get("/jm/brain/integrations")).text == "<title>Enterprise Brain</title>"
+            assert (await client.get("/jm/brain/api/integrations")).status_code == 401
 
     asyncio.run(check())
 
@@ -77,7 +83,7 @@ def test_fence_body_reaches_score_through_combined_middleware(monkeypatch) -> No
 def test_jm_routes_are_prefixed_and_dlj_stays_mounted() -> None:
     paths = set(combined_app.app.openapi()["paths"])
     expected = {"/jm" + path for path in jm_app.openapi()["paths"]
-                if path in {"/health", "/register"} or path.startswith(("/health/", "/v1/"))}
+                if path in {"/health", "/register"} or path.startswith(("/health/", "/v1/", "/brain/api/"))}
     expected.update(path for path in jm_app.openapi()["paths"] if path.startswith("/jm/pricing"))
     assert expected == paths
     assert "/jm/health" in paths
